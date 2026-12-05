@@ -1,0 +1,295 @@
+{
+  "source": "Morrowind TTRPG Basic Rules (final)",
+  "notes": "Abilities are permanent, powers are usable as listed and cost no magicka. modifiers is the machine-readable part the rules engine uses; features is the text shown to players.",
+  "birthsigns": [
+    {
+      "id": "the-warrior",
+      "name": "The Warrior",
+      "group": "The Guardians",
+      "season": "Last Seed",
+      "description": "Those born under the sign of the Warrior are skilled with weapons of all kinds, but prone to short tempers.",
+      "features": [
+        {
+          "name": "Warwyrd",
+          "kind": "ability",
+          "text": "When you choose this sign, roll 3d4 and keep the highest die. That number is permanently added to all your melee weapon hit rolls."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "meleeHitBonus",
+          "roll": "highest of 3d4",
+          "note": "rolled once at character creation and stored as a choice"
+        }
+      ]
+    },
+    {
+      "id": "the-mage",
+      "name": "The Mage",
+      "group": "The Guardians",
+      "season": "Rain's Hand",
+      "description": "Those born under the Mage have more magicka and talent for all kinds of spellcasting, but are often arrogant and absent-minded.",
+      "features": [
+        {
+          "name": "Fay",
+          "kind": "ability",
+          "text": "Fortifies your maximum magicka by 50%."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "magickaPercent",
+          "value": 50
+        }
+      ]
+    },
+    {
+      "id": "the-thief",
+      "name": "The Thief",
+      "group": "The Guardians",
+      "season": "Evening Star",
+      "description": "Those born under the sign of the Thief take risks more often and only rarely come to harm.",
+      "features": [
+        {
+          "name": "Akaviri Danger-sense",
+          "kind": "ability",
+          "text": "Add your Agility mod to your armor class a second time. Only applies to light armor users, since Agility only governs light armor."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "acAttributeAgain",
+          "attribute": "agility",
+          "armorType": "Light"
+        }
+      ]
+    },
+    {
+      "id": "the-serpent",
+      "name": "The Serpent",
+      "group": "The Serpent",
+      "season": null,
+      "description": "The Serpent wanders the sky and has no Season. Those born under this sign are the most blessed and the most cursed.",
+      "features": [
+        {
+          "name": "Star-Curse",
+          "kind": "spell",
+          "text": "Costs 0 magicka. Poison a target in melee range for 3d4 damage on hit and at the end of every turn for 3 turns. You also take 1d4 damage at the end of every turn for 3 turns."
+        }
+      ],
+      "modifiers": []
+    },
+    {
+      "id": "the-lady",
+      "name": "The Lady",
+      "group": "The Charges",
+      "season": "Heartfire",
+      "description": "Those born under the sign of the Lady are kind and tolerant.",
+      "features": [
+        {
+          "name": "Lady's Favor",
+          "kind": "ability",
+          "text": "Fortifies your Personality by 2 points permanently."
+        },
+        {
+          "name": "Lady's Grace",
+          "kind": "ability",
+          "text": "Fortifies your Endurance by 2 points permanently."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "attribute",
+          "attribute": "personality",
+          "value": 2
+        },
+        {
+          "type": "attribute",
+          "attribute": "endurance",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "the-steed",
+      "name": "The Steed",
+      "group": "The Charges",
+      "season": "Mid Year",
+      "description": "Those born under the sign of the Steed are impatient and always hurrying from one place to another.",
+      "features": [
+        {
+          "name": "Charioteer",
+          "kind": "ability",
+          "text": "Fortifies your Speed by 2 points permanently."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "attribute",
+          "attribute": "speed",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "the-lord",
+      "name": "The Lord",
+      "group": "The Charges",
+      "season": "First Seed",
+      "description": "Those born under the sign of the Lord are stronger and healthier than those born under other signs.",
+      "features": [
+        {
+          "name": "Blood of the North",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Regain Health equal to twice your level + your Endurance mod. Any excess over your maximum becomes temporary Health for up to 1 hour or 20 rounds of combat."
+        },
+        {
+          "name": "Trollkin",
+          "kind": "ability",
+          "text": "Fire damage you take is increased by half your level. A fire resistance is nullified instead; an existing weakness stacks with this."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "fireDamageTaken",
+          "value": "half level"
+        }
+      ]
+    },
+    {
+      "id": "the-apprentice",
+      "name": "The Apprentice",
+      "group": "The Charges",
+      "season": "Sun's Height",
+      "description": "Those born under the sign of the Apprentice have a special affinity for magick of all kinds, but are more vulnerable to magick as well.",
+      "features": [
+        {
+          "name": "Elfborn",
+          "kind": "ability",
+          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to non-elemental or poison magicka effects (a critical weakness if you already had a weakness to magicka)."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "magickaPercent",
+          "value": 150
+        },
+        {
+          "type": "weakness",
+          "to": "magicka (non-elemental)"
+        }
+      ]
+    },
+    {
+      "id": "the-atronach",
+      "name": "The Atronach",
+      "group": "The Charges",
+      "season": "Sun's Dusk",
+      "description": "Those born under this sign are natural sorcerers with deep reserves of magicka, but they cannot generate magicka of their own.",
+      "features": [
+        {
+          "name": "Wombburn",
+          "kind": "ability",
+          "text": "Your magicka is fortified by 200%, but you cannot regenerate magicka from resting, only through potions or spell absorption. When an enemy spell hits you, roll a d20: below 11 you take the spell's effects; 11 or higher you absorb it and turn its damage or effect points into magicka."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "magickaPercent",
+          "value": 200
+        },
+        {
+          "type": "noRestMagickaRecovery"
+        }
+      ]
+    },
+    {
+      "id": "the-ritual",
+      "name": "The Ritual",
+      "group": "The Charges",
+      "season": "Morning Star",
+      "description": "Those born under this sign have a variety of abilities depending on the aspects of the moons and the Divines.",
+      "features": [
+        {
+          "name": "Mara's Gift",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Fully restores your Health."
+        },
+        {
+          "name": "Blessed Word",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Undead in a 30 ft circle around you make a Willpower saving throw or gain the Fear condition, repeating the save every turn until they succeed."
+        }
+      ],
+      "modifiers": []
+    },
+    {
+      "id": "the-lover",
+      "name": "The Lover",
+      "group": "The Charges",
+      "season": "Sun's Dawn",
+      "description": "Those born under the sign of the Lover are graceful and passionate.",
+      "features": [
+        {
+          "name": "Mooncalf",
+          "kind": "ability",
+          "text": "Fortifies your Agility by 2 points permanently."
+        },
+        {
+          "name": "Lover's Kiss",
+          "kind": "power",
+          "uses": "1 per day",
+          "text": "Paralyze a target in melee range instantly for 5 rounds, but lose half your fatigue points."
+        }
+      ],
+      "modifiers": [
+        {
+          "type": "attribute",
+          "attribute": "agility",
+          "value": 2
+        }
+      ]
+    },
+    {
+      "id": "the-shadow",
+      "name": "The Shadow",
+      "group": "The Charges",
+      "season": "Second Seed",
+      "description": "The Shadow grants those born under her sign the ability to hide in shadows.",
+      "features": [
+        {
+          "name": "Moonshadow",
+          "kind": "power",
+          "uses": "1 per day",
+          "text": "Become completely invisible for 1 hour or 60 rounds of combat, until you interact with anything or attack."
+        }
+      ],
+      "modifiers": []
+    },
+    {
+      "id": "the-tower",
+      "name": "The Tower",
+      "group": "The Charges",
+      "season": "Frostfall",
+      "description": "Those born under the sign of the Tower have a knack for finding gold and can open locks of all kinds.",
+      "features": [
+        {
+          "name": "Beggar's Nose",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Detect all animals, enchanted items and keys within 200 ft, carried, in containers or on the ground. Lasts until you move."
+        },
+        {
+          "name": "Tower Key",
+          "kind": "power",
+          "uses": "1 per day",
+          "text": "Unlock any lock in melee range. Trapped locks stay trapped."
+        }
+      ],
+      "modifiers": []
+    }
+  ]
+}

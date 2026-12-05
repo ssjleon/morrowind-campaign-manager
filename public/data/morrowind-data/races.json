@@ -1,0 +1,959 @@
+{
+  "source": "Morrowind TTRPG Basic Rules (final)",
+  "notes": "skillBonuses add to skill checks, or to hit rolls for weapon and magic skills. Armor skill bonuses add flat AC while wearing that armor type. attributeBonuses depend on the character's sex. magickaPercent is added to other percentage bonuses (birthsign) and applied once to the base magicka pool.",
+  "races": [
+    {
+      "id": "argonian",
+      "name": "Argonian",
+      "description": "At home in water and on land, the Argonians of Black Marsh are well-suited to the treacherous swamps of their homeland, with natural immunities protecting them from disease and poison.",
+      "skillBonuses": [
+        {
+          "skill": "Athletics",
+          "value": 3
+        },
+        {
+          "skill": "Alchemy",
+          "value": 1
+        },
+        {
+          "skill": "Illusion",
+          "value": 1
+        },
+        {
+          "skill": "Medium Armor",
+          "value": 1
+        },
+        {
+          "skill": "Mysticism",
+          "value": 1
+        },
+        {
+          "skill": "Spear",
+          "value": 1
+        },
+        {
+          "skill": "Unarmored",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "agility",
+            "value": 1
+          },
+          {
+            "attribute": "speed",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "intelligence",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [
+        "poison"
+      ],
+      "resistances": [],
+      "weaknesses": [],
+      "restrictions": [
+        "Cannot wear boots, shoes or closed helmets."
+      ],
+      "traits": [
+        {
+          "name": "Amphibious",
+          "kind": "ability",
+          "text": "Can breathe underwater for as long as they like. Movement in water is the same as on land."
+        },
+        {
+          "name": "Poison Immunity",
+          "kind": "ability",
+          "text": "Immune to all poisons."
+        },
+        {
+          "name": "Disease Resistance",
+          "kind": "ability",
+          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+        },
+        {
+          "name": "Bite",
+          "kind": "ability",
+          "text": "Unarmed strikes with the teeth deal 1d6 + Strength mod piercing damage."
+        },
+        {
+          "name": "Histskin",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "As an action, expend any number of Hit Dice and regain Health equal to the result. Those Hit Dice cannot be used for short rests until the next long rest."
+        }
+      ]
+    },
+    {
+      "id": "breton",
+      "name": "Breton",
+      "description": "Passionate and eccentric, poetic and flamboyant, intelligent and willful, the Bretons feel an inborn, instinctive bond with the mercurial forces of magic and the supernatural.",
+      "skillBonuses": [
+        {
+          "skill": "Conjuration",
+          "value": 2
+        },
+        {
+          "skill": "Mysticism",
+          "value": 2
+        },
+        {
+          "skill": "Restoration",
+          "value": 2
+        },
+        {
+          "skill": "Alchemy",
+          "value": 1
+        },
+        {
+          "skill": "Alteration",
+          "value": 1
+        },
+        {
+          "skill": "Illusion",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "intelligence",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": 1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "speed",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "intelligence",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 50,
+      "immunities": [],
+      "resistances": [
+        "magicka (non-elemental)"
+      ],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Dragonskin",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Gain +4 AC for 6 turns from a magical shield around the whole body."
+        },
+        {
+          "name": "Magicka Resistance",
+          "kind": "ability",
+          "text": "Advantage on saving throws against non-elemental (not fire, frost or shock) magical effects, and resists their effects. +50% to the total magicka pool."
+        }
+      ]
+    },
+    {
+      "id": "dark-elf",
+      "name": "Dark Elf",
+      "description": "The dark-skinned, red-eyed Dark Elves (Dunmer) combine powerful intellect with strong and agile physiques, producing superior warriors and sorcerers.",
+      "skillBonuses": [
+        {
+          "skill": "Destruction",
+          "value": 2
+        },
+        {
+          "skill": "Short Blade",
+          "value": 2
+        },
+        {
+          "skill": "Long Blade",
+          "value": 1
+        },
+        {
+          "skill": "Marksman",
+          "value": 1
+        },
+        {
+          "skill": "Light Armor",
+          "value": 1
+        },
+        {
+          "skill": "Athletics",
+          "value": 1
+        },
+        {
+          "skill": "Mysticism",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "speed",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "speed",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [
+        "fire"
+      ],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Ashborn",
+          "kind": "ability",
+          "text": "Resistance to fire: half damage from all fire attacks and advantage on saving throws against fire spells."
+        },
+        {
+          "name": "Ancestor Guardian",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "All physical attacks made against you have disadvantage for 6 rounds of combat."
+        }
+      ]
+    },
+    {
+      "id": "high-elf",
+      "name": "High Elf",
+      "description": "High Elves (Altmer) are the tall, golden-skinned race from Summerset Isle, the most strongly gifted in the arcane arts of all the races.",
+      "skillBonuses": [
+        {
+          "skill": "Destruction",
+          "value": 2
+        },
+        {
+          "skill": "Enchant",
+          "value": 2
+        },
+        {
+          "skill": "Alchemy",
+          "value": 2
+        },
+        {
+          "skill": "Alteration",
+          "value": 1
+        },
+        {
+          "skill": "Conjuration",
+          "value": 1
+        },
+        {
+          "skill": "Illusion",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "intelligence",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "speed",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "intelligence",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 150,
+      "immunities": [],
+      "resistances": [],
+      "weaknesses": [
+        "fire",
+        "frost",
+        "shock",
+        "magicka (non-elemental)",
+        "poison spells"
+      ],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Highborn",
+          "kind": "ability",
+          "text": "+150% to the total magicka pool. Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+        },
+        {
+          "name": "Weaknesses",
+          "kind": "ability",
+          "text": "Weakness and disadvantage on saving throws against non-elemental or poison spells. Weakness to fire, frost and shock damage."
+        }
+      ]
+    },
+    {
+      "id": "imperial",
+      "name": "Imperial",
+      "description": "The well-educated and well-spoken Imperials are the natives of the civilized, cosmopolitan province of Cyrodiil, shrewd diplomats and traders.",
+      "skillBonuses": [
+        {
+          "skill": "Speechcraft",
+          "value": 2
+        },
+        {
+          "skill": "Mercantile",
+          "value": 2
+        },
+        {
+          "skill": "Long Blade",
+          "value": 2
+        },
+        {
+          "skill": "Blunt Weapon",
+          "value": 1
+        },
+        {
+          "skill": "Medium Armor",
+          "value": 1
+        },
+        {
+          "skill": "Illusion",
+          "value": 1
+        },
+        {
+          "skill": "Heavy Armor",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "personality",
+            "value": 1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "personality",
+            "value": 1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "speed",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Star of the West",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Absorb all of a target's fatigue. Always works on a willing target; an unwilling target makes a Personality saving throw against your Illusion spell save DC."
+        },
+        {
+          "name": "Voice of the Emperor",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Automatically succeed on one Personality check (persuading, intimidating, haggling) or Personality saving throw."
+        },
+        {
+          "name": "Imperial Luck",
+          "kind": "ability",
+          "text": "Imperials naturally tend to find more gold in the world."
+        }
+      ]
+    },
+    {
+      "id": "khajiit",
+      "name": "Khajiit",
+      "description": "Khajiit are cat-like people from Elsweyr, known for high intelligence and agility: very good thieves and acrobats, and fearsome warriors.",
+      "skillBonuses": [
+        {
+          "skill": "Acrobatics",
+          "value": 3
+        },
+        {
+          "skill": "Athletics",
+          "value": 1
+        },
+        {
+          "skill": "Hand-to-hand",
+          "value": 1
+        },
+        {
+          "skill": "Light Armor",
+          "value": 1
+        },
+        {
+          "skill": "Security",
+          "value": 1
+        },
+        {
+          "skill": "Short Blade",
+          "value": 1
+        },
+        {
+          "skill": "Sneak",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "agility",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "agility",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [],
+      "weaknesses": [],
+      "restrictions": [
+        "Cannot wear boots, shoes or closed helmets."
+      ],
+      "traits": [
+        {
+          "name": "Eye of Fear",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Enemy creatures in a 30 ft cone in front of you gain the Fear condition unless they pass a Personality saving throw. They keep it until they succeed."
+        },
+        {
+          "name": "Eye of Night",
+          "kind": "ability",
+          "text": "Permanent night vision in a 60 ft radius."
+        },
+        {
+          "name": "Claws",
+          "kind": "ability",
+          "text": "Unarmed strikes deal 2d6 + Speed mod slashing damage."
+        }
+      ]
+    },
+    {
+      "id": "nord",
+      "name": "Nord",
+      "description": "The Nords are a race of tall and fair-haired humans from Skyrim, known for their incredible resistance to cold and magical frost, and as fierce, strong warriors.",
+      "skillBonuses": [
+        {
+          "skill": "Axe",
+          "value": 2
+        },
+        {
+          "skill": "Blunt Weapon",
+          "value": 2
+        },
+        {
+          "skill": "Medium Armor",
+          "value": 2
+        },
+        {
+          "skill": "Heavy Armor",
+          "value": 1
+        },
+        {
+          "skill": "Long Blade",
+          "value": 1
+        },
+        {
+          "skill": "Spear",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "strength",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": 1
+          },
+          {
+            "attribute": "intelligence",
+            "value": -1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "strength",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": 1
+          },
+          {
+            "attribute": "intelligence",
+            "value": -1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [
+        "frost"
+      ],
+      "resistances": [
+        "shock"
+      ],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Blood of the North",
+          "kind": "ability",
+          "text": "Immunity to frost and resistance to shock."
+        },
+        {
+          "name": "North Wind",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "A 30 ft circle of snowy wind centred on you for 6 rounds. Creatures starting or ending their turn in it make an Endurance saving throw (Destruction spell save DC): 4d6 frost damage on a fail, half on a success, and they can only see 5 ft while inside."
+        },
+        {
+          "name": "Woad",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "+2 AC for 6 rounds from a magical barrier."
+        }
+      ]
+    },
+    {
+      "id": "orc",
+      "name": "Orc",
+      "description": "Orcs (Orsimer) are noted for their unshakable courage in war and their unflinching endurance of hardships. Orc warriors in heavy armor are among the finest front-line troops in the Empire.",
+      "skillBonuses": [
+        {
+          "skill": "Armorer",
+          "value": 2
+        },
+        {
+          "skill": "Block",
+          "value": 2
+        },
+        {
+          "skill": "Medium Armor",
+          "value": 2
+        },
+        {
+          "skill": "Heavy Armor",
+          "value": 2
+        },
+        {
+          "skill": "Axe",
+          "value": 1
+        },
+        {
+          "skill": "Blunt Weapon",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "strength",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": 2
+          },
+          {
+            "attribute": "endurance",
+            "value": 2
+          },
+          {
+            "attribute": "intelligence",
+            "value": -1
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "speed",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "strength",
+            "value": 1
+          },
+          {
+            "attribute": "willpower",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": 2
+          },
+          {
+            "attribute": "agility",
+            "value": -1
+          },
+          {
+            "attribute": "speed",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -2
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Thick Skin",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Choose not to be affected by a non-elemental spell's effect."
+        },
+        {
+          "name": "Berserk",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "For 10 rounds: +20 Health and Fatigue, +10 to all physical attack rolls and +1d6 to all damage rolls. Afterwards you lose 10 fatigue, which comes back after 3 rounds (only restoration spells, scrolls or enchanted items restore it; potions do not)."
+        }
+      ]
+    },
+    {
+      "id": "redguard",
+      "name": "Redguard",
+      "description": "Redguards are the most naturally talented warriors in Tamriel, physically blessed with hardy constitutions, resistance to poison, and quickness of foot.",
+      "skillBonuses": [
+        {
+          "skill": "Long Blade",
+          "value": 3
+        },
+        {
+          "skill": "Athletics",
+          "value": 1
+        },
+        {
+          "skill": "Axe",
+          "value": 1
+        },
+        {
+          "skill": "Heavy Armor",
+          "value": 1
+        },
+        {
+          "skill": "Medium Armor",
+          "value": 1
+        },
+        {
+          "skill": "Short Blade",
+          "value": 1
+        },
+        {
+          "skill": "Blunt Weapon",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "strength",
+            "value": 1
+          },
+          {
+            "attribute": "endurance",
+            "value": 1
+          },
+          {
+            "attribute": "intelligence",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          },
+          {
+            "attribute": "personality",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "endurance",
+            "value": 2
+          },
+          {
+            "attribute": "intelligence",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [
+        "common disease",
+        "poison"
+      ],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Survivalist",
+          "kind": "ability",
+          "text": "Resistance to common diseases and poison, with advantage on saving throws against both."
+        },
+        {
+          "name": "Adrenaline Rush",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "For 10 rounds: +5 to Strength, Agility, Speed and Endurance, and +20 Health."
+        }
+      ]
+    },
+    {
+      "id": "wood-elf",
+      "name": "Wood Elf",
+      "description": "Wood Elves (Bosmer) are the nimble Elven clan-folk of Valenwood, the best archers in all of Tamriel.",
+      "skillBonuses": [
+        {
+          "skill": "Marksman",
+          "value": 3
+        },
+        {
+          "skill": "Sneak",
+          "value": 2
+        },
+        {
+          "skill": "Light Armor",
+          "value": 2
+        },
+        {
+          "skill": "Alchemy",
+          "value": 1
+        },
+        {
+          "skill": "Acrobatics",
+          "value": 1
+        }
+      ],
+      "attributeBonuses": {
+        "male": [
+          {
+            "attribute": "agility",
+            "value": 1
+          },
+          {
+            "attribute": "speed",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ],
+        "female": [
+          {
+            "attribute": "agility",
+            "value": 1
+          },
+          {
+            "attribute": "speed",
+            "value": 1
+          },
+          {
+            "attribute": "strength",
+            "value": -1
+          },
+          {
+            "attribute": "willpower",
+            "value": -1
+          },
+          {
+            "attribute": "endurance",
+            "value": -1
+          }
+        ]
+      },
+      "magickaPercent": 0,
+      "immunities": [],
+      "resistances": [],
+      "weaknesses": [],
+      "restrictions": [],
+      "traits": [
+        {
+          "name": "Gift of Nature",
+          "kind": "ability",
+          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+        },
+        {
+          "name": "Beast Tongue",
+          "kind": "power",
+          "uses": "1 per long rest",
+          "text": "Choose a creature you can see (not a humanoid). It must follow your orders and becomes a second playable character for you for 10 minutes."
+        }
+      ]
+    }
+  ]
+}

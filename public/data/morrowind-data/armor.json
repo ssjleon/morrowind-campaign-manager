@@ -1,0 +1,2622 @@
+{
+  "source": "Morrowind Armory (final)",
+  "slots": [
+    {
+      "id": "cuirass",
+      "count": 1
+    },
+    {
+      "id": "helm",
+      "count": 1
+    },
+    {
+      "id": "pauldron",
+      "count": 2
+    },
+    {
+      "id": "gauntlet",
+      "count": 2,
+      "note": "gauntlet or bracer"
+    },
+    {
+      "id": "greaves",
+      "count": 1
+    },
+    {
+      "id": "boots",
+      "count": 1
+    }
+  ],
+  "governingAttribute": {
+    "Light": "agility",
+    "Medium": "endurance",
+    "Heavy": "endurance",
+    "Unarmored": "speed"
+  },
+  "rules": "See rules.json armorClass. Pieces marked notInMorrowind had their stats filled in so every material has a full set. Pauldron and gauntlet stats are for one piece; a full set has two of each (wornAsPair).",
+  "armorSets": [
+    {
+      "id": "netch-leather",
+      "name": "Netch Leather",
+      "type": "Light",
+      "rating": 1,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Netch Leather Cuirass",
+          "armorPoints": 3,
+          "weight": 12,
+          "durability": 150,
+          "price": 35,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Netch Leather Helm",
+          "armorPoints": 1,
+          "weight": 3,
+          "durability": 50,
+          "price": 15,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Netch Leather Pauldron",
+          "armorPoints": 1,
+          "weight": 4,
+          "durability": 50,
+          "price": 12,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Netch Leather Gauntlet",
+          "armorPoints": 1,
+          "weight": 3,
+          "durability": 25,
+          "price": 7,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Netch Leather Greaves",
+          "armorPoints": 1,
+          "weight": 7,
+          "durability": 50,
+          "price": 22,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Netch Leather Boots",
+          "armorPoints": 1,
+          "weight": 8,
+          "durability": 50,
+          "price": 10,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "boiled-netch-leather",
+      "name": "Boiled Netch Leather",
+      "type": "Light",
+      "rating": 1,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Boiled Netch Leather Cuirass",
+          "armorPoints": 3,
+          "weight": 12,
+          "durability": 210,
+          "price": 47,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Boiled Netch Leather Helm",
+          "armorPoints": 1,
+          "weight": 3,
+          "durability": 70,
+          "price": 17,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Boiled Netch Leather Pauldron",
+          "armorPoints": 1,
+          "weight": 3.5,
+          "durability": 70,
+          "price": 16,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Boiled Netch Leather Gauntlet",
+          "armorPoints": 1,
+          "weight": 2,
+          "durability": 35,
+          "price": 7,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Boiled Netch Leather Greaves",
+          "armorPoints": 1,
+          "weight": 7,
+          "durability": 70,
+          "price": 30,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Boiled Netch Leather Boots",
+          "armorPoints": 1,
+          "weight": 7,
+          "durability": 70,
+          "price": 14,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "nordic-fur",
+      "name": "Nordic Fur",
+      "type": "Light",
+      "rating": 1,
+      "source": "Morrowind",
+      "note": "Nordic Bearskin Cuirass has the same stats.",
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Nordic Fur Cuirass",
+          "armorPoints": 3,
+          "weight": 9,
+          "durability": 150,
+          "price": 35,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Nordic Fur Helm",
+          "armorPoints": 1,
+          "weight": 1.5,
+          "durability": 50,
+          "price": 15,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Nordic Fur Pauldron",
+          "armorPoints": 1,
+          "weight": 3,
+          "durability": 50,
+          "price": 12,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Nordic Fur Gauntlet",
+          "armorPoints": 1,
+          "weight": 1.5,
+          "durability": 25,
+          "price": 7,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Nordic Fur Greaves",
+          "armorPoints": 1,
+          "weight": 5.4,
+          "durability": 50,
+          "price": 22,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Nordic Fur Boots",
+          "armorPoints": 1,
+          "weight": 6,
+          "durability": 50,
+          "price": 10,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "chitin",
+      "name": "Chitin",
+      "type": "Light",
+      "rating": 2,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Chitin Cuirass",
+          "armorPoints": 6,
+          "weight": 6,
+          "durability": 300,
+          "price": 45,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Chitin Helm",
+          "armorPoints": 2,
+          "weight": 1,
+          "durability": 100,
+          "price": 19,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Chitin Pauldron",
+          "armorPoints": 2,
+          "weight": 2,
+          "durability": 100,
+          "price": 16,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Chitin Gauntlet",
+          "armorPoints": 2,
+          "weight": 1,
+          "durability": 50,
+          "price": 9,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Chitin Greaves",
+          "armorPoints": 2,
+          "weight": 5.4,
+          "durability": 100,
+          "price": 29,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Chitin Boots",
+          "armorPoints": 2,
+          "weight": 6,
+          "durability": 100,
+          "price": 13,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-studded-leather",
+      "name": "Imperial Studded Leather",
+      "type": "Light",
+      "rating": 2,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Studded Leather Cuirass",
+          "armorPoints": 6,
+          "weight": 9,
+          "durability": 300,
+          "price": 65,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Studded Leather Helm",
+          "armorPoints": 2,
+          "weight": 1.5,
+          "durability": 100,
+          "price": 26,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Studded Leather Pauldron",
+          "armorPoints": 2,
+          "weight": 2.5,
+          "durability": 100,
+          "price": 22,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Studded Leather Gauntlet",
+          "armorPoints": 2,
+          "weight": 1.5,
+          "durability": 50,
+          "price": 10,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Studded Leather Greaves",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 100,
+          "price": 41,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Studded Leather Boots",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 100,
+          "price": 19,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-newtscale",
+      "name": "Imperial Newtscale",
+      "type": "Light",
+      "rating": 2,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Newtscale Cuirass",
+          "armorPoints": 6,
+          "weight": 9,
+          "durability": 300,
+          "price": 100,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Newtscale Helm",
+          "armorPoints": 2,
+          "weight": 1.5,
+          "durability": 100,
+          "price": 40,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Newtscale Pauldron",
+          "armorPoints": 2,
+          "weight": 2.5,
+          "durability": 100,
+          "price": 34,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Newtscale Gauntlet",
+          "armorPoints": 2,
+          "weight": 1.5,
+          "durability": 50,
+          "price": 15,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Newtscale Greaves",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 100,
+          "price": 63,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Newtscale Boots",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 100,
+          "price": 29,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "wolf",
+      "name": "Wolf",
+      "type": "Light",
+      "rating": 2,
+      "source": "BM",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Wolf Cuirass",
+          "armorPoints": 6,
+          "weight": 9,
+          "durability": 330,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Wolf Helm",
+          "armorPoints": 2,
+          "weight": 2,
+          "durability": 110,
+          "price": 40,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Wolf Pauldron",
+          "armorPoints": 2,
+          "weight": 2.5,
+          "durability": 110,
+          "price": 51,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Wolf Gauntlet",
+          "armorPoints": 2,
+          "weight": 1.5,
+          "durability": 55,
+          "price": 23,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Wolf Greaves",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 110,
+          "price": 95,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Wolf Boots",
+          "armorPoints": 2,
+          "weight": 5.5,
+          "durability": 110,
+          "price": 44,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "dark-brotherhood",
+      "name": "Dark Brotherhood",
+      "type": "Light",
+      "rating": 3,
+      "source": "TR",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Dark Brotherhood Cuirass",
+          "armorPoints": 9,
+          "weight": 6,
+          "durability": 300,
+          "price": 1000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Dark Brotherhood Helm",
+          "armorPoints": 3,
+          "weight": 1,
+          "durability": 100,
+          "price": 200,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Dark Brotherhood Pauldron",
+          "armorPoints": 3,
+          "weight": 2,
+          "durability": 100,
+          "price": 340,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Dark Brotherhood Gauntlet",
+          "armorPoints": 3,
+          "weight": 1,
+          "durability": 50,
+          "price": 150,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Dark Brotherhood Greaves",
+          "armorPoints": 3,
+          "weight": 3.5,
+          "durability": 100,
+          "price": 630,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Dark Brotherhood Boots",
+          "armorPoints": 3,
+          "weight": 3.5,
+          "durability": 100,
+          "price": 290,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "type": "Light",
+      "rating": 5,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Glass Cuirass",
+          "armorPoints": 15,
+          "weight": 18,
+          "durability": 1500,
+          "price": 28000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Glass Helm",
+          "armorPoints": 5,
+          "weight": 3,
+          "durability": 500,
+          "price": 12000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Glass Pauldron",
+          "armorPoints": 5,
+          "weight": 3,
+          "durability": 500,
+          "price": 9600,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Glass Gauntlet",
+          "armorPoints": 5,
+          "weight": 3,
+          "durability": 250,
+          "price": 4000,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Glass Greaves",
+          "armorPoints": 5,
+          "weight": 9,
+          "durability": 500,
+          "price": 17600,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Glass Boots",
+          "armorPoints": 5,
+          "weight": 3,
+          "durability": 500,
+          "price": 8000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "nordic-ringmail",
+      "name": "Nordic Ringmail",
+      "type": "Medium",
+      "rating": 2,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Nordic Ringmail Cuirass",
+          "armorPoints": 6,
+          "weight": 21,
+          "durability": 300,
+          "price": 80,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Nordic Ringmail Helm",
+          "armorPoints": 2,
+          "weight": 3.5,
+          "durability": 100,
+          "price": 32,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Nordic Ringmail Pauldron",
+          "armorPoints": 2,
+          "weight": 7,
+          "durability": 100,
+          "price": 27,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Nordic Ringmail Gauntlet",
+          "armorPoints": 2,
+          "weight": 3.5,
+          "durability": 50,
+          "price": 12,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Nordic Ringmail Greaves",
+          "armorPoints": 2,
+          "weight": 12,
+          "durability": 100,
+          "price": 50,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Nordic Ringmail Boots",
+          "armorPoints": 2,
+          "weight": 14,
+          "durability": 100,
+          "price": 23,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-chain",
+      "name": "Imperial Chain",
+      "type": "Medium",
+      "rating": 2,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Chain Cuirass",
+          "armorPoints": 6,
+          "weight": 21,
+          "durability": 300,
+          "price": 90,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Chain Helm",
+          "armorPoints": 2,
+          "weight": 3.5,
+          "durability": 100,
+          "price": 35,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Chain Pauldron",
+          "armorPoints": 2,
+          "weight": 7,
+          "durability": 100,
+          "price": 31,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Chain Gauntlet",
+          "armorPoints": 2,
+          "weight": 3.5,
+          "durability": 50,
+          "price": 14,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Chain Greaves",
+          "armorPoints": 2,
+          "weight": 10,
+          "durability": 100,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Chain Boots",
+          "armorPoints": 2,
+          "weight": 14,
+          "durability": 100,
+          "price": 26,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "bear",
+      "name": "Bear",
+      "type": "Medium",
+      "rating": 2,
+      "source": "BM",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Bear Cuirass",
+          "armorPoints": 6,
+          "weight": 25,
+          "durability": 330,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Bear Helm",
+          "armorPoints": 2,
+          "weight": 4,
+          "durability": 110,
+          "price": 40,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Bear Pauldron",
+          "armorPoints": 2,
+          "weight": 8.5,
+          "durability": 110,
+          "price": 51,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Bear Gauntlet",
+          "armorPoints": 2,
+          "weight": 4.5,
+          "durability": 55,
+          "price": 23,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Bear Greaves",
+          "armorPoints": 2,
+          "weight": 14,
+          "durability": 110,
+          "price": 95,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Bear Boots",
+          "armorPoints": 2,
+          "weight": 17,
+          "durability": 110,
+          "price": 44,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "bonemold",
+      "name": "Bonemold",
+      "type": "Medium",
+      "rating": 3,
+      "source": "Morrowind",
+      "note": "Armun-An, Gah-Julan and Chuzei Bonemold are style variants with the same stats.",
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Bonemold Cuirass",
+          "armorPoints": 9,
+          "weight": 24,
+          "durability": 480,
+          "price": 350,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Bonemold Helm",
+          "armorPoints": 3,
+          "weight": 4,
+          "durability": 160,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Bonemold Pauldron",
+          "armorPoints": 3,
+          "weight": 8,
+          "durability": 160,
+          "price": 120,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Bonemold Gauntlet",
+          "armorPoints": 3,
+          "weight": 4,
+          "durability": 80,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Bonemold Greaves",
+          "armorPoints": 3,
+          "weight": 13.4,
+          "durability": 160,
+          "price": 220,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Bonemold Boots",
+          "armorPoints": 3,
+          "weight": 16,
+          "durability": 160,
+          "price": 100,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-dragonscale",
+      "name": "Imperial Dragonscale",
+      "type": "Medium",
+      "rating": 3,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Dragonscale Cuirass",
+          "armorPoints": 9,
+          "weight": 24,
+          "durability": 600,
+          "price": 340,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Dragonscale Helm",
+          "armorPoints": 3,
+          "weight": 4,
+          "durability": 200,
+          "price": 130,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Dragonscale Pauldron",
+          "armorPoints": 3,
+          "weight": 8,
+          "durability": 200,
+          "price": 115,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Dragonscale Gauntlet",
+          "armorPoints": 3,
+          "weight": 4,
+          "durability": 100,
+          "price": 51,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Dragonscale Greaves",
+          "armorPoints": 3,
+          "weight": 13.5,
+          "durability": 200,
+          "price": 215,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Dragonscale Boots",
+          "armorPoints": 3,
+          "weight": 16,
+          "durability": 200,
+          "price": 99,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "orcish",
+      "name": "Orcish",
+      "type": "Medium",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Orcish Cuirass",
+          "armorPoints": 12,
+          "weight": 26.5,
+          "durability": 900,
+          "price": 2800,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Orcish Helm",
+          "armorPoints": 4,
+          "weight": 4.4,
+          "durability": 300,
+          "price": 1200,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Orcish Pauldron",
+          "armorPoints": 4,
+          "weight": 8,
+          "durability": 300,
+          "price": 960,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Orcish Gauntlet",
+          "armorPoints": 4,
+          "weight": 4.4,
+          "durability": 150,
+          "price": 400,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Orcish Greaves",
+          "armorPoints": 4,
+          "weight": 13.45,
+          "durability": 300,
+          "price": 1760,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Orcish Boots",
+          "armorPoints": 4,
+          "weight": 17,
+          "durability": 300,
+          "price": 800,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "dreugh",
+      "name": "Dreugh",
+      "type": "Medium",
+      "rating": 5,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Dreugh Cuirass",
+          "armorPoints": 15,
+          "weight": 27,
+          "durability": 1200,
+          "price": 5250,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Dreugh Helm",
+          "armorPoints": 5,
+          "weight": 4.5,
+          "durability": 400,
+          "price": 2250,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Dreugh Pauldron",
+          "armorPoints": 5,
+          "weight": 9,
+          "durability": 400,
+          "price": 1785,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Dreugh Gauntlet",
+          "armorPoints": 5,
+          "weight": 4.5,
+          "durability": 200,
+          "price": 790,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Dreugh Greaves",
+          "armorPoints": 5,
+          "weight": 15,
+          "durability": 400,
+          "price": 3310,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Dreugh Boots",
+          "armorPoints": 5,
+          "weight": 18,
+          "durability": 400,
+          "price": 1525,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "indoril",
+      "name": "Indoril",
+      "type": "Medium",
+      "rating": 5,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Indoril Cuirass",
+          "armorPoints": 15,
+          "weight": 27,
+          "durability": 1350,
+          "price": 7000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Indoril Helm",
+          "armorPoints": 5,
+          "weight": 4.5,
+          "durability": 450,
+          "price": 3000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Indoril Pauldron",
+          "armorPoints": 5,
+          "weight": 9,
+          "durability": 450,
+          "price": 2400,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Indoril Gauntlet",
+          "armorPoints": 5,
+          "weight": 4.5,
+          "durability": 225,
+          "price": 1400,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Indoril Greaves",
+          "armorPoints": 5,
+          "weight": 15,
+          "durability": 450,
+          "price": 4410,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Indoril Boots",
+          "armorPoints": 5,
+          "weight": 18,
+          "durability": 450,
+          "price": 2000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "adamantium",
+      "name": "Adamantium",
+      "type": "Medium",
+      "rating": 5,
+      "source": "TR",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Adamantium Cuirass",
+          "armorPoints": 15,
+          "weight": 25,
+          "durability": 900,
+          "price": 10000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Adamantium Helm",
+          "armorPoints": 5,
+          "weight": 4,
+          "durability": 300,
+          "price": 5000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Adamantium Pauldron",
+          "armorPoints": 5,
+          "weight": 8.5,
+          "durability": 300,
+          "price": 3400,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Adamantium Gauntlet",
+          "armorPoints": 5,
+          "weight": 4.5,
+          "durability": 150,
+          "price": 1500,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Adamantium Greaves",
+          "armorPoints": 5,
+          "weight": 14,
+          "durability": 300,
+          "price": 6300,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Adamantium Boots",
+          "armorPoints": 5,
+          "weight": 17,
+          "durability": 300,
+          "price": 2900,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "stalhrim-ice",
+      "name": "Stalhrim (Ice)",
+      "type": "Medium",
+      "rating": 6,
+      "source": "BM",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Stalhrim (Ice) Cuirass",
+          "armorPoints": 18,
+          "weight": 27,
+          "durability": 990,
+          "price": 5000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Stalhrim (Ice) Helm",
+          "armorPoints": 6,
+          "weight": 4,
+          "durability": 330,
+          "price": 2000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Stalhrim (Ice) Pauldron",
+          "armorPoints": 6,
+          "weight": 9,
+          "durability": 330,
+          "price": 1700,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Stalhrim (Ice) Gauntlet",
+          "armorPoints": 6,
+          "weight": 4.5,
+          "durability": 165,
+          "price": 750,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Stalhrim (Ice) Greaves",
+          "armorPoints": 6,
+          "weight": 15,
+          "durability": 330,
+          "price": 3150,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Stalhrim (Ice) Boots",
+          "armorPoints": 6,
+          "weight": 18,
+          "durability": 330,
+          "price": 1450,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "royal-guard",
+      "name": "Royal Guard",
+      "type": "Medium",
+      "rating": 6,
+      "source": "TR",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Royal Guard Cuirass",
+          "armorPoints": 18,
+          "weight": 27,
+          "durability": 1500,
+          "price": 8000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Royal Guard Helm",
+          "armorPoints": 6,
+          "weight": 4,
+          "durability": 500,
+          "price": 550,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Royal Guard Pauldron",
+          "armorPoints": 6,
+          "weight": 9,
+          "durability": 500,
+          "price": 2720,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Royal Guard Gauntlet",
+          "armorPoints": 6,
+          "weight": 4.5,
+          "durability": 250,
+          "price": 1200,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Royal Guard Greaves",
+          "armorPoints": 6,
+          "weight": 15,
+          "durability": 500,
+          "price": 5040,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Royal Guard Boots",
+          "armorPoints": 6,
+          "weight": 18,
+          "durability": 500,
+          "price": 2320,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "iron",
+      "name": "Iron",
+      "type": "Heavy",
+      "rating": 3,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Iron Cuirass",
+          "armorPoints": 9,
+          "weight": 30,
+          "durability": 300,
+          "price": 70,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Iron Helm",
+          "armorPoints": 3,
+          "weight": 5,
+          "durability": 100,
+          "price": 30,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Iron Pauldron",
+          "armorPoints": 3,
+          "weight": 10,
+          "durability": 100,
+          "price": 24,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Iron Gauntlet",
+          "armorPoints": 3,
+          "weight": 7,
+          "durability": 50,
+          "price": 14,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Iron Greaves",
+          "armorPoints": 3,
+          "weight": 18,
+          "durability": 100,
+          "price": 44,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Iron Boots",
+          "armorPoints": 3,
+          "weight": 19,
+          "durability": 100,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "steel",
+      "name": "Steel",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Steel Cuirass",
+          "armorPoints": 12,
+          "weight": 30,
+          "durability": 450,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Steel Helm",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 150,
+          "price": 60,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Steel Pauldron",
+          "armorPoints": 4,
+          "weight": 10,
+          "durability": 150,
+          "price": 48,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Steel Gauntlet",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 75,
+          "price": 28,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Steel Greaves",
+          "armorPoints": 4,
+          "weight": 18,
+          "durability": 150,
+          "price": 88,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Steel Boots",
+          "armorPoints": 4,
+          "weight": 20,
+          "durability": 150,
+          "price": 40,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-steel",
+      "name": "Imperial Steel",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Steel Cuirass",
+          "armorPoints": 12,
+          "weight": 29,
+          "durability": 480,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Steel Helm",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 160,
+          "price": 70,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Steel Pauldron",
+          "armorPoints": 4,
+          "weight": 10,
+          "durability": 160,
+          "price": 53,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Steel Gauntlet",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 80,
+          "price": 33,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Steel Greaves",
+          "armorPoints": 4,
+          "weight": 17,
+          "durability": 160,
+          "price": 98,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Steel Boots",
+          "armorPoints": 4,
+          "weight": 19,
+          "durability": 160,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "nordic-iron",
+      "name": "Nordic Iron",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Nordic Iron Cuirass",
+          "armorPoints": 12,
+          "weight": 35,
+          "durability": 480,
+          "price": 130,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Nordic Iron Helm",
+          "armorPoints": 4,
+          "weight": 8,
+          "durability": 160,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Nordic Iron Pauldron",
+          "armorPoints": 4,
+          "weight": 11.5,
+          "durability": 160,
+          "price": 44,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Nordic Iron Gauntlet",
+          "armorPoints": 4,
+          "weight": 6,
+          "durability": 80,
+          "price": 26,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Nordic Iron Greaves",
+          "armorPoints": 4,
+          "weight": 21,
+          "durability": 160,
+          "price": 82,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Nordic Iron Boots",
+          "armorPoints": 4,
+          "weight": 23,
+          "durability": 160,
+          "price": 38,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "nordic-trollbone",
+      "name": "Nordic Trollbone",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Nordic Trollbone Cuirass",
+          "armorPoints": 12,
+          "weight": 32,
+          "durability": 540,
+          "price": 165,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Nordic Trollbone Helm",
+          "armorPoints": 4,
+          "weight": 8,
+          "durability": 180,
+          "price": 65,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Nordic Trollbone Pauldron",
+          "armorPoints": 4,
+          "weight": 10.5,
+          "durability": 180,
+          "price": 56,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Nordic Trollbone Gauntlet",
+          "armorPoints": 4,
+          "weight": 5.5,
+          "durability": 90,
+          "price": 33,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Nordic Trollbone Greaves",
+          "armorPoints": 4,
+          "weight": 19,
+          "durability": 180,
+          "price": 105,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Nordic Trollbone Boots",
+          "armorPoints": 4,
+          "weight": 21,
+          "durability": 180,
+          "price": 48,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-templar",
+      "name": "Imperial Templar",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Templar Cuirass",
+          "armorPoints": 12,
+          "weight": 30,
+          "durability": 540,
+          "price": 175,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Templar Helm",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 180,
+          "price": 75,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Templar Pauldron",
+          "armorPoints": 4,
+          "weight": 10,
+          "durability": 180,
+          "price": 60,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Templar Gauntlet",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 90,
+          "price": 25,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Templar Greaves",
+          "armorPoints": 4,
+          "weight": 18,
+          "durability": 180,
+          "price": 110,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Templar Boots",
+          "armorPoints": 4,
+          "weight": 20,
+          "durability": 180,
+          "price": 50,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "imperial-silver",
+      "name": "Imperial Silver",
+      "type": "Heavy",
+      "rating": 4,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Imperial Silver Cuirass",
+          "armorPoints": 12,
+          "weight": 30,
+          "durability": 540,
+          "price": 280,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Imperial Silver Helm",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 180,
+          "price": 120,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Imperial Silver Pauldron",
+          "armorPoints": 4,
+          "weight": 10,
+          "durability": 180,
+          "price": 95,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Imperial Silver Gauntlet",
+          "armorPoints": 4,
+          "weight": 5,
+          "durability": 90,
+          "price": 56,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Imperial Silver Greaves",
+          "armorPoints": 4,
+          "weight": 18,
+          "durability": 180,
+          "price": 175,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Imperial Silver Boots",
+          "armorPoints": 4,
+          "weight": 19.5,
+          "durability": 180,
+          "price": 81,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "dwemer",
+      "name": "Dwemer",
+      "type": "Heavy",
+      "rating": 5,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Dwemer Cuirass",
+          "armorPoints": 15,
+          "weight": 30,
+          "durability": 600,
+          "price": 1050,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Dwemer Helm",
+          "armorPoints": 5,
+          "weight": 5,
+          "durability": 200,
+          "price": 450,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Dwemer Pauldron",
+          "armorPoints": 5,
+          "weight": 10,
+          "durability": 200,
+          "price": 360,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Dwemer Gauntlet",
+          "armorPoints": 5,
+          "weight": 5,
+          "durability": 100,
+          "price": 150,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Dwemer Greaves",
+          "armorPoints": 5,
+          "weight": 18,
+          "durability": 200,
+          "price": 660,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Dwemer Boots",
+          "armorPoints": 5,
+          "weight": 20,
+          "durability": 200,
+          "price": 300,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "nordic-mail",
+      "name": "Nordic Mail",
+      "type": "Heavy",
+      "rating": 6,
+      "source": "BM",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Nordic Mail Cuirass",
+          "armorPoints": 18,
+          "weight": 30,
+          "durability": 990,
+          "price": 5000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Nordic Mail Helm",
+          "armorPoints": 6,
+          "weight": 8,
+          "durability": 330,
+          "price": 1000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Nordic Mail Pauldron",
+          "armorPoints": 6,
+          "weight": 10,
+          "durability": 330,
+          "price": 1700,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Nordic Mail Gauntlet",
+          "armorPoints": 6,
+          "weight": 5,
+          "durability": 165,
+          "price": 1000,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Nordic Mail Greaves",
+          "armorPoints": 6,
+          "weight": 18,
+          "durability": 330,
+          "price": 3150,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Nordic Mail Boots",
+          "armorPoints": 6,
+          "weight": 19.5,
+          "durability": 330,
+          "price": 1450,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "ebony",
+      "name": "Ebony",
+      "type": "Heavy",
+      "rating": 7,
+      "source": "Morrowind",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Ebony Cuirass",
+          "armorPoints": 21,
+          "weight": 60,
+          "durability": 1800,
+          "price": 35000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Ebony Helm",
+          "armorPoints": 7,
+          "weight": 10,
+          "durability": 600,
+          "price": 15000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Ebony Pauldron",
+          "armorPoints": 7,
+          "weight": 20,
+          "durability": 600,
+          "price": 12000,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Ebony Gauntlet",
+          "armorPoints": 7,
+          "weight": 10,
+          "durability": 300,
+          "price": 5000,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Ebony Greaves",
+          "armorPoints": 7,
+          "weight": 36,
+          "durability": 600,
+          "price": 22000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Ebony Boots",
+          "armorPoints": 7,
+          "weight": 40,
+          "durability": 600,
+          "price": 10000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "her-hands",
+      "name": "Her Hand's",
+      "type": "Heavy",
+      "rating": 8,
+      "source": "TR",
+      "note": null,
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Her Hand's Cuirass",
+          "armorPoints": 24,
+          "weight": 90,
+          "durability": 2700,
+          "price": 50000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Her Hand's Helm",
+          "armorPoints": 8,
+          "weight": 15,
+          "durability": 900,
+          "price": 12000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Her Hand's Pauldron",
+          "armorPoints": 8,
+          "weight": 29.5,
+          "durability": 900,
+          "price": 17000,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Her Hand's Gauntlet",
+          "armorPoints": 8,
+          "weight": 15.5,
+          "durability": 450,
+          "price": 10000,
+          "notInMorrowind": true,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Her Hand's Greaves",
+          "armorPoints": 8,
+          "weight": 54,
+          "durability": 900,
+          "price": 31500,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Her Hand's Boots",
+          "armorPoints": 8,
+          "weight": 58.5,
+          "durability": 900,
+          "price": 14500,
+          "notInMorrowind": true,
+          "wornAsPair": false
+        }
+      ]
+    },
+    {
+      "id": "daedric",
+      "name": "Daedric",
+      "type": "Heavy",
+      "rating": 8,
+      "source": "Morrowind",
+      "note": "Daedric helms come as the Face of God, Face of Terror and Face of Inspiration; all use these stats.",
+      "pieces": [
+        {
+          "slot": "cuirass",
+          "name": "Daedric Cuirass",
+          "armorPoints": 24,
+          "weight": 90,
+          "durability": 2400,
+          "price": 70000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "helm",
+          "name": "Daedric Helm",
+          "armorPoints": 8,
+          "weight": 15,
+          "durability": 800,
+          "price": 15000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "pauldron",
+          "name": "Daedric Pauldron",
+          "armorPoints": 8,
+          "weight": 30,
+          "durability": 800,
+          "price": 24000,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "gauntlet",
+          "name": "Daedric Gauntlet",
+          "armorPoints": 8,
+          "weight": 15,
+          "durability": 400,
+          "price": 14000,
+          "notInMorrowind": false,
+          "wornAsPair": true
+        },
+        {
+          "slot": "greaves",
+          "name": "Daedric Greaves",
+          "armorPoints": 8,
+          "weight": 54,
+          "durability": 800,
+          "price": 44000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        },
+        {
+          "slot": "boots",
+          "name": "Daedric Boots",
+          "armorPoints": 8,
+          "weight": 60,
+          "durability": 800,
+          "price": 20000,
+          "notInMorrowind": false,
+          "wornAsPair": false
+        }
+      ]
+    }
+  ],
+  "shields": [
+    {
+      "id": "netch-leather-shield",
+      "name": "Netch Leather Shield",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 6,
+      "durability": 100,
+      "price": 17,
+      "source": "Morrowind"
+    },
+    {
+      "id": "nordic-leather-shield",
+      "name": "Nordic Leather Shield",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 4.5,
+      "durability": 100,
+      "price": 25,
+      "source": "Morrowind"
+    },
+    {
+      "id": "riekling-shield",
+      "name": "Riekling Shield",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 2,
+      "durability": 200,
+      "price": 50,
+      "source": "BM"
+    },
+    {
+      "id": "chitin-shield",
+      "name": "Chitin Shield",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 4,
+      "durability": 200,
+      "price": 22,
+      "source": "Morrowind"
+    },
+    {
+      "id": "wolf-shield",
+      "name": "Wolf Shield",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 8,
+      "durability": 100,
+      "price": 100,
+      "source": "BM"
+    },
+    {
+      "id": "goblin-buckler",
+      "name": "Goblin Buckler",
+      "type": "Light",
+      "ac": 1,
+      "tower": false,
+      "weight": 5,
+      "durability": 500,
+      "price": 1000,
+      "source": "TR"
+    },
+    {
+      "id": "netch-leather-tower-shield",
+      "name": "Netch Leather Tower Shield",
+      "type": "Light",
+      "ac": 2,
+      "tower": true,
+      "weight": 9,
+      "durability": 100,
+      "price": 25,
+      "source": "Morrowind"
+    },
+    {
+      "id": "chitin-tower-shield",
+      "name": "Chitin Tower Shield",
+      "type": "Light",
+      "ac": 2,
+      "tower": true,
+      "weight": 6,
+      "durability": 240,
+      "price": 32,
+      "source": "Morrowind"
+    },
+    {
+      "id": "glass-shield",
+      "name": "Glass Shield",
+      "type": "Light",
+      "ac": 2,
+      "tower": false,
+      "weight": 9,
+      "durability": 1000,
+      "price": 13600,
+      "source": "Morrowind"
+    },
+    {
+      "id": "glass-tower-shield",
+      "name": "Glass Tower Shield",
+      "type": "Light",
+      "ac": 3,
+      "tower": true,
+      "weight": 9,
+      "durability": 1100,
+      "price": 20000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "bear-shield",
+      "name": "Bear Shield",
+      "type": "Medium",
+      "ac": 1,
+      "tower": false,
+      "weight": 10,
+      "durability": 150,
+      "price": 100,
+      "source": "BM"
+    },
+    {
+      "id": "bonemold-shield",
+      "name": "Bonemold Shield",
+      "type": "Medium",
+      "ac": 1,
+      "tower": false,
+      "weight": 10,
+      "durability": 300,
+      "price": 170,
+      "source": "Morrowind"
+    },
+    {
+      "id": "bonemold-tower-shield",
+      "name": "Bonemold Tower Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": true,
+      "weight": 13,
+      "durability": 340,
+      "price": 250,
+      "source": "Morrowind"
+    },
+    {
+      "id": "hlaalu-redoran-telvanni-guard-shield",
+      "name": "Hlaalu / Redoran / Telvanni Guard Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": true,
+      "weight": 13,
+      "durability": 340,
+      "price": 250,
+      "source": "Morrowind"
+    },
+    {
+      "id": "dragonscale-tower-shield",
+      "name": "Dragonscale Tower Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": true,
+      "weight": 12,
+      "durability": 440,
+      "price": 230,
+      "source": "Morrowind"
+    },
+    {
+      "id": "dreugh-shield",
+      "name": "Dreugh Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": false,
+      "weight": 13.5,
+      "durability": 800,
+      "price": 2550,
+      "source": "Morrowind"
+    },
+    {
+      "id": "indoril-shield",
+      "name": "Indoril Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": false,
+      "weight": 13.5,
+      "durability": 900,
+      "price": 2000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "stalhrim-ice-shield",
+      "name": "Stalhrim (Ice) Shield",
+      "type": "Medium",
+      "ac": 2,
+      "tower": false,
+      "weight": 13,
+      "durability": 400,
+      "price": 1000,
+      "source": "BM"
+    },
+    {
+      "id": "orcish-tower-shield",
+      "name": "Orcish Tower Shield",
+      "type": "Medium",
+      "ac": 3,
+      "tower": true,
+      "weight": 13.4,
+      "durability": 640,
+      "price": 2000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "iron-shield",
+      "name": "Iron Shield",
+      "type": "Heavy",
+      "ac": 2,
+      "tower": false,
+      "weight": 15,
+      "durability": 200,
+      "price": 34,
+      "source": "Morrowind"
+    },
+    {
+      "id": "steel-shield",
+      "name": "Steel Shield",
+      "type": "Heavy",
+      "ac": 2,
+      "tower": false,
+      "weight": 15,
+      "durability": 300,
+      "price": 68,
+      "source": "Morrowind"
+    },
+    {
+      "id": "imperial-shield",
+      "name": "Imperial Shield",
+      "type": "Heavy",
+      "ac": 2,
+      "tower": false,
+      "weight": 14,
+      "durability": 320,
+      "price": 78,
+      "source": "Morrowind"
+    },
+    {
+      "id": "nordic-trollbone-shield",
+      "name": "Nordic Trollbone Shield",
+      "type": "Heavy",
+      "ac": 2,
+      "tower": false,
+      "weight": 16,
+      "durability": 360,
+      "price": 78,
+      "source": "Morrowind"
+    },
+    {
+      "id": "dwemer-shield",
+      "name": "Dwemer Shield",
+      "type": "Heavy",
+      "ac": 2,
+      "tower": false,
+      "weight": 15,
+      "durability": 400,
+      "price": 510,
+      "source": "Morrowind"
+    },
+    {
+      "id": "iron-tower-shield",
+      "name": "Iron Tower Shield",
+      "type": "Heavy",
+      "ac": 3,
+      "tower": true,
+      "weight": 18,
+      "durability": 240,
+      "price": 50,
+      "source": "Morrowind"
+    },
+    {
+      "id": "steel-tower-shield",
+      "name": "Steel Tower Shield",
+      "type": "Heavy",
+      "ac": 3,
+      "tower": true,
+      "weight": 20,
+      "durability": 360,
+      "price": 100,
+      "source": "Morrowind"
+    },
+    {
+      "id": "nordic-mail-shield",
+      "name": "Nordic Mail Shield",
+      "type": "Heavy",
+      "ac": 3,
+      "tower": false,
+      "weight": 20,
+      "durability": 500,
+      "price": 1000,
+      "source": "BM"
+    },
+    {
+      "id": "ebony-shield",
+      "name": "Ebony Shield",
+      "type": "Heavy",
+      "ac": 3,
+      "tower": false,
+      "weight": 30,
+      "durability": 1200,
+      "price": 17000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "daedric-shield",
+      "name": "Daedric Shield",
+      "type": "Heavy",
+      "ac": 3,
+      "tower": false,
+      "weight": 45,
+      "durability": 1600,
+      "price": 34000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "ebony-tower-shield",
+      "name": "Ebony Tower Shield",
+      "type": "Heavy",
+      "ac": 4,
+      "tower": true,
+      "weight": 30,
+      "durability": 1200,
+      "price": 25000,
+      "source": "Morrowind"
+    },
+    {
+      "id": "daedric-tower-shield",
+      "name": "Daedric Tower Shield",
+      "type": "Heavy",
+      "ac": 4,
+      "tower": true,
+      "weight": 45,
+      "durability": 1600,
+      "price": 50000,
+      "source": "Morrowind"
+    }
+  ]
+}

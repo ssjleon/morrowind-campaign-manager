@@ -1,0 +1,2063 @@
+{
+  "source": "Morrowind Classes (final)",
+  "casterTracks": {
+    "levels": [
+      "Novice",
+      "Apprentice",
+      "Journeyman",
+      "Expert",
+      "Master"
+    ],
+    "note": "Class level at which a spell level can first be learned in proficient schools. In other schools only Novice spells, without proficiency.",
+    "tracks": {
+      "Full": [
+        1,
+        3,
+        6,
+        10,
+        15
+      ],
+      "Half": [
+        1,
+        4,
+        8,
+        13,
+        null
+      ],
+      "Minor": [
+        3,
+        6,
+        11,
+        17,
+        null
+      ]
+    }
+  },
+  "favoredAttributesRule": "+1 to both favored attribute scores and proficiency in both saving throws",
+  "classes": [
+    {
+      "id": "warrior",
+      "name": "Warrior",
+      "description": "Warriors are the professional soldiers, mercenaries and guild fighters of Tamriel. The Fighters Guild, the Imperial Legion and every Great House pay well for anyone who can hold a line, swing any weapon and keep their own armor in good repair.",
+      "specialization": "Combat",
+      "hitDie": "d12",
+      "favoredAttributes": [
+        "strength",
+        "endurance"
+      ],
+      "proficiencies": {
+        "armor": "Light, Medium and Heavy armor; Block (shields)",
+        "weapons": "All weapon skills: Long Blade, Short Blade, Axe, Blunt Weapon, Spear, Marksman, Hand-to-hand",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Athletics and Armorer, plus 2 of: Acrobatics, Lore, Medicine, Survival, Insight, Speechcraft, Perception"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Fighting Style",
+          "text": "Choose one style. Sword and Board: +1 AC while holding a shield. Two-Handed: reroll 1s and 2s on the damage dice of two-handed weapons (keep the new roll). Twin Blades: add your attribute mod to the damage of your off-hand attack. Marksman: +2 to hit with Marksman weapons. Duelist: +2 damage with a one-handed melee weapon while you hold nothing in your other hand (no shield and no off-hand weapon)."
+        },
+        {
+          "level": 1,
+          "name": "Second Wind",
+          "text": "As a bonus action, regain 1d10 + your level in Health and 2 fatigue. Once per short rest."
+        },
+        {
+          "level": 2,
+          "name": "Battle Surge",
+          "text": "Once per short rest, take one extra action on your turn. It cannot be a magic action."
+        },
+        {
+          "level": 5,
+          "name": "Extra Attack",
+          "text": "When you take the Attack action, you attack twice."
+        },
+        {
+          "level": 7,
+          "name": "Conditioned",
+          "text": "Your power attacks cost 1 less fatigue (minimum 1), Block costs you no fatigue, and you no longer pay the heavy armor fatigue cost."
+        },
+        {
+          "level": 10,
+          "name": "Armor Training",
+          "text": "+1 AC while you wear armor. With an armorer's hammer, you can repair gear during a short rest without the hammer losing a use, and your Armorer checks to repair never fail (a check of 9 or less still restores durability)."
+        },
+        {
+          "level": 13,
+          "name": "Indomitable",
+          "text": "When you fail a saving throw, you can reroll it and must use the new roll. Once per long rest (twice from level 18)."
+        },
+        {
+          "level": 15,
+          "name": "Extra Attack (2)",
+          "text": "When you take the Attack action, you attack three times."
+        },
+        {
+          "level": 18,
+          "name": "Guild Champion",
+          "text": "Second Wind and Battle Surge can each be used twice per short rest, and Indomitable twice per long rest."
+        }
+      ],
+      "subclassTitle": "Warrior Specialties",
+      "subclasses": [
+        {
+          "id": "knight",
+          "name": "Knight",
+          "description": "Knights are noble warriors sworn to a lord, an order or the Emperor. They carry enchanted gear and potions into battle, and know how to make both.",
+          "grants": "Proficiency in Enchant and Alchemy; expertise in Block.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Knightly Training",
+              "text": "You gain proficiency in Enchant and Alchemy, and expertise in Block. Using an enchanted item's Used effect is a bonus action for you, and so is pouring a potion into an ally within 5 ft."
+            },
+            {
+              "level": 6,
+              "name": "Potent Draughts",
+              "text": "Potions you drink restore extra Health, magicka or fatigue equal to your proficiency bonus."
+            },
+            {
+              "level": 9,
+              "name": "Rallying Banner",
+              "text": "As a bonus action, you and allies within 30 ft gain temporary Health equal to your level. Once per short rest."
+            },
+            {
+              "level": 11,
+              "name": "Charged Steel",
+              "text": "Once per turn when you hit with a weapon, you can add 1d8 fire, frost or shock damage (your choice). Uses equal to your proficiency bonus per long rest."
+            },
+            {
+              "level": 14,
+              "name": "Steady Hands",
+              "text": "When you brew a potion or enchant an item, roll twice and use the higher result."
+            },
+            {
+              "level": 17,
+              "name": "Bulwark of the Order",
+              "text": "Allies within 5 ft of you gain +1 AC while you hold a shield or wear heavy armor."
+            },
+            {
+              "level": 19,
+              "name": "Paragon",
+              "text": "You have advantage on saving throws against spells while wearing armor, and Charged Steel deals 2d8."
+            }
+          ]
+        },
+        {
+          "id": "crusader",
+          "name": "Crusader",
+          "description": "Crusaders are holy warriors of the Tribunal Temple or the Imperial Cult. They fight on the front line and use Restoration to keep themselves and their companions standing.",
+          "grants": "Proficiency in Restoration (Minor caster track) and Willpower saving throws.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Faith Made Steel",
+              "text": "You gain proficiency in Restoration and in Willpower saving throws, and learn spells on the Minor caster track."
+            },
+            {
+              "level": 6,
+              "name": "Holy Strike",
+              "text": "When you hit with a melee weapon, spend 5 magicka to deal +1d8 damage (+2d8 against undead and Daedra). Once per turn."
+            },
+            {
+              "level": 9,
+              "name": "Battle Prayer",
+              "text": "You can cast Restoration spells of Apprentice level or lower as a bonus action. It still counts as your magic action for the turn."
+            },
+            {
+              "level": 11,
+              "name": "Aura of Faith",
+              "text": "You and allies within 10 ft add +1 to saving throws while you are conscious."
+            },
+            {
+              "level": 14,
+              "name": "Cleansing Touch",
+              "text": "As an action, end one disease, poison or paralysis on a creature you touch. No magicka needed. Uses equal to your Willpower mod (minimum 1) per long rest."
+            },
+            {
+              "level": 17,
+              "name": "Greater Aura",
+              "text": "Aura of Faith becomes +2 and reaches 30 ft. Holy Strike deals 2d8 (3d8 against undead and Daedra)."
+            },
+            {
+              "level": 19,
+              "name": "Champion of the Faith",
+              "text": "Once per long rest, for 1 minute, you have resistance to all damage from undead and Daedra, and your Holy Strike costs no magicka."
+            }
+          ]
+        },
+        {
+          "id": "blademaster",
+          "name": "Blademaster",
+          "description": "Redguard sword-singers, Hlaalu duelists and arena champions of the Imperial cities spend their lives mastering one weapon. A Blademaster fights with a single one-handed long blade or short blade and turns every opening, and every mistake an enemy makes, into a cut.",
+          "grants": "Mastery of a single one-handed long blade or short blade: precise strikes, parries and ripostes.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Blade Discipline",
+              "text": "Blademaster features only work while you wield a single one-handed Long Blade or Short Blade weapon and hold nothing in your other hand (no shield and no off-hand weapon). While you do, you gain +1 to attack rolls with it and score a critical hit on a roll one lower than normal: 19–20, or 18–20 with a Keen weapon."
+            },
+            {
+              "level": 6,
+              "name": "Parry and Riposte",
+              "text": "When a creature hits you with a melee attack while Blade Discipline applies, you can use your reaction and 1 fatigue to add your proficiency bonus to your AC against that attack. If this makes the attack miss, you can make one melee attack against the attacker as part of the same reaction."
+            },
+            {
+              "level": 9,
+              "name": "Feint",
+              "text": "As a bonus action, spend 1 fatigue to feint at a creature within 5 ft of you. Your next attack against it this turn has advantage and deals an extra 1d8 damage if it hits."
+            },
+            {
+              "level": 11,
+              "name": "Disarming Strike",
+              "text": "When you hit a creature with a power attack, you can choose to disarm it instead of the power attack's usual effect: it must pass a Strength saving throw or drop one weapon or object it is holding, which lands 10 ft away. The DC is 8 + proficiency + your blade's governing attribute mod: Strength for a long blade, Speed for a short blade."
+            },
+            {
+              "level": 14,
+              "name": "Flowing Steel",
+              "text": "When you score a critical hit, you regain 2 fatigue and can move up to 10 ft without provoking opportunity attacks."
+            },
+            {
+              "level": 17,
+              "name": "Master's Precision",
+              "text": "Your critical hit range with Blade Discipline improves by one more: 18–20, or 17–20 with a Keen weapon. Parry and Riposte no longer costs fatigue."
+            },
+            {
+              "level": 19,
+              "name": "Sword-Singer",
+              "text": "Once per round, when a creature misses you with a melee attack, you can make one melee attack against it without using your reaction."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mage",
+      "name": "Mage",
+      "description": "Mages study magic as a science. Most train in the halls of the Mages Guild, though House Telvanni, the Imperial Battlemages and wandering scholars teach it too. A mage can cast from every school, makes potions and enchanted items, and keeps a short blade for when the magicka runs out.",
+      "specialization": "Magic",
+      "hitDie": "d8",
+      "favoredAttributes": [
+        "intelligence",
+        "willpower"
+      ],
+      "proficiencies": {
+        "armor": "Unarmored only",
+        "weapons": "Short Blade",
+        "magic": "All six schools: Alteration, Conjuration, Destruction, Illusion, Mysticism, Restoration (Full caster track)",
+        "skills": "Enchant and Alchemy, plus 2 of: Lore, Investigation, Medicine, Insight, Speechcraft, Perception"
+      },
+      "casterTrack": "Full",
+      "features": [
+        {
+          "level": 1,
+          "name": "Spellcasting",
+          "text": "You learn spells on the Full caster track in all six schools, and you start with every starting spell for free."
+        },
+        {
+          "level": 1,
+          "name": "Efficient Casting",
+          "text": "Novice spells cost you 1 less magicka (minimum 1)."
+        },
+        {
+          "level": 2,
+          "name": "Meditation",
+          "text": "Once per long rest, a short rest recovers magicka equal to 5 × your level and gives one enchanted item you carry 1 use back."
+        },
+        {
+          "level": 5,
+          "name": "School Focus",
+          "text": "Choose a school. You gain +1 to hit and to your Spell Save DC with it."
+        },
+        {
+          "level": 7,
+          "name": "Efficient Casting (2)",
+          "text": "Apprentice spells now cost you 2 less magicka as well."
+        },
+        {
+          "level": 10,
+          "name": "Spell Weaving",
+          "text": "Once per short rest, you can take a second magic action on your turn."
+        },
+        {
+          "level": 13,
+          "name": "School Focus (2)",
+          "text": "Choose a second school for School Focus, or raise your first to +2."
+        },
+        {
+          "level": 15,
+          "name": "Arcane Resilience",
+          "text": "You have advantage on saving throws against spells, and Journeyman spells cost you 4 less magicka."
+        },
+        {
+          "level": 18,
+          "name": "Archmage",
+          "text": "Spell Weaving can be used twice per short rest, and Master and Expert spells cost you 10% less magicka (round down)."
+        }
+      ],
+      "subclassTitle": "Mage Specialties",
+      "subclasses": [
+        {
+          "id": "battlemage",
+          "name": "Battlemage",
+          "description": "Battlemages are war wizards of the Imperial Legion and the Mages Guild. They wear heavy armor, carry an axe or mace, and add fire, frost and summoned Daedra to every fight.",
+          "grants": "Proficiency in Heavy Armor, Axe and Blunt Weapon; expertise in Destruction and Conjuration.",
+          "features": [
+            {
+              "level": 3,
+              "name": "War Wizard",
+              "text": "You gain proficiency in Heavy Armor, Axe and Blunt Weapon, and expertise in Destruction and Conjuration."
+            },
+            {
+              "level": 6,
+              "name": "Extra Attack",
+              "text": "When you take the Attack action, you attack twice. You can replace one of these attacks with a Novice Destruction spell."
+            },
+            {
+              "level": 9,
+              "name": "Armored Caster",
+              "text": "You no longer pay the heavy armor fatigue cost."
+            },
+            {
+              "level": 11,
+              "name": "Elemental Edge",
+              "text": "When you hit with a weapon, spend 3 magicka to add 1d6 fire, frost or shock damage. Once per turn."
+            },
+            {
+              "level": 14,
+              "name": "Bound Commander",
+              "text": "Your summoned creatures and Bound items last twice as long."
+            },
+            {
+              "level": 17,
+              "name": "Destructive Surge",
+              "text": "Add your Willpower mod to the damage of your Destruction spells. Elemental Edge deals 2d6."
+            },
+            {
+              "level": 19,
+              "name": "Battle Conjurer",
+              "text": "Once per long rest, cast a Conjuration spell and a Destruction spell on the same turn."
+            }
+          ]
+        },
+        {
+          "id": "healer",
+          "name": "Healer",
+          "description": "Healers swear oaths to cure the sick and mend the wounded. Temple healers and Mages Guild restorers travel with mace and staff, and few bandits want to fight someone who can undo their best blows.",
+          "grants": "Proficiency in Blunt Weapon; expertise in Restoration.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Healer's Oath",
+              "text": "You gain proficiency in Blunt Weapon and expertise in Restoration. Your healing spells restore extra Health equal to your Willpower mod."
+            },
+            {
+              "level": 6,
+              "name": "Curing Touch",
+              "text": "Cast any Cure spell of Apprentice level or lower for no magicka. Once per short rest."
+            },
+            {
+              "level": 9,
+              "name": "Mender",
+              "text": "Restoration spells cost you 2 less magicka (minimum 1)."
+            },
+            {
+              "level": 11,
+              "name": "Temple's Mercy",
+              "text": "As an action, restore Health equal to 5 × your level, split as you choose among creatures within 30 ft. Once per long rest."
+            },
+            {
+              "level": 14,
+              "name": "Blessed Healer",
+              "text": "When you heal another creature with a spell, you regain 1d6 Health."
+            },
+            {
+              "level": 17,
+              "name": "Swift Mending",
+              "text": "You can cast Restoration spells of Journeyman level or lower as a bonus action. It still counts as your magic action."
+            },
+            {
+              "level": 19,
+              "name": "Saint's Hands",
+              "text": "Your Restoration healing dice always roll their maximum."
+            }
+          ]
+        },
+        {
+          "id": "wizard",
+          "name": "Wizard",
+          "description": "Wizards want nothing to do with armor, blades or bandages. In Telvanni towers and the inner halls of the Mages Guild they give their lives to one or two schools of magic, until a spell from their hands can level a hall, fool a city or hold back a Daedra.",
+          "grants": "Expertise in two schools of your choice, and stronger spells instead of armor or weapons.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Arcane Devotion",
+              "text": "Choose two schools of magic: you gain expertise in them (your devoted schools). Your maximum magicka increases by 2 × your level; this counts as part of your base pool, so racial and birthsign bonuses apply to it."
+            },
+            {
+              "level": 6,
+              "name": "Overcharge",
+              "text": "When you cast a spell from a devoted school, you can pay half its magicka cost again (round up) to overcharge it. A damaging spell rolls one extra damage die; any other spell either lasts twice as long or has +2 to its Spell Save DC, your choice."
+            },
+            {
+              "level": 9,
+              "name": "Spell Critical",
+              "text": "Your spell attacks score a critical hit on a roll of 19 or 20. A critical hit with a spell rolls all of its damage dice twice."
+            },
+            {
+              "level": 11,
+              "name": "Sculpt Spells",
+              "text": "When you cast a spell that affects an area, choose up to 1 + your Intelligence mod creatures you can see. They are unaffected by it."
+            },
+            {
+              "level": 14,
+              "name": "Arcane Barrier",
+              "text": "When you take damage, you can use your reaction to spend magicka, up to 3 × your proficiency bonus. The damage is reduced by the magicka spent."
+            },
+            {
+              "level": 17,
+              "name": "Spell Mastery",
+              "text": "Choose one Apprentice spell and one Journeyman spell from your devoted schools. You can cast the Apprentice spell without spending magicka, and the Journeyman spell without spending magicka once per short rest. Both still count as your magic action."
+            },
+            {
+              "level": 19,
+              "name": "Grand Working",
+              "text": "Once per long rest, cast a Master spell from a devoted school without spending magicka, overcharged for free."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "thief",
+      "name": "Thief",
+      "description": "Thieves are pickpockets, burglars and con artists who prefer stealth to violence. Many answer to the Thieves Guild, and almost all believe they are cleverer and more charming than they really are.",
+      "specialization": "Stealth",
+      "hitDie": "d10",
+      "favoredAttributes": [
+        "speed",
+        "agility"
+      ],
+      "proficiencies": {
+        "armor": "Light armor",
+        "weapons": "Short Blade, Marksman, Hand-to-hand",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Sneak, Security and Athletics, plus 3 of: Acrobatics, Mercantile, Speechcraft, Insight, Investigation, Perception"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Expertise",
+          "text": "Choose two of your proficient skills. You gain expertise in them."
+        },
+        {
+          "level": 1,
+          "name": "Light Fingers",
+          "text": "Picking a pocket, picking a lock or disarming a trap takes you a bonus action instead of an action. Your lockpicks and probes only lose a use when you fail."
+        },
+        {
+          "level": 2,
+          "name": "Opportunist",
+          "text": "Once per turn, deal +1d6 damage with a Short Blade or Marksman attack when you have advantage or the target cannot see you. This rises to 2d6 at level 7, 3d6 at level 13 and 4d6 at level 18."
+        },
+        {
+          "level": 5,
+          "name": "Uncanny Dodge",
+          "text": "When an attacker you can see hits you, use your reaction to halve the damage."
+        },
+        {
+          "level": 7,
+          "name": "Evasion",
+          "text": "When a spell or effect lets you make an Agility saving throw for half damage, you take none on a success and half on a failure."
+        },
+        {
+          "level": 10,
+          "name": "Fence's Eye",
+          "text": "You gain expertise in two more skills. You always know an item's true price, and you can sell stolen goods at full price to a fence."
+        },
+        {
+          "level": 13,
+          "name": "Slippery Mind",
+          "text": "You gain proficiency in Willpower saving throws."
+        },
+        {
+          "level": 15,
+          "name": "Shadow Step",
+          "text": "You can Sneak as a bonus action, and sprinting costs you no fatigue."
+        },
+        {
+          "level": 18,
+          "name": "Master Thief",
+          "text": "When you roll a skill check you are proficient in, treat a d20 roll below 10 as a 10."
+        }
+      ],
+      "subclassTitle": "Thief Specialties",
+      "subclasses": [
+        {
+          "id": "acrobat",
+          "name": "Acrobat",
+          "description": "Acrobat is a polite word for a second-story burglar. Acrobats climb, leap and float past guards with the help of Alteration magic.",
+          "grants": "Expertise in Acrobatics and Athletics; proficiency in Spear, Unarmored and Alteration (Minor caster track).",
+          "features": [
+            {
+              "level": 3,
+              "name": "Second-Story Training",
+              "text": "You gain expertise in Acrobatics and Athletics, and proficiency in Spear, Unarmored and Alteration. You learn Alteration spells on the Minor caster track."
+            },
+            {
+              "level": 6,
+              "name": "Featherfall",
+              "text": "You take no falling damage from falls of 60 ft or less, and leaps cost you 1 fatigue."
+            },
+            {
+              "level": 9,
+              "name": "Weightless",
+              "text": "Jump, Levitate, Slowfall and Feather spells cost you half magicka (round up)."
+            },
+            {
+              "level": 11,
+              "name": "Tumble",
+              "text": "Moving through an enemy's space or away from it never provokes an attack. Your jump distance is doubled."
+            },
+            {
+              "level": 14,
+              "name": "Wall Runner",
+              "text": "You can climb at your full movement, and run up to 30 ft along a vertical surface if you end your move on solid ground."
+            },
+            {
+              "level": 17,
+              "name": "Ride the Wind",
+              "text": "Once per short rest, Levitate for 1 minute without spending magicka."
+            },
+            {
+              "level": 19,
+              "name": "Untouchable",
+              "text": "While you are Unarmored and your load is not Heavy or Overloaded (see Encumbrance), you gain +2 AC and Acrobatics checks can never roll below 10."
+            }
+          ]
+        },
+        {
+          "id": "rogue",
+          "name": "Rogue",
+          "description": "Rogues are thieves who do not run. They stand their ground with an axe or a long blade, and count on a quick tongue and a quicker sword arm.",
+          "grants": "Proficiency in Axe, Long Blade and Block.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Street Fighter",
+              "text": "You gain proficiency in Axe, Long Blade and Block. Opportunist now works with these weapons too."
+            },
+            {
+              "level": 6,
+              "name": "Extra Attack",
+              "text": "When you take the Attack action, you attack twice. Opportunist still applies only once per turn."
+            },
+            {
+              "level": 9,
+              "name": "Dirty Fighting",
+              "text": "When you power attack, you can trip the target instead of dealing extra damage. It falls prone unless it passes a Strength saving throw against 8 + proficiency + your Speed mod."
+            },
+            {
+              "level": 11,
+              "name": "Parry",
+              "text": "You can use the Block reaction while holding a one-handed melee weapon instead of a shield, adding your Speed mod instead of your Agility mod."
+            },
+            {
+              "level": 14,
+              "name": "Brawler's Luck",
+              "text": "Once per turn when you miss with a melee attack, you can reroll it."
+            },
+            {
+              "level": 17,
+              "name": "Riposte",
+              "text": "When a creature misses you with a melee attack, use your reaction to make one melee attack against it."
+            },
+            {
+              "level": 19,
+              "name": "Swashbuckler",
+              "text": "Opportunist applies to any attack against a creature you are alone with in melee, even without advantage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barbarian",
+      "name": "Barbarian",
+      "description": "Barbarians are the warrior elite of the Skyrim clans, the Ashlander tribes, the Orc strongholds and the sea reavers. They have little patience for city manners, and fight with a fury that civilised soldiers fear.",
+      "specialization": "Combat",
+      "hitDie": "d12",
+      "favoredAttributes": [
+        "strength",
+        "endurance"
+      ],
+      "proficiencies": {
+        "armor": "Light and Medium armor; Block (shields)",
+        "weapons": "Axe, Blunt Weapon, Long Blade, Short Blade, Spear, Hand-to-hand, and thrown Marksman weapons",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Athletics and Survival, plus 2 of: Acrobatics, Armorer, Perception, Insight, Speechcraft"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Battle Fury",
+          "text": "As a bonus action, enter a fury for 1 minute. You gain +2 damage on Strength melee attacks, resistance to physical damage, advantage on Strength checks and saving throws, and your power attacks cost no fatigue. You cannot cast spells while furious. 2 uses per long rest (3 at level 5, 4 at level 10, 5 at level 18)."
+        },
+        {
+          "level": 1,
+          "name": "Hide of the Wild",
+          "text": "While you wear no armor, your AC is 10 + Speed mod + Endurance mod. You can still use a shield."
+        },
+        {
+          "level": 2,
+          "name": "Reckless Attack",
+          "text": "When you make your first attack on your turn, you can gain advantage on all Strength melee attacks this turn. Attacks against you also have advantage until your next turn."
+        },
+        {
+          "level": 5,
+          "name": "Extra Attack",
+          "text": "When you take the Attack action, you attack twice. Your movement also increases by 10 ft while you wear no heavy armor."
+        },
+        {
+          "level": 7,
+          "name": "Feral Instinct",
+          "text": "You have advantage on initiative rolls, and you cannot be surprised while you are conscious."
+        },
+        {
+          "level": 10,
+          "name": "Fury of the Clans",
+          "text": "Battle Fury's damage bonus becomes +3."
+        },
+        {
+          "level": 13,
+          "name": "Brutal Critical",
+          "text": "When you score a critical hit with a melee weapon, roll one extra weapon damage die."
+        },
+        {
+          "level": 15,
+          "name": "Relentless Fury",
+          "text": "If you drop to 0 Health while furious, you can make an Endurance saving throw (DC 10, +5 each time after the first) to drop to 1 instead. Resets on a long rest."
+        },
+        {
+          "level": 18,
+          "name": "Unending Fury",
+          "text": "Battle Fury only ends early if you fall unconscious or choose to end it, and its damage bonus becomes +4."
+        }
+      ],
+      "subclassTitle": "Barbarian Paths",
+      "subclasses": [
+        {
+          "id": "berserker",
+          "name": "Berserker",
+          "description": "Berserkers charge into battle with a weapon in each hand and do not stop swinging until nothing is left standing.",
+          "grants": "Better dual wielding.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Twin Fury",
+              "text": "You can dual wield any two one-handed weapons, not only Light ones, and add your attribute mod to the off-hand attack's damage."
+            },
+            {
+              "level": 6,
+              "name": "Practiced Dual Strike",
+              "text": "A dual-wielding power attack costs you 2 fatigue instead of 3."
+            },
+            {
+              "level": 9,
+              "name": "Whirlwind",
+              "text": "As an action, spend 3 fatigue to make one attack with each weapon against every creature within 5 ft."
+            },
+            {
+              "level": 11,
+              "name": "Bloodlust",
+              "text": "When you reduce a creature to 0 Health, you can make one weapon attack as a bonus action."
+            },
+            {
+              "level": 14,
+              "name": "Blade Storm",
+              "text": "While furious, you can make one extra off-hand attack as part of your bonus action."
+            },
+            {
+              "level": 17,
+              "name": "Frenzied Defense",
+              "text": "While dual wielding, you gain +1 AC, and +2 while furious."
+            },
+            {
+              "level": 19,
+              "name": "Unstoppable",
+              "text": "While furious, you cannot be paralyzed, frightened or knocked prone."
+            }
+          ]
+        },
+        {
+          "id": "ironclad",
+          "name": "Ironclad",
+          "description": "The Orc strongholds of Orsinium and the Velothi mountains raise warriors who rage in full iron. Ironclads march into battle in heavy armor of their own forging and let the blows of their enemies ring off it.",
+          "grants": "Proficiency in Heavy Armor and Armorer; Battle Fury works in heavy armor.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Iron Hide",
+              "text": "You gain proficiency in Heavy Armor and Armorer. You can enter and keep Battle Fury while wearing heavy armor, and while furious you don't pay the heavy armor fatigue cost."
+            },
+            {
+              "level": 6,
+              "name": "Shoulder Charge",
+              "text": "When you move at least 10 ft in a straight line toward a creature and hit it with a melee attack on the same turn, you can spend 2 fatigue to make it pass a Strength saving throw (8 + proficiency + Strength mod) or be knocked prone."
+            },
+            {
+              "level": 9,
+              "name": "Stronghold Smith",
+              "text": "You gain expertise in Armorer. Repairing your own weapon or armor takes you a bonus action, and while you are conscious your armor can't break: it stops at 1 durability instead of 0."
+            },
+            {
+              "level": 11,
+              "name": "Unbowed",
+              "text": "While you are furious and wearing heavy armor, critical hits against you become normal hits."
+            },
+            {
+              "level": 14,
+              "name": "Living Wall",
+              "text": "While you wear heavy armor, when a creature within 5 ft of you is hit by an attack, you can use your reaction to take the hit instead. You take its damage and any effects that come with it."
+            },
+            {
+              "level": 17,
+              "name": "Malacath's Spite",
+              "text": "While you are furious, a creature within 5 ft of you that hits you with a melee attack takes 1d6 + your Endurance mod damage. This needs no reaction."
+            },
+            {
+              "level": 19,
+              "name": "Mountain of Iron",
+              "text": "While you are furious and wearing heavy armor, you can't be knocked prone or moved against your will, and you reduce the damage of the first hit you take each turn by 5."
+            }
+          ]
+        },
+        {
+          "id": "tongue",
+          "name": "Tongue",
+          "description": "Prerequisite: Nord. Tongues are warriors of the Voice, heirs of Ysgramor and the Tongues of old Skyrim. They shout fire, frost and storm on the battlefield instead of casting spells.",
+          "grants": "Dragon shouts from the Tongue list (see Dragon Shouts at the end of this document).",
+          "features": [
+            {
+              "level": 3,
+              "name": "Thu'um",
+              "text": "You learn two shouts from the Tongue list and can speak one word of power. You can shout while under Battle Fury, since a shout is not a spell."
+            },
+            {
+              "level": 6,
+              "name": "War Cry",
+              "text": "You learn one more Tongue shout. While furious, you can shout one-word shouts as a bonus action."
+            },
+            {
+              "level": 9,
+              "name": "Two Words",
+              "text": "You can now speak two words of power, and you learn one more Tongue shout."
+            },
+            {
+              "level": 11,
+              "name": "Voice of the Warrior",
+              "text": "You learn one more Tongue shout. Creatures have disadvantage on saving throws against your shouts on the turn you enter Battle Fury."
+            },
+            {
+              "level": 14,
+              "name": "Three Words",
+              "text": "You can now speak three words of power, and you learn one more Tongue shout."
+            },
+            {
+              "level": 17,
+              "name": "Call of Valor",
+              "text": "You learn one more Tongue shout, and also learn Call of Valor, which summons heroes of Sovngarde to fight beside you."
+            },
+            {
+              "level": 19,
+              "name": "Dragon Aspect",
+              "text": "Once per long rest, as a bonus action, take on the aspect of a dragon for 1 minute. You gain +2 AC and resistance to physical damage, your Voice recovers at the start of each of your turns whatever the number of words, and your Fire Breath and Frost Breath deal +2d6 damage. Mul Qah Diiv (Strength, Armor, Wyrm)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sorcerer",
+      "name": "Sorcerer",
+      "description": "Sorcerers cast spells for a living, but they lean most on summoning and enchantment. They hoard scrolls, rings and enchanted armor, and enjoy ordering Daedra and the dead around. Unlike most casters, they wear real armor.",
+      "specialization": "Magic",
+      "hitDie": "d8",
+      "favoredAttributes": [
+        "intelligence",
+        "endurance"
+      ],
+      "proficiencies": {
+        "armor": "Medium and Heavy armor",
+        "weapons": "Short Blade, Marksman",
+        "magic": "Conjuration, Mysticism, Destruction and Alteration (Full caster track)",
+        "skills": "Enchant, plus 2 of: Lore, Alchemy, Investigation, Insight, Speechcraft"
+      },
+      "casterTrack": "Full",
+      "features": [
+        {
+          "level": 1,
+          "name": "Spellcasting",
+          "text": "You learn spells on the Full caster track in Conjuration, Mysticism, Destruction and Alteration."
+        },
+        {
+          "level": 1,
+          "name": "Binder",
+          "text": "Your Bound items and summoned creatures last twice as long."
+        },
+        {
+          "level": 2,
+          "name": "Scroll and Ring",
+          "text": "Reading a scroll or using an enchanted item's Used effect is a bonus action for you, and you never fail to read a scroll."
+        },
+        {
+          "level": 5,
+          "name": "Empowered Summons",
+          "text": "Creatures you summon gain temporary Health equal to 2 × your level and add your proficiency bonus to their damage."
+        },
+        {
+          "level": 7,
+          "name": "Soul Siphon",
+          "text": "When a creature you damaged this turn drops to 0 Health, regain magicka equal to your level. Once per turn."
+        },
+        {
+          "level": 10,
+          "name": "Armored Arcanist",
+          "text": "You no longer pay the heavy armor fatigue cost, and Conjuration spells cost you 2 less magicka."
+        },
+        {
+          "level": 13,
+          "name": "Twin Summons",
+          "text": "You can keep two summoned creatures at once."
+        },
+        {
+          "level": 15,
+          "name": "Daedric Ward",
+          "text": "Summoned and Daedric creatures have disadvantage on attacks against you."
+        },
+        {
+          "level": 18,
+          "name": "Master Conjurer",
+          "text": "Once per long rest, one creature you summon stays for 1 hour."
+        }
+      ],
+      "subclassTitle": "Sorcerer Specialties",
+      "subclasses": [
+        {
+          "id": "spellsword",
+          "name": "Spellsword",
+          "description": "Spellswords support the Imperial Legion in skirmish and battle, then sell their skills as mercenaries. They fight with a blade in one hand and Destruction magic in the other.",
+          "grants": "Proficiency in Long Blade, Axe, Blunt Weapon and Block; expertise in Destruction and Mysticism.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Legion Training",
+              "text": "You gain proficiency in Long Blade, Axe, Blunt Weapon and Block, and expertise in Destruction and Mysticism."
+            },
+            {
+              "level": 6,
+              "name": "Extra Attack",
+              "text": "When you take the Attack action, you attack twice."
+            },
+            {
+              "level": 9,
+              "name": "Spellstrike",
+              "text": "When you hit with a melee weapon, you can cast a Destruction touch spell of Apprentice level or lower at the same target as a bonus action. It still counts as your magic action."
+            },
+            {
+              "level": 11,
+              "name": "Warding Reflex",
+              "text": "When a spell targets you, use your reaction and spend magicka equal to half its cost to gain advantage on the save or +5 AC against it."
+            },
+            {
+              "level": 14,
+              "name": "Blade and Bolt",
+              "text": "When you cast a spell as your action, you can make one weapon attack as a bonus action."
+            },
+            {
+              "level": 17,
+              "name": "Battle Magus",
+              "text": "Spellstrike now works with Destruction touch spells up to Expert level, and the spell lands automatically: it needs no spell attack roll, and the target has disadvantage on any saving throw against it. When the weapon attack that triggers Spellstrike is a critical hit, the spell's damage dice are also rolled twice."
+            },
+            {
+              "level": 19,
+              "name": "Legion Champion",
+              "text": "Once per long rest, for 1 minute, your Destruction spells cost half magicka (round up)."
+            }
+          ]
+        },
+        {
+          "id": "necromancer",
+          "name": "Necromancer",
+          "description": "Necromancy is outlawed across most of Morrowind, where the Dunmer honour their ancestors. Only House Telvanni turns a blind eye. Necromancers raise skeletons and bonewalkers, trap souls and cheat death.",
+          "grants": "Better undead summons and soul trapping.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Grave Binding",
+              "text": "Undead summon spells (Skeletal Minion, Bonewalkers, Bonelord, Ancestral Ghost) cost you half magicka (round up)."
+            },
+            {
+              "level": 6,
+              "name": "Soul Harvest",
+              "text": "Soultrap costs you no magicka, and a creature that dies while soul trapped by you restores magicka equal to its level."
+            },
+            {
+              "level": 9,
+              "name": "Bone Armor",
+              "text": "While you control an undead summon, you gain +2 AC."
+            },
+            {
+              "level": 11,
+              "name": "Command the Dead",
+              "text": "As an action, an undead creature within 30 ft makes a Willpower saving throw against your Spell Save DC. On a failure, it obeys you for 1 minute. Once per short rest."
+            },
+            {
+              "level": 14,
+              "name": "Deathly Strength",
+              "text": "Your undead summons gain +2 to hit and damage, and their Health increases by your level."
+            },
+            {
+              "level": 17,
+              "name": "Corpse Shield",
+              "text": "When you are hit, use your reaction to make an undead summon within 5 ft take the damage instead."
+            },
+            {
+              "level": 19,
+              "name": "Undying",
+              "text": "Once per long rest, when you drop to 0 Health, you drop to 1 instead and regain magicka equal to 5 × your level."
+            }
+          ]
+        },
+        {
+          "id": "enchanter",
+          "name": "Enchanter",
+          "description": "Telvanni artificers and Mages Guild enchanters bind spells into rings, robes and blades for a living. An Enchanter fights with what they have made: a ring for every danger, a scroll for every need, and armor that hums with power.",
+          "grants": "Expertise in Enchant; faster, safer and stronger enchanting.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Artificer",
+              "text": "You gain expertise in Enchant. Enchanting an item takes you 10 minutes instead of 1 hour, and you gain +2 to Enchant checks."
+            },
+            {
+              "level": 6,
+              "name": "Soul Saver",
+              "text": "When you fail an Enchant check to make or recharge an item, roll a d20. On 11 or higher the soul gem doesn't break and the soul stays in it, so you can try again."
+            },
+            {
+              "level": 9,
+              "name": "Deep Charge",
+              "text": "Items you enchant get half again as much charge as the soul's value (a Scamp's 100 becomes 150), so they have more uses."
+            },
+            {
+              "level": 11,
+              "name": "Overcharge Item",
+              "text": "When you use a Used or Strikes enchantment, you can spend one extra use to overcharge it: its damage or healing dice are rolled twice, or its DC is +2, your choice."
+            },
+            {
+              "level": 14,
+              "name": "Lesser Bindings",
+              "text": "You can make Constant enchantments with a soul of 200 or more instead of 400, which opens them up to Hungers, Ash Ghouls, Winged Twilights and the like."
+            },
+            {
+              "level": 17,
+              "name": "Scroll Hoard",
+              "text": "After each long rest, you write one free scroll of any spell you know of Journeyman level or lower. It needs no soul gem or check, and it fades at your next long rest if unused."
+            },
+            {
+              "level": 19,
+              "name": "Master Artificer",
+              "text": "Items you enchant use your own Spell Save DC + 2 and your spell attack + 2. Once per long rest, you can bind a spell you don't know, of Expert level or lower, from a scroll you have (the scroll is used up)."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bard",
+      "name": "Bard",
+      "description": "Bards are loremasters, storytellers and travelling scholars. They seek adventure for the stories it brings, and trust sword, shield, spell and enchantment to keep them alive long enough to tell them.",
+      "specialization": "Stealth",
+      "hitDie": "d10",
+      "favoredAttributes": [
+        "personality",
+        "strength"
+      ],
+      "proficiencies": {
+        "armor": "Light and Medium armor; Block (shields)",
+        "weapons": "Long Blade, Short Blade",
+        "magic": "Illusion (Half caster track)",
+        "skills": "Speechcraft, Mercantile, Enchant and Alchemy, plus 2 of: Lore, Insight, Acrobatics, Security, Perception, Investigation"
+      },
+      "casterTrack": "Half",
+      "features": [
+        {
+          "level": 1,
+          "name": "Spellcasting",
+          "text": "You learn Illusion spells on the Half caster track."
+        },
+        {
+          "level": 1,
+          "name": "Bardic Tale",
+          "text": "As a bonus action, give an ally within 60 ft a Tale die (d6). Within the next 10 minutes they can add it to one d20 roll. Uses equal to your Personality mod (minimum 1) per long rest. The die becomes d8 at level 5, d10 at level 10 and d12 at level 15."
+        },
+        {
+          "level": 2,
+          "name": "Jack of All Trades",
+          "text": "Add half your proficiency bonus (round down) to skill checks you are not proficient in."
+        },
+        {
+          "level": 5,
+          "name": "Well-Rehearsed",
+          "text": "Your Bardic Tale uses come back on a short rest as well."
+        },
+        {
+          "level": 7,
+          "name": "Song of Rest",
+          "text": "During a short rest, you and allies who hear you regain an extra 1d6 Health (1d8 at level 13)."
+        },
+        {
+          "level": 10,
+          "name": "Learned",
+          "text": "You gain expertise in two skills, and can learn Novice and Apprentice spells from one other school as if you were proficient in it."
+        },
+        {
+          "level": 13,
+          "name": "Cutting Words",
+          "text": "When a creature within 60 ft makes an attack, check or damage roll, use your reaction and a Bardic Tale use to subtract your Tale die from it."
+        },
+        {
+          "level": 15,
+          "name": "Learned (2)",
+          "text": "Choose a second extra school for Learned."
+        },
+        {
+          "level": 18,
+          "name": "Living Legend",
+          "text": "When you roll initiative with no Bardic Tale uses left, you regain two."
+        }
+      ],
+      "subclassTitle": "Bardic Tales",
+      "subclasses": [],
+      "talesIntro": "Bards have no subclass. At levels 3, 6, 9, 11, 14, 17 and 19 they pick one Tale from this list instead, building their own mix. A Tale with a level listed can only be picked at that level or later. The Pilgrim Tales are a way to bring Morrowind's Pilgrim class into the game without a separate class or subclass.",
+      "tales": [
+        [
+          "Loremaster",
+          3,
+          "You gain expertise in Lore, and you can recall one useful fact about any creature, place or item once per short rest."
+        ],
+        [
+          "Silver Tongue",
+          3,
+          "Speechcraft and Mercantile checks with a disposition-based target roll twice and use the higher result."
+        ],
+        [
+          "Blade Dancer",
+          3,
+          "When you use Bardic Tale, you can make one weapon attack as part of the same bonus action."
+        ],
+        [
+          "Skald",
+          3,
+          "Your Bardic Tale can also add its die to an ally's damage roll."
+        ],
+        [
+          "Pilgrim: Seven Graces",
+          3,
+          "Once per long rest, at a shrine of the Temple or the Nine, you and your companions each gain a minor blessing: +1 to one attribute's checks until the next long rest."
+        ],
+        [
+          "Pilgrim: Road-Hardened",
+          3,
+          "You gain proficiency in Restoration (learning its spells on your Half caster track) and Survival, and travel does not cost you fatigue for a forced march."
+        ],
+        [
+          "Trader's Eye",
+          6,
+          "You buy for 10% less and sell for 10% more."
+        ],
+        [
+          "Enchanting Voice",
+          6,
+          "Illusion spells you cast with a saving throw have their Save DC raised by 1."
+        ],
+        [
+          "Pilgrim: Hospitality",
+          6,
+          "Temples, Imperial Cult shrines and travelling pilgrims will shelter and heal you and your party for free."
+        ],
+        [
+          "Battle Hymn",
+          9,
+          "As an action, give allies within 30 ft +1 to attack rolls for 1 minute. Once per short rest."
+        ],
+        [
+          "Master Enchanter",
+          9,
+          "Items you enchant gain one extra use, and you can recharge enchanted items with your own magicka: each magicka point you spend restores 3 charge."
+        ],
+        [
+          "Pilgrim: Saint's Path",
+          11,
+          "Once per long rest, cast any Restoration spell of Journeyman level or lower without spending magicka."
+        ],
+        [
+          "Countercharm",
+          11,
+          "As an action, you and allies within 30 ft have advantage on saving throws against charm and fear for 1 minute."
+        ],
+        [
+          "Peerless Skill",
+          14,
+          "Once per short rest, add your Tale die to one of your own checks without spending a use."
+        ],
+        [
+          "Mantle of Majesty",
+          17,
+          "As a bonus action, for 1 minute, creatures that try to attack you must pass a Personality saving throw or choose another target."
+        ]
+      ]
+    },
+    {
+      "id": "assassin",
+      "name": "Assassin",
+      "description": "Assassins kill for coin, for cause or for a god. In Morrowind that means the honourable writs of the Morag Tong or the forbidden contracts of the Dark Brotherhood. They strike from the shadows with a short blade or a bow.",
+      "specialization": "Stealth",
+      "hitDie": "d10",
+      "favoredAttributes": [
+        "speed",
+        "agility"
+      ],
+      "proficiencies": {
+        "armor": "Light armor",
+        "weapons": "Short Blade, Marksman, Long Blade",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Sneak, Acrobatics and Alchemy, plus 2 of: Security, Athletics, Investigation, Insight, Perception"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Sneak Attack",
+          "text": "Once per turn, deal extra damage with a Short Blade, Long Blade or Marksman attack when you have advantage, or when an ally is within 5 ft of the target. 1d6 at level 1, 2d6 at 5, 3d6 at 7, 4d6 at 10, 5d6 at 13, 6d6 at 15 and 7d6 at 18."
+        },
+        {
+          "level": 1,
+          "name": "Poisoner",
+          "text": "Coating a weapon with a poison is a bonus action, and your poisons' Save DCs are raised by your proficiency bonus."
+        },
+        {
+          "level": 2,
+          "name": "Cunning Action",
+          "text": "You can Sneak, Disengage or sprint as a bonus action."
+        },
+        {
+          "level": 5,
+          "name": "Uncanny Dodge",
+          "text": "When an attacker you can see hits you, use your reaction to halve the damage."
+        },
+        {
+          "level": 7,
+          "name": "Evasion",
+          "text": "When a spell or effect lets you make an Agility saving throw for half damage, you take none on a success and half on a failure."
+        },
+        {
+          "level": 10,
+          "name": "Writ of Execution",
+          "text": "As a bonus action, mark one creature you can see as your target for 1 hour. You have advantage on Insight, Perception and Investigation checks to find it, and Sneak Attack against it adds +1 damage per die. Once per long rest."
+        },
+        {
+          "level": 13,
+          "name": "Unseen Blade",
+          "text": "While you are hidden, your first attack does not reveal you if it misses."
+        },
+        {
+          "level": 15,
+          "name": "Silent Death",
+          "text": "Any hit against a surprised creature is a critical hit."
+        },
+        {
+          "level": 18,
+          "name": "Death Strike",
+          "text": "When you hit a surprised creature, it makes an Endurance saving throw against 8 + proficiency + your Speed mod. On a failure, the attack's damage is doubled."
+        }
+      ],
+      "subclassTitle": "Assassin Specialties",
+      "subclasses": [
+        {
+          "id": "agent",
+          "name": "Agent",
+          "description": "Agents are spies and operatives, such as the Blades who serve the Emperor in secret. They talk their way out of trouble and only fight when talk fails.",
+          "grants": "Proficiency in Speechcraft and Mercantile.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Cover Identity",
+              "text": "You gain proficiency in Speechcraft and Mercantile, and expertise in one of them. You keep a second identity that holds up to anything but magic."
+            },
+            {
+              "level": 6,
+              "name": "Read the Room",
+              "text": "Once per short rest, as a bonus action, make an Insight check against one creature's Speechcraft. On a success, you learn whether it is hostile, lying or afraid, and your next Sneak Attack against it this combat doesn't need advantage or an ally next to it."
+            },
+            {
+              "level": 9,
+              "name": "Slip Away",
+              "text": "When a creature you can see moves next to you, use your reaction to move half your movement without provoking attacks."
+            },
+            {
+              "level": 11,
+              "name": "Fast Talk",
+              "text": "Once per short rest, you can force a creature that can understand you to reroll a successful Insight check against you."
+            },
+            {
+              "level": 14,
+              "name": "Contingency",
+              "text": "Once per long rest, when you fail a check or saving throw, you can succeed instead."
+            },
+            {
+              "level": 17,
+              "name": "Network",
+              "text": "In any town, you can find a contact who provides a rumour, a safe house or a forged document within a day."
+            },
+            {
+              "level": 19,
+              "name": "Master Spy",
+              "text": "You cannot be charmed, and magic cannot read your thoughts or tell when you lie."
+            }
+          ]
+        },
+        {
+          "id": "nightblade",
+          "name": "Nightblade",
+          "description": "Nightblades are assassins who cast. Illusion hides them, Alteration and Mysticism move them, and their reputation is as dark as their work.",
+          "grants": "Proficiency in Illusion, Mysticism and Alteration (Minor caster track) and Willpower saving throws.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Shadow Arts",
+              "text": "You gain proficiency in Illusion, Mysticism, Alteration and Willpower saving throws, and learn spells on the Minor caster track in those schools."
+            },
+            {
+              "level": 6,
+              "name": "Cloak of Night",
+              "text": "Chameleon and Invisibility spells cost you half magicka (round up), and you can cast them as a bonus action. They still count as your magic action."
+            },
+            {
+              "level": 9,
+              "name": "Shadowstep",
+              "text": "As a bonus action, spend 5 magicka to teleport up to 30 ft to a spot you can see that is in dim light or darkness."
+            },
+            {
+              "level": 11,
+              "name": "Spell Strike",
+              "text": "Sneak Attack also works with touch spells that need a hit roll."
+            },
+            {
+              "level": 14,
+              "name": "Night Eye",
+              "text": "You can see in darkness up to 60 ft, and you can cast Night Eye spells for free."
+            },
+            {
+              "level": 17,
+              "name": "Absorbing Blade",
+              "text": "When you deal Sneak Attack damage, you regain magicka equal to the number of Sneak Attack dice."
+            },
+            {
+              "level": 19,
+              "name": "Lord of Shadows",
+              "text": "While in dim light or darkness, attacks against you have disadvantage."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "monk",
+      "name": "Monk",
+      "description": "Monks study the old martial arts of unarmed combat and unarmored defence. Their traditions reach back to the Psijics, the Ashlander wise women and the temples of Elsweyr. They move silently and strike with fist, club or thrown star.",
+      "specialization": "Stealth",
+      "hitDie": "d10",
+      "favoredAttributes": [
+        "agility",
+        "speed"
+      ],
+      "proficiencies": {
+        "armor": "Unarmored only",
+        "weapons": "Hand-to-hand, one-handed Blunt Weapons, thrown Marksman weapons",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Acrobatics, Athletics and Sneak, plus 1 of: Insight, Medicine, Lore, Perception"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Unarmored Defense",
+          "text": "While you wear no armor and no shield, your AC is 10 + Speed mod + Agility mod."
+        },
+        {
+          "level": 1,
+          "name": "Martial Arts",
+          "text": "Your unarmed strikes deal 1d4 (1d6 at level 5, 1d8 at level 11, 1d10 at level 17). When you attack with an unarmed strike or a one-handed blunt weapon, you can make one unarmed strike as a bonus action."
+        },
+        {
+          "level": 2,
+          "name": "Disciplined Breath",
+          "text": "You spend fatigue on techniques. Flurry of Blows: two unarmed strikes as a bonus action (2 fatigue). Patient Defense: attacks against you have disadvantage until your next turn, as a bonus action (1 fatigue). Step of the Wind: Disengage or sprint as a bonus action (1 fatigue). Your movement also increases by 10 ft."
+        },
+        {
+          "level": 5,
+          "name": "Extra Attack",
+          "text": "When you take the Attack action, you attack twice. You also gain Stunning Strike: when you hit, spend 3 fatigue to make the target pass an Endurance saving throw (8 + proficiency + Agility mod) or be stunned until the end of your next turn."
+        },
+        {
+          "level": 7,
+          "name": "Evasion",
+          "text": "When a spell or effect lets you make an Agility saving throw for half damage, you take none on a success and half on a failure. As an action, you can also end one charm or fear effect on yourself."
+        },
+        {
+          "level": 10,
+          "name": "Purity of Body",
+          "text": "You are immune to common disease and poison."
+        },
+        {
+          "level": 13,
+          "name": "Deflect Missiles",
+          "text": "When a ranged weapon attack hits you, use your reaction to reduce the damage by 1d10 + Agility mod + your level. If it drops to 0 and the missile is thrown, you can catch it."
+        },
+        {
+          "level": 15,
+          "name": "Second Breath",
+          "text": "When you roll initiative with fewer than 4 fatigue, regain 4 fatigue."
+        },
+        {
+          "level": 18,
+          "name": "Empty Body",
+          "text": "As an action, spend 6 fatigue to become invisible for 1 minute and gain resistance to all damage except Shock."
+        }
+      ],
+      "subclassTitle": "Monastic Traditions",
+      "subclasses": [
+        {
+          "id": "drunken-fist",
+          "name": "Drunken Fist",
+          "description": "Drunken masters sway, stumble and fall, and somehow every stumble lands a blow. Their style runs on Morrowind's mazte, sujamma, flin, greef, shein and Cyrodiilic brandy.",
+          "grants": "Benefits from alcohol items.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Liquid Courage",
+              "text": "Once per turn you can drink an alcoholic drink without using your bonus action, and you ignore the penalties of alcoholic drinks. For 1 minute after drinking, your unarmed strikes deal +1d4 damage and you cannot be frightened."
+            },
+            {
+              "level": 6,
+              "name": "Drunken Sway",
+              "text": "When a creature misses you with a melee attack, use your reaction and 1 fatigue to make it attack another creature within its reach."
+            },
+            {
+              "level": 9,
+              "name": "Bottle Brawler",
+              "text": "Bottles and other improvised blunt objects count as Martial Arts weapons for you."
+            },
+            {
+              "level": 11,
+              "name": "Iron Liver",
+              "text": "Each alcoholic drink also restores 1d8 Health and 2 fatigue."
+            },
+            {
+              "level": 14,
+              "name": "Tipsy Tumble",
+              "text": "While under Liquid Courage, Disengage and standing up from prone cost you no fatigue or movement."
+            },
+            {
+              "level": 17,
+              "name": "Intoxicating Strikes",
+              "text": "While under Liquid Courage, your Flurry of Blows makes three unarmed strikes instead of two."
+            },
+            {
+              "level": 19,
+              "name": "Master of the Bottle",
+              "text": "Liquid Courage lasts 10 minutes, and while it lasts you have resistance to physical damage."
+            }
+          ]
+        },
+        {
+          "id": "psijic-mystic",
+          "name": "Psijic Mystic",
+          "description": "The Psijic Order of Artaeum teaches that body and mind are one weapon. Its wandering monks carry the Old Way into the world, striking with fists that unravel spells, pull and push at a distance, and step through space.",
+          "grants": "Proficiency in Mysticism (Minor caster track) and Intelligence saving throws.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Open Mind",
+              "text": "You gain proficiency in Mysticism (Minor caster track) and in Intelligence saving throws. Mystic Strike: when you hit with an unarmed strike, you can spend 2 fatigue to unravel the target's magic: roll a d10 for each spell effect on it, and on a 1–3 that effect ends."
+            },
+            {
+              "level": 6,
+              "name": "Telekinetic Palm",
+              "text": "When you hit with an unarmed strike, you can spend 1 fatigue to push the target up to 10 ft away from you. As a bonus action, you can also spend 1 fatigue to reach out with your mind and pull a creature you can see within 30 ft up to 20 ft toward you. Either way, the creature can make a Strength saving throw (8 + proficiency + Agility mod) to resist."
+            },
+            {
+              "level": 9,
+              "name": "Blink",
+              "text": "As a bonus action, spend 2 fatigue to teleport up to 30 ft to a space you can see. This is not a spell, so it doesn't count as your magic action."
+            },
+            {
+              "level": 11,
+              "name": "Soul Grip",
+              "text": "When you reduce a creature to 0 Health with an unarmed strike, its soul goes into an empty soul gem you carry, as if it were under Soul Trap. Mystic Strike now ends effects on a 1–5."
+            },
+            {
+              "level": 14,
+              "name": "Psijic Ward",
+              "text": "When a spell targets you, you can use your reaction and 3 fatigue to try to turn it back: on a 1–5 on a d10, it rebounds on its caster."
+            },
+            {
+              "level": 17,
+              "name": "Slip in Time",
+              "text": "Once per long rest, on your turn, you step briefly outside of time and take one extra action."
+            },
+            {
+              "level": 19,
+              "name": "Master of the Isle",
+              "text": "Blink and Telekinetic Palm cost no fatigue, and your Mysticism spells cost 2 less magicka (to a minimum of 1)."
+            }
+          ]
+        },
+        {
+          "id": "clawdancer",
+          "name": "Clawdancer",
+          "description": "In the temples of Elsweyr, Khajiiti masters teach a fighting dance of leaps, spins and raking claws, timed to the turning of the moons. Any race can learn it, but few move like a Khajiit.",
+          "grants": "Clawed strikes and acrobatic movement.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Rending Claws",
+              "text": "Once per turn, when you hit with an unarmed strike, you can spend 1 fatigue to make the target bleed: it takes 1d4 damage at the start of each of its turns for 3 rounds. It makes an Endurance saving throw (8 + proficiency + Agility mod) at the end of each of its turns, ending the bleeding on a success. Bleeding doesn't stack."
+            },
+            {
+              "level": 6,
+              "name": "Wall Dancer",
+              "text": "During your move you can run along walls and across water without falling or sinking, as long as you end your move on solid ground. Your jumps cover twice the distance, and you take no falling damage from 30 ft or less."
+            },
+            {
+              "level": 9,
+              "name": "Pounce",
+              "text": "If you move at least 15 ft in a straight line toward a creature and then hit it with an unarmed strike, it must pass a Strength saving throw (8 + proficiency + Agility mod) or be knocked prone, and you can make one unarmed strike against it as a bonus action without spending fatigue."
+            },
+            {
+              "level": 11,
+              "name": "Whirling Steps",
+              "text": "Opportunity attacks against you have disadvantage. If you move at least 20 ft on your turn, Flurry of Blows costs you 1 fatigue less that turn."
+            },
+            {
+              "level": 14,
+              "name": "Dance of the Twin Moons",
+              "text": "As a bonus action, spend 2 fatigue to dance for 3 rounds: your movement increases by 10 ft, and when a creature misses you with a melee attack, you can use your reaction to move 5 ft without provoking opportunity attacks and make one unarmed strike against it."
+            },
+            {
+              "level": 17,
+              "name": "Thousand Cuts",
+              "text": "Rending Claws can stack up to three times on the same creature, and each bleed deals 1d6 instead of 1d4."
+            },
+            {
+              "level": 19,
+              "name": "Clawmaster",
+              "text": "Stunning Strike costs you 2 fatigue, and a creature you stun also starts bleeding from Rending Claws without you spending fatigue."
+            }
+          ]
+        },
+        {
+          "id": "graybeard",
+          "name": "Graybeard",
+          "description": "Prerequisite: Nord. The Greybeards of High Hrothgar teach the Way of the Voice for peace and wisdom, not war. A Graybeard uses the Thu'um to move, calm, reveal and protect, and only rarely to harm.",
+          "grants": "Dragon shouts from the Graybeard list (see Dragon Shouts at the end of this document).",
+          "features": [
+            {
+              "level": 3,
+              "name": "Way of the Voice",
+              "text": "You learn two shouts from the Graybeard list and can speak one word of power."
+            },
+            {
+              "level": 6,
+              "name": "Kynareth's Breath",
+              "text": "You learn one more Graybeard shout. When your Voice is recovering, you can spend 3 fatigue as a bonus action to recover it one step faster: three words become 1d4 rounds, and 1d4 rounds become ready at the start of your next turn."
+            },
+            {
+              "level": 9,
+              "name": "Two Words",
+              "text": "You can now speak two words of power, and you learn one more Graybeard shout."
+            },
+            {
+              "level": 11,
+              "name": "Calm of the Mountain",
+              "text": "You learn one more Graybeard shout. You have advantage on saving throws against charm and fear, and your Unrelenting Force no longer harms creatures you choose."
+            },
+            {
+              "level": 14,
+              "name": "Three Words",
+              "text": "You can now speak three words of power, and you learn one more Graybeard shout."
+            },
+            {
+              "level": 17,
+              "name": "Bend Will",
+              "text": "You learn one more Graybeard shout, and also learn Bend Will, which bends stone, people and even dragons to your will."
+            },
+            {
+              "level": 19,
+              "name": "Master of the Way",
+              "text": "Once per long rest, you can speak a three-word shout without your Voice needing to recover afterwards. Kynareth's Breath now costs 2 fatigue."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "archer",
+      "name": "Archer",
+      "description": "Archers fight from range and keep moving. They whittle the enemy down with bow and arrow, then finish the wounded and weary with sword and shield. Bosmer hunters, Legion bowmen and Redoran skirmishers all train this way.",
+      "specialization": "Combat",
+      "hitDie": "d12",
+      "favoredAttributes": [
+        "strength",
+        "agility"
+      ],
+      "proficiencies": {
+        "armor": "Light and Medium armor; Block (shields)",
+        "weapons": "Marksman, Long Blade, Short Blade, Spear",
+        "magic": "None (Novice spells only, without proficiency)",
+        "skills": "Athletics, plus 2 of: Acrobatics, Sneak, Survival, Perception, Insight"
+      },
+      "casterTrack": null,
+      "features": [
+        {
+          "level": 1,
+          "name": "Fighting Style",
+          "text": "Choose one. Marksman: +2 to hit with Marksman weapons. Skirmisher: +1 AC while wearing light or no armor. Sword and Board: +1 AC while holding a shield."
+        },
+        {
+          "level": 1,
+          "name": "Quarry",
+          "text": "As a bonus action, mark a creature you can see for 1 hour. Your weapon hits against it deal +1d6 damage. Uses equal to your proficiency bonus per long rest."
+        },
+        {
+          "level": 2,
+          "name": "Hit and Run",
+          "text": "After you make a ranged attack, you can move 10 ft without provoking attacks. Sprinting costs you 1 fatigue."
+        },
+        {
+          "level": 5,
+          "name": "Extra Attack",
+          "text": "When you take the Attack action, you attack twice."
+        },
+        {
+          "level": 7,
+          "name": "Close Shot",
+          "text": "You do not have disadvantage on ranged attacks when an enemy is within 5 ft of you."
+        },
+        {
+          "level": 10,
+          "name": "Pinning Shot",
+          "text": "A power attack with a bow or crossbow can pin the target instead of dealing extra damage. Its movement becomes 0 until the end of its next turn unless it passes a Strength saving throw (8 + proficiency + Agility mod)."
+        },
+        {
+          "level": 13,
+          "name": "Volley",
+          "text": "As an action, spend 3 fatigue to make one ranged attack against every creature within a 10 ft radius you can see."
+        },
+        {
+          "level": 15,
+          "name": "Eagle Eye",
+          "text": "Attacking at long range no longer gives you disadvantage."
+        },
+        {
+          "level": 18,
+          "name": "Deadeye",
+          "text": "Your ranged attacks score a critical hit on a 19 or 20, and Quarry deals 1d8."
+        }
+      ],
+      "subclassTitle": "Archer Specialties",
+      "subclasses": [
+        {
+          "id": "witchhunter",
+          "name": "Witchhunter",
+          "description": "Witchhunters root out dark cults, vampires, necromancers and warlocks. They fight with crossbow and silver, and turn their enemies' own magic against them.",
+          "grants": "Proficiency in Conjuration and Mysticism (Minor caster track), Enchant, Alchemy, Sneak and Intelligence saving throws.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Hunter of the Profane",
+              "text": "You gain proficiency in Conjuration, Mysticism, Enchant, Alchemy, Sneak and Intelligence saving throws, and learn spells on the Minor caster track in Conjuration and Mysticism. Crossbows no longer have the Loading property for you."
+            },
+            {
+              "level": 6,
+              "name": "Witch's Bane",
+              "text": "Quarry deals +1d6 more damage against spellcasters, undead, vampires and Daedra."
+            },
+            {
+              "level": 9,
+              "name": "Silvered Shots",
+              "text": "Your weapon attacks count as Silver-grade."
+            },
+            {
+              "level": 11,
+              "name": "Spell Breaker",
+              "text": "When you hit a creature that is maintaining a spell, it must pass a Willpower saving throw (8 + proficiency + Intelligence mod) or the spell ends."
+            },
+            {
+              "level": 14,
+              "name": "Hardened Mind",
+              "text": "You have advantage on saving throws against spells cast by creatures marked by your Quarry."
+            },
+            {
+              "level": 17,
+              "name": "Soul Snare",
+              "text": "Soultrap spells cost you no magicka, and you can cast them on a creature marked by your Quarry as a bonus action."
+            },
+            {
+              "level": 19,
+              "name": "Scourge of Witches",
+              "text": "Once per long rest, for 1 minute, creatures marked by your Quarry cannot cast spells above Apprentice level."
+            }
+          ]
+        },
+        {
+          "id": "scout",
+          "name": "Scout",
+          "description": "Scouts survey routes and enemy camps ahead of an army. They rely on stealth first and only fight when forced to.",
+          "grants": "Better sneaking and ranged ambushes.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Pathfinder",
+              "text": "You gain proficiency in Sneak and Survival, and expertise in one of them. You and your group cannot get lost by mundane means."
+            },
+            {
+              "level": 6,
+              "name": "Ambusher",
+              "text": "When you attack from hiding with a ranged weapon and miss, you stay hidden. Your first hit from hiding each combat deals +1d8 damage."
+            },
+            {
+              "level": 9,
+              "name": "Light Step",
+              "text": "You can use your full movement while sneaking, and you leave no tracks unless you choose to."
+            },
+            {
+              "level": 11,
+              "name": "Cover of the Wild",
+              "text": "You can hide behind light cover, such as foliage, rain or mist."
+            },
+            {
+              "level": 14,
+              "name": "Vanish",
+              "text": "You can Sneak as a bonus action."
+            },
+            {
+              "level": 17,
+              "name": "First Strike",
+              "text": "In the first round of combat, you have advantage on attacks against any creature that has not acted yet."
+            },
+            {
+              "level": 19,
+              "name": "Ghost of the Wilds",
+              "text": "While you are hidden, you have resistance to damage from area spells."
+            }
+          ]
+        },
+        {
+          "id": "beastmaster",
+          "name": "Beastmaster",
+          "description": "Bosmer hunters of the Green Pact, Ashlander herders and wandering trappers know that the wild can be won over. A Beastmaster wears a beast down in battle, then breaks its will and makes it a companion for life.",
+          "grants": "Proficiency in Survival and Willpower saving throws; tame beasts and fight beside them.",
+          "features": [
+            {
+              "level": 3,
+              "name": "Green Pact Taming",
+              "text": "You gain proficiency in Survival and Willpower saving throws. As an action, you can try to tame a beast (the Beasts family in the Bestiary) you can see within 30 ft whose level is no higher than yours. A hostile beast must be at half its Health or less. It makes a Willpower saving throw (8 + proficiency + Willpower mod): on a failure it stops fighting and becomes your companion; on a success it can't be tamed by you for 24 hours. Out of combat, taming a calm beast takes 10 minutes and needs no save. You can keep one companion at a time; taming another releases the first. Your companion uses its Bestiary stat block (movement, senses, traits and its attacks' damage dice and effects), with three numbers set by your level instead: its AC is its own AC + your proficiency bonus; its maximum Health is (its level + your level) × 5, or its own Health if that is higher; and its attack bonus is your proficiency bonus + 3. It acts right after you in initiative. It moves and defends itself on its own (taking the Dodge action), but only attacks when you command it with a bonus action. It regains Health and fatigue on rests as you do. If it dies, it is gone, and you must tame a new one."
+            },
+            {
+              "level": 6,
+              "name": "Bonded Beast",
+              "text": "Your companion adds your proficiency bonus to its damage rolls and saving throws, and it can take the Dash, Disengage or Help action on its own turn without your command."
+            },
+            {
+              "level": 9,
+              "name": "Coordinated Hunt",
+              "text": "When you take the Attack action, you can replace one of your attacks with a command to your companion. When you hit a creature with a weapon, your companion can use its reaction to make one attack against it."
+            },
+            {
+              "level": 11,
+              "name": "Pack Leader",
+              "text": "You can keep two companions at once, and one bonus action commands both."
+            },
+            {
+              "level": 14,
+              "name": "Shared Senses",
+              "text": "As a bonus action, you can see and hear through a companion within 1 mile until the end of your next turn. Your companions can't be charmed or frightened while they are within 60 ft of you."
+            },
+            {
+              "level": 17,
+              "name": "Apex Pack",
+              "text": "When you command a companion to attack, it attacks twice, and its attacks count as Silver-grade. Once per long rest, when one of your companions drops to 0 Health, it drops to 1 instead. You can also try to tame a beast as a bonus action."
+            },
+            {
+              "level": 19,
+              "name": "Hunt as One",
+              "text": "Once per turn, when you and one of your companions both hit the same creature in the same round, it takes an extra 2d8 damage and must pass a Strength saving throw (8 + proficiency + Willpower mod) or be knocked prone."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "shoutRules": [
+    {
+      "title": "What a shout is",
+      "text": "A shout is the Thu'um, the Voice: words of power in the dragon tongue, spoken with enough force to change the world. It is not a spell. It costs no magicka, it is not a magic action, and Silence cannot stop it. You do need to be able to speak, so you cannot shout while gagged or underwater."
+    },
+    {
+      "title": "Shouting",
+      "text": "A shout takes an action unless it says otherwise. You choose how many words to speak, up to your current limit: one word at first, two words from level 9 and three words from level 14."
+    },
+    {
+      "title": "Voice DC",
+      "text": "When a shout calls for a saving throw, the DC is 8 + proficiency bonus + Endurance mod. A Nord's Voice comes from the chest and lungs, not from study."
+    },
+    {
+      "title": "Recovering your Voice",
+      "text": "After you shout, you cannot shout again until your Voice recovers. One word: you cannot shout on your next turn. Two words: 1d4 rounds. Three words: until you finish a short rest. A few shouts say they can only be used once per long rest, whatever the number of words."
+    },
+    {
+      "title": "Learning shouts",
+      "text": "Your specialty tells you how many shouts you know and which list you learn them from. The DM can also let you learn a shout from a word wall, a dragon or a master of the Voice during the campaign."
+    }
+  ],
+  "shouts": [
+    {
+      "id": "unrelenting-force",
+      "name": "Unrelenting Force",
+      "words": "Fus Ro Dah (Force, Balance, Push)",
+      "category": "Damage",
+      "availableTo": "Both",
+      "save": "Strength",
+      "effects": {
+        "oneWord": "One creature within 15 ft is pushed 10 ft away.",
+        "twoWords": "Every creature in a 15 ft cone takes 1d8 damage and is pushed 15 ft.",
+        "threeWords": "Every creature in a 30 ft cone takes 3d8 damage, is pushed 30 ft and falls prone. Loose objects are blown away."
+      },
+      "note": "On a successful save, a creature takes half damage and is not moved."
+    },
+    {
+      "id": "fire-breath",
+      "name": "Fire Breath",
+      "words": "Yol Toor Shul (Fire, Inferno, Sun)",
+      "category": "Damage",
+      "availableTo": "Tongue",
+      "save": "Agility",
+      "effects": {
+        "oneWord": "2d6 fire damage in a 15 ft cone.",
+        "twoWords": "4d6 fire damage in a 30 ft cone.",
+        "threeWords": "8d6 fire damage in a 30 ft cone. Flammable objects catch fire."
+      },
+      "note": "Half damage on a successful save."
+    },
+    {
+      "id": "frost-breath",
+      "name": "Frost Breath",
+      "words": "Fo Krah Diin (Frost, Cold, Freeze)",
+      "category": "Damage",
+      "availableTo": "Tongue",
+      "save": "Endurance",
+      "effects": {
+        "oneWord": "2d6 frost damage in a 15 ft cone, and targets lose 2 fatigue.",
+        "twoWords": "4d6 frost damage in a 30 ft cone, and targets lose 3 fatigue.",
+        "threeWords": "7d6 frost damage in a 30 ft cone. Targets lose 5 fatigue and their movement is halved until the end of their next turn."
+      },
+      "note": "On a successful save, half damage and no fatigue loss."
+    },
+    {
+      "id": "cyclone",
+      "name": "Cyclone",
+      "words": "Ven Gaar Nos (Wind, Unleash, Strike)",
+      "category": "Damage",
+      "availableTo": "Both",
+      "save": "Agility",
+      "effects": {
+        "oneWord": "A 30 ft line of wind deals 2d6 damage and pushes targets 5 ft.",
+        "twoWords": "A 40 ft line deals 4d6 damage and lifts targets, knocking them prone.",
+        "threeWords": "A 60 ft line deals 6d6 damage. Targets are thrown 20 ft and land prone."
+      },
+      "note": "Half damage on a successful save, and the target is not moved."
+    },
+    {
+      "id": "storm-call",
+      "name": "Storm Call",
+      "words": "Strun Bah Qo (Storm, Wrath, Lightning)",
+      "category": "Damage",
+      "availableTo": "Tongue",
+      "save": "Agility",
+      "effects": {
+        "oneWord": "For 1 minute, at the start of each of your turns, lightning strikes one creature of your choice within 60 ft for 2d10 shock damage.",
+        "twoWords": "As one word, but 3d10 shock damage.",
+        "threeWords": "As one word, but 4d10 shock damage and it can strike two creatures."
+      },
+      "note": "Outdoors only. Half damage on a successful save. If there is no enemy in range, the lightning strikes the nearest creature, friend or foe. Once per long rest."
+    },
+    {
+      "id": "marked-for-death",
+      "name": "Marked for Death",
+      "words": "Krii Lun Aus (Kill, Leech, Suffer)",
+      "category": "Damage",
+      "availableTo": "Tongue",
+      "save": "Endurance",
+      "effects": {
+        "oneWord": "One creature within 30 ft takes −1 AC for 1 minute.",
+        "twoWords": "−2 AC, and it takes 1d6 damage at the start of each of its turns.",
+        "threeWords": "−3 AC, and it takes 2d6 damage at the start of each of its turns."
+      },
+      "note": "The target repeats the save at the end of each of its turns, ending the effect on a success."
+    },
+    {
+      "id": "drain-vitality",
+      "name": "Drain Vitality",
+      "words": "Gaan Lah Haas (Stamina, Magicka, Health)",
+      "category": "Damage",
+      "availableTo": "Tongue",
+      "save": "Endurance",
+      "effects": {
+        "oneWord": "One creature within 30 ft loses 1d6 fatigue, and you regain that much.",
+        "twoWords": "As one word, and it also loses 2d6 magicka, which you regain.",
+        "threeWords": "As two words, and it also takes 3d6 damage, which you regain as Health."
+      },
+      "note": "On a successful save, the target loses half and you regain half."
+    },
+    {
+      "id": "ice-form",
+      "name": "Ice Form",
+      "words": "Iiz Slen Nus (Ice, Flesh, Statue)",
+      "category": "Damage",
+      "availableTo": "Graybeard",
+      "save": "Endurance",
+      "effects": {
+        "oneWord": "One creature within 30 ft is encased in ice: 1d6 frost damage and its movement is 0 until the end of its next turn.",
+        "twoWords": "2d6 frost damage, and it is paralyzed until the end of its next turn.",
+        "threeWords": "3d6 frost damage, and it is paralyzed for 1 minute. It takes 1d6 frost damage at the start of each of its turns."
+      },
+      "note": "On a successful save, half damage and no other effect. A paralyzed target repeats the save at the end of each of its turns, ending it on a success."
+    },
+    {
+      "id": "whirlwind-sprint",
+      "name": "Whirlwind Sprint",
+      "words": "Wuld Nah Kest (Whirlwind, Fury, Tempest)",
+      "category": "Utility",
+      "availableTo": "Both",
+      "save": "—",
+      "effects": {
+        "oneWord": "As a bonus action, rush 20 ft in a straight line without provoking attacks.",
+        "twoWords": "As one word, but 40 ft.",
+        "threeWords": "As one word, but 60 ft, and you can cross gaps, water or crowds on the way."
+      },
+      "note": "This is the only movement shout. It costs no fatigue."
+    },
+    {
+      "id": "dismay",
+      "name": "Dismay",
+      "words": "Faas Ru Maar (Fear, Run, Terror)",
+      "category": "Utility",
+      "availableTo": "Both",
+      "save": "Willpower",
+      "effects": {
+        "oneWord": "Creatures in a 15 ft cone are frightened for 1 minute.",
+        "twoWords": "As one word, but a 30 ft cone.",
+        "threeWords": "As one word, but a 60 ft cone, and frightened creatures must use their movement to flee from you."
+      },
+      "note": "A creature repeats the save at the end of each of its turns, ending the effect on a success."
+    },
+    {
+      "id": "disarm",
+      "name": "Disarm",
+      "words": "Zun Haal Viik (Weapon, Hand, Defeat)",
+      "category": "Utility",
+      "availableTo": "Tongue",
+      "save": "Strength",
+      "effects": {
+        "oneWord": "One creature within 15 ft drops the weapon it is holding.",
+        "twoWords": "As one word, and it also drops its shield.",
+        "threeWords": "As two words, and the weapon and shield fly 15 ft away in a direction you choose."
+      },
+      "note": "No effect on a successful save."
+    },
+    {
+      "id": "elemental-fury",
+      "name": "Elemental Fury",
+      "words": "Su Grah Dun (Air, Battle, Grace)",
+      "category": "Utility",
+      "availableTo": "Tongue",
+      "save": "—",
+      "effects": {
+        "oneWord": "As a bonus action, for 3 rounds, you can make one extra weapon attack as a bonus action each turn.",
+        "twoWords": "As one word, but for 1 minute.",
+        "threeWords": "As two words, and your power attacks cost 1 less fatigue (minimum 1)."
+      },
+      "note": null
+    },
+    {
+      "id": "loyal-valor",
+      "name": "Loyal Valor",
+      "words": "Mid Vur Shaan (Loyal, Valor, Inspire)",
+      "category": "Utility",
+      "availableTo": "Tongue",
+      "save": "—",
+      "effects": {
+        "oneWord": "As a bonus action, one ally within 30 ft deals +1d4 damage with weapon attacks for 1 minute.",
+        "twoWords": "As one word, but up to three allies.",
+        "threeWords": "As one word, but every ally within 30 ft, and their power attacks cost 1 less fatigue (minimum 1)."
+      },
+      "note": "Called Battle Fury in Skyrim. Renamed here so it is not confused with the Barbarian's Battle Fury."
+    },
+    {
+      "id": "dragonrend",
+      "name": "Dragonrend",
+      "words": "Joor Zah Frul (Mortal, Finite, Temporary)",
+      "category": "Utility",
+      "availableTo": "Tongue",
+      "save": "Endurance",
+      "effects": {
+        "oneWord": "One flying creature within 60 ft is forced to land and cannot fly for 1 round.",
+        "twoWords": "As one word, but for 1 minute.",
+        "threeWords": "As two words, and the creature takes 4d6 damage and has disadvantage on attack rolls for 1 round."
+      },
+      "note": "Works on dragons, cliff racers and any other flying creature. No effect on a successful save."
+    },
+    {
+      "id": "become-ethereal",
+      "name": "Become Ethereal",
+      "words": "Feim Zii Gron (Fade, Spirit, Bind)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "—",
+      "effects": {
+        "oneWord": "Until the start of your next turn, you take no damage, but you cannot attack, cast or interact with objects.",
+        "twoWords": "As one word, but for 2 rounds.",
+        "threeWords": "As one word, but for 3 rounds, and you can move through creatures."
+      },
+      "note": "The effect ends early if you attack, cast a spell or shout."
+    },
+    {
+      "id": "slow-time",
+      "name": "Slow Time",
+      "words": "Tiid Klo Ul (Time, Sand, Eternity)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "—",
+      "effects": {
+        "oneWord": "For 1 round, every other creature within 60 ft has its movement halved and cannot take reactions.",
+        "twoWords": "As one word, but for 2 rounds, and they also have disadvantage on Agility saving throws.",
+        "threeWords": "As two words, but for 3 rounds, and you can take one extra action (not a magic action) on each of your turns."
+      },
+      "note": null
+    },
+    {
+      "id": "aura-whisper",
+      "name": "Aura Whisper",
+      "words": "Laas Yah Nir (Life, Seek, Hunt)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "—",
+      "effects": {
+        "oneWord": "For 1 minute, you sense every living creature within 60 ft, even through walls.",
+        "twoWords": "As one word, but 120 ft, and you also sense undead and Daedra.",
+        "threeWords": "As two words, but 300 ft, and invisible or hidden creatures you sense lose their advantage against you."
+      },
+      "note": null
+    },
+    {
+      "id": "clear-skies",
+      "name": "Clear Skies",
+      "words": "Lok Vah Koor (Sky, Spring, Summer)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "—",
+      "effects": {
+        "oneWord": "Clears fog, rain and smoke within 30 ft for 1 hour.",
+        "twoWords": "As one word, but 300 ft, and it also clears ash storms.",
+        "threeWords": "As two words, but 1 mile, and it ends magical fog, darkness and blight storms in the area."
+      },
+      "note": "In Morrowind, this is what lets a party cross the Ashlands in an ash storm."
+    },
+    {
+      "id": "throw-voice",
+      "name": "Throw Voice",
+      "words": "Zul Mey Gut (Voice, Fool, Far)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "Willpower",
+      "effects": {
+        "oneWord": "Your voice comes from a point you choose within 30 ft. Creatures that hear it must investigate the sound.",
+        "twoWords": "As one word, but 60 ft.",
+        "threeWords": "As one word, but 120 ft, and your Voice recovers at the start of your next turn."
+      },
+      "note": "A creature that passes the save is not fooled."
+    },
+    {
+      "id": "kynes-peace",
+      "name": "Kyne's Peace",
+      "words": "Kaan Drem Ov (Kyne, Peace, Trust)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "Willpower",
+      "effects": {
+        "oneWord": "Beasts in a 15 ft cone stop being hostile for 1 minute.",
+        "twoWords": "As one word, but a 30 ft cone and 10 minutes.",
+        "threeWords": "As one word, but a 60 ft cone and 1 hour."
+      },
+      "note": "Works on animals such as guar, kagouti, nix-hounds and cliff racers, not on people, undead or Daedra. Attacking a calmed beast ends the effect on it."
+    },
+    {
+      "id": "animal-allegiance",
+      "name": "Animal Allegiance",
+      "words": "Raan Mir Tah (Animal, Allegiance, Pack)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "Willpower",
+      "effects": {
+        "oneWord": "One beast within 30 ft fights for you for 1 minute.",
+        "twoWords": "As one word, but up to three beasts.",
+        "threeWords": "As one word, but every beast within 30 ft."
+      },
+      "note": "Works only on beasts no stronger than you (DM's call). No effect on a successful save."
+    },
+    {
+      "id": "call-of-valor",
+      "name": "Call of Valor",
+      "words": "Hun Kaal Zoor (Hero, Champion, Legend)",
+      "category": "Utility",
+      "availableTo": "Tongue",
+      "save": "—",
+      "effects": {
+        "oneWord": "A hero of Sovngarde appears next to you and fights for you for 3 rounds.",
+        "twoWords": "As one word, but for 1 minute.",
+        "threeWords": "Two heroes appear, for 1 minute."
+      },
+      "note": "A hero has AC 16, Health equal to 5 × your level, +8 to hit and deals 2d8 + 4 damage. It acts on your turn. Once per long rest. Learned automatically by the Tongue at level 17."
+    },
+    {
+      "id": "bend-will",
+      "name": "Bend Will",
+      "words": "Gol Hah Dov (Earth, Mind, Dragon)",
+      "category": "Utility",
+      "availableTo": "Graybeard",
+      "save": "Willpower",
+      "effects": {
+        "oneWord": "Stone obeys you: move up to 10 ft of loose rock or open a stone door or barrier within 30 ft.",
+        "twoWords": "One person or beast within 30 ft is charmed and obeys your commands for 1 minute.",
+        "threeWords": "As two words, but it also works on undead, Daedra and dragons, and lasts 10 minutes."
+      },
+      "note": "The creature repeats the save if you order it to harm itself or its allies. Learned automatically by the Graybeard at level 17."
+    }
+  ]
+}

@@ -1,0 +1,314 @@
+{
+  "source": "Morrowind TTRPG Basic Rules and Classes (final)",
+  "attributeModifier": "floor((score - 10) / 2)",
+  "attributeGeneration": "4d6, drop the lowest die, for each attribute",
+  "attributeScoreImprovement": {
+    "levels": [
+      4,
+      8,
+      12,
+      16,
+      20
+    ],
+    "choice": "+2 to one attribute or +1 to two different attributes"
+  },
+  "proficiencyBonus": [
+    {
+      "levels": [
+        1,
+        4
+      ],
+      "bonus": 2
+    },
+    {
+      "levels": [
+        5,
+        8
+      ],
+      "bonus": 3
+    },
+    {
+      "levels": [
+        9,
+        12
+      ],
+      "bonus": 4
+    },
+    {
+      "levels": [
+        13,
+        16
+      ],
+      "bonus": 5
+    },
+    {
+      "levels": [
+        17,
+        20
+      ],
+      "bonus": 6
+    }
+  ],
+  "specializationHitDie": {
+    "Combat": "d12",
+    "Stealth": "d10",
+    "Magic": "d8"
+  },
+  "health": {
+    "level1": "hit die maximum + Endurance mod + Strength mod",
+    "perLevel": "hit die roll + Endurance mod",
+    "shortRest": "spend hit dice to recover Health",
+    "longRest": "restores all Health and hit dice"
+  },
+  "magicka": {
+    "level1": "Intelligence score + Intelligence mod",
+    "perLevel": "Intelligence score + Intelligence mod (minimum 1), added to the base pool",
+    "percentBonuses": "Racial, birthsign and other percentage bonuses are added together and applied once to the base pool: max = base × (1 + sum of percents / 100). Permanent class bonuses count as base. Temporary Fortify Magicka is added after and not multiplied.",
+    "example": "High Elf (+150%) with The Mage (+50%): base 20 becomes 20 × (1 + 2.0) = 60",
+    "longRest": "restores all magicka",
+    "shortRest": "restores none"
+  },
+  "fatigue": {
+    "max": "8 + Strength mod + Endurance mod + Agility mod + Willpower mod",
+    "regenPerRound": "1 + Endurance mod (minimum 1), reduced by encumbrance",
+    "rest": "a short or long rest restores all fatigue",
+    "bands": [
+      {
+        "name": "Fresh",
+        "minPercentExclusive": 75,
+        "maxPercent": 100,
+        "modifier": 1,
+        "effect": "Peak condition. Power attacks and exertions available."
+      },
+      {
+        "name": "Steady",
+        "minPercent": 50,
+        "maxPercent": 75,
+        "modifier": 0,
+        "effect": "Normal condition. No bonus or penalty."
+      },
+      {
+        "name": "Winded",
+        "minPercent": 25,
+        "maxPercent": 49,
+        "modifier": -1,
+        "effect": "Breathing hard. All d20 rolls suffer."
+      },
+      {
+        "name": "Weary",
+        "minPercent": 1,
+        "maxPercent": 24,
+        "modifier": -2,
+        "effect": "Power attacks, sprints, leaps, shield bashes and blocks are unavailable. Only basic actions."
+      },
+      {
+        "name": "Collapsed",
+        "points": 0,
+        "modifier": null,
+        "effect": "You fall prone and can't act until you recover at least 1 Fatigue."
+      }
+    ],
+    "bandExample": {
+      "maxFatigue": 12,
+      "Fresh": [
+        10,
+        12
+      ],
+      "Steady": [
+        6,
+        9
+      ],
+      "Winded": [
+        3,
+        5
+      ],
+      "Weary": [
+        1,
+        2
+      ],
+      "Collapsed": [
+        0,
+        0
+      ]
+    },
+    "costs": [
+      {
+        "action": "Normal attack",
+        "cost": 0
+      },
+      {
+        "action": "Power attack",
+        "cost": "1-3",
+        "note": "by weapon: short blades 1, two-handed 3, dual-wielding 3, all others 2"
+      },
+      {
+        "action": "Shield bash",
+        "cost": 2,
+        "note": "1d4 / 1d6 / 1d8 + Strength mod (light / medium / heavy shield)"
+      },
+      {
+        "action": "Block (reaction)",
+        "cost": 1
+      },
+      {
+        "action": "Sprint",
+        "cost": 2,
+        "note": "doubles movement for the turn"
+      },
+      {
+        "action": "Leap / jump",
+        "cost": 2
+      },
+      {
+        "action": "Heavy armor",
+        "cost": "1 per round",
+        "note": "only on rounds you move or attack; applies if your cuirass is Heavy or more than half your armor points come from Heavy pieces"
+      },
+      {
+        "action": "Climbing / swimming",
+        "cost": "1 per round",
+        "note": "only when hazardous or against a current"
+      },
+      {
+        "action": "Forced march",
+        "cost": "1 per hour",
+        "note": "overland travel beyond 8 hours a day"
+      },
+      {
+        "action": "Spellcasting",
+        "cost": 0
+      }
+    ],
+    "powerAttackCost": {
+      "Short Blade": 1,
+      "twoHanded": 3,
+      "dualWielding": 3,
+      "other": 2
+    }
+  },
+  "movement": {
+    "base": 30,
+    "perSpeedMod": 10,
+    "formula": "30 + 10 × Speed mod (ft)",
+    "sprint": "costs 2 fatigue, doubles movement for the turn"
+  },
+  "carryingCapacity": "Strength score × 25",
+  "encumbrance": [
+    {
+      "tier": "Light",
+      "maxPercent": 25,
+      "fatigueRegen": 0,
+      "effects": "None"
+    },
+    {
+      "tier": "Burdened",
+      "minPercent": 26,
+      "maxPercent": 50,
+      "fatigueRegen": -1,
+      "effects": "Sprint costs 3 instead of 2"
+    },
+    {
+      "tier": "Heavy",
+      "minPercent": 51,
+      "maxPercent": 75,
+      "fatigueRegen": -2,
+      "effects": "-1 to Agility-based rolls (including armor class from Agility), no sprinting or leaping"
+    },
+    {
+      "tier": "Overloaded",
+      "minPercentExclusive": 75,
+      "fatigueRegen": null,
+      "effects": "No fatigue regen. Can't take exertions. Movement is halved, and you can't run"
+    }
+  ],
+  "armorClass": {
+    "armored": "10 + governing attribute mod of your armor type + armor bonus + shield AC + racial armor bonus",
+    "unarmored": "10 + Speed mod",
+    "armorBonus": "sum of the armor points of every piece worn, divided by 10, rounded down",
+    "armorPoints": "cuirass = 3 x the material rating (R in armor.json), every other piece = 1 x R. A full set (cuirass, helm, 2 pauldrons, 2 gauntlets or bracers, greaves, boots) = 10 x R",
+    "armorType": "the type of your cuirass decides the governing mod: Light uses Agility, Medium and Heavy use Endurance",
+    "noCuirass": "use the type of the piece with the most armor points; if types tie, use the higher of their governing mods",
+    "heavierPieces": "if more than half of your armor points come from pieces of a heavier type than your cuirass (Heavy > Medium > Light), use the lower of your Agility and Endurance mods",
+    "heavyArmorFatigue": "if your cuirass is Heavy, or more than half your armor points come from Heavy pieces, pay 1 fatigue each combat round you move or attack",
+    "examples": [
+      {
+        "description": "Nord, full Steel set (R 4), Endurance +2, racial Heavy Armor +1",
+        "armorPoints": 40,
+        "armorBonus": 4,
+        "ac": 17
+      },
+      {
+        "description": "Same Nord with an Ebony cuirass (21 points instead of 12)",
+        "armorPoints": 49,
+        "armorBonus": 4,
+        "ac": 17
+      },
+      {
+        "description": "Same Nord with Ebony cuirass and Ebony greaves",
+        "armorPoints": 52,
+        "armorBonus": 5,
+        "ac": 18
+      },
+      {
+        "description": "Agility +3, Endurance +1; Bonemold cuirass and greaves (Medium R 3) plus Chitin helm, pauldrons, gauntlets, boots (Light R 2)",
+        "armorPoints": 24,
+        "armorBonus": 2,
+        "ac": 13
+      },
+      {
+        "description": "Agility +4, Endurance +1; Glass cuirass (Light R 5) and Daedric everything else (Heavy R 8): heavier pieces rule uses Endurance",
+        "armorPoints": 71,
+        "armorBonus": 7,
+        "ac": 18
+      }
+    ]
+  },
+  "initiative": "d20 + Agility mod",
+  "attackRoll": "d20 + weapon attribute mod + proficiency bonus (if proficient) + racial weapon bonus + fatigue band mod + other bonuses",
+  "spellHitRoll": "d20 + school attribute mod + proficiency bonus (if proficient) + fatigue band mod + racial school bonus",
+  "spellSaveDC": "8 + proficiency bonus (if proficient in the school) + school attribute mod",
+  "critical": {
+    "natural20": "hit and critical: roll all damage dice twice, modifiers once",
+    "keen": "Keen weapons crit on 19-20",
+    "natural1": "always misses"
+  },
+  "damageMultipliers": {
+    "immunity": 0,
+    "resistance": 0.5,
+    "weakness": 2,
+    "criticalWeakness": 3
+  },
+  "rests": {
+    "short": "1 hour",
+    "long": "8 hours"
+  },
+  "classLevels": {
+    "classFeatures": [
+      1,
+      2,
+      5,
+      7,
+      10,
+      13,
+      15,
+      18
+    ],
+    "subclassFeatures": [
+      3,
+      6,
+      9,
+      11,
+      14,
+      17,
+      19
+    ],
+    "asiOnly": [
+      4,
+      8,
+      12,
+      16,
+      20
+    ]
+  },
+  "levelling": "Milestone based, at the DM's discretion. No experience points."
+}

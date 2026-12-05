@@ -1,0 +1,368 @@
+{
+  "source": "Morrowind TTRPG Basic Rules (final)",
+  "attributes": [
+    {
+      "id": "strength",
+      "name": "Strength",
+      "abbr": "Str",
+      "description": "Physical damage with heavy weapons, carrying capacity and starting Health. Also part of maximum Fatigue."
+    },
+    {
+      "id": "intelligence",
+      "name": "Intelligence",
+      "abbr": "Int",
+      "description": "Maximum Magicka. Success and potency of potions, enchanting, and Conjuration and Mysticism spells."
+    },
+    {
+      "id": "willpower",
+      "name": "Willpower",
+      "abbr": "Wil",
+      "description": "Spellcasting for Alteration, Destruction and Restoration, and resistance to magicka. Also part of maximum Fatigue."
+    },
+    {
+      "id": "agility",
+      "name": "Agility",
+      "abbr": "Agi",
+      "description": "Initiative, marksman damage, armor class for light armor, sneaking and lockpicking. Also part of maximum Fatigue."
+    },
+    {
+      "id": "speed",
+      "name": "Speed",
+      "abbr": "Spd",
+      "description": "Movement, unarmored defense, hand-to-hand and short blade damage."
+    },
+    {
+      "id": "endurance",
+      "name": "Endurance",
+      "abbr": "End",
+      "description": "Starting Health, Health per level, Fatigue regeneration, armor class for medium and heavy armor, and spear damage. Also part of maximum Fatigue."
+    },
+    {
+      "id": "personality",
+      "name": "Personality",
+      "abbr": "Per",
+      "description": "Disposition with NPCs, persuasion, haggling and Illusion spells."
+    },
+    {
+      "id": "luck",
+      "name": "Luck",
+      "abbr": "Lck",
+      "description": "Some dice rolls in a small way, and perception of the world."
+    }
+  ],
+  "attributeOrder": [
+    "strength",
+    "intelligence",
+    "willpower",
+    "agility",
+    "speed",
+    "endurance",
+    "personality",
+    "luck"
+  ],
+  "modifierFormula": "floor((score - 10) / 2)",
+  "scoreRange": [
+    1,
+    30
+  ],
+  "skills": [
+    {
+      "id": "long-blade",
+      "name": "Long Blade",
+      "attributes": [
+        "strength"
+      ],
+      "category": "combat",
+      "description": "Broadswords, sabers, longswords, claymores, katanas and dai-katanas."
+    },
+    {
+      "id": "blunt-weapon",
+      "name": "Blunt Weapon",
+      "attributes": [
+        "strength"
+      ],
+      "category": "combat",
+      "description": "Maces, hammers, clubs and staves."
+    },
+    {
+      "id": "axe",
+      "name": "Axe",
+      "attributes": [
+        "strength"
+      ],
+      "category": "combat",
+      "description": "War axes and battle axes."
+    },
+    {
+      "id": "hand-to-hand",
+      "name": "Hand-to-hand",
+      "attributes": [
+        "strength",
+        "speed"
+      ],
+      "category": "combat",
+      "description": "Unarmed combat. Governed by Strength or Speed, whichever is higher. Can knock a target unconscious."
+    },
+    {
+      "id": "spear",
+      "name": "Spear",
+      "attributes": [
+        "endurance"
+      ],
+      "category": "combat",
+      "description": "Spears and halberds."
+    },
+    {
+      "id": "short-blade",
+      "name": "Short Blade",
+      "attributes": [
+        "speed"
+      ],
+      "category": "combat",
+      "description": "Daggers, tantos, short swords and wakizashis."
+    },
+    {
+      "id": "marksman",
+      "name": "Marksman",
+      "attributes": [
+        "agility"
+      ],
+      "category": "combat",
+      "description": "Bows, crossbows, darts, throwing stars and throwing knives. Some marksman weapons add Strength to damage instead."
+    },
+    {
+      "id": "light-armor",
+      "name": "Light Armor",
+      "attributes": [
+        "agility"
+      ],
+      "category": "armor",
+      "description": "Leather, boiled leather, fur, chitin and glass armor."
+    },
+    {
+      "id": "medium-armor",
+      "name": "Medium Armor",
+      "attributes": [
+        "endurance"
+      ],
+      "category": "armor",
+      "description": "Chain, scale, bonemold and Orcish armor."
+    },
+    {
+      "id": "heavy-armor",
+      "name": "Heavy Armor",
+      "attributes": [
+        "endurance"
+      ],
+      "category": "armor",
+      "description": "Iron, steel, silver, Dwemer, ebony and Daedric armor."
+    },
+    {
+      "id": "unarmored",
+      "name": "Unarmored",
+      "attributes": [
+        "speed"
+      ],
+      "category": "armor",
+      "description": "Avoiding or reducing injury while wearing no armor."
+    },
+    {
+      "id": "block",
+      "name": "Block",
+      "attributes": [
+        "agility"
+      ],
+      "category": "armor",
+      "description": "Using shields. Block reaction: d20 + Agility mod + proficiency bonus + racial Block bonus against the attack roll; on an equal or higher total you take no damage. Costs 1 fatigue."
+    },
+    {
+      "id": "alteration",
+      "name": "Alteration",
+      "attributes": [
+        "willpower"
+      ],
+      "category": "magic",
+      "description": "Water breathing and walking, jumping, levitating, burdening, opening and locking, and shield barriers."
+    },
+    {
+      "id": "destruction",
+      "name": "Destruction",
+      "attributes": [
+        "willpower"
+      ],
+      "category": "magic",
+      "description": "Elemental damage, draining, damaging, vulnerability and disintegration."
+    },
+    {
+      "id": "restoration",
+      "name": "Restoration",
+      "attributes": [
+        "willpower"
+      ],
+      "category": "magic",
+      "description": "Healing, restoring and fortifying attributes, curing disease and resisting malign effects."
+    },
+    {
+      "id": "conjuration",
+      "name": "Conjuration",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "magic",
+      "description": "Commanding creatures, bound weapons and armor, and summoning Daedra and undead."
+    },
+    {
+      "id": "mysticism",
+      "name": "Mysticism",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "magic",
+      "description": "Soul trapping, teleportation, telekinesis, absorbing and reflecting magic, and detection."
+    },
+    {
+      "id": "illusion",
+      "name": "Illusion",
+      "attributes": [
+        "personality"
+      ],
+      "category": "magic",
+      "description": "Blindness, light, paralysis, silence, calm, frenzy, charm, chameleon and invisibility."
+    },
+    {
+      "id": "acrobatics",
+      "name": "Acrobatics",
+      "attributes": [
+        "strength"
+      ],
+      "category": "additional",
+      "description": "Jumping, climbing and avoiding fall damage."
+    },
+    {
+      "id": "armorer",
+      "name": "Armorer",
+      "attributes": [
+        "strength"
+      ],
+      "category": "additional",
+      "description": "Repairing weapons and armor with armorer's hammers: each use restores durability equal to the Armorer roll × 10."
+    },
+    {
+      "id": "alchemy",
+      "name": "Alchemy",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "additional",
+      "description": "Identifying ingredient effects and brewing potions."
+    },
+    {
+      "id": "enchant",
+      "name": "Enchant",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "additional",
+      "description": "Creating, using and recharging enchanted items with soul gems."
+    },
+    {
+      "id": "lore",
+      "name": "Lore",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "additional",
+      "description": "Recalling history, peoples, nature, magic, planes and religion."
+    },
+    {
+      "id": "investigation",
+      "name": "Investigation",
+      "attributes": [
+        "intelligence"
+      ],
+      "category": "additional",
+      "description": "Finding obscure information and deducing how things work."
+    },
+    {
+      "id": "medicine",
+      "name": "Medicine",
+      "attributes": [
+        "willpower"
+      ],
+      "category": "additional",
+      "description": "Diagnosing illness and determining causes of death."
+    },
+    {
+      "id": "sneak",
+      "name": "Sneak",
+      "attributes": [
+        "agility"
+      ],
+      "category": "additional",
+      "description": "Moving unseen and unheard, and pickpocketing."
+    },
+    {
+      "id": "security",
+      "name": "Security",
+      "attributes": [
+        "agility"
+      ],
+      "category": "additional",
+      "description": "Opening locks with lockpicks and disarming traps with probes."
+    },
+    {
+      "id": "athletics",
+      "name": "Athletics",
+      "attributes": [
+        "speed"
+      ],
+      "category": "additional",
+      "description": "Running and swimming."
+    },
+    {
+      "id": "survival",
+      "name": "Survival",
+      "attributes": [
+        "endurance"
+      ],
+      "category": "additional",
+      "description": "Tracking, foraging, finding trails and avoiding natural hazards."
+    },
+    {
+      "id": "insight",
+      "name": "Insight",
+      "attributes": [
+        "personality"
+      ],
+      "category": "additional",
+      "description": "Discerning a person's mood and intentions."
+    },
+    {
+      "id": "speechcraft",
+      "name": "Speechcraft",
+      "attributes": [
+        "personality"
+      ],
+      "category": "additional",
+      "description": "Admiring, intimidating and taunting to influence others."
+    },
+    {
+      "id": "mercantile",
+      "name": "Mercantile",
+      "attributes": [
+        "personality"
+      ],
+      "category": "additional",
+      "description": "Buying low and selling high. Bargaining = 10 + Personality mod + proficiency bonus (if proficient) + other modifiers."
+    },
+    {
+      "id": "perception",
+      "name": "Perception",
+      "attributes": [
+        "luck"
+      ],
+      "category": "additional",
+      "description": "Noticing things that are easy to miss. Passive Perception = 10 + Luck mod + proficiency bonus (if proficient) + other modifiers."
+    }
+  ]
+}
