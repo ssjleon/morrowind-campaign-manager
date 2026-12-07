@@ -37,6 +37,10 @@
 .form-success {
   background: $color-highlight;
   border-color: $color-highlight-border;
+
+  p {
+    margin: 0;
+  }
 }
 
 .forgot {

@@ -43,6 +43,9 @@ Bestiary). They are the single source of truth for every number.
   must require `request.auth.token.email_verified == true`.** The guard is only for the
   UI; the rules are what actually enforce it. users/{uid} is the exception: it is written
   at sign-up, before verification.
+- Password reset never says whether an email has an account (decided on purpose). Email
+  enumeration protection stays on in the Firebase console: Firebase only sends the email
+  when the account exists and doesn't tell the app, so the page shows one neutral message.
 - Inventory is the subcollection characters/{id}/inventory, one document per item,
   not a field on the character. This lets the campaign's DM add or remove items
   without write access to the character document; Firestore rules must allow that.

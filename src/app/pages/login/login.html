@@ -98,13 +98,23 @@
         </div>
       }
 
-      <!-- role="status" is read out politely once the reset email has been sent. -->
+      <!--
+        role="status" is read out politely once the request is done. The wording is the same
+        whether or not the email has an account: Firebase's email enumeration protection only
+        sends the email when it does, and doesn't tell the app which, so nobody can use this
+        form to find out who has an account.
+      -->
       <div role="status">
         @if (resetSent()) {
-          <p class="form-success">
-            If an account exists for that email, we've sent it a link to reset the password. Check
-            your inbox, and your spam folder too.
-          </p>
+          <div class="form-success">
+            <p>
+              If an account uses this email, a reset link is on its way. No email after a few
+              minutes? Check the address (and your spam folder), or create an account.
+            </p>
+            <button type="button" class="link-button" (click)="setMode('signUp')">
+              Create an account
+            </button>
+          </div>
         }
       </div>
 
