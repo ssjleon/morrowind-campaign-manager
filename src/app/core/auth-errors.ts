@@ -1,12 +1,14 @@
+/** The `code` of a Firebase error (e.g. 'auth/wrong-password'), or '' for other errors. */
+export function authErrorCode(error: unknown): string {
+  return typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+}
+
 /**
  * Turns a Firebase Auth error into a message for the user, or null when nothing should
  * be shown (the user closed the Google popup themselves).
  */
 export function authErrorMessage(error: unknown): string | null {
-  const code =
-    typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
-
-  switch (code) {
+  switch (authErrorCode(error)) {
     case 'auth/popup-closed-by-user':
     case 'auth/cancelled-popup-request':
       return null;
@@ -28,6 +30,9 @@ export function authErrorMessage(error: unknown): string | null {
       return 'Could not reach the server. Check your connection and try again.';
     case 'auth/popup-blocked':
       return 'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.';
+    case 'auth/user-token-expired':
+    case 'auth/requires-recent-login':
+      return 'Your session has expired. Sign out and sign in again.';
     case 'auth/operation-not-allowed':
       return 'This sign-in method is not enabled.';
     default:

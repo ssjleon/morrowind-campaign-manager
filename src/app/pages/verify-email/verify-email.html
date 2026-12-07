@@ -1,0 +1,25 @@
+<app-panel heading="Verify your email" [level]="1">
+  @let user = auth.user();
+  @if (user?.emailVerified) {
+    <p>Your email is verified.</p>
+    <!-- navigateByUrl, because routerLink would encode a "?" inside returnUrl. -->
+    <button type="button" class="button-primary" (click)="continue()">Continue</button>
+  } @else {
+    <p>
+      To create characters and campaigns, or join a campaign, you first need to verify your email
+      address.
+    </p>
+    <ol>
+      <li>
+        Open the email we sent to <strong>{{ user?.email }}</strong> (look in your spam folder too).
+      </li>
+      <li>Click the link in it.</li>
+      <li>Come back here and press <em>I've verified</em>.</li>
+    </ol>
+    <p>No email after a few minutes? Press <em>Resend email</em>.</p>
+
+    <app-verify-email-actions (verified)="continue()" />
+
+    <p class="back"><a routerLink="/dashboard">Back to your dashboard</a></p>
+  }
+</app-panel>

@@ -12,6 +12,9 @@ import {
   getAdditionalUserInfo,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reload,
+  sendEmailVerification,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut,
@@ -22,7 +25,21 @@ import { AppUser } from '../models';
 import { firebaseAuth, firestore } from './firebase';
 
 function toAppUser(user: User): AppUser {
-  return { uid: user.uid, displayName: user.displayName, email: user.email };
+  // Firebase already marks Google sign-ins as verified; checking the provider as well
+  // makes sure a Google account never sees the "verify your email" banner.
+  const viaGoogle = user.providerData.some((p) => p.providerId === 'google.com');
+  return {
+    uid: user.uid,
+    displayName: user.displayName,
+    email: user.email,
+    emailVerified: user.emailVerified || viaGoogle,
+  };
+}
+
+function signedInUser(): User {
+  const user = firebaseAuth().currentUser;
+  if (!user) throw new Error('No signed-in user');
+  return user;
 }
 
 @Injectable({ providedIn: 'root' })
@@ -44,9 +61,29 @@ export class AuthBackend {
 
   /** Sets the display name on the currently signed-in Firebase Auth user. */
   async setDisplayName(displayName: string): Promise<void> {
+    await updateProfile(signedInUser(), { displayName });
+  }
+
+  /** Emails the signed-in user a link that verifies their address. */
+  async sendVerificationEmail(): Promise<void> {
+    await sendEmailVerification(signedInUser());
+  }
+
+  /**
+   * Fetches the signed-in user again from Firebase (e.g. after they clicked the
+   * verification link in another tab). Also refreshes the ID token, because Firestore
+   * rules read email_verified from the token, not from the user record.
+   */
+  async reloadUser(): Promise<AppUser | null> {
     const user = firebaseAuth().currentUser;
-    if (!user) throw new Error('No signed-in user');
-    await updateProfile(user, { displayName });
+    if (!user) return null;
+    await reload(user);
+    await user.getIdToken(true);
+    return toAppUser(user);
+  }
+
+  async sendPasswordReset(email: string): Promise<void> {
+    await sendPasswordResetEmail(firebaseAuth(), email);
   }
 
   async signInWithGoogle(): Promise<{ user: AppUser; isNewUser: boolean }> {

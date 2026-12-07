@@ -17,6 +17,13 @@
   </nav>
 </header>
 
+@if (showVerifyBanner()) {
+  <section class="verify-banner" aria-label="Email verification">
+    <p>Verify your email to create characters and campaigns. Check your inbox.</p>
+    <app-verify-email-actions />
+  </section>
+}
+
 <main id="main" tabindex="-1" #main>
   <router-outlet />
 </main>

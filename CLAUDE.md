@@ -36,6 +36,13 @@ Bestiary). They are the single source of truth for every number.
   the campaigns they created (campaigns/{id}.dmId == uid) and a player through the
   characters they own (characters/{id}.ownerId == uid). The same user can be both.
   DM-only campaign pages will get a guard that compares campaign.dmId with the uid.
+- Email verification: email/password accounts get a verification email at sign-up and
+  must verify before creating or joining characters and campaigns (verifiedGuard in the
+  app). Google accounts count as verified. **Every future Firestore rule that creates or
+  writes characters, campaigns (and their subcollections, e.g. inventory and initiative)
+  must require `request.auth.token.email_verified == true`.** The guard is only for the
+  UI; the rules are what actually enforce it. users/{uid} is the exception: it is written
+  at sign-up, before verification.
 - Inventory is the subcollection characters/{id}/inventory, one document per item,
   not a field on the character. This lets the campaign's DM add or remove items
   without write access to the character document; Firestore rules must allow that.
@@ -71,10 +78,10 @@ Done so far:
 - `src/app/core/` (accounts):
   - `firebase.ts`: the only place that starts Firebase (`firebaseApp()`, `firebaseAuth()`, async `firestore()`), created on first use.
   - `auth-backend.ts`: `AuthBackend`, a logic-free wrapper around the Firebase SDK calls. Tests replace it through DI, because the Angular test runner can't `vi.mock` modules. Put decisions in `AuthService`, not here.
-  - `auth.service.ts`: `user` signal (`undefined` while the session loads, `null` signed out, else `AppUser`), `ready()`, `signIn`, `signUp`, `signInWithGoogle`, `signOut`. Display names are trimmed to 60 characters (`cleanDisplayName`).
-  - `auth.guard.ts`: `authGuard` (signed-out users go to `/login?returnUrl=...`), `guestGuard` (for `/login`), `safeReturnUrl` (only in-app paths).
+  - `auth.service.ts`: `user` signal (`undefined` while the session loads, `null` signed out, else `AppUser`), `ready()`, `signIn`, `signUp` (also sends the verification email), `signInWithGoogle`, `signOut`, `needsVerification`, `sendVerificationEmail` (60 s cooldown, `resendAvailableAt`), `refreshUser` (reloads the user and refreshes the ID token so rules see `email_verified`), `sendPasswordReset` (succeeds whether or not the email has an account). Display names are trimmed to 60 characters (`cleanDisplayName`). `AppUser.emailVerified` is true for Google accounts.
+  - `auth.guard.ts`: `authGuard` (signed-out users go to `/login?returnUrl=...`), `verifiedGuard` (unverified users go to `/verify-email?returnUrl=...`), `guestGuard` (for `/login`), `safeReturnUrl` (only in-app paths).
   - `auth-errors.ts`: `authErrorMessage(error)` for the login form.
-- Routes (`app.routes.ts`, all lazy-loaded): `/` home, `/login`, `/dashboard`, and guarded placeholders `/characters/new`, `/campaigns/new`, `/campaigns/join` (`pages/coming-soon`). Pages live in `src/app/pages/`.
+- Routes (`app.routes.ts`, all lazy-loaded): `/` home, `/login` (sign in, create account, and the "Forgot password?" view), `/dashboard`, `/verify-email`, and placeholders `/characters/new`, `/campaigns/new`, `/campaigns/join` (`pages/coming-soon`, behind `authGuard` + `verifiedGuard`). Pages live in `src/app/pages/`. The app shell shows a verification banner on every page except `/verify-email` for unverified users; it and the verify page share `<app-verify-email-actions>` (Resend with countdown, "I've verified").
 - Look: `src/styles/` holds `_tokens.scss` (every colour, border, font and size), `_fonts.scss` (`@font-face`) and `_mixins.scss` (`bevel-border`, `panel-surface`, `button`, `tab-button`, `list-row`, `item-slot`, `focus-ring`). `src/app/shared/` has `<app-panel heading="...">` (title tab on the top border) and `<app-resource-bar kind="health|magicka|fatigue" [current] [max]>`. Global `.button`, `.button-primary`, form field and `.visually-hidden` styles are in `src/styles.scss`. Never hard-code colours in components; add a token.
 - Fonts are self-hosted in `public/fonts/` (Almendra headings, EB Garamond body, both OFL). To swap the heading font, put the file in `public/fonts/` and change `$heading-font-file` / `$heading-font-file-bold` in `_tokens.scss`.
 - The Email/Password and Google sign-in providers must be enabled in the Firebase console (Authentication > Sign-in method).
@@ -94,7 +101,7 @@ Done so far:
 - **Bundle size.** The initial bundle is about 390 kB against the 500 kB warning budget. Pages are lazy-loaded, and Firestore is loaded with dynamic `import()` (see `firebase.ts`, `AuthBackend.saveProfile`), never imported statically from code in the initial bundle (`core/`, `app.ts`). Lazy pages may import it statically.
 - **Environments.** `src/environments/environment.ts` holds the Firebase web config (`environment.firebaseConfig`). The development build swaps in `environment.development.ts` through `fileReplacements` in `angular.json`. Always import `environment.ts`, never the development file.
 - **Rules data files.** `public/data/` is served at `/data/*.json`, not bundled: `rules`, `skills`, `races`, `birthsigns`, `classes`, `spells`, `weapons`, `armor`, `creatures`. Each is an object with a `source` field naming the rulebook it came from, plus domain collections (e.g. `classes.json` has `classes`, `casterTracks`, `shouts`; `creatures.json` has `creatures`, `npcTemplates`, `namedNpcs`). Don't import them into the bundle: `creatures.json` alone is about 440 KB, against a 500 kB initial-bundle warning budget.
-- **Firestore.** `firestore.rules` allows only a user's own users/{uid} (create with exactly `displayName` (1-60 chars) and `createdAt == request.time`; update only `displayName`) and denies everything else, so every new Firestore feature needs matching rules. The database location is `eur3`.
+- **Firestore.** `firestore.rules` allows only a user's own users/{uid} (create with exactly `displayName` (1-60 chars) and `createdAt == request.time`; update only `displayName`) and denies everything else, so every new Firestore feature needs matching rules. Rules for characters and campaigns must also require `request.auth.token.email_verified == true` (see Data). The database location is `eur3`.
 - **Hosting.** `firebase.json` serves the build output with a catch-all rewrite to `index.html` for client-side routing.
 
 ## Agent skills

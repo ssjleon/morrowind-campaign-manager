@@ -31,6 +31,20 @@ export const authGuard: CanActivateFn = async (_route, state) => {
   return user ? true : router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } });
 };
 
+/**
+ * Only users with a verified email (Google accounts always are); unverified users go to
+ * /verify-email?returnUrl=..., signed-out users to /login. Used on the pages that create
+ * or join characters and campaigns, whose Firestore rules also require a verified email.
+ */
+export const verifiedGuard: CanActivateFn = async (_route, state) => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  const user = await auth.ready();
+  if (user?.emailVerified) return true;
+  const page = user ? '/verify-email' : '/login';
+  return router.createUrlTree([page], { queryParams: { returnUrl: state.url } });
+};
+
 /** For /login: a user who is already signed in goes on to the return URL instead. */
 export const guestGuard: CanActivateFn = async (route) => {
   const auth = inject(AuthService);

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { authGuard, guestGuard } from './core/auth.guard';
+import { authGuard, guestGuard, verifiedGuard } from './core/auth.guard';
 
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 
@@ -23,7 +23,13 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
   },
-  // Placeholders until these features are built.
+  {
+    path: 'verify-email',
+    title: `Verify your email · ${APP_NAME}`,
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailPage),
+  },
+  // Placeholders until these features are built. They need a verified email.
   ...[
     { path: 'characters/new', heading: 'Create a character' },
     { path: 'campaigns/new', heading: 'Run a campaign' },
@@ -31,7 +37,7 @@ export const routes: Routes = [
   ].map(({ path, heading }) => ({
     path,
     title: `${heading} · ${APP_NAME}`,
-    canActivate: [authGuard],
+    canActivate: [authGuard, verifiedGuard],
     data: { heading },
     loadComponent: () => import('./pages/coming-soon/coming-soon').then((m) => m.ComingSoonPage),
   })),

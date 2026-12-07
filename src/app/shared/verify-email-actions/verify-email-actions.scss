@@ -1,0 +1,20 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.status,
+.error {
+  margin: $space-2 0 0;
+}
+
+.error {
+  color: $color-error-text;
+}

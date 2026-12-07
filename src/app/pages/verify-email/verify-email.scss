@@ -1,0 +1,20 @@
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  max-width: 36rem;
+  margin: $space-4 auto;
+}
+
+ol {
+  margin: 0 0 $space-4;
+  padding-left: $space-6;
+}
+
+strong {
+  overflow-wrap: anywhere;
+}
+
+.back {
+  margin-top: $space-6;
+}

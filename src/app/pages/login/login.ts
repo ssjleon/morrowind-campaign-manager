@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { safeReturnUrl } from '../../core/auth.guard';
@@ -6,10 +6,18 @@ import { authErrorMessage } from '../../core/auth-errors';
 import { AuthService, DISPLAY_NAME_MAX } from '../../core/auth.service';
 import { Panel } from '../../shared/panel/panel';
 
-type Mode = 'signIn' | 'signUp';
+/** 'reset' is the "Forgot password?" view, shown under the Sign in tab. */
+type Mode = 'signIn' | 'signUp' | 'reset';
+type Tab = 'signIn' | 'signUp';
 type FieldName = 'displayName' | 'email' | 'password';
 
 const MIN_PASSWORD = 6; // Firebase Auth's minimum
+
+const TEXT: Record<Mode, { heading: string; submit: string; busy: string }> = {
+  signIn: { heading: 'Sign in', submit: 'Sign in', busy: 'Signing in…' },
+  signUp: { heading: 'Create account', submit: 'Create account', busy: 'Creating account…' },
+  reset: { heading: 'Reset password', submit: 'Send reset link', busy: 'Sending…' },
+};
 
 /**
  * Sign in or create an account, then go on to ?returnUrl (set by authGuard).
@@ -29,6 +37,9 @@ export class LoginPage {
   private readonly returnUrl = inject(ActivatedRoute).snapshot.queryParamMap.get('returnUrl');
 
   protected readonly mode = signal<Mode>('signIn');
+  protected readonly tab = computed<Tab>(() => (this.mode() === 'signUp' ? 'signUp' : 'signIn'));
+  protected readonly text = computed(() => TEXT[this.mode()]);
+  protected readonly resetSent = signal(false);
   protected readonly busy = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly submitted = signal(false);
@@ -45,12 +56,21 @@ export class LoginPage {
   });
 
   protected setMode(mode: Mode): void {
+    const leavingReset = this.mode() === 'reset';
     this.mode.set(mode);
     this.error.set(null);
     this.submitted.set(false);
-    const name = this.form.controls.displayName;
-    if (mode === 'signUp') name.enable();
-    else name.disable();
+    this.resetSent.set(false);
+    // Disabled controls are left out of validation, so each view checks only its own fields.
+    const { displayName, password } = this.form.controls;
+    if (mode === 'signUp') displayName.enable();
+    else displayName.disable();
+    if (mode === 'reset') password.disable();
+    else password.enable();
+    // The Forgot password / Back buttons disappear, so put the focus somewhere sensible.
+    if (mode === 'reset' || leavingReset) {
+      setTimeout(() => document.getElementById('login-email')?.focus());
+    }
   }
 
   /** Arrow keys move between the two tabs, as in any tab list. */
@@ -64,7 +84,7 @@ export class LoginPage {
   }
 
   private otherMode(): Mode {
-    return this.mode() === 'signIn' ? 'signUp' : 'signIn';
+    return this.tab() === 'signIn' ? 'signUp' : 'signIn';
   }
 
   /** True when the field's error message should be shown. */
@@ -82,6 +102,10 @@ export class LoginPage {
     }
 
     const { displayName, email, password } = this.form.getRawValue();
+    if (this.mode() === 'reset') {
+      await this.sendReset(email);
+      return;
+    }
     await this.run(() =>
       this.mode() === 'signIn'
         ? this.auth.signIn(email, password)
@@ -92,6 +116,20 @@ export class LoginPage {
   protected async signInWithGoogle(): Promise<void> {
     this.error.set(null);
     await this.run(() => this.auth.signInWithGoogle());
+  }
+
+  /** Same success message whether or not the email has an account (see AuthService). */
+  private async sendReset(email: string): Promise<void> {
+    this.busy.set(true);
+    this.resetSent.set(false);
+    try {
+      await this.auth.sendPasswordReset(email);
+      this.resetSent.set(true);
+    } catch (error) {
+      this.error.set(authErrorMessage(error));
+    } finally {
+      this.busy.set(false);
+    }
   }
 
   private async run(action: () => Promise<void>): Promise<void> {
