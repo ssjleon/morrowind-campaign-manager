@@ -1,0 +1,113 @@
+// Shared look of the engraved-emblem illustrations. Each SVG uses only these classes, so
+// every colour comes from the tokens. The svg is inline (not an <img>), so the hover rule
+// below can brighten its lines.
+@use 'tokens' as *;
+
+:host {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+}
+
+svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+// Shapes
+.ill-silhouette {
+  fill: $color-page;
+}
+.ill-shadow {
+  fill: $color-page;
+  opacity: 0.55;
+}
+.ill-mid {
+  fill: $color-panel-raised;
+}
+.ill-bronze {
+  fill: $color-brass-dark;
+}
+.ill-brass-fill {
+  fill: $color-brass;
+}
+.ill-light-fill {
+  fill: $color-brass-light;
+}
+.ill-core {
+  fill: $color-link;
+}
+
+// Lines
+.ill-line,
+.ill-line-dark,
+.ill-highlight {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke $illustration-hover-duration ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}
+.ill-line {
+  stroke: $color-brass;
+  stroke-width: 1.5;
+}
+.ill-line-dark {
+  stroke: $color-brass-dark;
+  stroke-width: 1.5;
+}
+.ill-highlight {
+  stroke: $color-brass-light;
+  stroke-width: 2;
+}
+.ill-hatch {
+  stroke: $color-brass-dark;
+  stroke-width: 1;
+}
+.ill-faint {
+  opacity: 0.35;
+}
+
+// Gradient stops
+.ill-stop-page {
+  stop-color: $color-page;
+}
+.ill-stop-panel {
+  stop-color: $color-panel;
+}
+.ill-stop-raised {
+  stop-color: $color-panel-raised;
+}
+.ill-stop-highlight {
+  stop-color: $color-highlight;
+}
+.ill-stop-bronze {
+  stop-color: $color-brass-dark;
+}
+.ill-stop-brass {
+  stop-color: $color-brass;
+}
+.ill-stop-glow {
+  stop-color: $color-brass-light;
+  stop-opacity: 0.55;
+}
+.ill-stop-glow-end {
+  stop-color: $color-brass;
+  stop-opacity: 0;
+}
+
+// Inside a link (the home-page action boxes): brass lines brighten on hover and keyboard focus.
+:host-context(a:hover),
+:host-context(a:focus-visible) {
+  .ill-line {
+    stroke: $color-brass-light;
+  }
+  .ill-highlight {
+    stroke: $color-link;
+  }
+}

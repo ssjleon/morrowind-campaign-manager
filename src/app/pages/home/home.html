@@ -16,6 +16,17 @@
   @for (action of actions; track action.link) {
     <li>
       <a class="action" [routerLink]="action.link">
+        @switch (action.illustration) {
+          @case ('character') {
+            <app-character-illustration class="action-illustration" />
+          }
+          @case ('campaign') {
+            <app-campaign-illustration class="action-illustration" />
+          }
+          @case ('join') {
+            <app-join-illustration class="action-illustration" />
+          }
+        }
         <span class="action-label">{{ action.label }}</span>
         <span class="action-text">{{ action.text }}</span>
       </a>

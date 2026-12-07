@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="pa-wall" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="ill-stop-page" />
+      <stop offset="1" class="ill-stop-raised" />
+    </linearGradient>
+    <radialGradient id="pa-glow" cx="88" cy="100" r="190" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="ill-stop-glow" />
+      <stop offset="1" class="ill-stop-glow-end" />
+    </radialGradient>
+    <linearGradient id="pa-table" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" class="ill-stop-bronze" />
+      <stop offset="1" class="ill-stop-panel" />
+    </linearGradient>
+    <pattern id="pa-hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)">
+      <line x1="0" y1="3" x2="6" y2="3" class="ill-hatch" />
+    </pattern>
+  </defs>
+
+  <!-- Dark room lit by the candle -->
+  <rect width="400" height="300" fill="url(#pa-wall)" />
+  <circle cx="88" cy="100" r="190" fill="url(#pa-glow)" />
+
+  <!-- Table top, seen from a low angle -->
+  <path fill="url(#pa-table)" d="M0 196 L400 180 L400 262 L0 262 Z" />
+  <path fill="url(#pa-hatch)" d="M0 196 L400 180 L400 262 L0 262 Z" />
+  <path class="ill-line" d="M0 196 L400 180" />
+  <rect class="ill-silhouette" y="262" width="400" height="38" />
+  <path class="ill-highlight" d="M0 262 L400 262" />
+
+  <!-- Long shadows thrown to the right -->
+  <path class="ill-shadow" d="M104 224 L330 196 L332 204 L104 230 Z" />
+  <path class="ill-shadow" d="M352 246 L400 240 L400 250 L356 254 Z" />
+
+  <!-- Unrolled map with rolled ends -->
+  <path class="ill-mid" d="M124 204 L328 194 L340 240 L116 250 Z" />
+  <path class="ill-line" d="M124 204 L328 194 L340 240 L116 250 Z" />
+  <path class="ill-silhouette" d="M118 202 L128 202 L120 252 L110 252 Z" />
+  <path class="ill-silhouette" d="M326 192 L336 192 L346 242 L336 242 Z" />
+  <path class="ill-highlight" d="M128 202 L120 252 M336 192 L346 242" />
+  <path class="ill-highlight" stroke-dasharray="4 4" d="M142 238 C170 226 196 240 226 220 C252 206 282 226 318 210" />
+  <path class="ill-line" d="M168 222 L176 212 L184 222 M180 220 L188 208 L196 220 M262 232 L270 222 L278 232" />
+  <path class="ill-line" d="M300 222 L304 214 L308 222 L304 230 Z M296 222 L312 222" />
+
+  <!-- Candle in its dish -->
+  <ellipse class="ill-silhouette" cx="90" cy="224" rx="32" ry="8" />
+  <ellipse class="ill-line" cx="90" cy="224" rx="32" ry="8" />
+  <rect class="ill-bronze" x="78" y="124" width="24" height="98" />
+  <path class="ill-highlight" d="M78 124 L78 220" />
+  <path class="ill-line" d="M102 124 L102 220 M84 124 C84 134 88 138 86 148" />
+  <ellipse class="ill-brass-fill" cx="90" cy="124" rx="12" ry="3" />
+  <path class="ill-silhouette" d="M90 124 L90 112" stroke-width="2" />
+  <path class="ill-light-fill" d="M90 82 C100 96 100 110 90 118 C80 110 80 96 90 82 Z" />
+  <path class="ill-core" d="M90 98 C94 104 94 110 90 114 C86 110 86 104 90 98 Z" />
+
+  <!-- Inkwell with the quill, lower left of the candle -->
+  <path class="ill-shadow" d="M24 254 L0 258 L0 250 L24 246 Z" />
+  <path class="ill-bronze" d="M40 226 C34 194 26 160 12 120 C32 140 44 176 48 220 Z" />
+  <path class="ill-highlight" d="M42 228 L13 122" />
+  <path class="ill-line" d="M34 196 L26 198 M30 178 L22 178 M24 158 L16 156 M38 186 L44 180 M33 166 L38 158 M27 146 L31 138" />
+  <path class="ill-silhouette" d="M24 254 L24 238 C24 230 31 226 38 226 C45 226 52 230 52 238 L52 254 Z" />
+  <rect class="ill-silhouette" x="33" y="218" width="10" height="10" />
+  <path class="ill-line" d="M24 254 L24 238 C24 230 31 226 38 226 C45 226 52 230 52 238 L52 254 M33 218 L43 218" />
+  <path class="ill-highlight" d="M52 238 L52 254" />
+
+  <!-- Dice -->
+  <g>
+    <path class="ill-brass-fill" d="M344 230 L362 222 L380 230 L362 238 Z" />
+    <path class="ill-bronze" d="M344 230 L362 238 L362 258 L344 250 Z" />
+    <path class="ill-silhouette" d="M362 238 L380 230 L380 250 L362 258 Z" />
+    <path class="ill-line" d="M344 230 L362 222 L380 230 L380 250 L362 258 L344 250 Z M362 238 L362 258 M344 230 L362 238 L380 230" />
+    <circle class="ill-silhouette" cx="362" cy="230" r="2" />
+    <circle class="ill-light-fill" cx="350" cy="240" r="1.6" />
+    <circle class="ill-light-fill" cx="356" cy="248" r="1.6" />
+  </g>
+  <g>
+    <path class="ill-bronze" d="M300 246 L314 238 L328 246 L328 258 L314 266 L300 258 Z" />
+    <path class="ill-line" d="M300 246 L314 238 L328 246 L328 258 L314 266 L300 258 Z M300 246 L314 252 L328 246 M314 252 L314 266 M300 258 L314 252 L328 258" />
+    <path class="ill-highlight" d="M300 246 L314 238 L328 246" />
+  </g>
+</svg>

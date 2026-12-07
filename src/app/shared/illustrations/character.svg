@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ca-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="ill-stop-page" />
+      <stop offset="1" class="ill-stop-highlight" />
+    </linearGradient>
+    <radialGradient id="ca-glow" cx="206" cy="128" r="150" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="ill-stop-glow" />
+      <stop offset="1" class="ill-stop-glow-end" />
+    </radialGradient>
+    <pattern id="ca-hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-25)">
+      <line x1="0" y1="0" x2="0" y2="7" class="ill-hatch" />
+    </pattern>
+  </defs>
+
+  <!-- Sky with a low sun behind the figure and engraved rays -->
+  <rect width="400" height="300" fill="url(#ca-sky)" />
+  <circle cx="206" cy="128" r="150" fill="url(#ca-glow)" />
+  <g class="ill-line ill-faint">
+    <path d="M206 128 L-34 128 M206 128 L-16 36 M206 128 L36 -42 M206 128 L114 -94 M206 128 L206 -112 M206 128 L298 -94 M206 128 L376 -42 M206 128 L428 36 M206 128 L446 128 M206 128 L-16 220 M206 128 L428 220" />
+  </g>
+
+  <!-- Ground: a ridge seen from below -->
+  <path class="ill-silhouette" d="M0 258 C70 246 130 254 200 262 C270 268 330 248 400 254 L400 300 L0 300 Z" />
+  <path fill="url(#ca-hatch)" d="M0 266 C70 254 130 262 200 270 C270 276 330 256 400 262 L400 300 L0 300 Z" />
+  <path class="ill-line" d="M0 258 C70 246 130 254 200 262 C270 268 330 248 400 254" />
+
+  <!-- Spear, upright -->
+  <rect class="ill-silhouette" x="147" y="44" width="6" height="226" />
+  <path class="ill-silhouette" d="M150 10 C158 22 159 34 150 46 C141 34 142 22 150 10 Z" />
+  <path class="ill-line" d="M150 14 L150 42 M146 50 L154 50" />
+  <path class="ill-highlight" d="M150 10 C158 22 159 34 150 46" />
+
+  <!-- Cloak streaming to the right -->
+  <path class="ill-silhouette" d="M196 98 C232 100 276 118 342 146 C318 160 306 172 324 198 C296 200 278 214 272 240 C258 236 246 246 240 262 L214 262 Z" />
+  <path class="ill-line" d="M226 112 C250 128 270 150 282 176 M214 120 C232 150 246 190 250 232" />
+  <path class="ill-highlight" d="M232 100 C276 118 308 132 342 146" />
+
+  <!-- Body, wide stance -->
+  <path class="ill-silhouette" d="M184 98 L224 98 C234 112 236 140 230 176 L250 262 L228 262 L206 196 L196 196 L178 262 L156 262 L176 176 C170 140 174 112 184 98 Z" />
+  <path class="ill-line" d="M178 160 L230 160 M201 98 L201 158" />
+  <path class="ill-highlight" d="M224 98 C234 112 236 140 230 176 L250 262" />
+
+  <!-- Arm to the spear -->
+  <path class="ill-silhouette" d="M188 104 C174 114 160 128 150 142 L158 152 C168 140 180 130 194 122 Z" />
+  <circle class="ill-silhouette" cx="152" cy="146" r="7" />
+
+  <!-- Shoulder mantle -->
+  <path class="ill-silhouette" d="M174 116 C184 102 196 96 206 96 C218 96 230 102 240 116 L234 128 L178 128 Z" />
+  <path class="ill-highlight" d="M218 97 C228 102 236 108 240 116" />
+
+  <!-- Hood, peak falling back -->
+  <path class="ill-silhouette" d="M192 104 C186 86 192 68 204 58 C210 56 218 62 222 72 C226 84 224 96 220 104 Z" />
+  <path class="ill-line" d="M198 102 C198 92 202 84 208 80" />
+  <path class="ill-highlight" d="M210 57 C218 62 224 74 224 86 C224 94 222 100 220 104" />
+</svg>
