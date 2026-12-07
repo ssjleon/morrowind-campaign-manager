@@ -6,7 +6,8 @@
     "start": "ng serve",
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
-    "test": "ng test"
+    "test": "ng test",
+    "backgrounds": "node scripts/build-backgrounds.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",
@@ -28,6 +29,7 @@
     "@angular/compiler-cli": "^22.3.0",
     "jsdom": "^31.0.0",
     "prettier": "^3.8.1",
+    "sharp": "^0.35.6",
     "typescript": "~6.0.2",
     "vitest": "^5.0.0"
   },

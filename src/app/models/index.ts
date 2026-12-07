@@ -14,3 +14,4 @@ export * from './character.model';
 export * from './inventory.model';
 export * from './roll.model';
 export * from './user.model';
+export * from './background.model';

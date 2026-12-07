@@ -3,30 +3,39 @@ import { authGuard, guestGuard, verifiedGuard } from './core/auth.guard';
 
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 
+// Background screenshots are opt-in per route. Only overview pages (home, account pages,
+// dashboard, placeholders) turn them on; the character sheet and every DM / campaign
+// management page stay plain. A route without this data is plain.
+const background = { background: true };
+
 // Each page is lazy-loaded (loadComponent): its code is downloaded only when the route
 // is opened, which keeps the first download small.
 export const routes: Routes = [
   {
     path: '',
     title: APP_NAME,
+    data: background,
     loadComponent: () => import('./pages/home/home').then((m) => m.HomePage),
   },
   {
     path: 'login',
     title: `Sign in · ${APP_NAME}`,
     canActivate: [guestGuard],
+    data: background,
     loadComponent: () => import('./pages/login/login').then((m) => m.LoginPage),
   },
   {
     path: 'dashboard',
     title: `Dashboard · ${APP_NAME}`,
     canActivate: [authGuard],
+    data: background,
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
   },
   {
     path: 'verify-email',
     title: `Verify your email · ${APP_NAME}`,
     canActivate: [authGuard],
+    data: background,
     loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailPage),
   },
   // Placeholders until these features are built. They need a verified email.
@@ -38,7 +47,7 @@ export const routes: Routes = [
     path,
     title: `${heading} · ${APP_NAME}`,
     canActivate: [authGuard, verifiedGuard],
-    data: { heading },
+    data: { ...background, heading },
     loadComponent: () => import('./pages/coming-soon/coming-soon').then((m) => m.ComingSoonPage),
   })),
   { path: '**', redirectTo: '' },

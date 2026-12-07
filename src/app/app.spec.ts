@@ -1,3 +1,5 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { computed, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
@@ -24,7 +26,12 @@ describe('App', () => {
     user.set(undefined);
     await TestBed.configureTestingModule({
       imports: [App],
-      providers: [provideRouter([]), { provide: AuthService, useValue: fakeAuth }],
+      providers: [
+        provideRouter([]),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        { provide: AuthService, useValue: fakeAuth },
+      ],
     }).compileComponents();
   });
 
@@ -71,5 +78,23 @@ describe('App', () => {
   it('shows no banner once the email is verified', async () => {
     user.set(alice);
     expect((await render()).querySelector('.verify-banner')).toBeNull();
+  });
+
+  it('shows the fan-project disclaimer in the footer', async () => {
+    const footer = (await render()).querySelector('footer')?.textContent;
+    expect(footer).toContain('Unofficial fan-made college project');
+    expect(footer).toContain(
+      'Not affiliated with or endorsed by Bethesda Softworks or ZeniMax Media',
+    );
+    expect(footer).toContain('trademarks of ZeniMax Media Inc.');
+    expect(footer).toContain('in-game screenshots');
+  });
+
+  it('shows no background image on a route without background data', async () => {
+    const page = await render();
+    expect(page.querySelector('app-background')?.getAttribute('aria-hidden')).toBe('true');
+    expect(page.querySelector('.background-layer')).toBeNull();
+    expect(page.querySelector('.background-overlay')).toBeNull();
+    TestBed.inject(HttpTestingController).expectNone('/backgrounds/manifest.json');
   });
 });

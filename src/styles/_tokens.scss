@@ -55,6 +55,12 @@ $color-fatigue: #2b7330;
 $color-bar-track: #0b0908;
 $color-bar-text: #ffffff;
 
+// Background screenshots: a dark gradient over the image (top to bottom). At 0.78 even a pure
+// white pixel turns into about #3e3d3c, so $color-text-muted stays at 5:1 on any image.
+$color-backdrop-overlay-top: rgba(7, 6, 5, 0.78);
+$color-backdrop-overlay-bottom: rgba(7, 6, 5, 0.9);
+$background-fade-duration: 400ms;
+
 // ---- Borders and shape ----
 $border-width: 2px;
 $border: $border-width solid $color-brass;
