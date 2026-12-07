@@ -45,11 +45,25 @@ Bestiary). They are the single source of truth for every number.
 
 ## Current state
 
-Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet. `src/app/rules/` does not exist yet.
+Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
 - `src/app/services/rules-data.service.ts`: `load('races')` etc. fetches `/data/<file>.json` once and caches it (needs `provideHttpClient()`, which is in `app.config.ts`).
+- `src/app/rules/` (each with a spec):
+  - `rolls.ts`: hit die max, valid ranges, averages, and validation for saved rolls.
+  - `race-modifiers.ts`: `raceModifiers(race, sex)`.
+  - `attributes.ts`: `attributeModifier(score)`.
+  - `health.ts`: `maxHealth(hitDie, level1, levelUps)`.
+  - `magicka.ts`: `baseMagicka(intelligenceByLevel)`, `magickaPercentTotal(modifiers)` and `maxMagicka(basePool, modifiers)`.
+- House rules where the Basic Rules are silent or ambiguous (decided by me, keep them):
+  - Each level's Health and Magicka gain uses the scores at that level. An Attribute Score Improvement counts from the level it is taken and is not retroactive, so the functions take per-level scores.
+  - Health per level after 1 is at least 1.
+  - Magicka per level after 1: the Intelligence mod counts as at least 1 (the mod, not the total).
+  - Level 1 magicka is at least 0.
+  - Percentage magicka bonuses round down.
+  - Permanent class magicka bonuses are added to the base pool before `maxMagicka`. Temporary Fortify Magicka is not included.
+- Not done yet: final attribute scores (rolled score + race + birthsign + ASIs, per level). `maxHealth` and `baseMagicka` need these as input.
 
 ## Commands
 
