@@ -1,1 +1,103 @@
-/* You can add global styles to this file, and also import other style files */
+// Global styles: fonts, base typography and form fields.
+// Component styles use the same tokens and mixins from src/styles/.
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'fonts';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  color-scheme: dark;
+}
+
+body {
+  margin: 0;
+  min-height: 100dvh;
+  font-family: $font-body;
+  font-size: $font-size-base;
+  line-height: $line-height;
+  color: $color-text;
+  background: $color-page;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3 {
+  font-family: $font-heading;
+  font-weight: 400;
+  color: $color-heading;
+  line-height: 1.2;
+  margin: 0 0 $space-4;
+}
+
+h1 {
+  font-size: $font-size-h1;
+}
+
+h2 {
+  font-size: $font-size-h2;
+}
+
+p {
+  margin: 0 0 $space-4;
+}
+
+a {
+  color: $color-link;
+  @include focus-ring;
+}
+
+// Form fields
+label {
+  display: block;
+  margin-bottom: $space-1;
+  color: $color-text-muted;
+}
+
+input {
+  @include bevel-border($sunken: true);
+  width: 100%;
+  min-height: $touch-target;
+  padding: $space-2 $space-3;
+  font: inherit;
+  color: $color-text;
+  background: $color-bar-track;
+
+  &:focus-visible {
+    outline: 2px solid $color-focus;
+    outline-offset: 1px;
+  }
+
+  &[aria-invalid='true'] {
+    border-color: $color-error-border;
+  }
+}
+
+.field-error {
+  margin: $space-1 0 0;
+  font-size: $font-size-small;
+  color: $color-error-text;
+}
+
+.button {
+  @include button;
+}
+
+.button-primary {
+  @include button($primary: true);
+}
+
+// Hidden on screen, still read by screen readers.
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,42 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.bar {
+  @include bevel-border($sunken: true);
+  position: relative;
+  height: 1.5rem;
+  background: $color-bar-track;
+  overflow: hidden;
+}
+
+.fill {
+  height: 100%;
+}
+
+.health .fill {
+  background: $color-health;
+}
+
+.magicka .fill {
+  background: $color-magicka;
+}
+
+.fatigue .fill {
+  background: $color-fatigue;
+}
+
+.text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: $color-bar-text;
+  text-shadow: 0 1px 2px #000;
+}

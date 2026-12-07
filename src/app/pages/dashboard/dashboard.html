@@ -1,0 +1,14 @@
+<h1>Welcome{{ auth.user()?.displayName ? ', ' + auth.user()?.displayName : '' }}</h1>
+
+<div class="sections">
+  <app-panel heading="My characters">
+    <p class="empty">You have no characters yet.</p>
+    <a class="button-primary" routerLink="/characters/new">Create a character</a>
+    <p class="secondary"><a routerLink="/campaigns/join">Join a campaign</a></p>
+  </app-panel>
+
+  <app-panel heading="Campaigns I run">
+    <p class="empty">You aren't running any campaigns yet.</p>
+    <a class="button-primary" routerLink="/campaigns/new">Create a campaign</a>
+  </app-panel>
+</div>

@@ -29,7 +29,7 @@ export interface CurrentResources {
 
 export interface Character {
   /** Firebase Auth uid of the player who owns the character. */
-  ownerUid: string;
+  ownerId: string;
   /** The campaign the character plays in, if any. */
   campaignId: string | null;
   name: string;

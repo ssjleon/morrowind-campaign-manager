@@ -1,0 +1,69 @@
+/**
+ * Thin wrapper around the Firebase JS SDK calls that AuthService needs.
+ *
+ * Why a class instead of calling the SDK in AuthService directly: Angular's test runner
+ * can't replace ES module imports (no vi.mock), but it can replace an injectable class.
+ * Tests provide a fake AuthBackend, so all the decisions in AuthService are tested
+ * without a network or a real Firebase project. Keep this file free of logic.
+ */
+import { Injectable } from '@angular/core';
+import {
+  createUserWithEmailAndPassword,
+  getAdditionalUserInfo,
+  GoogleAuthProvider,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut,
+  updateProfile,
+  User,
+} from 'firebase/auth';
+import { AppUser } from '../models';
+import { firebaseAuth, firestore } from './firebase';
+
+function toAppUser(user: User): AppUser {
+  return { uid: user.uid, displayName: user.displayName, email: user.email };
+}
+
+@Injectable({ providedIn: 'root' })
+export class AuthBackend {
+  /** Calls `callback` now and on every sign-in or sign-out. Returns an unsubscribe function. */
+  onUserChanged(callback: (user: AppUser | null) => void): () => void {
+    return onAuthStateChanged(firebaseAuth(), (user) => callback(user ? toAppUser(user) : null));
+  }
+
+  async signIn(email: string, password: string): Promise<AppUser> {
+    const credential = await signInWithEmailAndPassword(firebaseAuth(), email, password);
+    return toAppUser(credential.user);
+  }
+
+  async createAccount(email: string, password: string): Promise<AppUser> {
+    const credential = await createUserWithEmailAndPassword(firebaseAuth(), email, password);
+    return toAppUser(credential.user);
+  }
+
+  /** Sets the display name on the currently signed-in Firebase Auth user. */
+  async setDisplayName(displayName: string): Promise<void> {
+    const user = firebaseAuth().currentUser;
+    if (!user) throw new Error('No signed-in user');
+    await updateProfile(user, { displayName });
+  }
+
+  async signInWithGoogle(): Promise<{ user: AppUser; isNewUser: boolean }> {
+    const credential = await signInWithPopup(firebaseAuth(), new GoogleAuthProvider());
+    const isNewUser = getAdditionalUserInfo(credential)?.isNewUser ?? false;
+    return { user: toAppUser(credential.user), isNewUser };
+  }
+
+  /** Writes users/{uid} = { displayName, createdAt }. */
+  async saveProfile(uid: string, displayName: string): Promise<void> {
+    // Loaded on demand, like in firebase.ts, to keep Firestore out of the first download.
+    const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
+    const db = await firestore();
+    await setDoc(doc(db, 'users', uid), { displayName, createdAt: serverTimestamp() });
+  }
+
+  async signOut(): Promise<void> {
+    await signOut(firebaseAuth());
+  }
+}

@@ -1,0 +1,8 @@
+<section class="panel" [attr.aria-labelledby]="titleId">
+  <div class="panel-tab" role="heading" [attr.aria-level]="level()" [id]="titleId">
+    {{ heading() }}
+  </div>
+  <div class="panel-body">
+    <ng-content />
+  </div>
+</section>

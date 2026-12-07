@@ -1,0 +1,27 @@
+/**
+ * The one place that starts Firebase. Everything else asks for the instances here.
+ *
+ * Each instance is created the first time it is asked for (not when this file is
+ * imported), so unit tests that replace AuthBackend never start the real SDK.
+ *
+ * Firestore is loaded with a dynamic import(): its code (about 400 kB) goes in a
+ * separate file that the browser downloads only the first time Firestore is used,
+ * instead of with the first page load. That's why firestore() returns a Promise.
+ */
+import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
+import { Auth, getAuth } from 'firebase/auth';
+import type { Firestore } from 'firebase/firestore';
+import { environment } from '../../environments/environment';
+
+export function firebaseApp(): FirebaseApp {
+  return getApps().length ? getApp() : initializeApp(environment.firebaseConfig);
+}
+
+export function firebaseAuth(): Auth {
+  return getAuth(firebaseApp());
+}
+
+export async function firestore(): Promise<Firestore> {
+  const { getFirestore } = await import('firebase/firestore');
+  return getFirestore(firebaseApp());
+}

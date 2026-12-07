@@ -1,0 +1,36 @@
+// @font-face rules for the self-hosted fonts in public/fonts/ (both SIL Open Font License).
+// The files are picked in _tokens.scss; the family names stay the same when they change.
+@use 'tokens' as *;
+
+@font-face {
+  font-family: $heading-family;
+  src: url('/fonts/#{$heading-font-file}') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: $heading-family;
+  src: url('/fonts/#{$heading-font-file-bold}') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+// EB Garamond is a variable font: one file covers weights 400 to 800.
+@font-face {
+  font-family: $body-family;
+  src: url('/fonts/#{$body-font-file}') format('woff2');
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: $body-family;
+  src: url('/fonts/#{$body-font-file-italic}') format('woff2');
+  font-weight: 400 800;
+  font-style: italic;
+  font-display: swap;
+}

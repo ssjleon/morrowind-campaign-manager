@@ -1,0 +1,50 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.login {
+  max-width: 28rem;
+  margin: $space-4 auto;
+}
+
+.tabs {
+  display: flex;
+  gap: $space-2;
+  margin-bottom: $space-6;
+
+  button {
+    @include tab-button;
+    flex: 1;
+  }
+}
+
+.field {
+  margin-bottom: $space-4;
+}
+
+.form-error p {
+  margin: 0 0 $space-4;
+  padding: $space-2 $space-3;
+  color: $color-error-text;
+  background: $color-error-bg;
+  border: 1px solid $color-error-border;
+}
+
+.submit,
+.google {
+  width: 100%;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin: $space-4 0;
+  color: $color-text-muted;
+
+  &::before,
+  &::after {
+    content: '';
+    flex: 1;
+    border-top: 1px solid $color-brass-dark;
+  }
+}

@@ -1,0 +1,120 @@
+// Reusable pieces of the Morrowind-menu look. Use with `@use 'mixins' as *;`.
+@use 'tokens' as *;
+
+// A visible keyboard focus outline (only for keyboard focus, not mouse clicks).
+@mixin focus-ring {
+  &:focus-visible {
+    outline: 2px solid $color-focus;
+    outline-offset: 2px;
+  }
+}
+
+// Thin brass border with a bevel.
+@mixin bevel-border($sunken: false) {
+  border: $border;
+  border-radius: $radius;
+  @if $sunken {
+    box-shadow: $bevel-sunken;
+  } @else {
+    box-shadow: $bevel-raised;
+  }
+}
+
+// Near-black surface with a faint woven texture made from two gradients (no images).
+@mixin panel-surface {
+  background-color: $color-panel;
+  background-image:
+    repeating-linear-gradient(45deg, $color-texture 0 1px, transparent 1px 4px),
+    repeating-linear-gradient(-45deg, $color-texture 0 1px, transparent 1px 4px);
+}
+
+// Standard button. $primary gives the brass-filled call-to-action variant.
+@mixin button($primary: false) {
+  @include bevel-border;
+  @include focus-ring;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: $space-2;
+  min-height: $touch-target;
+  padding: $space-2 $space-4;
+  font: inherit;
+  font-family: $font-heading;
+  font-size: $font-size-small;
+  letter-spacing: 0.02em;
+  text-decoration: none;
+  cursor: pointer;
+
+  @if $primary {
+    color: $color-page;
+    background: $color-brass-light;
+    &:hover:not(:disabled) {
+      background: $color-link;
+    }
+  } @else {
+    color: $color-text;
+    background: $color-panel-raised;
+    &:hover:not(:disabled) {
+      background: $color-highlight;
+    }
+  }
+
+  &:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+}
+
+// Small tab button (e.g. "Sign in" / "Create account"). Mark the active one with aria-selected.
+@mixin tab-button {
+  @include focus-ring;
+  min-height: $touch-target;
+  padding: $space-1 $space-4;
+  font: inherit;
+  font-family: $font-heading;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+  background: $color-panel;
+  border: $border-width solid $color-brass-dark;
+  cursor: pointer;
+
+  &[aria-selected='true'] {
+    color: $color-text;
+    background: $color-highlight;
+    border-color: $color-brass;
+    box-shadow: $bevel-raised;
+  }
+
+  &:hover {
+    color: $color-text;
+  }
+}
+
+// A row in a list: label left, number right; highlighted on hover, focus or selection.
+@mixin list-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: $space-4;
+  padding: $space-1 $space-2;
+  border: 1px solid transparent;
+
+  &:hover,
+  &:focus-within,
+  &.selected,
+  &[aria-selected='true'] {
+    background: $color-highlight;
+    border-color: $color-highlight-border;
+  }
+}
+
+// Square inventory slot.
+@mixin item-slot($size: 3rem) {
+  @include bevel-border($sunken: true);
+  @include focus-ring;
+  width: $size;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  background: $color-bar-track;
+}

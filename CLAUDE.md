@@ -5,7 +5,7 @@ The rulebooks are in docs/rules/ (Basic Rules, Classes, Spellbook, Armory,
 Bestiary). They are the single source of truth for every number.
 
 ## Stack (do not change)
-- Angular + TypeScript, standalone components, Angular Router with role guards.
+- Angular + TypeScript, standalone components, Angular Router with auth and ownership guards.
 - State: signals and services. No NgRx.
 - Firebase Auth, Cloud Firestore, Firebase Hosting. No Node backend.
 - Angular CDK drag and drop for the initiative tracker.
@@ -30,7 +30,12 @@ Bestiary). They are the single source of truth for every number.
 ## Data
 - Rules data: JSON in public/data/, loaded with HttpClient.
 - User data (users, characters, campaigns, inventories, initiative):
-  Firestore. Each user has a users/{uid} document with role 'player' or 'dm'.
+  Firestore.
+- Accounts: one account type, no stored role. users/{uid} is { displayName, createdAt },
+  written at sign-up (email/password, or the first Google sign-in). A user is the DM of
+  the campaigns they created (campaigns/{id}.dmId == uid) and a player through the
+  characters they own (characters/{id}.ownerId == uid). The same user can be both.
+  DM-only campaign pages will get a guard that compares campaign.dmId with the uid.
 - Inventory is the subcollection characters/{id}/inventory, one document per item,
   not a field on the character. This lets the campaign's DM add or remove items
   without write access to the character document; Firestore rules must allow that.
@@ -45,10 +50,10 @@ Bestiary). They are the single source of truth for every number.
 
 ## Current state
 
-Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet.
+Angular 22, Firebase JS SDK 13. Accounts, the home page, the dashboard (empty states only) and the look are done; character creation and campaigns are placeholder pages.
 
 Done so far:
-- `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
+- `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
 - `src/app/services/rules-data.service.ts`: `load('races')` etc. fetches `/data/<file>.json` once and caches it (needs `provideHttpClient()`, which is in `app.config.ts`).
 - `src/app/rules/` (each file has a spec; specs import the JSON from `public/data/` directly, which is fine because specs are not bundled):
   - `rolls.ts`: valid ranges and averages for health, Warwyrd and attribute rolls.
@@ -63,6 +68,16 @@ Done so far:
   - Heavy and Overloaded encumbrance give -1 to Agility in AC, applied before taking the lower mod for heavier pieces, and only once even when the Thief adds Agility twice.
   - Without a cuirass the heavier-pieces rule doesn't apply; on a type tie with equal mods, the higher racial bonus decides.
   - Shield AC adds whether or not armor is worn.
+- `src/app/core/` (accounts):
+  - `firebase.ts`: the only place that starts Firebase (`firebaseApp()`, `firebaseAuth()`, async `firestore()`), created on first use.
+  - `auth-backend.ts`: `AuthBackend`, a logic-free wrapper around the Firebase SDK calls. Tests replace it through DI, because the Angular test runner can't `vi.mock` modules. Put decisions in `AuthService`, not here.
+  - `auth.service.ts`: `user` signal (`undefined` while the session loads, `null` signed out, else `AppUser`), `ready()`, `signIn`, `signUp`, `signInWithGoogle`, `signOut`. Display names are trimmed to 60 characters (`cleanDisplayName`).
+  - `auth.guard.ts`: `authGuard` (signed-out users go to `/login?returnUrl=...`), `guestGuard` (for `/login`), `safeReturnUrl` (only in-app paths).
+  - `auth-errors.ts`: `authErrorMessage(error)` for the login form.
+- Routes (`app.routes.ts`, all lazy-loaded): `/` home, `/login`, `/dashboard`, and guarded placeholders `/characters/new`, `/campaigns/new`, `/campaigns/join` (`pages/coming-soon`). Pages live in `src/app/pages/`.
+- Look: `src/styles/` holds `_tokens.scss` (every colour, border, font and size), `_fonts.scss` (`@font-face`) and `_mixins.scss` (`bevel-border`, `panel-surface`, `button`, `tab-button`, `list-row`, `item-slot`, `focus-ring`). `src/app/shared/` has `<app-panel heading="...">` (title tab on the top border) and `<app-resource-bar kind="health|magicka|fatigue" [current] [max]>`. Global `.button`, `.button-primary`, form field and `.visually-hidden` styles are in `src/styles.scss`. Never hard-code colours in components; add a token.
+- Fonts are self-hosted in `public/fonts/` (Almendra headings, EB Garamond body, both OFL). To swap the heading font, put the file in `public/fonts/` and change `$heading-font-file` / `$heading-font-file-bold` in `_tokens.scss`.
+- The Email/Password and Google sign-in providers must be enabled in the Firebase console (Authentication > Sign-in method).
 
 ## Commands
 
@@ -70,15 +85,16 @@ Done so far:
 - `npm run build` (`ng build`): production build to `dist/morrowind-campaign-manager/browser`
 - `npm test` (`ng test`): runs Vitest in jsdom via `@angular/build:unit-test`
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
-- Format: `npx prettier --write <files>` (100 chars, single quotes, Angular parser for `.html`; no linter is set up)
+- Format: `npx prettier --write <files>` (100 chars, single quotes, Angular parser for `.html`; no linter is set up). Pass only the files you changed: older files aren't Prettier-formatted.
 - Deploy: `ng build`, then `firebase deploy` (or `--only hosting` / `--only firestore:rules`)
 
 ## Architecture
 
-- **Bootstrap.** `src/main.ts` bootstraps `App` with `appConfig` (`src/app/app.config.ts`). App-wide providers go there and routes go in `app.routes.ts`. Components use SCSS and the `app` selector prefix.
-- **Environments.** `src/environments/environment.ts` holds the Firebase web config (`environment.firebase`). The development build swaps in `environment.development.ts` through `fileReplacements` in `angular.json`. Always import `environment.ts`, never the development file.
+- **Bootstrap.** `src/main.ts` bootstraps `App` with `appConfig` (`src/app/app.config.ts`). App-wide providers go there and routes go in `app.routes.ts`. `App` is the shell (header with account links, `<main>`, router outlet). Components use SCSS and the `app` selector prefix; `src/styles` is on the SCSS include path, so components write `@use 'tokens' as *;` and `@use 'mixins' as *;`.
+- **Bundle size.** The initial bundle is about 390 kB against the 500 kB warning budget. Pages are lazy-loaded, and Firestore is loaded with dynamic `import()` (see `firebase.ts`, `AuthBackend.saveProfile`), never imported statically from code in the initial bundle (`core/`, `app.ts`). Lazy pages may import it statically.
+- **Environments.** `src/environments/environment.ts` holds the Firebase web config (`environment.firebaseConfig`). The development build swaps in `environment.development.ts` through `fileReplacements` in `angular.json`. Always import `environment.ts`, never the development file.
 - **Rules data files.** `public/data/` is served at `/data/*.json`, not bundled: `rules`, `skills`, `races`, `birthsigns`, `classes`, `spells`, `weapons`, `armor`, `creatures`. Each is an object with a `source` field naming the rulebook it came from, plus domain collections (e.g. `classes.json` has `classes`, `casterTracks`, `shouts`; `creatures.json` has `creatures`, `npcTemplates`, `namedNpcs`). Don't import them into the bundle: `creatures.json` alone is about 440 KB, against a 500 kB initial-bundle warning budget.
-- **Firestore.** `firestore.rules` currently denies all reads and writes, so every Firestore feature needs matching rules. The database location is `eur3`.
+- **Firestore.** `firestore.rules` allows only a user's own users/{uid} (create with exactly `displayName` (1-60 chars) and `createdAt == request.time`; update only `displayName`) and denies everything else, so every new Firestore feature needs matching rules. The database location is `eur3`.
 - **Hosting.** `firebase.json` serves the build output with a catch-all rewrite to `index.html` for client-side routing.
 
 ## Agent skills
