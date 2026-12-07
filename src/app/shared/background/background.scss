@@ -1,0 +1,45 @@
+@use 'tokens' as *;
+
+// Fixed behind everything; the app shell sets `isolation: isolate`, so z-index -1 stays
+// above the body colour but below the header, main and footer.
+:host {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.background-layer,
+.background-overlay {
+  position: absolute;
+  inset: 0;
+}
+
+.background-layer {
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  // The newest layer comes last in the DOM, so it fades in on top of the previous one.
+  animation: background-fade-in $background-fade-duration ease-out;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+
+.background-overlay {
+  background: linear-gradient(
+    to bottom,
+    $color-backdrop-overlay-top,
+    $color-backdrop-overlay-bottom
+  );
+}
+
+@keyframes background-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}

@@ -1,3 +1,5 @@
+<app-background />
+
 <a class="skip-link" href="#main" (click)="skipToMain($event, main)">Skip to content</a>
 
 <header class="site-header">
@@ -27,3 +29,13 @@
 <main id="main" tabindex="-1" #main>
   <router-outlet />
 </main>
+
+<footer class="site-footer">
+  <p>Unofficial fan-made college project. Non-profit and completely free.</p>
+  <p>Not affiliated with or endorsed by Bethesda Softworks or ZeniMax Media.</p>
+  <p>The Elder Scrolls and Morrowind are trademarks of ZeniMax Media Inc.</p>
+  <p>
+    Background images are in-game screenshots of The Elder Scrolls III: Morrowind taken by the
+    author.
+  </p>
+</footer>

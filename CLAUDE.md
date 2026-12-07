@@ -60,7 +60,7 @@ Bestiary). They are the single source of truth for every number.
 
 ## Current state
 
-Angular 22, Firebase JS SDK 13. Accounts, the home page, the dashboard (empty states only) and the look are done; character creation and campaigns are placeholder pages.
+Angular 22, Firebase JS SDK 13. Accounts, the home page, the dashboard (empty states only), the look (with random background screenshots and the disclaimer footer) are done; character creation and campaigns are placeholder pages.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
@@ -86,6 +86,10 @@ Done so far:
   - `auth-errors.ts`: `authErrorMessage(error)` for the login form.
 - Routes (`app.routes.ts`, all lazy-loaded): `/` home, `/login` (sign in, create account, and the "Forgot password?" view), `/dashboard`, `/verify-email`, and placeholders `/characters/new`, `/campaigns/new`, `/campaigns/join` (`pages/coming-soon`, behind `authGuard` + `verifiedGuard`). Pages live in `src/app/pages/`. The app shell shows a verification banner on every page except `/verify-email` for unverified users; it and the verify page share `<app-verify-email-actions>` (Resend with countdown, "I've verified").
 - Look: `src/styles/` holds `_tokens.scss` (every colour, border, font and size), `_fonts.scss` (`@font-face`) and `_mixins.scss` (`bevel-border`, `panel-surface`, `button`, `tab-button`, `list-row`, `item-slot`, `focus-ring`). `src/app/shared/` has `<app-panel heading="...">` (title tab on the top border) and `<app-resource-bar kind="health|magicka|fatigue" [current] [max]>`. Global `.button`, `.button-primary`, form field and `.visually-hidden` styles are in `src/styles.scss`. Never hard-code colours in components; add a token.
+- Background images: `core/background.service.ts` (`BackgroundService`) and `shared/background/` (`<app-background>`, the first element of the app shell). On every page load and every navigation to a page that opts in, it shows a random screenshot from `public/backgrounds/manifest.json`, never the same one twice in a row (the last id is kept in `sessionStorage`). Narrow screens (up to 1280px) get the 1280px WebP and wider ones the 1920px. The image is preloaded, then fades in over 400 ms (no fade with `prefers-reduced-motion`). A dark gradient on top (`$color-backdrop-overlay-*` tokens, at least 0.78) keeps muted text at 5:1 or more even on the brightest pixel. Don't lighten it without re-checking contrast. Tests swap `BACKGROUND_RANDOM` and `BACKGROUND_PRELOAD` through DI.
+  - **Rule: backgrounds are opt-in per route with `data: { background: true }`, and off by default.** Only overview pages opt in (home, login, verify-email, dashboard, the coming-soon placeholders). The character sheet and every DM / campaign management page stay plain, now and in future. The service reads the deepest route's own `routeConfig.data`, so a child route doesn't inherit it from its parent.
+  - Originals (1920x1080 PNG) live in `design/backgrounds/`. They're gitignored and never deployed. `npm run backgrounds` (`scripts/build-backgrounds.mjs`, sharp) rewrites `public/backgrounds/<id>-1280.webp` / `<id>-1920.webp` (quality 70) and the manifest, and prints each image's brightness. Commit the WebPs and the manifest.
+- Footer: the app shell's `.site-footer` shows the fan-project / trademark disclaimer on every page. It sits in the normal flow (never fixed), so it can't cover content. Keep the wording when editing.
 - Fonts are self-hosted in `public/fonts/` (Almendra headings, EB Garamond body, both OFL). To swap the heading font, put the file in `public/fonts/` and change `$heading-font-file` / `$heading-font-file-bold` in `_tokens.scss`.
 - The Email/Password and Google sign-in providers must be enabled in the Firebase console (Authentication > Sign-in method).
 
@@ -93,6 +97,7 @@ Done so far:
 
 - `npm start` (`ng serve`): dev server at http://localhost:4200 (development configuration by default)
 - `npm run build` (`ng build`): production build to `dist/morrowind-campaign-manager/browser`
+- `npm run backgrounds`: converts `design/backgrounds/*.png` to WebP in `public/backgrounds/` and rewrites the manifest
 - `npm test` (`ng test`): runs Vitest in jsdom via `@angular/build:unit-test`
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
 - Format: `npx prettier --write <files>` (100 chars, single quotes, Angular parser for `.html`; no linter is set up). Pass only the files you changed: older files aren't Prettier-formatted.
@@ -100,8 +105,8 @@ Done so far:
 
 ## Architecture
 
-- **Bootstrap.** `src/main.ts` bootstraps `App` with `appConfig` (`src/app/app.config.ts`). App-wide providers go there and routes go in `app.routes.ts`. `App` is the shell (header with account links, `<main>`, router outlet). Components use SCSS and the `app` selector prefix; `src/styles` is on the SCSS include path, so components write `@use 'tokens' as *;` and `@use 'mixins' as *;`.
-- **Bundle size.** The initial bundle is about 390 kB against the 500 kB warning budget. Pages are lazy-loaded, and Firestore is loaded with dynamic `import()` (see `firebase.ts`, `AuthBackend.saveProfile`), never imported statically from code in the initial bundle (`core/`, `app.ts`). Lazy pages may import it statically.
+- **Bootstrap.** `src/main.ts` bootstraps `App` with `appConfig` (`src/app/app.config.ts`). App-wide providers go there and routes go in `app.routes.ts`. `App` is the shell (background layer, header with account links, `<main>` with the router outlet, footer). Components use SCSS and the `app` selector prefix; `src/styles` is on the SCSS include path, so components write `@use 'tokens' as *;` and `@use 'mixins' as *;`.
+- **Bundle size.** The initial bundle is about 403 kB against the 500 kB warning budget. Pages are lazy-loaded, and Firestore is loaded with dynamic `import()` (see `firebase.ts`, `AuthBackend.saveProfile`), never imported statically from code in the initial bundle (`core/`, `app.ts`). Lazy pages may import it statically.
 - **Environments.** `src/environments/environment.ts` holds the Firebase web config (`environment.firebaseConfig`). The development build swaps in `environment.development.ts` through `fileReplacements` in `angular.json`. Always import `environment.ts`, never the development file.
 - **Rules data files.** `public/data/` is served at `/data/*.json`, not bundled: `rules`, `skills`, `races`, `birthsigns`, `classes`, `spells`, `weapons`, `armor`, `creatures`. Each is an object with a `source` field naming the rulebook it came from, plus domain collections (e.g. `classes.json` has `classes`, `casterTracks`, `shouts`; `creatures.json` has `creatures`, `npcTemplates`, `namedNpcs`). Don't import them into the bundle: `creatures.json` alone is about 440 KB, against a 500 kB initial-bundle warning budget.
 - **Firestore.** `firestore.rules` allows only a user's own users/{uid} (create with exactly `displayName` (1-60 chars) and `createdAt == request.time`; update only `displayName`) and denies everything else, so every new Firestore feature needs matching rules. Rules for characters and campaigns must also require `request.auth.token.email_verified == true` (see Data). The database location is `eur3`.

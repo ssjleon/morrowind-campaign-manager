@@ -3,10 +3,11 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
+import { Background } from './shared/background/background';
 import { VerifyEmailActions } from './shared/verify-email-actions/verify-email-actions';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, VerifyEmailActions],
+  imports: [RouterOutlet, RouterLink, VerifyEmailActions, Background],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

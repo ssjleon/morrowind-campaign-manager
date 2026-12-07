@@ -39,6 +39,9 @@ testem.log
 /typings
 __screenshots__/
 
+# Original background screenshots (converted to WebP by `npm run backgrounds`)
+/design/backgrounds/*.png
+
 # System files
 .DS_Store
 Thumbs.db
