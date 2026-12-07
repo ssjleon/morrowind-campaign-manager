@@ -1,0 +1,79 @@
+// Design tokens: every colour, border, font and size the UI uses.
+// Components load them with `@use 'tokens' as *;` (src/styles is on the SCSS include path).
+// Inspired by Morrowind's in-game menus, drawn only with CSS (no game art).
+
+// ---- Fonts ----
+// Files live in public/fonts/ and are served at /fonts/. To try another heading font,
+// drop its .woff2 into public/fonts/ and change these two file names; nothing else changes.
+$heading-font-file: 'Almendra-Regular.woff2';
+$heading-font-file-bold: 'Almendra-Bold.woff2';
+$body-font-file: 'EBGaramond-Variable.woff2';
+$body-font-file-italic: 'EBGaramond-Italic-Variable.woff2';
+
+// Fixed family names used by every rule, whatever file is behind them.
+$heading-family: 'MCM Heading';
+$body-family: 'MCM Body';
+$font-heading: $heading-family, 'Palatino Linotype', Georgia, serif;
+$font-body: $body-family, Garamond, Georgia, 'Times New Roman', serif;
+
+// Sizes in rem so they follow the reader's browser setting. Body text is never below 1rem.
+$font-size-base: 1.125rem;
+$font-size-small: 1rem;
+$font-size-h1: clamp(1.75rem, 1.2rem + 2.5vw, 2.75rem);
+$font-size-h2: 1.375rem;
+$font-size-tab-title: 1.125rem;
+$line-height: 1.5;
+
+// ---- Colours ----
+// Contrast ratios are against $color-panel (#14110d).
+$color-page: #070605;
+$color-panel: #14110d;
+$color-panel-raised: #1d1913;
+$color-texture: rgba(255, 236, 200, 0.025);
+
+$color-text: #eadcb9; // parchment, 13:1
+$color-text-muted: #c2b08a; // 8.5:1
+$color-heading: #e0c58e; // 10.6:1
+$color-link: #f0d79c;
+
+$color-brass: #a68652;
+$color-brass-light: #d8bc84;
+$color-brass-dark: #4b3b22;
+
+$color-highlight: #3b2f1b; // selected / hovered list row
+$color-highlight-border: #8c7044;
+$color-focus: #ffe2a0;
+
+$color-error-text: #ff9c8a; // 7.6:1
+$color-error-bg: #3a1610;
+$color-error-border: #9a3b2a;
+
+// Resource bars. White text sits on the fill and on the empty track; both are 5:1 or more.
+$color-health: #a01f1f;
+$color-magicka: #2a4aa8;
+$color-fatigue: #2b7330;
+$color-bar-track: #0b0908;
+$color-bar-text: #ffffff;
+
+// ---- Borders and shape ----
+$border-width: 2px;
+$border: $border-width solid $color-brass;
+// Bevel: light edge top-left, dark edge bottom-right, like raised metal trim.
+$bevel-raised:
+  inset 1px 1px 0 $color-brass-light,
+  inset -1px -1px 0 $color-brass-dark;
+$bevel-sunken:
+  inset 1px 1px 0 $color-brass-dark,
+  inset -1px -1px 0 $color-brass-light;
+$radius: 2px;
+
+// ---- Spacing and layout ----
+$space-1: 0.25rem;
+$space-2: 0.5rem;
+$space-3: 0.75rem;
+$space-4: 1rem;
+$space-6: 1.5rem;
+$space-8: 2rem;
+$touch-target: 2.75rem; // 44px minimum tap size
+$content-max-width: 64rem;
+$breakpoint-phone: 40rem; // single column below this

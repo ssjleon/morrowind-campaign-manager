@@ -1,0 +1,40 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  // Room above the panel for the half of the title tab that sits outside it.
+  padding-top: 1.1rem;
+}
+
+.panel {
+  @include bevel-border;
+  @include panel-surface;
+  position: relative;
+  height: 100%;
+  padding: $space-8 $space-4 $space-4;
+
+  @media (min-width: $breakpoint-phone) {
+    padding: $space-8 $space-6 $space-6;
+  }
+}
+
+.panel-tab {
+  @include bevel-border;
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: calc(100% - #{$space-8});
+  padding: $space-1 $space-4;
+  font-family: $font-heading;
+  font-size: $font-size-tab-title;
+  line-height: 1.3;
+  text-align: center;
+  color: $color-heading;
+  background: $color-panel-raised;
+}
+
+.panel-body > :last-child {
+  margin-bottom: 0;
+}

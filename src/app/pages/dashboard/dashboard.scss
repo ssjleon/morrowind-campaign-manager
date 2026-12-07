@@ -1,0 +1,23 @@
+@use 'tokens' as *;
+
+h1 {
+  overflow-wrap: anywhere;
+}
+
+.sections {
+  display: grid;
+  gap: $space-6;
+
+  @media (min-width: $breakpoint-phone) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.empty {
+  font-style: italic;
+  color: $color-text-muted;
+}
+
+.secondary {
+  margin-top: $space-4;
+}

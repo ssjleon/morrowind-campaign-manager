@@ -1,0 +1,36 @@
+/**
+ * Turns a Firebase Auth error into a message for the user, or null when nothing should
+ * be shown (the user closed the Google popup themselves).
+ */
+export function authErrorMessage(error: unknown): string | null {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error ? String(error.code) : '';
+
+  switch (code) {
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return null;
+    // Newer projects report every wrong email/password combination as invalid-credential.
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+    case 'auth/invalid-login-credentials':
+      return 'Wrong email or password.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Sign in instead.';
+    case 'auth/weak-password':
+      return 'Choose a password of at least 6 characters.';
+    case 'auth/invalid-email':
+      return 'That email address is not valid.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Wait a few minutes and try again.';
+    case 'auth/network-request-failed':
+      return 'Could not reach the server. Check your connection and try again.';
+    case 'auth/popup-blocked':
+      return 'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.';
+    case 'auth/operation-not-allowed':
+      return 'This sign-in method is not enabled.';
+    default:
+      return 'Something went wrong. Please try again.';
+  }
+}

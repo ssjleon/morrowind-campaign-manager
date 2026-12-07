@@ -1,0 +1,28 @@
+<div class="hero">
+  <h1>Unofficial Morrowind Campaign Manager</h1>
+  <p class="tagline">
+    Character sheets, campaigns and initiative for a homebrew Morrowind tabletop game, with every
+    number worked out from the rulebooks.
+  </p>
+
+  @if (auth.user()) {
+    <p class="dashboard-link">
+      <a class="button-primary" routerLink="/dashboard">Go to your dashboard</a>
+    </p>
+  }
+</div>
+
+<ul class="actions">
+  @for (action of actions; track action.link) {
+    <li>
+      <a class="action" [routerLink]="action.link">
+        <span class="action-label">{{ action.label }}</span>
+        <span class="action-text">{{ action.text }}</span>
+      </a>
+    </li>
+  }
+</ul>
+
+@if (auth.user() === null) {
+  <p class="hint">You'll be asked to sign in or create an account first.</p>
+}
