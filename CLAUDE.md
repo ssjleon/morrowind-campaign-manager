@@ -45,11 +45,24 @@ Bestiary). They are the single source of truth for every number.
 
 ## Current state
 
-Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet. `src/app/rules/` does not exist yet.
+Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
 - `src/app/services/rules-data.service.ts`: `load('races')` etc. fetches `/data/<file>.json` once and caches it (needs `provideHttpClient()`, which is in `app.config.ts`).
+- `src/app/rules/` (each file has a spec; specs import the JSON from `public/data/` directly, which is fine because specs are not bundled):
+  - `rolls.ts`: valid ranges and averages for health, Warwyrd and attribute rolls.
+  - `race-modifiers.ts`: `raceModifiers(race, sex)`.
+  - `attribute-modifier.ts`: `attributeModifier(score)`.
+  - `fatigue.ts`: `maxFatigue` (minimum 1), `fatigueRegen` (0 when Overloaded, never below 0), `fatigueBand`, `fatigueBandModifier`.
+  - `encumbrance.ts`: `carryingCapacity`, `encumbranceTier`.
+  - `armor-class.ts`: `armorClass` (mixed-armor rules) plus `totalArmorPoints`, `armorBonus`, `hasHeavierPieces`, `paysHeavyArmorFatigue`. Takes attribute mods, not scores; pairs (pauldrons, gauntlets) are listed as two pieces.
+- Rule decisions not spelled out in the books:
+  - Percentage bands (fatigue, encumbrance) start just above the previous band, so 49.5% fatigue is Winded and 25.1% load is Burdened.
+  - Only the racial armor bonus of the armor type that decides AC counts; the Unarmored bonus only when no armor is worn.
+  - Heavy and Overloaded encumbrance give -1 to Agility in AC, applied before taking the lower mod for heavier pieces, and only once even when the Thief adds Agility twice.
+  - Without a cuirass the heavier-pieces rule doesn't apply; on a type tie with equal mods, the higher racial bonus decides.
+  - Shield AC adds whether or not armor is worn.
 
 ## Commands
 
