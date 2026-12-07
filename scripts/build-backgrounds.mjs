@@ -10,6 +10,60 @@ const OUTPUT_DIR = 'public/backgrounds';
 const WIDTHS = { small: 1280, large: 1920 };
 const QUALITY = 70;
 
+// Overlay: each image gets its own dark overlay (alpha of $color-page on top of it), just
+// strong enough that $color-text-muted, the dimmest text placed straight on the background,
+// keeps MIN_CONTRAST against the image's brightness at PERCENTILE. Using a percentile rather
+// than the brightest pixel stops a few lamp highlights from darkening the whole image.
+const PAGE_RGB = [7, 6, 5]; // $color-page
+const MUTED_TEXT_RGB = [0xc2, 0xb0, 0x8a]; // $color-text-muted
+// 4.5:1 is the WCAG AA minimum; the extra margin covers brighter regions (like the sky at
+// the top of the screen, where the home page heading sits) that the whole-image percentile
+// averages out.
+const MIN_CONTRAST = 4.8;
+const PERCENTILE = 0.995;
+const MIN_OVERLAY = 0.3; // keeps some mood even on night shots
+const MAX_OVERLAY = 0.75;
+
+function linear(channel) {
+  const c = channel / 255;
+  return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+}
+function luminance([r, g, b]) {
+  return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+}
+function contrast(a, b) {
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+}
+
+/** Lowest overlay alpha that keeps muted text readable on this image, clamped and rounded. */
+async function overlayFor(file) {
+  const { data, info } = await sharp(file).raw().toBuffer({ resolveWithObject: true });
+  const pixels = [];
+  for (let i = 0; i < data.length; i += info.channels) {
+    const rgb = [data[i], data[i + 1], data[i + 2]];
+    pixels.push({ rgb, lum: luminance(rgb) });
+  }
+  pixels.sort((a, b) => a.lum - b.lum);
+  const { rgb } = pixels[Math.min(pixels.length - 1, Math.floor(pixels.length * PERCENTILE))];
+
+  const text = luminance(MUTED_TEXT_RGB);
+  const readable = (alpha) =>
+    contrast(text, luminance(rgb.map((c, k) => c * (1 - alpha) + PAGE_RGB[k] * alpha))) >=
+    MIN_CONTRAST;
+  let low = 0;
+  let high = 1;
+  if (!readable(low)) {
+    for (let step = 0; step < 20; step++) {
+      const mid = (low + high) / 2;
+      if (readable(mid)) high = mid;
+      else low = mid;
+    }
+    low = high;
+  }
+  const alpha = Math.min(MAX_OVERLAY, Math.max(MIN_OVERLAY, low));
+  return Math.ceil(alpha * 100) / 100;
+}
+
 /** "Vivec City" -> "vivec-city" */
 function toId(name) {
   return name
@@ -54,13 +108,10 @@ for (const file of sources) {
     sizes.push(`${width}px ${Math.round((await stat(output)).size / 1024)} kB`);
   }
 
-  // Mean brightness (0-255, Rec. 709 weights) to find the brightest image for contrast checks.
-  const { channels } = await sharp(input).stats();
-  const [r, g, b] = channels.map((channel) => channel.mean);
-  const brightness = Math.round(0.2126 * r + 0.7152 * g + 0.0722 * b);
+  entry.overlay = await overlayFor(join(OUTPUT_DIR, `${id}-${WIDTHS.small}.webp`));
 
   images.push(entry);
-  console.log(`${id.padEnd(16)} ${sizes.join(', ').padEnd(28)} brightness ${brightness}`);
+  console.log(`${id.padEnd(16)} ${sizes.join(', ').padEnd(28)} overlay ${entry.overlay}`);
 }
 
 await writeFile(join(OUTPUT_DIR, 'manifest.json'), JSON.stringify({ images }, null, 2) + '\n');

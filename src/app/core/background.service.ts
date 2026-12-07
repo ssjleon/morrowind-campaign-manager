@@ -9,6 +9,8 @@ import { BackgroundImage, BackgroundManifest } from '../models';
 export interface BackgroundLayer {
   key: number;
   url: string;
+  /** Alpha of this image's dark overlay, from the manifest. */
+  overlay: number;
 }
 
 /** Random number in [0, 1). Tests swap in a fixed sequence. */
@@ -116,7 +118,10 @@ export class BackgroundService {
       if (request !== this.request) return;
       this.lastId = image.id;
       saveLastId(image.id);
-      this.layersSignal.update((layers) => [...layers.slice(-1), { key: this.nextKey++, url }]);
+      this.layersSignal.update((layers) => [
+        ...layers.slice(-1),
+        { key: this.nextKey++, url, overlay: image.overlay },
+      ]);
     } catch {
       // Decorative only: if the manifest or image fails, keep what's on screen.
     }

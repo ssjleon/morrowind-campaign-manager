@@ -2,6 +2,7 @@
 
 h1 {
   overflow-wrap: anywhere;
+  text-shadow: $backdrop-text-shadow; // sits straight on the background image
 }
 
 .sections {

@@ -3,82 +3,98 @@
     {
       "id": "balmora",
       "small": "/backgrounds/balmora-1280.webp",
-      "large": "/backgrounds/balmora-1920.webp"
+      "large": "/backgrounds/balmora-1920.webp",
+      "overlay": 0.72
     },
     {
       "id": "balmora-night",
       "small": "/backgrounds/balmora-night-1280.webp",
-      "large": "/backgrounds/balmora-night-1920.webp"
+      "large": "/backgrounds/balmora-night-1920.webp",
+      "overlay": 0.3
     },
     {
       "id": "camp-1",
       "small": "/backgrounds/camp-1-1280.webp",
-      "large": "/backgrounds/camp-1-1920.webp"
+      "large": "/backgrounds/camp-1-1920.webp",
+      "overlay": 0.62
     },
     {
       "id": "camp-2",
       "small": "/backgrounds/camp-2-1280.webp",
-      "large": "/backgrounds/camp-2-1920.webp"
+      "large": "/backgrounds/camp-2-1920.webp",
+      "overlay": 0.68
     },
     {
       "id": "dagon-fel",
       "small": "/backgrounds/dagon-fel-1280.webp",
-      "large": "/backgrounds/dagon-fel-1920.webp"
+      "large": "/backgrounds/dagon-fel-1920.webp",
+      "overlay": 0.75
     },
     {
       "id": "ghostgate-1",
       "small": "/backgrounds/ghostgate-1-1280.webp",
-      "large": "/backgrounds/ghostgate-1-1920.webp"
+      "large": "/backgrounds/ghostgate-1-1920.webp",
+      "overlay": 0.53
     },
     {
       "id": "sadrith-mora-1",
       "small": "/backgrounds/sadrith-mora-1-1280.webp",
-      "large": "/backgrounds/sadrith-mora-1-1920.webp"
+      "large": "/backgrounds/sadrith-mora-1-1920.webp",
+      "overlay": 0.3
     },
     {
       "id": "sadrith-mora-2",
       "small": "/backgrounds/sadrith-mora-2-1280.webp",
-      "large": "/backgrounds/sadrith-mora-2-1920.webp"
+      "large": "/backgrounds/sadrith-mora-2-1920.webp",
+      "overlay": 0.75
     },
     {
       "id": "seyda-neen-1",
       "small": "/backgrounds/seyda-neen-1-1280.webp",
-      "large": "/backgrounds/seyda-neen-1-1920.webp"
+      "large": "/backgrounds/seyda-neen-1-1920.webp",
+      "overlay": 0.74
     },
     {
       "id": "seyda-neen-2",
       "small": "/backgrounds/seyda-neen-2-1280.webp",
-      "large": "/backgrounds/seyda-neen-2-1920.webp"
+      "large": "/backgrounds/seyda-neen-2-1920.webp",
+      "overlay": 0.59
     },
     {
       "id": "seyda-neen-3",
       "small": "/backgrounds/seyda-neen-3-1280.webp",
-      "large": "/backgrounds/seyda-neen-3-1920.webp"
+      "large": "/backgrounds/seyda-neen-3-1920.webp",
+      "overlay": 0.41
     },
     {
       "id": "vivec-city",
       "small": "/backgrounds/vivec-city-1280.webp",
-      "large": "/backgrounds/vivec-city-1920.webp"
+      "large": "/backgrounds/vivec-city-1920.webp",
+      "overlay": 0.74
     },
     {
       "id": "volcano",
       "small": "/backgrounds/volcano-1280.webp",
-      "large": "/backgrounds/volcano-1920.webp"
+      "large": "/backgrounds/volcano-1920.webp",
+      "overlay": 0.3
     },
     {
       "id": "dwemer-bridge",
       "small": "/backgrounds/dwemer-bridge-1280.webp",
-      "large": "/backgrounds/dwemer-bridge-1920.webp"
+      "large": "/backgrounds/dwemer-bridge-1920.webp",
+      "overlay": 0.71
     },
     {
       "id": "dwemer-ruin-1",
       "small": "/backgrounds/dwemer-ruin-1-1280.webp",
-      "large": "/backgrounds/dwemer-ruin-1-1920.webp"
+      "large": "/backgrounds/dwemer-ruin-1-1920.webp",
+      "overlay": 0.54
     },
     {
       "id": "dwemer-ruin-2",
       "small": "/backgrounds/dwemer-ruin-2-1280.webp",
-      "large": "/backgrounds/dwemer-ruin-2-1920.webp"
+      "large": "/backgrounds/dwemer-ruin-2-1920.webp",
+      "overlay": 0.3
     }
   ]
 }

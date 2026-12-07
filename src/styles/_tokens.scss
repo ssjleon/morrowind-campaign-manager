@@ -55,11 +55,16 @@ $color-fatigue: #2b7330;
 $color-bar-track: #0b0908;
 $color-bar-text: #ffffff;
 
-// Background screenshots: a dark gradient over the image (top to bottom). At 0.78 even a pure
-// white pixel turns into about #3e3d3c, so $color-text-muted stays at 5:1 on any image.
-$color-backdrop-overlay-top: rgba(7, 6, 5, 0.78);
-$color-backdrop-overlay-bottom: rgba(7, 6, 5, 0.9);
+// Background screenshots: a dark gradient over each image. Its alpha comes from the image's
+// `overlay` in public/backgrounds/manifest.json (set by `npm run backgrounds` so muted text
+// stays at 4.5:1 or more); the bottom is this much darker. The colour is $color-page as RGB channels.
+$color-backdrop-rgb: 7 6 5;
+$backdrop-overlay-bottom-extra: 0.1;
 $background-fade-duration: 400ms;
+// Soft dark halo for text placed straight on a background image (not in a panel).
+$backdrop-text-shadow:
+  0 0 0.5rem rgba(7, 6, 5, 0.9),
+  0 1px 2px rgba(7, 6, 5, 0.9);
 
 // ---- Borders and shape ----
 $border-width: 2px;

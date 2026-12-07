@@ -94,7 +94,6 @@ describe('App', () => {
     const page = await render();
     expect(page.querySelector('app-background')?.getAttribute('aria-hidden')).toBe('true');
     expect(page.querySelector('.background-layer')).toBeNull();
-    expect(page.querySelector('.background-overlay')).toBeNull();
     TestBed.inject(HttpTestingController).expectNone('/backgrounds/manifest.json');
   });
 });

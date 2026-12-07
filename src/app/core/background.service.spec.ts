@@ -11,12 +11,13 @@ import {
   pickBackground,
 } from './background.service';
 
-const image = (id: string): BackgroundImage => ({
+const image = (id: string, overlay = 0.5): BackgroundImage => ({
   id,
   small: `/backgrounds/${id}-1280.webp`,
   large: `/backgrounds/${id}-1920.webp`,
+  overlay,
 });
-const images = ['balmora', 'vivec-city', 'volcano'].map(image);
+const images = [image('balmora', 0.7), image('vivec-city', 0.72), image('volcano', 0.3)];
 
 describe('pickBackground', () => {
   it('uses the random number to choose', () => {
@@ -105,9 +106,16 @@ describe('BackgroundService', () => {
     randomValues = [0.5];
     await go('/scenic', { images });
     expect(service.enabled()).toBe(true);
-    expect(service.layers().map((layer) => layer.url)).toEqual([
-      '/backgrounds/vivec-city-1280.webp',
+    expect(service.layers()).toEqual([
+      { key: 0, url: '/backgrounds/vivec-city-1280.webp', overlay: 0.72 },
     ]);
+  });
+
+  it("uses each image's own overlay strength", async () => {
+    randomValues = [0.999, 0];
+    await go('/scenic', { images });
+    await go('/scenic-too');
+    expect(service.layers().map((layer) => layer.overlay)).toEqual([0.3, 0.7]);
   });
 
   it('picks a different image on every navigation, loading the manifest once', async () => {

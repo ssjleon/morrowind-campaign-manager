@@ -9,13 +9,19 @@
   pointer-events: none;
 }
 
-.background-layer,
-.background-overlay {
+// --image and --overlay (the image's own overlay alpha) are set by the component.
+// The colour goes through custom properties too, so Sass leaves rgb() to the browser.
+.background-layer {
+  --backdrop-rgb: #{$color-backdrop-rgb};
+  --overlay-bottom: calc(var(--overlay) + #{$backdrop-overlay-bottom-extra});
   position: absolute;
   inset: 0;
-}
-
-.background-layer {
+  background-image:
+    linear-gradient(
+      rgb(var(--backdrop-rgb) / var(--overlay)),
+      rgb(var(--backdrop-rgb) / var(--overlay-bottom))
+    ),
+    var(--image);
   background-size: cover;
   background-position: center;
   background-repeat: no-repeat;
@@ -25,14 +31,6 @@
   @media (prefers-reduced-motion: reduce) {
     animation: none;
   }
-}
-
-.background-overlay {
-  background: linear-gradient(
-    to bottom,
-    $color-backdrop-overlay-top,
-    $color-backdrop-overlay-bottom
-  );
 }
 
 @keyframes background-fade-in {

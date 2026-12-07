@@ -1,6 +1,13 @@
 @use 'tokens' as *;
 @use 'mixins' as *;
 
+// The hero text and the hint sit straight on the background image, not in a panel.
+.hero h1,
+.tagline,
+.hint {
+  text-shadow: $backdrop-text-shadow;
+}
+
 .hero {
   text-align: center;
   margin: $space-4 auto $space-8;
