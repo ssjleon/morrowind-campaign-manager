@@ -18,4 +18,9 @@ export interface AppUser {
   uid: string;
   displayName: string | null;
   email: string | null;
+  /**
+   * True once the user has opened the link in the verification email. Always true for
+   * Google accounts, whose addresses Google has already verified.
+   */
+  emailVerified: boolean;
 }

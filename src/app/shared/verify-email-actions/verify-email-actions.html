@@ -1,0 +1,36 @@
+<div class="buttons">
+  <button
+    type="button"
+    class="button"
+    (click)="resend()"
+    [disabled]="busy() !== null || secondsLeft() > 0"
+  >
+    @if (busy() === 'resend') {
+      Sending…
+    } @else if (secondsLeft() > 0) {
+      Resend email ({{ secondsLeft() }}s)
+    } @else {
+      Resend email
+    }
+  </button>
+  <button
+    type="button"
+    class="button-primary"
+    (click)="checkVerified()"
+    [disabled]="busy() !== null"
+  >
+    {{ busy() === 'check' ? 'Checking…' : "I've verified" }}
+  </button>
+</div>
+
+<!-- Polite live region: screen readers read the result after the click. -->
+<div role="status">
+  @if (status(); as message) {
+    <p class="status">{{ message }}</p>
+  }
+</div>
+<div role="alert">
+  @if (error(); as message) {
+    <p class="error">{{ message }}</p>
+  }
+</div>

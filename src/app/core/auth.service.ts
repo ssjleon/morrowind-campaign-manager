@@ -1,9 +1,13 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { AppUser } from '../models';
 import { AuthBackend } from './auth-backend';
+import { authErrorCode } from './auth-errors';
 
 /** Longest display name allowed (same limit as firestore.rules). */
 export const DISPLAY_NAME_MAX = 60;
+
+/** How long Resend stays disabled after a verification email is sent. */
+export const VERIFICATION_COOLDOWN_MS = 60_000;
 
 /** Trims a display name and cuts it to DISPLAY_NAME_MAX characters. */
 export function cleanDisplayName(name: string | null | undefined, fallback = 'Outlander'): string {
@@ -27,6 +31,18 @@ export class AuthService {
   private readonly currentUser = signal<AppUser | null | undefined>(undefined);
   readonly user = this.currentUser.asReadonly();
   readonly isSignedIn = computed(() => !!this.currentUser());
+  /** Signed in with an email address that isn't verified yet. */
+  readonly needsVerification = computed(() => {
+    const user = this.currentUser();
+    return !!user && !user.emailVerified;
+  });
+
+  private readonly verificationSentAt = signal<number | null>(null);
+  /** Time (ms since 1970, like Date.now()) from which another verification email may be sent. */
+  readonly resendAvailableAt = computed(() => {
+    const sentAt = this.verificationSentAt();
+    return sentAt === null ? 0 : sentAt + VERIFICATION_COOLDOWN_MS;
+  });
 
   private resolveReady!: (user: AppUser | null) => void;
   private readonly firstState = new Promise<AppUser | null>((resolve) => {
@@ -54,7 +70,10 @@ export class AuthService {
     this.currentUser.set(await this.backend.signIn(email.trim(), password));
   }
 
-  /** Creates the account, sets its display name and writes users/{uid}. */
+  /**
+   * Creates the account, sets its display name, writes users/{uid} and sends the
+   * verification email.
+   */
   async signUp(displayName: string, email: string, password: string): Promise<void> {
     const name = cleanDisplayName(displayName);
     const user = await this.backend.createAccount(email.trim(), password);
@@ -63,6 +82,39 @@ export class AuthService {
     // to show the name in the header straight away.
     this.currentUser.set({ ...user, displayName: name });
     await this.backend.saveProfile(user.uid, name);
+    // The account exists now, so a failed email must not fail the sign-up: the banner's
+    // Resend button can send it again.
+    await this.sendVerificationEmail().catch(() => undefined);
+  }
+
+  /**
+   * Sends the verification email to the signed-in user. Returns false, without sending,
+   * while the cooldown after the last email is still running.
+   */
+  async sendVerificationEmail(): Promise<boolean> {
+    if (Date.now() < this.resendAvailableAt()) return false;
+    await this.backend.sendVerificationEmail();
+    this.verificationSentAt.set(Date.now());
+    return true;
+  }
+
+  /** Reloads the user from Firebase, e.g. to see whether they have verified their email. */
+  async refreshUser(): Promise<AppUser | null> {
+    const user = await this.backend.reloadUser();
+    if (user) this.currentUser.set(user);
+    return user;
+  }
+
+  /**
+   * Sends a password reset link. Succeeds whether or not an account has this email, so
+   * the page can't be used to find out which addresses have accounts.
+   */
+  async sendPasswordReset(email: string): Promise<void> {
+    try {
+      await this.backend.sendPasswordReset(email.trim());
+    } catch (error) {
+      if (authErrorCode(error) !== 'auth/user-not-found') throw error;
+    }
   }
 
   /** Signs in with a Google popup; the first time, also writes users/{uid}. */
@@ -79,5 +131,6 @@ export class AuthService {
   async signOut(): Promise<void> {
     await this.backend.signOut();
     this.currentUser.set(null);
+    this.verificationSentAt.set(null);
   }
 }

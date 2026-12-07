@@ -1,13 +1,13 @@
 <div class="login">
-  <app-panel [heading]="mode() === 'signIn' ? 'Sign in' : 'Create account'" [level]="1">
+  <app-panel [heading]="text().heading" [level]="1">
     <div class="tabs" role="tablist" aria-label="Sign in or create an account">
       <button
         type="button"
         role="tab"
         id="tab-signIn"
         aria-controls="login-form"
-        [attr.aria-selected]="mode() === 'signIn'"
-        [tabindex]="mode() === 'signIn' ? 0 : -1"
+        [attr.aria-selected]="tab() === 'signIn'"
+        [tabindex]="tab() === 'signIn' ? 0 : -1"
         (click)="setMode('signIn')"
         (keydown)="onTabKey($event)"
       >
@@ -18,8 +18,8 @@
         role="tab"
         id="tab-signUp"
         aria-controls="login-form"
-        [attr.aria-selected]="mode() === 'signUp'"
-        [tabindex]="mode() === 'signUp' ? 0 : -1"
+        [attr.aria-selected]="tab() === 'signUp'"
+        [tabindex]="tab() === 'signUp' ? 0 : -1"
         (click)="setMode('signUp')"
         (keydown)="onTabKey($event)"
       >
@@ -30,11 +30,15 @@
     <form
       id="login-form"
       role="tabpanel"
-      [attr.aria-labelledby]="'tab-' + mode()"
+      [attr.aria-labelledby]="'tab-' + tab()"
       [formGroup]="form"
       (ngSubmit)="submit()"
       novalidate
     >
+      @if (mode() === 'reset') {
+        <p>Enter the email of your account and we'll send you a link to choose a new password.</p>
+      }
+
       @if (mode() === 'signUp') {
         <div class="field">
           <label for="login-displayName">Display name</label>
@@ -70,19 +74,36 @@
         }
       </div>
 
-      <div class="field">
-        <label for="login-password">Password</label>
-        <input
-          id="login-password"
-          type="password"
-          formControlName="password"
-          [attr.autocomplete]="mode() === 'signIn' ? 'current-password' : 'new-password'"
-          [attr.aria-invalid]="showError('password')"
-          aria-describedby="login-password-error"
-        />
-        @if (showError('password')) {
-          <p class="field-error" id="login-password-error">
-            Enter a password of at least {{ minPassword }} characters.
+      @if (mode() !== 'reset') {
+        <div class="field">
+          <label for="login-password">Password</label>
+          <input
+            id="login-password"
+            type="password"
+            formControlName="password"
+            [attr.autocomplete]="mode() === 'signIn' ? 'current-password' : 'new-password'"
+            [attr.aria-invalid]="showError('password')"
+            aria-describedby="login-password-error"
+          />
+          @if (showError('password')) {
+            <p class="field-error" id="login-password-error">
+              Enter a password of at least {{ minPassword }} characters.
+            </p>
+          }
+          @if (mode() === 'signIn') {
+            <button type="button" class="link-button forgot" (click)="setMode('reset')">
+              Forgot password?
+            </button>
+          }
+        </div>
+      }
+
+      <!-- role="status" is read out politely once the reset email has been sent. -->
+      <div role="status">
+        @if (resetSent()) {
+          <p class="form-success">
+            If an account exists for that email, we've sent it a link to reset the password. Check
+            your inbox, and your spam folder too.
           </p>
         }
       </div>
@@ -95,18 +116,22 @@
       </div>
 
       <button type="submit" class="button-primary submit" [disabled]="busy()">
-        @if (busy()) {
-          {{ mode() === 'signIn' ? 'Signing in…' : 'Creating account…' }}
-        } @else {
-          {{ mode() === 'signIn' ? 'Sign in' : 'Create account' }}
-        }
+        {{ busy() ? text().busy : text().submit }}
       </button>
     </form>
 
-    <p class="divider"><span>or</span></p>
+    @if (mode() === 'reset') {
+      <p class="back">
+        <button type="button" class="link-button" (click)="setMode('signIn')">
+          Back to sign in
+        </button>
+      </p>
+    } @else {
+      <p class="divider"><span>or</span></p>
 
-    <button type="button" class="button google" (click)="signInWithGoogle()" [disabled]="busy()">
-      Continue with Google
-    </button>
+      <button type="button" class="button google" (click)="signInWithGoogle()" [disabled]="busy()">
+        Continue with Google
+      </button>
+    }
   </app-panel>
 </div>

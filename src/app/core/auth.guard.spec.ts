@@ -10,10 +10,16 @@ import {
 } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { AppUser } from '../models';
-import { authGuard, guestGuard, safeReturnUrl } from './auth.guard';
+import { authGuard, guestGuard, safeReturnUrl, verifiedGuard } from './auth.guard';
 import { AuthService } from './auth.service';
 
-const alice: AppUser = { uid: 'alice-uid', displayName: 'Alice', email: 'alice@example.com' };
+const alice: AppUser = {
+  uid: 'alice-uid',
+  displayName: 'Alice',
+  email: 'alice@example.com',
+  emailVerified: true,
+};
+const unverifiedAlice: AppUser = { ...alice, emailVerified: false };
 
 @Component({ template: 'page' })
 class StubPage {}
@@ -29,7 +35,12 @@ describe('auth guards', () => {
         provideRouter([
           { path: 'login', component: StubPage, canActivate: [guestGuard] },
           { path: 'dashboard', component: StubPage, canActivate: [authGuard] },
-          { path: 'characters/new', component: StubPage, canActivate: [authGuard] },
+          { path: 'verify-email', component: StubPage, canActivate: [authGuard] },
+          {
+            path: 'characters/new',
+            component: StubPage,
+            canActivate: [authGuard, verifiedGuard],
+          },
         ]),
       ],
     });
@@ -39,6 +50,12 @@ describe('auth guards', () => {
   function runAuthGuard(url: string) {
     return TestBed.runInInjectionContext(() =>
       authGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
+    ) as Promise<boolean | UrlTree>;
+  }
+
+  function runVerifiedGuard(url: string) {
+    return TestBed.runInInjectionContext(() =>
+      verifiedGuard({} as ActivatedRouteSnapshot, { url } as RouterStateSnapshot),
     ) as Promise<boolean | UrlTree>;
   }
 
@@ -91,6 +108,42 @@ describe('auth guards', () => {
         serialize(
           TestBed.inject(Router).createUrlTree(['/login'], {
             queryParams: { returnUrl: '/dashboard' },
+          }),
+        ),
+      );
+    });
+  });
+
+  describe('verifiedGuard', () => {
+    it('lets a user with a verified email in (Google accounts arrive verified)', async () => {
+      setUp(alice);
+      expect(await runVerifiedGuard('/characters/new')).toBe(true);
+    });
+
+    it('sends an unverified user to /verify-email with a return URL', async () => {
+      setUp(unverifiedAlice);
+      const tree = (await runVerifiedGuard('/campaigns/new')) as UrlTree;
+      expect(tree).toBeInstanceOf(UrlTree);
+      expect(tree.root.children['primary'].segments.map((s) => s.path)).toEqual(['verify-email']);
+      expect(tree.queryParams).toEqual({ returnUrl: '/campaigns/new' });
+    });
+
+    it('sends a signed-out user to sign-in', async () => {
+      setUp(null);
+      const tree = (await runVerifiedGuard('/campaigns/join')) as UrlTree;
+      expect(tree.root.children['primary'].segments.map((s) => s.path)).toEqual(['login']);
+      expect(tree.queryParams).toEqual({ returnUrl: '/campaigns/join' });
+    });
+
+    it('works end to end through the router', async () => {
+      setUp(unverifiedAlice);
+      const harness = await RouterTestingHarness.create();
+      await harness.navigateByUrl('/characters/new');
+      const router = TestBed.inject(Router);
+      expect(router.url).toBe(
+        router.serializeUrl(
+          router.createUrlTree(['/verify-email'], {
+            queryParams: { returnUrl: '/characters/new' },
           }),
         ),
       );
