@@ -16,7 +16,12 @@ Bestiary). They are the single source of truth for every number.
   level, items, current resources). Never save worked-out numbers.
 - Every rule is a pure TypeScript function in src/app/rules/, with no
   Angular imports, e.g. maxHealth, maxMagicka, fatigueBand, armorClass.
-- Race and birthsign effects are data (lists of modifiers) in public/data/.
+- Race and birthsign effects are data in public/data/. Birthsigns store a list of
+  modifiers (the `Modifier` type); races.json keeps its own fields, and
+  raceModifiers(race, sex) in src/app/rules/ converts a race into that same list
+  (attribute bonuses for the sex, skill bonuses, magicka percent, and
+  immunity/resistance/weakness modifiers). The rest of the rules engine only reads
+  Modifier lists.
 - The character sheet uses computed signals built from those functions.
 - Every rule gets unit tests taken from examples in the rulebooks,
   e.g. High Elf + Mage birthsign: base magicka 20 becomes 60.
@@ -26,6 +31,11 @@ Bestiary). They are the single source of truth for every number.
 - Rules data: JSON in public/data/, loaded with HttpClient.
 - User data (users, characters, campaigns, inventories, initiative):
   Firestore. Each user has a users/{uid} document with role 'player' or 'dm'.
+- Inventory is the subcollection characters/{id}/inventory, one document per item,
+  not a field on the character. This lets the campaign's DM add or remove items
+  without write access to the character document; Firestore rules must allow that.
+- Gold is a field on the character, not in the inventory: the player manages their
+  own gold, and the DM tells them when to add or remove it. The DM does not write it.
 
 ## How to work with me
 - Work in small steps. Explain the plan before large changes.
@@ -35,7 +45,11 @@ Bestiary). They are the single source of truth for every number.
 
 ## Current state
 
-Angular 22, Firebase JS SDK 13. The app is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and neither Firebase nor `provideHttpClient()` is set up in `app.config.ts` yet. `src/app/rules/` does not exist yet.
+Angular 22, Firebase JS SDK 13. The UI is still the Angular CLI scaffold: `routes` is empty, `app.html` is a placeholder, and Firebase is not set up in `app.config.ts` yet. `src/app/rules/` does not exist yet.
+
+Done so far:
+- `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (inventory subcollection documents) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
+- `src/app/services/rules-data.service.ts`: `load('races')` etc. fetches `/data/<file>.json` once and caches it (needs `provideHttpClient()`, which is in `app.config.ts`).
 
 ## Commands
 
