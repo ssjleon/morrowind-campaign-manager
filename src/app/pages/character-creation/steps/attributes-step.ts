@@ -6,6 +6,7 @@ import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
 import {
   assignPooled,
+  classifyScoreText,
   clearAttribute,
   poolIndexOf,
   poolSetLabel,
@@ -110,16 +111,50 @@ export class AttributesStep {
     this.assign(attribute, event.item.data);
   }
 
-  protected type(attribute: AttributeId, event: Event): void {
-    const text = (event.target as HTMLInputElement).value.trim();
-    const scores = this.choices().baseAttributes;
-    if (text === '') {
-      this.store.patch({ baseAttributes: clearAttribute(scores, attribute) });
-      return;
+  /** What each Score field last showed, to put back when a keystroke is refused. */
+  private readonly shownText = new Map<AttributeId, string>();
+
+  /**
+   * Number fields still accept "e", "+", "-" and "." (exponents, decimals); a score is a
+   * plain whole number, so only digits get through. Keys like Backspace, Tab and the
+   * arrows (which step within min/max) are left alone, and so are shortcuts like Ctrl+V.
+   */
+  protected onScoreKey(event: KeyboardEvent): void {
+    if (event.key.length === 1 && !/\d/.test(event.key) && !event.ctrlKey && !event.metaKey) {
+      event.preventDefault();
     }
-    const value = Number(text);
-    if (!Number.isFinite(value)) return;
-    this.store.patch({ baseAttributes: setManual(scores, attribute, value) });
+  }
+
+  /**
+   * Only scores of 3-18 can be typed. A "1" stays in the field (it may become 10-18) but
+   * isn't saved until it does; anything that can't become a score (0, 2, 19...) is refused
+   * and the field goes back to what it showed before.
+   */
+  protected type(attribute: AttributeId, event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const text = input.value.trim();
+    const scores = this.choices().baseAttributes;
+    switch (classifyScoreText(text)) {
+      case 'rejected':
+        input.value = this.shownText.get(attribute) ?? this.scoreText(attribute);
+        return;
+      case 'partial':
+        break;
+      case 'empty':
+        this.store.patch({ baseAttributes: clearAttribute(scores, attribute) });
+        break;
+      case 'valid':
+        this.store.patch({ baseAttributes: setManual(scores, attribute, Number(text)) });
+        break;
+    }
+    this.shownText.set(attribute, text);
+  }
+
+  /** Leaving the field with an unfinished "1" puts back the saved score (or empties it). */
+  protected leaveScore(attribute: AttributeId, event: FocusEvent): void {
+    const input = event.target as HTMLInputElement;
+    input.value = this.scoreText(attribute);
+    this.shownText.delete(attribute);
   }
 
   private assign(attribute: AttributeId, index: number): void {

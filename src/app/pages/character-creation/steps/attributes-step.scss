@@ -162,8 +162,12 @@
     min-width: 6.5rem;
   }
 
+  // Wide enough for "3-18" or "18" plus the browser's up/down arrows, which appear on
+  // hover at the right edge; less padding on that side leaves the arrows their own room.
   .score {
-    width: 4.5rem;
+    width: 6.5rem;
+    padding-left: $space-3;
+    padding-right: $space-1;
     text-align: center;
   }
 

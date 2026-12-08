@@ -110,7 +110,9 @@
                 step="1"
                 placeholder="3-18"
                 [value]="scoreText(row.id)"
+                (keydown)="onScoreKey($event)"
                 (input)="type(row.id, $event)"
+                (blur)="leaveScore(row.id, $event)"
                 [attr.aria-invalid]="isInvalid(row.id) ? true : null"
               />
               <span class="method">

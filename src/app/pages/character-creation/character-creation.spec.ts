@@ -184,6 +184,53 @@ describe('CharacterCreationPage', () => {
     expect(el.querySelector<HTMLSelectElement>('#pool-luck')!.options[0].text).toBe('Pick');
   });
 
+  it('only lets scores of 3-18 be typed', async () => {
+    backend['get'].mockResolvedValue({
+      ...completeChoices({
+        baseAttributes: {},
+        currentStep: 'attributes',
+        furthestStep: 'attributes',
+      }),
+      id: 'd1',
+      status: 'draft',
+      ownerId: 'alice',
+      campaignId: null,
+      updatedAt: null,
+    });
+    fixture.componentRef.setInput('id', 'd1');
+    await fixture.whenStable();
+    const field = el.querySelector<HTMLInputElement>('#score-luck')!;
+    const luck = () => fixture.componentInstance['store'].choices().baseAttributes['luck'];
+    async function typeText(text: string) {
+      field.value = text;
+      field.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    }
+
+    await typeText('15');
+    expect(luck()).toEqual({ method: 'manual', value: 15 });
+
+    await typeText('19'); // refused: the field goes back to 15, nothing saved
+    expect(field.value).toBe('15');
+    expect(luck()).toEqual({ method: 'manual', value: 15 });
+
+    await typeText('');
+    await typeText('2'); // can't become 3-18
+    expect(field.value).toBe('');
+    await typeText('1'); // may become 10-18: shown, not saved
+    expect(field.value).toBe('1');
+    expect(luck()).toBeUndefined();
+    field.dispatchEvent(new FocusEvent('blur'));
+    expect(field.value).toBe('');
+
+    const e = new KeyboardEvent('keydown', { key: 'e', cancelable: true });
+    field.dispatchEvent(e);
+    expect(e.defaultPrevented).toBe(true);
+    const digit = new KeyboardEvent('keydown', { key: '7', cancelable: true });
+    field.dispatchEvent(digit);
+    expect(digit.defaultPrevented).toBe(false);
+  });
+
   describe('The Warrior birthsign', () => {
     /** Opens a saved draft on the Birthsign step with The Warrior and its dice rolled. */
     async function openWarrior(birthsignRoll: CreationChoices['birthsignRoll']) {

@@ -2,6 +2,7 @@ import { AttributeId } from '../../../models';
 import {
   assignPooled,
   attributeProblems,
+  classifyScoreText,
   clearAttribute,
   DraftAttributes,
   poolIndexOf,
@@ -140,5 +141,16 @@ describe('poolSetLabel', () => {
     expect(poolSetLabel(set, 'Strength')).toBe(
       'Score 15: dice 6, 6, 3, dropped 2; used for Strength',
     );
+  });
+});
+
+describe('classifyScoreText', () => {
+  it('accepts 3-18, the "1" on the way to 10-18, and empty; refuses the rest', () => {
+    expect(classifyScoreText('')).toBe('empty');
+    for (const t of ['3', '9', '10', '15', '18']) expect(classifyScoreText(t)).toBe('valid');
+    expect(classifyScoreText('1')).toBe('partial');
+    for (const t of ['0', '2', '19', '20', '25', '100', '03', '1.5', '-3', 'e']) {
+      expect(classifyScoreText(t)).toBe('rejected');
+    }
   });
 });

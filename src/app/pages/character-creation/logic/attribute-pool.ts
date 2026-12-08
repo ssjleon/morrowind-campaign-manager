@@ -1,6 +1,6 @@
 import { AttributeDiceSet, AttributeId, DraftAttribute } from '../../../models';
 import { attributeSetScore } from '../../../rules/dice';
-import { isValidRoll } from '../../../rules/rolls';
+import { isValidRoll, rollRange } from '../../../rules/rolls';
 
 /**
  * Pure functions for the Attributes step. The scores are a map from attribute to
@@ -126,4 +126,24 @@ export function poolSetLabel(set: AttributeDiceSet, usedFor: string | null): str
   const dropped = set.dice[set.dropped];
   const use = usedFor ? `used for ${usedFor}` : 'unused';
   return `Score ${attributeSetScore(set)}: dice ${kept.join(', ')}, dropped ${dropped}; ${use}`;
+}
+
+/**
+ * What the Score field holds while the player types:
+ * - 'empty': nothing (the attribute is cleared);
+ * - 'valid': a whole number 3-18, saved straight away;
+ * - 'partial': a "1" that may still become 10-18, kept in the field but not saved yet;
+ * - 'rejected': anything else (e.g. 0, 2, 19, 25), which the field refuses to show.
+ */
+export type ScoreText = 'empty' | 'partial' | 'valid' | 'rejected';
+
+export function classifyScoreText(text: string): ScoreText {
+  if (text === '') return 'empty';
+  if (!/^[1-9]\d*$/.test(text)) return 'rejected'; // digits only, no leading zero
+  if (isValidRoll('attribute', Number(text))) return 'valid';
+  const { min, max } = rollRange('attribute');
+  for (let n = min; n <= max; n++) {
+    if (String(n).startsWith(text)) return 'partial';
+  }
+  return 'rejected';
 }
