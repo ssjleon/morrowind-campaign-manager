@@ -1,0 +1,85 @@
+<h2 class="step-heading" tabindex="-1">Skills</h2>
+
+@if (cls(); as c) {
+  <p class="intro">
+    As a {{ c.name }} you are proficient in the skills below: you add your proficiency bonus (+2 at
+    level 1) to their checks.
+  </p>
+
+  <h3>Given by your class</h3>
+  <ul class="skill-list">
+    @for (id of c.skillProficiencies.fixed; track id) {
+      <li>
+        {{ name(id) }} <span class="feature-meta">({{ skillDescription(id) }})</span>
+      </li>
+    }
+  </ul>
+
+  <fieldset aria-describedby="skills-count">
+    <legend>Choose {{ c.skillProficiencies.choose }}</legend>
+    <p id="skills-count" class="note" aria-live="polite">
+      {{ chosen().length }} of {{ c.skillProficiencies.choose }} chosen
+    </p>
+    <div class="options">
+      @for (id of c.skillProficiencies.options; track id) {
+        @let checked = chosen().includes(id);
+        <label class="option" [class.selected]="checked" [class.unavailable]="!checked && full()">
+          <input
+            type="checkbox"
+            [checked]="checked"
+            [disabled]="!checked && full()"
+            (change)="toggleSkill($event, id)"
+          />
+          {{ name(id) }}
+          <span class="extra">{{ skillDescription(id) }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  @if (expertiseCount()) {
+    <fieldset class="expertise" aria-describedby="expertise-note">
+      <legend>Expertise: choose {{ expertiseCount() }}</legend>
+      <p id="expertise-note" class="note">
+        Expertise doubles your proficiency bonus for that skill. Pick from the skills you are
+        proficient in.
+      </p>
+      <div class="options">
+        @for (id of proficient(); track id) {
+          @let checked = choices().expertiseSkillIds.includes(id);
+          @let blocked = !checked && choices().expertiseSkillIds.length >= expertiseCount();
+          <label class="option" [class.selected]="checked" [class.unavailable]="blocked">
+            <input
+              type="checkbox"
+              [checked]="checked"
+              [disabled]="blocked"
+              (change)="toggleExpertise($event, id)"
+            />
+            {{ name(id) }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  }
+
+  <h3>Saving throws</h3>
+  <p>Proficient in {{ savingThrows() }} saving throws (your favored attributes).</p>
+
+  <h3>Racial skill bonuses</h3>
+  @if (race(); as r) {
+    @if (r.skillBonuses.length) {
+      <p class="note">For reference: your race adds these to the skills' rolls.</p>
+      <ul class="skill-list">
+        @for (b of r.skillBonuses; track b.skill) {
+          <li>{{ b.skill }} {{ formatMod(b.value) }}</li>
+        }
+      </ul>
+    } @else {
+      <p>None.</p>
+    }
+  } @else {
+    <p class="placeholder">Choose a race to see its skill bonuses.</p>
+  }
+} @else {
+  <p class="placeholder">Choose a class first: your skills come from it.</p>
+}

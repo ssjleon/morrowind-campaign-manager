@@ -59,7 +59,9 @@ label {
   color: $color-text-muted;
 }
 
-input {
+// Text-like fields. Checkboxes and radios keep their native size (styled with accent-color).
+input:not([type='checkbox'], [type='radio']),
+select {
   @include bevel-border($sunken: true);
   width: 100%;
   min-height: $touch-target;
@@ -76,6 +78,21 @@ input {
   &[aria-invalid='true'] {
     border-color: $color-error-border;
   }
+}
+
+input[type='checkbox'],
+input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0;
+  flex-shrink: 0;
+  accent-color: $color-brass-light;
+  @include focus-ring;
+}
+
+// Modal dialogs (shared/confirm-dialog), drawn by the CDK overlay outside any component.
+.app-dialog-backdrop {
+  background: $color-dialog-backdrop;
 }
 
 .field-error {

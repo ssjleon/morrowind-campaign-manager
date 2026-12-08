@@ -1,0 +1,147 @@
+@if (data.error() || draft.error()) {
+  <app-panel heading="Create a character" [level]="1" class="message">
+    <p class="error" role="alert">
+      Couldn't load {{ data.error() ? 'the rulebook data' : 'your draft' }}. Check your connection
+      and try again.
+    </p>
+    <button type="button" class="button-primary" (click)="retry()">Try again</button>
+  </app-panel>
+} @else if (draft.value() === 'missing') {
+  <app-panel heading="Draft not found" [level]="1" class="message">
+    <p>This draft doesn't exist any more, or it isn't yours.</p>
+    <a class="button-primary" routerLink="/characters/new">Start a new character</a>
+    <p class="secondary"><a routerLink="/dashboard">Back to your dashboard</a></p>
+  </app-panel>
+} @else if (!ready() || draft.value() === 'active') {
+  <p class="loading" role="status">Loading character creation…</p>
+} @else {
+  @let d = data.value()!;
+  <app-panel heading="Create a character" [level]="1" class="wizard">
+    <div class="top">
+      <div class="name-field">
+        <label for="character-name">Character name</label>
+        <input
+          id="character-name"
+          type="text"
+          autocomplete="off"
+          [maxLength]="nameMax"
+          [value]="choices().name"
+          (input)="setName($event)"
+          aria-describedby="name-hint"
+        />
+        <p id="name-hint" class="hint">You can change it at any time; it's needed to finish.</p>
+      </div>
+      <p class="save-status" role="status" [class]="'save-status ' + store.saveState()">
+        @switch (store.saveState()) {
+          @case ('saving') {
+            Saving…
+          }
+          @case ('saved') {
+            Saved
+          }
+          @case ('error') {
+            Couldn't save, retrying
+          }
+          @default {
+            Saved after the first step
+          }
+        }
+      </p>
+    </div>
+
+    <nav aria-label="Character creation steps">
+      <ol class="steps">
+        @for (step of steps; track step; let i = $index) {
+          @let state = stepState(step);
+          <li [class]="state">
+            @if (state === 'done' || state === 'open') {
+              <button type="button" class="step" (click)="goTo(step)">
+                <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+                {{ stepLabels[step] }}
+                @if (state === 'done') {
+                  <span class="visually-hidden">(completed)</span>
+                }
+              </button>
+            } @else {
+              <span class="step" [attr.aria-current]="state === 'current' ? 'step' : null">
+                <span class="step-number" aria-hidden="true">{{ i + 1 }}</span>
+                {{ stepLabels[step] }}
+                @if (state === 'locked') {
+                  <span class="visually-hidden">(not reached yet)</span>
+                }
+              </span>
+            }
+          </li>
+        }
+      </ol>
+    </nav>
+
+    <div class="body">
+      <div class="step-body" #stepBody>
+        @switch (currentStep()) {
+          @case ('race') {
+            <app-race-step [data]="d" />
+          }
+          @case ('class') {
+            <app-class-step [data]="d" />
+          }
+          @case ('birthsign') {
+            <app-birthsign-step [data]="d" />
+          }
+          @case ('attributes') {
+            <app-attributes-step [data]="d" />
+          }
+          @case ('skills') {
+            <app-skills-step [data]="d" />
+          }
+          @case ('spells') {
+            <app-spells-step [data]="d" />
+          }
+          @case ('review') {
+            <app-review-step [data]="d" (edit)="goTo($event)" />
+          }
+        }
+      </div>
+      <app-creation-summary class="summary" [data]="d" [choices]="choices()" />
+    </div>
+
+    <div class="footer">
+      @if (problems().length) {
+        <ul id="step-problems" class="problems" aria-live="polite">
+          @for (problem of problems(); track problem) {
+            <li>{{ problem }}</li>
+          }
+        </ul>
+      }
+      @if (finishError()) {
+        <p class="error" role="alert">{{ finishError() }}</p>
+      }
+      <div class="buttons">
+        <button type="button" class="button" [disabled]="isFirst() || busy()" (click)="back()">
+          Back
+        </button>
+        @if (isLast()) {
+          <button
+            type="button"
+            class="button-primary"
+            [disabled]="problems().length > 0 || busy()"
+            [attr.aria-describedby]="problems().length ? 'step-problems' : null"
+            (click)="finish()"
+          >
+            {{ busy() ? 'Creating…' : 'Create character' }}
+          </button>
+        } @else {
+          <button
+            type="button"
+            class="button-primary"
+            [disabled]="problems().length > 0 || busy()"
+            [attr.aria-describedby]="problems().length ? 'step-problems' : null"
+            (click)="next()"
+          >
+            Next
+          </button>
+        }
+      </div>
+    </div>
+  </app-panel>
+}

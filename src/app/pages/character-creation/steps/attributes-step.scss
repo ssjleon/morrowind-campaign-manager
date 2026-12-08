@@ -1,0 +1,146 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.pool {
+  margin-bottom: $space-6;
+
+  h3 {
+    margin-top: 0;
+  }
+}
+
+.pool-sets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+  gap: $space-2;
+  margin: 0 0 $space-3;
+  padding: 0;
+  list-style: none;
+}
+
+// One rolled score: the total, its four dice, and which attribute uses it.
+.pool-set {
+  @include bevel-border;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: $space-1 $space-2;
+  padding: $space-2;
+  background: $color-panel-raised;
+  cursor: grab;
+
+  &.used {
+    cursor: default;
+    box-shadow: $bevel-sunken;
+    background: $color-panel;
+  }
+}
+
+.set-score {
+  grid-row: span 2;
+  font-family: $font-heading;
+  font-size: $font-size-h2;
+  color: $color-heading;
+  min-width: 1.6em;
+  text-align: center;
+}
+
+.set-dice {
+  display: flex;
+  gap: 2px;
+}
+
+.die {
+  display: inline-grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  font-size: $font-size-small;
+  border: 1px solid $color-brass-dark;
+  border-radius: $radius;
+  background: $color-bar-track;
+
+  // The dropped die: greyed out and struck through (not only colour).
+  &.dropped {
+    color: $color-text-disabled;
+    text-decoration: line-through;
+  }
+}
+
+.set-user {
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+// Shown while dragging (the CDK adds these classes).
+.cdk-drag-preview {
+  box-shadow: $shadow-drag;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.table-wrap {
+  overflow-x: auto; // the table scrolls sideways on narrow phones
+}
+
+.attributes {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: $space-1 $space-2;
+    border-bottom: 1px solid $color-brass-dark;
+    text-align: center;
+    white-space: nowrap;
+  }
+
+  thead th {
+    font-weight: 400;
+    font-size: $font-size-small;
+    color: $color-text-muted;
+  }
+
+  tbody th {
+    font-weight: 400;
+    text-align: left;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  // A drop target lights up while a score is dragged over it.
+  tr.cdk-drop-list-receiving {
+    outline: 1px dashed $color-brass;
+  }
+
+  tr.cdk-drop-list-dragging {
+    background: $color-highlight;
+  }
+
+  select {
+    width: auto;
+    min-width: 6.5rem;
+  }
+
+  .score {
+    width: 4.5rem;
+    text-align: center;
+  }
+
+  .method {
+    display: block;
+    min-height: 1.2em;
+    font-size: 0.8rem;
+    color: $color-text-muted;
+  }
+
+  .final {
+    font-family: $font-heading;
+    color: $color-heading;
+  }
+}

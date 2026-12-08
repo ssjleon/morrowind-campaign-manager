@@ -1,0 +1,72 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.summary {
+  @include bevel-border($sunken: true);
+  padding: $space-4;
+  background: $color-panel-raised;
+  font-size: $font-size-small;
+}
+
+h2 {
+  margin-bottom: $space-3;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: $space-1 $space-3;
+  margin: 0 0 $space-4;
+}
+
+dt {
+  color: $color-text-muted;
+}
+
+dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.attributes {
+  width: 100%;
+  margin-bottom: $space-4;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+
+  th,
+  td {
+    padding: 0.125rem $space-1;
+    border-bottom: 1px solid $color-brass-dark;
+  }
+
+  thead th {
+    font-weight: 400;
+    color: $color-text-muted;
+    text-align: right;
+
+    &:first-child {
+      text-align: left;
+    }
+  }
+
+  tbody th {
+    font-weight: 400;
+    text-align: left;
+  }
+
+  td {
+    text-align: right;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+}
+
+.note {
+  margin: 0;
+  color: $color-text-muted;
+  font-style: italic;
+}

@@ -49,6 +49,12 @@ $color-highlight: #3b2f1b; // selected / hovered list row
 $color-highlight-border: #8c7044;
 $color-focus: #ffe2a0;
 
+$color-success-text: #a9d99a; // "Saved" status, 11.7:1
+$color-dialog-backdrop: rgba(7, 6, 5, 0.8); // behind modal dialogs ($color-page)
+// Dropped dice and unavailable choices: muted but readable, 5:1 (4.6:1 on $color-panel-raised).
+// Not for text on $color-highlight (only 3.5:1 there).
+$color-text-disabled: #8f8268;
+
 $color-error-text: #ff9c8a; // 7.6:1
 $color-error-bg: #3a1610;
 $color-error-border: #9a3b2a;
@@ -83,6 +89,8 @@ $bevel-sunken:
   inset 1px 1px 0 $color-brass-dark,
   inset -1px -1px 0 $color-brass-light;
 $radius: 2px;
+// Lifted look of an item being dragged (attribute scores in character creation).
+$shadow-drag: 0 0.5rem 1rem rgba(7, 6, 5, 0.7);
 
 // ---- Spacing and layout ----
 $space-1: 0.25rem;
@@ -93,4 +101,5 @@ $space-6: 1.5rem;
 $space-8: 2rem;
 $touch-target: 2.75rem; // 44px minimum tap size
 $content-max-width: 64rem;
+$creation-max-width: 68.75rem; // the character creation panel (1100px)
 $breakpoint-phone: 40rem; // single column below this

@@ -1,0 +1,133 @@
+<h2 class="step-heading" tabindex="-1">Review</h2>
+<p class="intro">Check your character, then create it. Use Edit to change a step.</p>
+
+@let s = summary();
+<div class="sections">
+  <section class="details" aria-labelledby="review-race">
+    <div class="section-head">
+      <h3 id="review-race">Race</h3>
+      <button type="button" class="link-button" (click)="edit.emit('race')">
+        Edit<span class="visually-hidden"> {{ labels.race }}</span>
+      </button>
+    </div>
+    <p>{{ race()?.name ?? '—' }}, {{ choices().sex ?? '—' }}</p>
+  </section>
+
+  <section class="details" aria-labelledby="review-class">
+    <div class="section-head">
+      <h3 id="review-class">Class</h3>
+      <button type="button" class="link-button" (click)="edit.emit('class')">
+        Edit<span class="visually-hidden"> {{ labels.class }}</span>
+      </button>
+    </div>
+    <p>
+      {{ cls()?.name ?? '—' }}
+      @if (cls(); as c) {
+        ({{ c.specialization }}, hit die 1{{ c.hitDie }})
+      }
+    </p>
+    @if (choices().fightingStyle) {
+      <p>Fighting Style: {{ choices().fightingStyle }}</p>
+    }
+  </section>
+
+  <section class="details" aria-labelledby="review-birthsign">
+    <div class="section-head">
+      <h3 id="review-birthsign">Birthsign</h3>
+      <button type="button" class="link-button" (click)="edit.emit('birthsign')">
+        Edit<span class="visually-hidden"> {{ labels.birthsign }}</span>
+      </button>
+    </div>
+    <p>{{ sign()?.name ?? '—' }}</p>
+    @if (isWarrior()) {
+      <p>Warwyrd: {{ rollMethod() }}</p>
+    }
+  </section>
+
+  <section class="details wide" aria-labelledby="review-attributes">
+    <div class="section-head">
+      <h3 id="review-attributes">Attributes</h3>
+      <button type="button" class="link-button" (click)="edit.emit('attributes')">
+        Edit<span class="visually-hidden"> {{ labels.attributes }}</span>
+      </button>
+    </div>
+    <ul class="attribute-grid">
+      @for (a of s.attributes; track a.id) {
+        <li>
+          <span class="attr-name">{{ a.name }}</span>
+          <span class="attr-value">{{ a.final ?? '—' }} ({{ formatMod(a.mod) }})</span>
+          <span class="feature-meta">
+            base {{ a.base ?? '—' }},
+            {{ choices().baseAttributes[a.id]?.method === 'manual' ? 'typed' : 'rolled' }}
+          </span>
+        </li>
+      }
+    </ul>
+  </section>
+
+  <section class="details" aria-labelledby="review-skills">
+    <div class="section-head">
+      <h3 id="review-skills">Skills</h3>
+      <button type="button" class="link-button" (click)="edit.emit('skills')">
+        Edit<span class="visually-hidden"> {{ labels.skills }}</span>
+      </button>
+    </div>
+    @if (cls(); as c) {
+      <p>{{ skills([...c.skillProficiencies.fixed, ...choices().chosenSkillProficiencies]) }}</p>
+      @if (choices().expertiseSkillIds.length) {
+        <p>Expertise: {{ skills(choices().expertiseSkillIds) }}</p>
+      }
+    }
+  </section>
+
+  <section class="details" aria-labelledby="review-spells">
+    <div class="section-head">
+      <h3 id="review-spells">Spells</h3>
+      <button type="button" class="link-button" (click)="edit.emit('spells')">
+        Edit<span class="visually-hidden"> {{ labels.spells }}</span>
+      </button>
+    </div>
+    <p>{{ spells().length ? spells().join(', ') : 'No starting spells' }}</p>
+  </section>
+
+  <section class="details wide" aria-labelledby="review-numbers">
+    <h3 id="review-numbers">Level 1</h3>
+    <dl class="numbers">
+      <div>
+        <dt>Health</dt>
+        <dd>{{ s.health ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Magicka</dt>
+        <dd>{{ s.magicka ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Fatigue</dt>
+        <dd>{{ s.fatigue ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>AC (unarmored)</dt>
+        <dd>{{ s.unarmoredAc ?? '—' }}</dd>
+      </div>
+      <div>
+        <dt>Movement</dt>
+        <dd>{{ s.movement === null ? '—' : s.movement + ' ft' }}</dd>
+      </div>
+      <div>
+        <dt>Proficiency</dt>
+        <dd>{{ formatMod(s.proficiencyBonus) }}</dd>
+      </div>
+      <div>
+        <dt>Gold</dt>
+        <dd>0</dd>
+      </div>
+    </dl>
+  </section>
+</div>
+
+<!-- Basic Rules, "Starting Gear". -->
+<p class="gear-note">
+  As in the Elder Scrolls games, you start as a prisoner with nothing but basic clothes, and find or
+  buy your gear as you adventure. Your DM decides whether to give you starting equipment, and adds
+  it to your inventory when managing the campaign.
+</p>

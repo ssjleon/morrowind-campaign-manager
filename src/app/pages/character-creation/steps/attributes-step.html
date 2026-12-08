@@ -1,0 +1,125 @@
+<h2 class="step-heading" tabindex="-1">Attributes</h2>
+<p class="intro">
+  Each score is 4d6, dropping the lowest die. Roll here and assign the eight results, type scores
+  you rolled with your own dice (3-18), or mix both.
+</p>
+
+<div cdkDropListGroup>
+  <section class="pool" aria-labelledby="pool-title">
+    <h3 id="pool-title">Rolled scores</h3>
+    @if (pool(); as sets) {
+      <p class="note">
+        Drag a score onto an attribute, or pick it in the attribute's "From pool" list. Each score
+        can be used once.
+      </p>
+      <ul class="pool-sets" cdkDropList cdkDropListSortingDisabled aria-label="Rolled scores">
+        @for (set of sets; track $index) {
+          @let user = usedBy($index);
+          <li
+            class="pool-set"
+            [class.used]="user !== null"
+            cdkDrag
+            [cdkDragData]="$index"
+            [cdkDragDisabled]="user !== null"
+          >
+            <span class="visually-hidden">
+              {{ diceLabel(set) }}{{ user ? '; used for ' + user : '; not used yet' }}
+            </span>
+            <span class="set-score" aria-hidden="true">{{ setScore(set) }}</span>
+            <span class="set-dice" aria-hidden="true">
+              @for (die of set.dice; track $index) {
+                <span class="die" [class.dropped]="$index === set.dropped">{{ die }}</span>
+              }
+            </span>
+            <span class="set-user" aria-hidden="true">{{ user ?? 'Unused' }}</span>
+          </li>
+        }
+      </ul>
+      @if (canReroll()) {
+        <button type="button" class="button" (click)="reroll()">Reroll all</button>
+      }
+    } @else {
+      <p>No scores rolled yet.</p>
+      <button type="button" class="button-primary" (click)="roll()">Roll attributes</button>
+    }
+  </section>
+
+  <div class="table-wrap">
+    <table class="attributes">
+      <caption class="visually-hidden">
+        Attribute scores: base score, bonuses, final score and modifier
+      </caption>
+      <thead>
+        <tr>
+          <th scope="col">Attribute</th>
+          @if (pool()) {
+            <th scope="col">From pool</th>
+          }
+          <th scope="col">Score</th>
+          <th scope="col"><abbr title="Race bonus (for your sex)">Race</abbr></th>
+          <th scope="col"><abbr title="Birthsign bonus">Sign</abbr></th>
+          <th scope="col"><abbr title="Class favored attribute">Class</abbr></th>
+          <th scope="col">Final</th>
+          <th scope="col">Mod</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.id) {
+          <tr
+            cdkDropList
+            cdkDropListSortingDisabled
+            (cdkDropListDropped)="drop(row.id, $event)"
+            [class.has-score]="method(row.id) !== null"
+          >
+            <th scope="row">{{ row.name }}</th>
+            @if (pool()) {
+              <td>
+                <select
+                  [id]="'pool-' + row.id"
+                  [attr.aria-label]="row.name + ' from the rolled scores'"
+                  (change)="selectPooled(row.id, $event)"
+                >
+                  <option value="" [selected]="poolIndex(row.id) === null">—</option>
+                  @for (i of options(row.id); track i) {
+                    <option [value]="i" [selected]="poolIndex(row.id) === i">
+                      {{ setScore(pool()![i]) }} (roll {{ i + 1 }})
+                    </option>
+                  }
+                </select>
+              </td>
+            }
+            <td>
+              <input
+                class="score"
+                type="number"
+                inputmode="numeric"
+                min="3"
+                max="18"
+                step="1"
+                [attr.aria-label]="row.name + ' score'"
+                [value]="scoreText(row.id)"
+                (input)="type(row.id, $event)"
+                [attr.aria-invalid]="isInvalid(row.id) ? true : null"
+              />
+              <span class="method">
+                @switch (method(row.id)) {
+                  @case ('rolled') {
+                    rolled
+                  }
+                  @case ('manual') {
+                    typed
+                  }
+                }
+              </span>
+            </td>
+            <td>{{ formatMod(row.race) }}</td>
+            <td>{{ formatMod(row.birthsign) }}</td>
+            <td>{{ row.favored ? formatMod(row.favored) : '0' }}</td>
+            <td class="final">{{ row.final ?? '—' }}</td>
+            <td class="final">{{ formatMod(row.mod) }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -3,9 +3,11 @@ import {
   AttributeId,
   HitDie,
   LevelFeature,
+  NamedText,
   SourcedFile,
   Specialization,
   SpellLevel,
+  SpellSchool,
 } from './common';
 
 export type CasterTrackName = 'Full' | 'Half' | 'Minor';
@@ -31,6 +33,37 @@ export interface Subclass {
 /** A Bard tale: [name, earliest level it can be picked, rules text]. */
 export type BardTale = [name: string, level: number, text: string];
 
+/** The class's skill proficiencies, as skill ids (Skill.id, e.g. "light-armor"). */
+export interface SkillProficiencies {
+  /** Always proficient. */
+  fixed: string[];
+  /** How many the player picks from `options` at character creation. */
+  choose: number;
+  options: string[];
+}
+
+/** A Fighting Style option. `acBonus` is set for the styles that change AC. */
+export interface FightingStyle extends NamedText {
+  acBonus?: { value: number; when: 'shield' | 'lightOrNoArmor' };
+}
+
+/** A choice a class makes at level 1, besides skills. */
+export type LevelOneChoice =
+  /** Warrior and Archer: pick one style. */
+  | { kind: 'fightingStyle'; options: FightingStyle[] }
+  /** Thief: expertise in `count` of the skills the character is proficient in. */
+  | { kind: 'expertise'; count: number };
+
+/**
+ * A class feature that sets AC while no armor is worn: 10 + Speed mod + this attribute's mod
+ * (Barbarian Hide of the Wild: Endurance, shield allowed; Monk Unarmored Defense: Agility,
+ * no shield).
+ */
+export interface UnarmoredDefense {
+  attribute: AttributeId;
+  shieldAllowed: boolean;
+}
+
 export interface CharacterClass {
   id: string;
   name: string;
@@ -40,6 +73,14 @@ export interface CharacterClass {
   favoredAttributes: AttributeId[];
   /** Proficiencies, as rulebook text. */
   proficiencies: { armor: string; weapons: string; magic: string; skills: string };
+  /** The same skill proficiencies as `proficiencies.skills`, structured. */
+  skillProficiencies: SkillProficiencies;
+  /** Schools the class is proficient in; empty for classes with Novice spells only. */
+  magicSchools: SpellSchool[];
+  /** Saving throw proficiencies: both favored attributes (Classes, "How classes work"). */
+  savingThrows: AttributeId[];
+  levelOneChoice?: LevelOneChoice;
+  unarmoredDefense?: UnarmoredDefense;
   /** null for classes that only get Novice spells without proficiency. */
   casterTrack: CasterTrackName | null;
   features: LevelFeature[];

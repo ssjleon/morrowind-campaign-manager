@@ -1,0 +1,19 @@
+<div class="dialog">
+  <h2 [id]="options.titleId">{{ options.title }}</h2>
+  <p [id]="options.messageId">{{ options.message }}</p>
+  @if (options.items?.length) {
+    <ul>
+      @for (item of options.items; track item) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  }
+  <div class="actions">
+    <button type="button" class="button confirm-cancel" (click)="ref.close(false)">
+      {{ options.cancelLabel ?? 'Cancel' }}
+    </button>
+    <button type="button" class="button-primary" (click)="ref.close(true)">
+      {{ options.confirmLabel }}
+    </button>
+  </div>
+</div>
