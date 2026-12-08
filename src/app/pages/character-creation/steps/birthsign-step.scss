@@ -1,0 +1,42 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.group + .group {
+  margin-top: $space-4;
+}
+
+.warwyrd {
+  margin-top: $space-6;
+  padding-top: $space-4;
+  border-top: 1px solid $color-brass-dark;
+}
+
+.manual {
+  max-width: 14rem;
+  margin: $space-1 0 $space-3 calc(1.15rem + #{$space-4});
+}
+
+.dice {
+  display: inline-flex;
+  gap: $space-1;
+  margin-left: $space-2;
+  vertical-align: middle;
+}
+
+// One die face; the kept one is brass, the others muted.
+.die {
+  @include bevel-border($sunken: true);
+  display: inline-grid;
+  place-items: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  font-family: $font-heading;
+  color: $color-text-disabled;
+  background: $color-bar-track;
+
+  &.kept {
+    color: $color-page;
+    background: $color-brass-light;
+    box-shadow: $bevel-raised;
+  }
+}

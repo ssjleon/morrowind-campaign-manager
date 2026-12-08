@@ -1,4 +1,12 @@
-import { ArmorSlot, ArmorType, AttributeId, EncumbranceTierName, Modifier } from '../models';
+import {
+  ArmorSlot,
+  ArmorType,
+  AttributeId,
+  EncumbranceTierName,
+  FightingStyle,
+  Modifier,
+  UnarmoredDefense,
+} from '../models';
 
 /**
  * One piece of armor the character is wearing. Pairs are listed once per piece,
@@ -19,6 +27,10 @@ export interface ArmorClassInput {
   /** Race and birthsign modifiers (raceModifiers() plus the birthsign's list). */
   modifiers?: Modifier[];
   encumbrance?: EncumbranceTierName;
+  /** The class's no-armor AC feature (Barbarian Hide of the Wild, Monk Unarmored Defense). */
+  unarmoredDefense?: UnarmoredDefense;
+  /** The character's Fighting Style; only styles with an `acBonus` change AC. */
+  fightingStyle?: FightingStyle;
 }
 
 /** The armor type that decides AC, or 'Unarmored' when no armor is worn. */
@@ -81,9 +93,21 @@ export function paysHeavyArmorFatigue(pieces: WornArmorPiece[]): boolean {
  * Heavy and Overloaded encumbrance give -1 to Agility where it adds to AC, once.
  * The Thief's acAttributeAgain adds its attribute mod again while wearing its armor type;
  * that second addition does not take the encumbrance penalty again.
+ *
+ * Class features (Classes book):
+ * - unarmoredDefense: with no armor, add that attribute's mod as well (Barbarian: Endurance,
+ *   shield allowed; Monk: Agility, only without a shield).
+ * - Fighting Style: Sword and Board +1 while holding a shield; Skirmisher +1 in light or no armor.
  */
 export function armorClass(input: ArmorClassInput): number {
-  const { pieces, shieldAc = 0, modifiers = [], encumbrance } = input;
+  const { pieces, shieldAc = 0, modifiers = [], encumbrance, unarmoredDefense } = input;
+  const hasShield = shieldAc > 0;
+  const styleBonus = (type: EffectiveArmorType) => {
+    const bonus = input.fightingStyle?.acBonus;
+    if (!bonus) return 0;
+    if (bonus.when === 'shield') return hasShield ? bonus.value : 0;
+    return type === 'Light' || type === 'Unarmored' ? bonus.value : 0;
+  };
 
   const agilityPenalty = encumbrance === 'Heavy' || encumbrance === 'Overloaded' ? 1 : 0;
   const mod = (attribute: AttributeId) =>
@@ -105,7 +129,18 @@ export function armorClass(input: ArmorClassInput): number {
     );
 
   if (pieces.length === 0) {
-    return 10 + mod('speed') + shieldAc + racialBonus('Unarmored');
+    const classDefense =
+      unarmoredDefense && (unarmoredDefense.shieldAllowed || !hasShield)
+        ? mod(unarmoredDefense.attribute)
+        : 0;
+    return (
+      10 +
+      mod('speed') +
+      classDefense +
+      shieldAc +
+      racialBonus('Unarmored') +
+      styleBonus('Unarmored')
+    );
   }
 
   const governingMod = (type: ArmorType) => mod(type === 'Light' ? 'agility' : 'endurance');
@@ -120,7 +155,8 @@ export function armorClass(input: ArmorClassInput): number {
     armorBonus(totalArmorPoints(pieces)) +
     shieldAc +
     racialBonus(type) +
-    attributeAgain(type)
+    attributeAgain(type) +
+    styleBonus(type)
   );
 }
 

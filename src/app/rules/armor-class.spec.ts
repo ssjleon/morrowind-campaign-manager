@@ -1,6 +1,15 @@
-import { ArmorData, ArmorSlot, AttributeId, BirthsignsData, Modifier } from '../models';
+import {
+  ArmorData,
+  ArmorSlot,
+  AttributeId,
+  BirthsignsData,
+  ClassesData,
+  FightingStyle,
+  Modifier,
+} from '../models';
 import armorJson from '../../../public/data/armor.json';
 import birthsignsJson from '../../../public/data/birthsigns.json';
+import classesJson from '../../../public/data/classes.json';
 import rules from '../../../public/data/rules.json';
 import {
   WornArmorPiece,
@@ -247,5 +256,85 @@ describe('paysHeavyArmorFatigue', () => {
   it('does not pay in Medium/Light mixes or unarmored', () => {
     expect(paysHeavyArmorFatigue(pieces('bonemold', FULL_SET))).toBe(false);
     expect(paysHeavyArmorFatigue([])).toBe(false);
+  });
+});
+
+describe('armorClass with class features (Classes book)', () => {
+  const classes = (classesJson as ClassesData).classes;
+  const cls = (id: string) => classes.find((c) => c.id === id)!;
+  const style = (classId: string, name: string): FightingStyle => {
+    const choice = cls(classId).levelOneChoice;
+    if (choice?.kind !== 'fightingStyle') throw new Error(`${classId} has no fighting style`);
+    return choice.options.find((s) => s.name === name)!;
+  };
+  const attributeMods = mods({ speed: 1, endurance: 3, agility: 2 });
+
+  describe('Barbarian, Hide of the Wild: 10 + Speed mod + Endurance mod', () => {
+    const unarmoredDefense = cls('barbarian').unarmoredDefense;
+
+    it('adds Endurance with no armor', () => {
+      expect(armorClass({ pieces: [], attributeMods, unarmoredDefense })).toBe(10 + 1 + 3);
+    });
+
+    it('can still use a shield', () => {
+      expect(armorClass({ pieces: [], attributeMods, unarmoredDefense, shieldAc: 2 })).toBe(
+        10 + 1 + 3 + 2,
+      );
+    });
+
+    it('does nothing while armor is worn', () => {
+      const worn = pieces('chitin', FULL_SET);
+      expect(armorClass({ pieces: worn, attributeMods, unarmoredDefense })).toBe(
+        armorClass({ pieces: worn, attributeMods }),
+      );
+    });
+  });
+
+  describe('Monk, Unarmored Defense: 10 + Speed mod + Agility mod, no shield', () => {
+    const unarmoredDefense = cls('monk').unarmoredDefense;
+
+    it('adds Agility with no armor and no shield', () => {
+      expect(armorClass({ pieces: [], attributeMods, unarmoredDefense })).toBe(10 + 1 + 2);
+    });
+
+    it('loses the Agility bonus while holding a shield', () => {
+      expect(armorClass({ pieces: [], attributeMods, unarmoredDefense, shieldAc: 2 })).toBe(
+        10 + 1 + 2,
+      );
+    });
+
+    it('takes the Heavy encumbrance penalty on that Agility', () => {
+      expect(
+        armorClass({ pieces: [], attributeMods, unarmoredDefense, encumbrance: 'Heavy' }),
+      ).toBe(10 + 1 + 1);
+    });
+  });
+
+  describe('Fighting Styles', () => {
+    it('Skirmisher: +1 in no armor and in Light armor, not in Medium', () => {
+      const fightingStyle = style('archer', 'Skirmisher');
+      expect(armorClass({ pieces: [], attributeMods, fightingStyle })).toBe(10 + 1 + 1);
+      const light = pieces('chitin', FULL_SET);
+      const medium = pieces('bonemold', FULL_SET);
+      expect(armorClass({ pieces: light, attributeMods, fightingStyle })).toBe(
+        armorClass({ pieces: light, attributeMods }) + 1,
+      );
+      expect(armorClass({ pieces: medium, attributeMods, fightingStyle })).toBe(
+        armorClass({ pieces: medium, attributeMods }),
+      );
+    });
+
+    it('Sword and Board: +1 only while holding a shield', () => {
+      const fightingStyle = style('warrior', 'Sword and Board');
+      expect(armorClass({ pieces: [], attributeMods, fightingStyle })).toBe(10 + 1);
+      expect(armorClass({ pieces: [], attributeMods, fightingStyle, shieldAc: 2 })).toBe(
+        10 + 1 + 2 + 1,
+      );
+    });
+
+    it('styles without an AC bonus change nothing', () => {
+      const fightingStyle = style('warrior', 'Duelist');
+      expect(armorClass({ pieces: [], attributeMods, fightingStyle })).toBe(10 + 1);
+    });
   });
 });

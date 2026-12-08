@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, verifiedGuard } from './core/auth.guard';
+import { unsavedChangesGuard } from './core/unsaved-changes.guard';
 
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 
@@ -38,9 +39,27 @@ export const routes: Routes = [
     data: background,
     loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailPage),
   },
+  // Character creation: a new character, or resuming a draft. Background on (an overview
+  // page); canDeactivate asks before leaving with unsaved changes.
+  ...['characters/new', 'characters/:id/create'].map((path) => ({
+    path,
+    title: `Create a character · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: background,
+    loadComponent: () =>
+      import('./pages/character-creation/character-creation').then((m) => m.CharacterCreationPage),
+  })),
+  // The character sheet stays plain: no background.
+  {
+    path: 'characters/:id',
+    title: `Character · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    loadComponent: () =>
+      import('./pages/character-sheet/character-sheet').then((m) => m.CharacterSheetPage),
+  },
   // Placeholders until these features are built. They need a verified email.
   ...[
-    { path: 'characters/new', heading: 'Create a character' },
     { path: 'campaigns/new', heading: 'Run a campaign' },
     { path: 'campaigns/join', heading: 'Join a campaign' },
   ].map(({ path, heading }) => ({

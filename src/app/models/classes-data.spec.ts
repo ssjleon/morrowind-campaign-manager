@@ -1,0 +1,141 @@
+import classesJson from '../../../public/data/classes.json';
+import skillsJson from '../../../public/data/skills.json';
+import spellsJson from '../../../public/data/spells.json';
+import { ClassesData, SkillsData, SpellsData } from '.';
+
+// Checks the structured fields in classes.json against the rulebook text stored next to
+// them (proficiencies.skills / .magic), so the two can't drift apart.
+const classes = (classesJson as ClassesData).classes;
+const skills = (skillsJson as SkillsData).skills;
+const schools = (spellsJson as SpellsData).schools.map((s) => s.name);
+
+const skillIdByName = new Map(skills.map((s) => [s.name, s.id]));
+
+/** "Athletics and Armorer, plus 2 of: A, B, C" → fixed names, N, option names. */
+function parseSkillsText(text: string) {
+  const match = /^(.*?)(?:, plus (\d+) of: (.*))?$/.exec(text)!;
+  const names = (list: string) => list.split(/, | and /).map((s) => s.trim());
+  return {
+    fixed: names(match[1]),
+    choose: match[2] ? Number(match[2]) : 0,
+    options: match[3] ? names(match[3]) : [],
+  };
+}
+
+describe('classes.json structured fields', () => {
+  it('has all nine classes', () => {
+    expect(classes.map((c) => c.id)).toEqual([
+      'warrior',
+      'mage',
+      'thief',
+      'barbarian',
+      'sorcerer',
+      'bard',
+      'assassin',
+      'monk',
+      'archer',
+    ]);
+  });
+
+  describe.each(classes.map((c) => [c.name, c] as const))('%s', (_, cls) => {
+    it('has skill proficiencies, magic schools and saving throws', () => {
+      expect(cls.skillProficiencies.fixed.length).toBeGreaterThan(0);
+      expect(cls.skillProficiencies.choose).toBeGreaterThan(0);
+      expect(Array.isArray(cls.magicSchools)).toBe(true);
+      expect(cls.savingThrows).toHaveLength(2);
+    });
+
+    it('uses skill ids that exist in skills.json', () => {
+      const ids = new Set(skills.map((s) => s.id));
+      const { fixed, options } = cls.skillProficiencies;
+      for (const id of [...fixed, ...options]) expect(ids).toContain(id);
+    });
+
+    it('never lists a fixed skill as an option, and has enough options to choose from', () => {
+      const { fixed, options, choose } = cls.skillProficiencies;
+      expect(options.filter((id) => fixed.includes(id))).toEqual([]);
+      expect(new Set(options).size).toBe(options.length);
+      expect(choose).toBeLessThanOrEqual(options.length);
+    });
+
+    it('matches the rulebook skills text', () => {
+      const parsed = parseSkillsText(cls.proficiencies.skills);
+      expect(cls.skillProficiencies.fixed).toEqual(parsed.fixed.map((n) => skillIdByName.get(n)));
+      expect(cls.skillProficiencies.options).toEqual(
+        parsed.options.map((n) => skillIdByName.get(n)),
+      );
+      expect(cls.skillProficiencies.choose).toBe(parsed.choose);
+    });
+
+    it('has magic schools exactly when it has a caster track, matching the magic text', () => {
+      expect(cls.magicSchools.length > 0).toBe(cls.casterTrack !== null);
+      for (const school of cls.magicSchools) {
+        expect(schools).toContain(school);
+        if (!cls.proficiencies.magic.startsWith('All six schools')) {
+          expect(cls.proficiencies.magic).toContain(school);
+        }
+      }
+      if (cls.proficiencies.magic.startsWith('All six schools')) {
+        expect([...cls.magicSchools].sort()).toEqual([...schools].sort());
+      }
+    });
+
+    it('has saving throws in both favored attributes', () => {
+      expect(cls.savingThrows).toEqual(cls.favoredAttributes);
+    });
+  });
+
+  it('gives Warrior and Archer a Fighting Style from their level 1 feature text', () => {
+    for (const id of ['warrior', 'archer']) {
+      const cls = classes.find((c) => c.id === id)!;
+      const feature = cls.features.find((f) => f.level === 1 && f.name === 'Fighting Style')!;
+      const choice = cls.levelOneChoice;
+      expect(choice?.kind).toBe('fightingStyle');
+      if (choice?.kind !== 'fightingStyle') continue;
+      // The data capitalises each style's text, the book continues the sentence in lower case.
+      for (const style of choice.options) {
+        expect(feature.text.toLowerCase()).toContain(`${style.name}: ${style.text}`.toLowerCase());
+      }
+    }
+  });
+
+  it('gives AC bonuses only to Sword and Board (shield) and Skirmisher (light or no armor)', () => {
+    const withBonus = classes.flatMap((c) =>
+      c.levelOneChoice?.kind === 'fightingStyle'
+        ? c.levelOneChoice.options.filter((s) => s.acBonus).map((s) => [s.name, s.acBonus])
+        : [],
+    );
+    expect(withBonus).toEqual([
+      ['Sword and Board', { value: 1, when: 'shield' }],
+      ['Skirmisher', { value: 1, when: 'lightOrNoArmor' }],
+      ['Sword and Board', { value: 1, when: 'shield' }],
+    ]);
+  });
+
+  it('gives the Thief expertise in two skills, and no one else a level 1 choice', () => {
+    const choices = Object.fromEntries(classes.map((c) => [c.id, c.levelOneChoice?.kind]));
+    expect(choices).toEqual({
+      warrior: 'fightingStyle',
+      mage: undefined,
+      thief: 'expertise',
+      barbarian: undefined,
+      sorcerer: undefined,
+      bard: undefined,
+      assassin: undefined,
+      monk: undefined,
+      archer: 'fightingStyle',
+    });
+    const thief = classes.find((c) => c.id === 'thief')!;
+    expect(thief.levelOneChoice).toEqual({ kind: 'expertise', count: 2 });
+  });
+
+  it('gives unarmored defense to the Barbarian (Endurance, shield) and Monk (Agility, no shield)', () => {
+    const withDefense = classes
+      .filter((c) => c.unarmoredDefense)
+      .map((c) => [c.id, c.unarmoredDefense]);
+    expect(withDefense).toEqual([
+      ['barbarian', { attribute: 'endurance', shieldAllowed: true }],
+      ['monk', { attribute: 'agility', shieldAllowed: false }],
+    ]);
+  });
+});

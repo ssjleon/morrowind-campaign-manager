@@ -51,6 +51,56 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Athletics and Armorer, plus 2 of: Acrobatics, Lore, Medicine, Survival, Insight, Speechcraft, Perception"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "athletics",
+          "armorer"
+        ],
+        "choose": 2,
+        "options": [
+          "acrobatics",
+          "lore",
+          "medicine",
+          "survival",
+          "insight",
+          "speechcraft",
+          "perception"
+        ]
+      },
+      "magicSchools": [],
+      "levelOneChoice": {
+        "kind": "fightingStyle",
+        "options": [
+          {
+            "name": "Sword and Board",
+            "text": "+1 AC while holding a shield.",
+            "acBonus": {
+              "value": 1,
+              "when": "shield"
+            }
+          },
+          {
+            "name": "Two-Handed",
+            "text": "Reroll 1s and 2s on the damage dice of two-handed weapons (keep the new roll)."
+          },
+          {
+            "name": "Twin Blades",
+            "text": "Add your attribute mod to the damage of your off-hand attack."
+          },
+          {
+            "name": "Marksman",
+            "text": "+2 to hit with Marksman weapons."
+          },
+          {
+            "name": "Duelist",
+            "text": "+2 damage with a one-handed melee weapon while you hold nothing in your other hand (no shield and no off-hand weapon)."
+          }
+        ]
+      },
+      "savingThrows": [
+        "strength",
+        "endurance"
+      ],
       "casterTrack": null,
       "features": [
         {
@@ -248,6 +298,33 @@
         "magic": "All six schools: Alteration, Conjuration, Destruction, Illusion, Mysticism, Restoration (Full caster track)",
         "skills": "Enchant and Alchemy, plus 2 of: Lore, Investigation, Medicine, Insight, Speechcraft, Perception"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "enchant",
+          "alchemy"
+        ],
+        "choose": 2,
+        "options": [
+          "lore",
+          "investigation",
+          "medicine",
+          "insight",
+          "speechcraft",
+          "perception"
+        ]
+      },
+      "magicSchools": [
+        "Alteration",
+        "Conjuration",
+        "Destruction",
+        "Illusion",
+        "Mysticism",
+        "Restoration"
+      ],
+      "savingThrows": [
+        "intelligence",
+        "willpower"
+      ],
       "casterTrack": "Full",
       "features": [
         {
@@ -445,6 +522,31 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Sneak, Security and Athletics, plus 3 of: Acrobatics, Mercantile, Speechcraft, Insight, Investigation, Perception"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "sneak",
+          "security",
+          "athletics"
+        ],
+        "choose": 3,
+        "options": [
+          "acrobatics",
+          "mercantile",
+          "speechcraft",
+          "insight",
+          "investigation",
+          "perception"
+        ]
+      },
+      "magicSchools": [],
+      "levelOneChoice": {
+        "kind": "expertise",
+        "count": 2
+      },
+      "savingThrows": [
+        "speed",
+        "agility"
+      ],
       "casterTrack": null,
       "features": [
         {
@@ -599,6 +701,29 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Athletics and Survival, plus 2 of: Acrobatics, Armorer, Perception, Insight, Speechcraft"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "athletics",
+          "survival"
+        ],
+        "choose": 2,
+        "options": [
+          "acrobatics",
+          "armorer",
+          "perception",
+          "insight",
+          "speechcraft"
+        ]
+      },
+      "magicSchools": [],
+      "unarmoredDefense": {
+        "attribute": "endurance",
+        "shieldAllowed": true
+      },
+      "savingThrows": [
+        "strength",
+        "endurance"
+      ],
       "casterTrack": null,
       "features": [
         {
@@ -796,6 +921,29 @@
         "magic": "Conjuration, Mysticism, Destruction and Alteration (Full caster track)",
         "skills": "Enchant, plus 2 of: Lore, Alchemy, Investigation, Insight, Speechcraft"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "enchant"
+        ],
+        "choose": 2,
+        "options": [
+          "lore",
+          "alchemy",
+          "investigation",
+          "insight",
+          "speechcraft"
+        ]
+      },
+      "magicSchools": [
+        "Conjuration",
+        "Mysticism",
+        "Destruction",
+        "Alteration"
+      ],
+      "savingThrows": [
+        "intelligence",
+        "endurance"
+      ],
       "casterTrack": "Full",
       "features": [
         {
@@ -993,6 +1141,30 @@
         "magic": "Illusion (Half caster track)",
         "skills": "Speechcraft, Mercantile, Enchant and Alchemy, plus 2 of: Lore, Insight, Acrobatics, Security, Perception, Investigation"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "speechcraft",
+          "mercantile",
+          "enchant",
+          "alchemy"
+        ],
+        "choose": 2,
+        "options": [
+          "lore",
+          "insight",
+          "acrobatics",
+          "security",
+          "perception",
+          "investigation"
+        ]
+      },
+      "magicSchools": [
+        "Illusion"
+      ],
+      "savingThrows": [
+        "personality",
+        "strength"
+      ],
       "casterTrack": "Half",
       "features": [
         {
@@ -1138,6 +1310,26 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Sneak, Acrobatics and Alchemy, plus 2 of: Security, Athletics, Investigation, Insight, Perception"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "sneak",
+          "acrobatics",
+          "alchemy"
+        ],
+        "choose": 2,
+        "options": [
+          "security",
+          "athletics",
+          "investigation",
+          "insight",
+          "perception"
+        ]
+      },
+      "magicSchools": [],
+      "savingThrows": [
+        "speed",
+        "agility"
+      ],
       "casterTrack": null,
       "features": [
         {
@@ -1292,6 +1484,29 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Acrobatics, Athletics and Sneak, plus 1 of: Insight, Medicine, Lore, Perception"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "acrobatics",
+          "athletics",
+          "sneak"
+        ],
+        "choose": 1,
+        "options": [
+          "insight",
+          "medicine",
+          "lore",
+          "perception"
+        ]
+      },
+      "magicSchools": [],
+      "unarmoredDefense": {
+        "attribute": "agility",
+        "shieldAllowed": false
+      },
+      "savingThrows": [
+        "agility",
+        "speed"
+      ],
       "casterTrack": null,
       "features": [
         {
@@ -1532,6 +1747,49 @@
         "magic": "None (Novice spells only, without proficiency)",
         "skills": "Athletics, plus 2 of: Acrobatics, Sneak, Survival, Perception, Insight"
       },
+      "skillProficiencies": {
+        "fixed": [
+          "athletics"
+        ],
+        "choose": 2,
+        "options": [
+          "acrobatics",
+          "sneak",
+          "survival",
+          "perception",
+          "insight"
+        ]
+      },
+      "magicSchools": [],
+      "levelOneChoice": {
+        "kind": "fightingStyle",
+        "options": [
+          {
+            "name": "Marksman",
+            "text": "+2 to hit with Marksman weapons."
+          },
+          {
+            "name": "Skirmisher",
+            "text": "+1 AC while wearing light or no armor.",
+            "acBonus": {
+              "value": 1,
+              "when": "lightOrNoArmor"
+            }
+          },
+          {
+            "name": "Sword and Board",
+            "text": "+1 AC while holding a shield.",
+            "acBonus": {
+              "value": 1,
+              "when": "shield"
+            }
+          }
+        ]
+      },
+      "savingThrows": [
+        "strength",
+        "agility"
+      ],
       "casterTrack": null,
       "features": [
         {

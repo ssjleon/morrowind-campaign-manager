@@ -1,0 +1,23 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.dialog {
+  @include bevel-border;
+  @include panel-surface;
+  width: min(30rem, calc(100vw - #{$space-8}));
+  max-height: calc(100dvh - #{$space-8});
+  overflow-y: auto;
+  padding: $space-6;
+}
+
+ul {
+  margin: 0 0 $space-4;
+  padding-left: $space-6;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-2;
+}

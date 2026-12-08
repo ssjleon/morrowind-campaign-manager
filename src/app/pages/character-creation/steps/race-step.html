@@ -1,0 +1,98 @@
+<h2 class="step-heading" tabindex="-1">Race</h2>
+<p class="intro">
+  Choose your race, then male or female: the race's attribute bonuses depend on it.
+</p>
+
+<div class="choose">
+  <div>
+    <fieldset>
+      <legend class="visually-hidden">Race</legend>
+      <div class="options">
+        @for (r of data().races; track r.id) {
+          <label class="option" [class.selected]="r.id === choices().raceId">
+            <input
+              type="radio"
+              name="race"
+              [value]="r.id"
+              [checked]="r.id === choices().raceId"
+              (change)="pickRace(r.id)"
+            />
+            {{ r.name }}
+          </label>
+        }
+      </div>
+    </fieldset>
+
+    <fieldset class="sex">
+      <legend>Sex</legend>
+      <div class="inline-options">
+        @for (s of sexes; track s.id) {
+          <label class="option" [class.selected]="s.id === choices().sex">
+            <input
+              type="radio"
+              name="sex"
+              [value]="s.id"
+              [checked]="s.id === choices().sex"
+              (change)="pickSex(s.id)"
+            />
+            {{ s.label }}
+          </label>
+        }
+      </div>
+    </fieldset>
+  </div>
+
+  <div class="details">
+    @if (race(); as r) {
+      <h3>{{ r.name }}</h3>
+      <p>{{ r.description }}</p>
+      <dl class="facts">
+        @if (choices().sex; as sex) {
+          <dt>Attributes ({{ sex }})</dt>
+          <dd>{{ attributeBonuses(r, sex) }}</dd>
+        } @else {
+          <dt>Attributes (male)</dt>
+          <dd>{{ attributeBonuses(r, 'male') }}</dd>
+          <dt>Attributes (female)</dt>
+          <dd>{{ attributeBonuses(r, 'female') }}</dd>
+        }
+        <dt>Skills</dt>
+        <dd>{{ skillBonuses(r) }}</dd>
+        <dt>Magicka</dt>
+        <dd>{{ r.magickaPercent ? '+' + r.magickaPercent + '% base magicka' : 'No bonus' }}</dd>
+        @if (r.immunities.length) {
+          <dt>Immune to</dt>
+          <dd>{{ r.immunities.join(', ') }}</dd>
+        }
+        @if (r.resistances.length) {
+          <dt>Resistant to</dt>
+          <dd>{{ r.resistances.join(', ') }}</dd>
+        }
+        @if (r.weaknesses.length) {
+          <dt>Weak to</dt>
+          <dd>{{ r.weaknesses.join(', ') }}</dd>
+        }
+        @if (r.restrictions.length) {
+          <dt>Restrictions</dt>
+          <dd>{{ r.restrictions.join(' ') }}</dd>
+        }
+      </dl>
+      @if (r.traits.length) {
+        <h3>Traits and powers</h3>
+        <ul class="features">
+          @for (t of r.traits; track t.name) {
+            <li>
+              <span class="feature-name">{{ t.name }}</span>
+              <span class="feature-meta">
+                ({{ t.kind === 'power' ? 'power' : 'ability' }}{{ t.uses ? ', ' + t.uses : '' }})
+              </span>
+              <div>{{ t.text }}</div>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="placeholder">Select a race to see its bonuses, traits and powers.</p>
+    }
+  </div>
+</div>

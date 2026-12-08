@@ -1,0 +1,91 @@
+<h2 class="step-heading" tabindex="-1">Class</h2>
+<p class="intro">
+  Choose your class. Your specialty (subclass) is chosen later, at level 3; Bards pick tales
+  instead.
+</p>
+
+<div class="choose">
+  <fieldset>
+    <legend class="visually-hidden">Class</legend>
+    <div class="options">
+      @for (c of data().classes; track c.id) {
+        <label class="option" [class.selected]="c.id === choices().classId">
+          <input
+            type="radio"
+            name="class"
+            [value]="c.id"
+            [checked]="c.id === choices().classId"
+            (change)="pickClass($event, c.id)"
+          />
+          {{ c.name }}
+          <span class="extra">{{ c.specialization }}</span>
+        </label>
+      }
+    </div>
+  </fieldset>
+
+  <div class="details">
+    @if (cls(); as c) {
+      <h3>{{ c.name }}</h3>
+      <p>{{ c.description }}</p>
+      <dl class="facts">
+        <dt>Specialization</dt>
+        <dd>{{ c.specialization }} (hit die 1{{ c.hitDie }})</dd>
+        <dt>Favored attributes</dt>
+        <dd>{{ attributeNames(c) }}: +1 to each score and proficiency in both saving throws</dd>
+        <dt>Armor</dt>
+        <dd>{{ c.proficiencies.armor }}</dd>
+        <dt>Weapons</dt>
+        <dd>{{ c.proficiencies.weapons }}</dd>
+        <dt>Magic</dt>
+        <dd>{{ c.proficiencies.magic }}</dd>
+        <dt>Skills</dt>
+        <dd>{{ skillsText(c) }}</dd>
+        <dt>Caster track</dt>
+        <dd>{{ c.casterTrack ?? 'None (Novice spells only, without proficiency)' }}</dd>
+      </dl>
+
+      <h3>Level 1 features</h3>
+      <ul class="features">
+        @for (f of levelOneFeatures(c); track f.name) {
+          <li>
+            <span class="feature-name">{{ f.name }}.</span>
+            {{ f.text }}
+          </li>
+        }
+      </ul>
+      <p class="note">
+        @if (c.subclasses.length) {
+          At level 3 you choose one of the {{ c.subclassTitle }}: {{ subclassNames(c) }}.
+        } @else {
+          No specialty: you pick your first {{ c.subclassTitle }} entry at level 3.
+        }
+      </p>
+    } @else {
+      <p class="placeholder">Select a class to see its proficiencies and features.</p>
+    }
+  </div>
+</div>
+
+@if (styles().length) {
+  <fieldset class="fighting-style">
+    <legend>Fighting Style</legend>
+    <div class="options">
+      @for (s of styles(); track s.name) {
+        <label class="option" [class.selected]="s.name === choices().fightingStyle">
+          <input
+            type="radio"
+            name="fighting-style"
+            [value]="s.name"
+            [checked]="s.name === choices().fightingStyle"
+            (change)="pickStyle(s.name)"
+          />
+          <span>
+            <span class="feature-name">{{ s.name }}:</span>
+            {{ s.text }}
+          </span>
+        </label>
+      }
+    </div>
+  </fieldset>
+}

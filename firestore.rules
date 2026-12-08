@@ -1,19 +1,89 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// Collection: users, document id = Firebase Auth uid
+//   - displayName: string (required, 1-60 chars)
+//   - createdAt: timestamp (required, = request.time on create, immutable)
+//
+// Collection: characters, document id = auto id
+// One document per character, in one of two states (`status`):
+//
+// Fields in both states:
+//   - status: 'draft' | 'active' (required; draft -> active only, never back)
+//   - ownerId: string (required, = creator's uid, immutable)
+//   - campaignId: null (required; joining campaigns will change this rule)
+//   - name: string (required, 0-60 chars; 1-60 when active)
+//   - raceId, classId, birthsignId: string <= 40 (null allowed in drafts)
+//   - sex: 'male' | 'female' (null allowed in drafts)
+//   - fightingStyle: string <= 40 or null
+//   - birthsignRoll: null or { method: 'rolled' | 'manual' | 'average', value: int 1-4 }
+//   - baseAttributes: map with only the 8 attribute ids as keys
+//   - chosenSkillProficiencies: list <= 6, expertiseSkillIds: list <= 2
+//   - updatedAt: timestamp (required, = request.time on every write)
+//
+// Draft only (status 'draft'):
+//   - currentStep, furthestStep: one of the 7 creation step names
+//   - attributePool: null or list <= 8 (the rolled 4d6 sets)
+//   - warwyrdDice: null or list of 3
+//
+// Active only (status 'active'):
+//   - level: int 1-20, gold: int >= 0
+//   - subclassId: string <= 40 or null, bardTales: list <= 7
+//   - attributeScoreImprovements: list <= 5, healthRolls: list <= 19
+//   - knownSpellIds: list <= 200, knownShoutIds: list <= 60
+//   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
+//   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
+//
+// Limits of these rules: list contents can't be looped over in rules, so lists are
+// checked for type and size only. Choices are not checked against the rules data
+// (e.g. that a race id exists); the app does that.
+//
+// Every write to characters needs a verified email (CLAUDE.md, Data).
+// ===============================================================
+
 // Anything not matched below is denied.
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ---------------------------------------------------------------
+    // Helper functions
+    // ---------------------------------------------------------------
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
     function isOwner(uid) {
-      return request.auth != null && request.auth.uid == uid;
+      return isAuthenticated() && request.auth.uid == uid;
+    }
+
+    function isVerified() {
+      return isAuthenticated() && request.auth.token.email_verified == true;
     }
 
     function validDisplayName(name) {
       return name is string && name.size() >= 1 && name.size() <= 60;
     }
 
+    function isShortString(value, maxLen) {
+      return value is string && value.size() <= maxLen;
+    }
+
+    function isIdOrNull(value) {
+      return value == null || (isShortString(value, 40) && value.size() >= 1);
+    }
+
+    function isListUpTo(value, maxSize) {
+      return value is list && value.size() <= maxSize;
+    }
+
+    // ---------------------------------------------------------------
     // users/{uid} = { displayName, createdAt }. No role: DM and player come from
     // campaigns/{id}.dmId and characters/{id}.ownerId.
+    // ---------------------------------------------------------------
     match /users/{uid} {
       allow read: if isOwner(uid);
 
@@ -29,6 +99,173 @@ service cloud.firestore {
         && validDisplayName(request.resource.data.displayName);
 
       allow delete: if isOwner(uid);
+    }
+
+    // ---------------------------------------------------------------
+    // characters/{characterId}: only the owner, with a verified email.
+    // ---------------------------------------------------------------
+
+    function isValidRoll(roll) {
+      return roll == null || (
+        roll is map
+        && roll.keys().hasOnly(['method', 'value'])
+        && roll.keys().hasAll(['method', 'value'])
+        && roll.method in ['rolled', 'manual', 'average']
+        && roll.value is int && roll.value >= 1 && roll.value <= 4
+      );
+    }
+
+    function isValidAttributes(attributes) {
+      return attributes is map
+        && attributes.keys().hasOnly(['strength', 'intelligence', 'willpower', 'agility',
+                                      'speed', 'endurance', 'personality', 'luck']);
+    }
+
+    // One draft score: missing, or { method, value } (+ poolIndex when rolled in the app).
+    // The value isn't range-checked: a draft may hold a typed score the app still flags.
+    function isDraftScore(score) {
+      return score == null || (
+        score is map
+        && score.keys().hasOnly(['method', 'value', 'poolIndex'])
+        && score.method in ['rolled', 'manual']
+        && score.value is number
+        && (!('poolIndex' in score) || (score.poolIndex is int && score.poolIndex >= 0
+                                        && score.poolIndex < 8))
+      );
+    }
+
+    // One finished score: a 4d6-drop-lowest result, 3-18.
+    function isFinalScore(score) {
+      return score is map
+        && score.keys().hasOnly(['method', 'value'])
+        && score.method in ['rolled', 'manual']
+        && score.value is int && score.value >= 3 && score.value <= 18;
+    }
+
+    function hasDraftScores(a) {
+      return isDraftScore(a.get('strength', null)) && isDraftScore(a.get('intelligence', null))
+        && isDraftScore(a.get('willpower', null)) && isDraftScore(a.get('agility', null))
+        && isDraftScore(a.get('speed', null)) && isDraftScore(a.get('endurance', null))
+        && isDraftScore(a.get('personality', null)) && isDraftScore(a.get('luck', null));
+    }
+
+    function hasFinalScores(a) {
+      return isFinalScore(a.get('strength', null)) && isFinalScore(a.get('intelligence', null))
+        && isFinalScore(a.get('willpower', null)) && isFinalScore(a.get('agility', null))
+        && isFinalScore(a.get('speed', null)) && isFinalScore(a.get('endurance', null))
+        && isFinalScore(a.get('personality', null)) && isFinalScore(a.get('luck', null));
+    }
+
+    function isCreationStep(step) {
+      return step in ['race', 'class', 'birthsign', 'attributes', 'skills', 'spells', 'review'];
+    }
+
+    // Fields every character has, draft or active.
+    function isValidCommon(data) {
+      return data.ownerId is string
+        && data.campaignId == null
+        && isShortString(data.name, 60)
+        && isIdOrNull(data.fightingStyle)
+        && isValidRoll(data.birthsignRoll)
+        && isValidAttributes(data.baseAttributes)
+        && isListUpTo(data.chosenSkillProficiencies, 6)
+        && isListUpTo(data.expertiseSkillIds, 2)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidDraft(data) {
+      return data.keys().hasOnly([
+          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'warwyrdDice', 'attributePool',
+          'baseAttributes', 'chosenSkillProficiencies', 'expertiseSkillIds',
+          'currentStep', 'furthestStep', 'updatedAt'])
+        && data.keys().hasAll([
+          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'warwyrdDice', 'attributePool',
+          'baseAttributes', 'chosenSkillProficiencies', 'expertiseSkillIds',
+          'currentStep', 'furthestStep', 'updatedAt'])
+        && data.status == 'draft'
+        && isValidCommon(data)
+        && isIdOrNull(data.raceId)
+        && isIdOrNull(data.classId)
+        && isIdOrNull(data.birthsignId)
+        && (data.sex == null || data.sex in ['male', 'female'])
+        && hasDraftScores(data.baseAttributes)
+        && (data.warwyrdDice == null || (data.warwyrdDice is list && data.warwyrdDice.size() == 3))
+        && (data.attributePool == null || isListUpTo(data.attributePool, 8))
+        && isCreationStep(data.currentStep)
+        && isCreationStep(data.furthestStep);
+    }
+
+    function isValidResources(resources) {
+      return resources == null || (
+        resources is map
+        && resources.keys().hasOnly(['health', 'magicka', 'fatigue', 'hitDiceSpent'])
+        && resources.keys().hasAll(['health', 'magicka', 'fatigue', 'hitDiceSpent'])
+        && resources.health is int && resources.magicka is int
+        && resources.fatigue is int && resources.hitDiceSpent is int
+      );
+    }
+
+    function isValidActive(data) {
+      return data.keys().hasOnly([
+          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
+          'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
+          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpellIds', 'knownShoutIds',
+          'gold', 'resources', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll([
+          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
+          'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
+          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpellIds', 'knownShoutIds',
+          'gold', 'resources', 'createdAt', 'updatedAt'])
+        && data.status == 'active'
+        && isValidCommon(data)
+        && data.name.size() >= 1
+        && isShortString(data.raceId, 40) && data.raceId.size() >= 1
+        && isShortString(data.classId, 40) && data.classId.size() >= 1
+        && isShortString(data.birthsignId, 40) && data.birthsignId.size() >= 1
+        && data.sex in ['male', 'female']
+        && hasFinalScores(data.baseAttributes)
+        && isIdOrNull(data.subclassId)
+        && isListUpTo(data.bardTales, 7)
+        && data.level is int && data.level >= 1 && data.level <= 20
+        && isListUpTo(data.attributeScoreImprovements, 5)
+        && isListUpTo(data.healthRolls, 19)
+        && isListUpTo(data.knownSpellIds, 200)
+        && isListUpTo(data.knownShoutIds, 60)
+        && data.gold is int && data.gold >= 0
+        && isValidResources(data.resources)
+        && data.createdAt is timestamp;
+    }
+
+    match /characters/{characterId} {
+      // get, and the dashboard's list query (where ownerId == uid).
+      allow read: if isVerified() && resource.data.ownerId == request.auth.uid;
+
+      // A character always starts as a draft owned by its creator.
+      allow create: if isVerified()
+        && request.resource.data.ownerId == request.auth.uid
+        && isValidDraft(request.resource.data);
+
+      allow update: if isVerified()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.ownerId == resource.data.ownerId
+        && (
+          // Autosaving a draft.
+          (resource.data.status == 'draft' && isValidDraft(request.resource.data))
+          // Finishing creation: createdAt is stamped now.
+          || (resource.data.status == 'draft'
+              && isValidActive(request.resource.data)
+              && request.resource.data.createdAt == request.time)
+          // Playing: createdAt never changes. Never back to a draft.
+          || (resource.data.status == 'active'
+              && isValidActive(request.resource.data)
+              && request.resource.data.createdAt == resource.data.createdAt)
+        );
+
+      allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
     }
   }
 }

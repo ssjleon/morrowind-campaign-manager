@@ -18,6 +18,12 @@ export interface Roll<M extends RollMethod = RollMethod> {
 /** Attribute scores (4d6 drop lowest) have no average option. */
 export type AttributeRoll = Roll<'rolled' | 'manual'>;
 
+/** One in-app attribute roll: four d6; `dropped` is the index of the lowest die. */
+export interface AttributeDiceSet {
+  dice: number[];
+  dropped: number;
+}
+
 /**
  * What a roll is for, which decides its valid range:
  * - 'health': one hit die per level after 1 (the Endurance mod is added by the rules engine).

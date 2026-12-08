@@ -1,0 +1,167 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// The summary moves below the step under this width.
+$two-columns: 56rem;
+
+// Wider than <main> ($content-max-width): the panel takes up to $creation-max-width, centred
+// on the page with equal negative margins, and the full width (minus main's padding) on phones.
+:host {
+  $width: min(#{$creation-max-width}, calc(100vw - #{2 * $space-4}));
+  display: block;
+  width: $width;
+  margin-inline: calc((100% - #{$width}) / 2);
+}
+
+.message {
+  display: block;
+  max-width: 32rem;
+  margin: $space-4 auto;
+}
+
+.loading {
+  text-align: center;
+  text-shadow: $backdrop-text-shadow;
+}
+
+.secondary {
+  margin-top: $space-4;
+}
+
+.error {
+  color: $color-error-text;
+}
+
+// ---- Top: name and save status ----
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: $space-2 $space-6;
+  margin-bottom: $space-4;
+}
+
+.name-field {
+  flex: 1 1 18rem;
+  max-width: 28rem;
+}
+
+.hint {
+  margin: $space-1 0 0;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+.save-status {
+  margin: 0;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+
+  &.saved {
+    color: $color-success-text;
+  }
+  &.error {
+    color: $color-error-text;
+  }
+}
+
+// ---- Step indicator ----
+.steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1;
+  margin: 0 0 $space-6;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.step {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  min-height: $touch-target;
+  padding: $space-1 $space-3;
+  font: inherit;
+  font-family: $font-heading;
+  font-size: $font-size-small;
+  border: $border-width solid transparent;
+  border-radius: $radius;
+  background: none;
+  color: inherit;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 1.6em;
+  height: 1.6em;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 0.85em;
+}
+
+li.current .step {
+  color: $color-text;
+  background: $color-highlight;
+  border-color: $color-brass;
+  box-shadow: $bevel-raised;
+}
+
+li.done .step,
+li.open .step {
+  @include focus-ring;
+  color: $color-link;
+  cursor: pointer;
+
+  &:hover {
+    background: $color-highlight;
+  }
+}
+
+li.done .step-number {
+  color: $color-page;
+  background: $color-brass-light;
+  border-color: $color-brass-light;
+}
+
+li.locked .step {
+  color: $color-text-disabled;
+}
+
+// ---- Body: step + summary ----
+.body {
+  display: grid;
+  gap: $space-6;
+
+  @media (min-width: $two-columns) {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+    align-items: start;
+  }
+}
+
+.step-body {
+  min-width: 0;
+}
+
+// ---- Footer: problems + buttons ----
+.footer {
+  margin-top: $space-6;
+  padding-top: $space-4;
+  border-top: 1px solid $color-brass-dark;
+}
+
+.problems {
+  margin: 0 0 $space-3;
+  padding: 0;
+  list-style: none;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+.buttons {
+  display: flex;
+  justify-content: space-between;
+  gap: $space-2;
+}

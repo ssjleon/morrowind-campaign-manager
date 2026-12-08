@@ -1,0 +1,125 @@
+<h2 class="step-heading" tabindex="-1">Birthsign</h2>
+<p class="intro">Choose the sign you were born under.</p>
+
+<div class="choose">
+  <div>
+    @for (g of groups(); track g.name) {
+      <fieldset class="group">
+        <legend>{{ g.name }}</legend>
+        <div class="options">
+          @for (b of g.signs; track b.id) {
+            <label class="option" [class.selected]="b.id === choices().birthsignId">
+              <input
+                type="radio"
+                name="birthsign"
+                [value]="b.id"
+                [checked]="b.id === choices().birthsignId"
+                (change)="pickSign($event, b)"
+              />
+              {{ b.name }}
+            </label>
+          }
+        </div>
+      </fieldset>
+    }
+  </div>
+
+  <div class="details">
+    @if (sign(); as b) {
+      <h3>{{ b.name }}</h3>
+      <p class="feature-meta">{{ b.group }}{{ b.season ? ' · ' + b.season : '' }}</p>
+      <p>{{ b.description }}</p>
+      <ul class="features">
+        @for (f of b.features; track f.name) {
+          <li>
+            <span class="feature-name">{{ f.name }}</span>
+            <span class="feature-meta"> ({{ f.kind }}{{ f.uses ? ', ' + f.uses : '' }})</span>
+            <div>{{ f.text }}</div>
+          </li>
+        }
+      </ul>
+
+      @if (isWarrior()) {
+        <fieldset class="warwyrd">
+          <legend>Warwyrd roll (3d4, keep the highest)</legend>
+          <p class="note">Rolled once, now. It can't be rerolled later.</p>
+
+          <label class="option" [class.selected]="method() === 'rolled'">
+            <input
+              type="radio"
+              name="warwyrd"
+              value="rolled"
+              [checked]="method() === 'rolled'"
+              (change)="useRolled()"
+            />
+            <span>
+              Use this roll
+              @if (choices().warwyrdDice; as dice) {
+                <span
+                  class="dice"
+                  role="img"
+                  [attr.aria-label]="
+                    'Rolled ' + dice.join(', ') + '; keeps ' + dice[keptIndex(dice)]
+                  "
+                >
+                  @for (die of dice; track $index) {
+                    <span
+                      class="die"
+                      [class.kept]="$index === keptIndex(dice)"
+                      aria-hidden="true"
+                      >{{ die }}</span
+                    >
+                  }
+                </span>
+              }
+            </span>
+          </label>
+
+          <label class="option" [class.selected]="method() === 'manual'">
+            <input
+              type="radio"
+              name="warwyrd"
+              value="manual"
+              [checked]="method() === 'manual'"
+              (change)="useManual()"
+            />
+            Enter my own roll
+          </label>
+          @if (method() === 'manual') {
+            <div class="manual">
+              <label for="warwyrd-manual">Your roll (highest of your 3d4)</label>
+              <input
+                id="warwyrd-manual"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                max="4"
+                step="1"
+                [value]="manualText()"
+                (input)="typeManual($event)"
+                [attr.aria-invalid]="manualError() ? true : null"
+                [attr.aria-describedby]="manualError() ? 'warwyrd-error' : null"
+              />
+              @if (manualError(); as error) {
+                <p id="warwyrd-error" class="field-error">{{ error }}</p>
+              }
+            </div>
+          }
+
+          <label class="option" [class.selected]="method() === 'average'">
+            <input
+              type="radio"
+              name="warwyrd"
+              value="average"
+              [checked]="method() === 'average'"
+              (change)="useAverage()"
+            />
+            Take the average ({{ average }})
+          </label>
+        </fieldset>
+      }
+    } @else {
+      <p class="placeholder">Select a birthsign to see its powers and abilities.</p>
+    }
+  </div>
+</div>

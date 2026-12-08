@@ -1,0 +1,44 @@
+import birthsignsJson from '../../../public/data/birthsigns.json';
+import racesJson from '../../../public/data/races.json';
+import { BirthsignsData, RacesData } from '../models';
+import { baseMagicka, magickaPercent, maxMagicka } from './magicka';
+import { raceModifiers } from './race-modifiers';
+
+const races = (racesJson as RacesData).races;
+const birthsigns = (birthsignsJson as BirthsignsData).birthsigns;
+const race = (id: string) =>
+  raceModifiers(
+    races.find((r) => r.id === id)!,
+    'male',
+  );
+const sign = (id: string) => birthsigns.find((b) => b.id === id)!.modifiers;
+
+describe('baseMagicka', () => {
+  it('is Intelligence score + Intelligence mod', () => {
+    expect(baseMagicka(16)).toBe(16 + 3);
+    expect(baseMagicka(10)).toBe(10);
+    expect(baseMagicka(9)).toBe(9 - 1);
+  });
+
+  it('is at least 1', () => {
+    expect(baseMagicka(1)).toBe(1);
+  });
+});
+
+describe('maxMagicka', () => {
+  it('High Elf + The Mage: base 20 becomes 60 (Basic Rules example)', () => {
+    const modifiers = [...race('high-elf'), ...sign('the-mage')];
+    expect(magickaPercent(modifiers)).toBe(200);
+    expect(maxMagicka(20, modifiers)).toBe(60);
+  });
+
+  it('applies the percentages once, not one after another: Breton + The Atronach', () => {
+    // +50% + 200% = ×3.5, not ×1.5 then ×3.
+    expect(maxMagicka(20, [...race('breton'), ...sign('the-atronach')])).toBe(70);
+  });
+
+  it('leaves the base alone without bonuses, and rounds down', () => {
+    expect(maxMagicka(13, race('nord'))).toBe(13);
+    expect(maxMagicka(13, race('breton'))).toBe(19); // 19.5
+  });
+});

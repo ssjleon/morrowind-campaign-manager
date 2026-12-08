@@ -2,7 +2,67 @@
 
 <div class="sections">
   <app-panel heading="My characters">
-    <p class="empty">You have no characters yet.</p>
+    @if (!verified()) {
+      <p class="empty">Verify your email to create and see your characters.</p>
+    } @else if (characters.isLoading()) {
+      <p role="status">Loading your characters…</p>
+    } @else if (characters.error()) {
+      <p class="error" role="alert">Couldn't load your characters.</p>
+      <button type="button" class="button" (click)="characters.reload()">Try again</button>
+    } @else {
+      @let list = characters.value() ?? [];
+      @if (list.length) {
+        <ul class="characters">
+          @for (c of list; track c.id) {
+            <li class="character">
+              <div class="character-main">
+                @if (c.status === 'draft') {
+                  <span class="character-name">{{ c.name || 'Unnamed character' }}</span>
+                  <span class="badge">Draft</span>
+                } @else {
+                  <a class="character-name" [routerLink]="['/characters', c.id]">{{ c.name }}</a>
+                }
+                @if (description(c)) {
+                  <span class="character-meta">{{ description(c) }}</span>
+                }
+                @if (c.status === 'draft') {
+                  <span class="character-meta">
+                    {{ stepText(c) }}
+                    @if (c.updatedAt) {
+                      · Edited
+                      <time [attr.datetime]="c.updatedAt.toISOString()">{{
+                        formatDate(c.updatedAt)
+                      }}</time>
+                    }
+                  </span>
+                }
+              </div>
+              @if (c.status === 'draft') {
+                <div class="character-actions">
+                  <a class="button" [routerLink]="['/characters', c.id, 'create']">
+                    Continue<span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
+                  </a>
+                  <button
+                    type="button"
+                    class="button"
+                    [disabled]="deleting() === c.id"
+                    (click)="remove(c)"
+                  >
+                    {{ deleting() === c.id ? 'Deleting…' : 'Delete' }}
+                    <span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
+                  </button>
+                </div>
+              }
+            </li>
+          }
+        </ul>
+        @if (deleteError(); as error) {
+          <p class="error" role="alert">{{ error }}</p>
+        }
+      } @else {
+        <p class="empty">You have no characters yet.</p>
+      }
+    }
     <a class="button-primary" routerLink="/characters/new">Create a character</a>
     <p class="secondary"><a routerLink="/campaigns/join">Join a campaign</a></p>
   </app-panel>

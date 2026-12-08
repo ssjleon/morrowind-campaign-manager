@@ -1,0 +1,55 @@
+@let s = summary();
+<section class="summary" aria-labelledby="summary-title">
+  <h2 id="summary-title">Summary</h2>
+  <dl class="choices">
+    <dt>Race</dt>
+    <dd>{{ race() ?? '—' }}</dd>
+    <dt>Sex</dt>
+    <dd>{{ sex() ?? '—' }}</dd>
+    <dt>Class</dt>
+    <dd>{{ cls()?.name ?? '—' }}</dd>
+    <dt>Birthsign</dt>
+    <dd>{{ birthsign() ?? '—' }}</dd>
+  </dl>
+
+  <table class="attributes">
+    <caption class="visually-hidden">
+      Final attribute scores and modifiers
+    </caption>
+    <thead>
+      <tr>
+        <th scope="col">Attribute</th>
+        <th scope="col">Score</th>
+        <th scope="col">Mod</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (a of s.attributes; track a.id) {
+        <tr>
+          <th scope="row">
+            <abbr [title]="a.name" aria-hidden="true">{{ a.abbr }}</abbr>
+            <span class="visually-hidden">{{ a.name }}</span>
+          </th>
+          <td>{{ a.final ?? '—' }}</td>
+          <td>{{ formatMod(a.mod) }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <dl class="derived">
+    <dt>Health</dt>
+    <dd>{{ s.health ?? '—' }}</dd>
+    <dt>Magicka</dt>
+    <dd>{{ s.magicka ?? '—' }}</dd>
+    <dt>Fatigue</dt>
+    <dd>{{ s.fatigue ?? '—' }}</dd>
+    <dt>AC (unarmored)</dt>
+    <dd>{{ s.unarmoredAc ?? '—' }}</dd>
+    <dt>Movement</dt>
+    <dd>{{ s.movement === null ? '—' : s.movement + ' ft' }}</dd>
+    <dt>Proficiency bonus</dt>
+    <dd>{{ formatMod(s.proficiencyBonus) }}</dd>
+  </dl>
+  <p class="note">A dash means a choice it needs is still missing.</p>
+</section>

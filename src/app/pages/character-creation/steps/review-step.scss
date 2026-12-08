@@ -1,0 +1,86 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.sections {
+  display: grid;
+  gap: $space-3;
+
+  @media (min-width: $breakpoint-phone) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: $space-2;
+
+  h3 {
+    margin: 0;
+  }
+
+  .link-button {
+    min-height: auto;
+    padding: $space-1;
+  }
+}
+
+.details p {
+  margin: $space-2 0 0;
+}
+
+.attribute-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: $space-2 $space-4;
+  margin: $space-2 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.attr-name {
+  color: $color-text-muted;
+  font-size: $font-size-small;
+}
+
+.attr-value {
+  font-family: $font-heading;
+  color: $color-heading;
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(8rem, 1fr));
+  gap: $space-2 $space-4;
+  margin: $space-2 0 0;
+
+  dt {
+    color: $color-text-muted;
+    font-size: $font-size-small;
+  }
+
+  dd {
+    margin: 0;
+    font-family: $font-heading;
+    color: $color-heading;
+    font-size: $font-size-h2;
+  }
+}
+
+.gear-note {
+  margin: $space-6 0 0;
+  padding: $space-3 $space-4;
+  border-left: $border-width solid $color-brass;
+  font-style: italic;
+  color: $color-text-muted;
+}

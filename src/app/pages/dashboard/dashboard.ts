@@ -1,11 +1,18 @@
-import { Component, inject } from '@angular/core';
+import { Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
+import { CharacterDoc, CREATION_STEPS, WithId } from '../../models';
+import { CharacterBackend } from '../../services/character-backend';
+import { RulesDataService } from '../../services/rules-data.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
+import { STEP_LABELS } from '../character-creation/logic/steps';
 
 /**
- * The signed-in user's overview. For now both lists are always empty: loading
- * characters (ownerId == uid) and campaigns (dmId == uid) comes with those features.
+ * The signed-in user's overview: their characters (drafts included) and, later, the
+ * campaigns they run. Characters are loaded only for verified accounts, because the
+ * Firestore rules refuse everyone else anyway.
  */
 @Component({
   selector: 'app-dashboard',
@@ -15,4 +22,77 @@ import { Panel } from '../../shared/panel/panel';
 })
 export class DashboardPage {
   protected readonly auth = inject(AuthService);
+  private readonly backend = inject(CharacterBackend);
+  private readonly rulesData = inject(RulesDataService);
+  private readonly confirm = inject(ConfirmService);
+
+  protected readonly verified = computed(() => !!this.auth.user()?.emailVerified);
+
+  /** The user's characters, most recently edited first. */
+  protected readonly characters = resource({
+    params: () => {
+      const user = this.auth.user();
+      return user?.emailVerified ? { uid: user.uid } : undefined;
+    },
+    loader: async ({ params }) => {
+      const list = await this.backend.listMine(params.uid);
+      return list.sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
+    },
+  });
+
+  /** Race and class names for the rows. If these fail to load, the rows just leave them out. */
+  private readonly names = resource({
+    loader: async () => {
+      const [races, classes] = await Promise.all([
+        firstValueFrom(this.rulesData.load('races')),
+        firstValueFrom(this.rulesData.load('classes')),
+      ]);
+      return new Map([...races.races, ...classes.classes].map((x) => [x.id, x.name]));
+    },
+  });
+
+  protected readonly deleting = signal<string | null>(null);
+  protected readonly deleteError = signal<string | null>(null);
+
+  protected description(c: WithId<CharacterDoc>): string {
+    const names = this.names.value();
+    const parts = [c.raceId, c.classId].map((id) => (id ? names?.get(id) : undefined));
+    const text = parts.filter(Boolean).join(' ');
+    return c.status === 'active' ? `Level ${c.level} ${text}`.trim() : text;
+  }
+
+  /**
+   * "8 Dec 2026, 14:05" in the reader's locale. Intl instead of Angular's DatePipe: the pipe
+   * would pull @angular/common's pipe code into the first download (shared-chunk effect).
+   */
+  protected readonly formatDate = new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format;
+
+  protected stepText(c: WithId<CharacterDoc>): string {
+    if (c.status !== 'draft') return '';
+    const index = CREATION_STEPS.indexOf(c.furthestStep);
+    return `Step ${index + 1} of ${CREATION_STEPS.length}: ${STEP_LABELS[c.furthestStep]}`;
+  }
+
+  protected async remove(c: WithId<CharacterDoc>): Promise<void> {
+    const ok = await this.confirm.ask({
+      title: 'Delete this draft?',
+      message: `"${c.name || 'Unnamed character'}" and all its choices will be deleted. This can't be undone.`,
+      confirmLabel: 'Delete draft',
+      cancelLabel: 'Keep it',
+    });
+    if (!ok) return;
+    this.deleting.set(c.id);
+    this.deleteError.set(null);
+    try {
+      await this.backend.delete(c.id);
+      this.characters.update((list) => list?.filter((x) => x.id !== c.id));
+    } catch {
+      this.deleteError.set("Couldn't delete the draft. Check your connection and try again.");
+    } finally {
+      this.deleting.set(null);
+    }
+  }
 }

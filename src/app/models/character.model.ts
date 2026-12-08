@@ -6,12 +6,30 @@
  * fatigue band...) is computed by the rules engine in src/app/rules/ and never stored.
  * IDs refer to entries in the rules data in public/data/.
  *
+ * One document goes through two states, told apart by `status`:
+ * - 'draft' (CharacterDraft): being created; choices may still be missing.
+ * - 'active' (Character): finished at level 1 and played from then on.
+ *
  * The inventory is not in this document: it is the subcollection
  * characters/{characterId}/inventory (see inventory.model.ts).
  */
 import { AttributeId } from './common';
 import { Sex } from './races.model';
-import { AttributeRoll, Roll } from './roll.model';
+import { AttributeDiceSet, AttributeRoll, Roll } from './roll.model';
+
+export type CharacterStatus = 'draft' | 'active';
+
+/** The steps of character creation, in order. */
+export const CREATION_STEPS = [
+  'race',
+  'class',
+  'birthsign',
+  'attributes',
+  'skills',
+  'spells',
+  'review',
+] as const;
+export type CreationStep = (typeof CREATION_STEPS)[number];
 
 /** An attribute score improvement taken at level 4, 8, 12, 16 or 20. */
 export type AttributeScoreImprovement =
@@ -27,7 +45,48 @@ export interface CurrentResources {
   hitDiceSpent: number;
 }
 
+/**
+ * An attribute score during creation. A score from the in-app roll remembers which set
+ * of the pool it came from (`poolIndex`), so each rolled score is used only once.
+ */
+export type DraftAttribute =
+  { method: 'rolled'; value: number; poolIndex: number } | { method: 'manual'; value: number };
+
+/** The choices made in the creation wizard. Everything may still be missing. */
+export interface CreationChoices {
+  name: string;
+  raceId: string | null;
+  sex: Sex | null;
+  classId: string | null;
+  /** Warrior and Archer: the Fighting Style's name. */
+  fightingStyle: string | null;
+  birthsignId: string | null;
+  /** The Warrior's Warwyrd; null for other birthsigns. */
+  birthsignRoll: Roll | null;
+  /** The three d4 the app rolled for the Warwyrd, shown again when the draft is reopened. */
+  warwyrdDice: number[] | null;
+  /** The eight sets rolled in the app, assigned or not. null until the player rolls. */
+  attributePool: AttributeDiceSet[] | null;
+  baseAttributes: Partial<Record<AttributeId, DraftAttribute>>;
+  /** Skill ids picked from the class's options. */
+  chosenSkillProficiencies: string[];
+  /** Thief: skill ids with expertise (from the proficient skills). */
+  expertiseSkillIds: string[];
+  /** The step the player is on, and the furthest step they have reached. */
+  currentStep: CreationStep;
+  furthestStep: CreationStep;
+}
+
+export interface CharacterDraft extends CreationChoices {
+  status: 'draft';
+  ownerId: string;
+  campaignId: null;
+  /** Set by the server on every save; null until the first save is confirmed. */
+  updatedAt: Date | null;
+}
+
 export interface Character {
+  status: 'active';
   /** Firebase Auth uid of the player who owns the character. */
   ownerId: string;
   /** The campaign the character plays in, if any. */
@@ -40,6 +99,8 @@ export interface Character {
   /** The Warrior's Warwyrd (3d4 keep highest), set once at creation; null for other birthsigns. */
   birthsignRoll: Roll | null;
   classId: string;
+  /** Warrior and Archer: the Fighting Style's name, picked at level 1; otherwise null. */
+  fightingStyle: string | null;
   /** Picked at level 3; null before that, and always null for Bards. */
   subclassId: string | null;
   /** Bard only: names of the tales picked at levels 3, 6, 9, 11, 14, 17 and 19. */
@@ -57,13 +118,29 @@ export interface Character {
   healthRolls: Roll[];
   /** Skill ids picked from the class's "plus N of" list. */
   chosenSkillProficiencies: string[];
+  /** Skill ids with expertise (Thief at level 1). */
+  expertiseSkillIds: string[];
 
   knownSpellIds: string[];
   knownShoutIds: string[];
 
   gold: number;
-  resources: CurrentResources;
+  /** null means "full": a new character starts with every resource at its maximum. */
+  resources: CurrentResources | null;
+
+  /** When creation was finished. */
+  createdAt: Date | null;
+  updatedAt: Date | null;
 }
+
+/** A draft as the app writes it; the server sets updatedAt. */
+export type DraftToSave = Omit<CharacterDraft, 'updatedAt'>;
+
+/** A finished character as written at the end of creation; the server sets the timestamps. */
+export type NewCharacter = Omit<Character, 'createdAt' | 'updatedAt'>;
+
+/** Any character document. Check `status` to tell a draft from a finished character. */
+export type CharacterDoc = CharacterDraft | Character;
 
 /** A Firestore document together with its document id. */
 export type WithId<T> = T & { id: string };
