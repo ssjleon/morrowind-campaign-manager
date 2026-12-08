@@ -12,6 +12,12 @@
   text-align: center;
   margin: $space-4 auto $space-8;
   max-width: 42rem;
+
+  h1 {
+    font-size: $font-size-app-title;
+    font-weight: $font-weight-bold;
+    overflow-wrap: break-word;
+  }
 }
 
 .tagline {
@@ -45,6 +51,14 @@
   &:hover {
     background-color: $color-highlight;
   }
+}
+
+// Flush with the box's inner edges: the negative margins cancel the box padding, so the
+// illustration is exactly as wide as the box (it keeps a 4:3 shape at every width).
+.action-illustration {
+  width: calc(100% + 2 * #{$space-4});
+  margin: (-$space-4) (-$space-4) $space-2;
+  border-bottom: 1px solid $color-brass-dark;
 }
 
 .action-label {

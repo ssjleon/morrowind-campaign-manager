@@ -20,6 +20,9 @@ $font-body: $body-family, Garamond, Georgia, 'Times New Roman', serif;
 $font-size-base: 1.125rem;
 $font-size-small: 1rem;
 $font-size-h1: clamp(1.75rem, 1.2rem + 2.5vw, 2.75rem);
+// The app name on the home page: about 11-12% larger than $font-size-h1, in bold.
+$font-size-app-title: clamp(1.95rem, 1.35rem + 2.75vw, 3.05rem);
+$font-weight-bold: 700;
 $font-size-h2: 1.375rem;
 $font-size-tab-title: 1.125rem;
 $line-height: 1.5;
@@ -61,6 +64,7 @@ $color-bar-text: #ffffff;
 $color-backdrop-rgb: 7 6 5;
 $backdrop-overlay-bottom-extra: 0.1;
 $background-fade-duration: 400ms;
+$illustration-hover-duration: 200ms;
 // Soft dark halo for text placed straight on a background image (not in a panel).
 $backdrop-text-shadow:
   0 0 0.5rem rgba(7, 6, 5, 0.9),

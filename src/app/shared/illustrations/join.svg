@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 300" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="ja-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="ill-stop-page" />
+      <stop offset="1" class="ill-stop-highlight" />
+    </linearGradient>
+    <radialGradient id="ja-glow" cx="200" cy="130" r="170" gradientUnits="userSpaceOnUse">
+      <stop offset="0" class="ill-stop-glow" />
+      <stop offset="1" class="ill-stop-glow-end" />
+    </radialGradient>
+    <linearGradient id="ja-road" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="ill-stop-brass" />
+      <stop offset="1" class="ill-stop-bronze" />
+    </linearGradient>
+    <pattern id="ja-hatch" width="6" height="6" patternUnits="userSpaceOnUse">
+      <line x1="0" y1="3" x2="6" y2="3" class="ill-hatch" />
+    </pattern>
+  </defs>
+
+  <!-- Sky with light low behind the arch -->
+  <rect width="400" height="300" fill="url(#ja-sky)" />
+  <circle cx="200" cy="130" r="170" fill="url(#ja-glow)" />
+  <rect width="400" height="60" fill="url(#ja-hatch)" opacity="0.6" />
+
+  <!-- Far hills -->
+  <path class="ill-mid" d="M0 162 C60 140 120 150 160 156 L240 156 C290 148 340 132 400 146 L400 300 L0 300 Z" />
+  <path class="ill-line ill-faint" d="M0 162 C60 140 120 150 160 156 M240 156 C290 148 340 132 400 146" />
+
+  <!-- Near slopes -->
+  <path class="ill-silhouette" d="M0 214 C60 200 110 208 150 230 L120 300 L0 300 Z" />
+  <path class="ill-silhouette" d="M400 196 C340 190 300 204 270 226 L300 300 L400 300 Z" />
+  <path class="ill-line" d="M0 214 C60 200 110 208 150 230 M400 196 C340 190 300 204 270 226" />
+
+  <!-- Road winding up to the arch -->
+  <path fill="url(#ja-road)" d="M186 156 C176 180 230 196 220 220 C210 246 128 262 112 300 L292 300 C282 262 250 244 262 220 C274 194 222 176 214 156 Z" />
+  <path class="ill-line-dark" d="M196 170 L208 170 M206 190 L236 190 M224 212 L254 212 M196 240 L250 240 M160 268 L262 268" />
+  <path class="ill-highlight" d="M214 156 C222 176 274 194 262 220 C250 244 282 262 292 300" />
+  <path class="ill-line" d="M186 156 C176 180 230 196 220 220 C210 246 128 262 112 300" />
+
+  <!-- Ruined walls each side of the arch -->
+  <path class="ill-silhouette" d="M104 158 L104 140 L114 136 L120 142 L160 142 L160 158 Z" />
+  <path class="ill-silhouette" d="M240 158 L240 138 L280 138 L288 144 L296 140 L296 158 Z" />
+
+  <!-- Stone arch, light pouring through -->
+  <path class="ill-light-fill" opacity="0.55" d="M180 156 L180 98 C180 84 188 74 200 74 C212 74 220 84 220 98 L220 156 Z" />
+  <path class="ill-silhouette" d="M160 158 L160 92 C160 64 180 50 200 50 C220 50 240 64 240 92 L240 158 L220 158 L220 98 C220 84 212 74 200 74 C188 74 180 84 180 98 L180 158 Z" />
+  <path class="ill-line" d="M160 92 C160 64 180 50 200 50 C220 50 240 64 240 92 M168 70 L184 80 M232 70 L216 80 M194 50 L194 74 M206 50 L206 74 M160 112 L180 112 M220 112 L240 112 M160 134 L180 134 M220 134 L240 134" />
+  <path class="ill-highlight" d="M220 158 L220 98 C220 84 212 74 200 74" />
+
+  <!-- Pole and pennant on top -->
+  <path class="ill-silhouette" d="M198 50 L198 12 L202 12 L202 50 Z" />
+  <circle class="ill-brass-fill" cx="200" cy="10" r="3" />
+  <path class="ill-bronze" d="M202 14 C222 12 242 20 266 18 L252 28 L266 38 C242 40 222 34 202 38 Z" />
+  <path class="ill-line" d="M202 14 C222 12 242 20 266 18 L252 28 L266 38 C242 40 222 34 202 38" />
+  <circle class="ill-highlight" cx="222" cy="26" r="4" />
+
+  <!-- Small traveller with staff, walking up the road -->
+  <path class="ill-silhouette" d="M234 206 L244 206 L247 222 L243 232 L240 222 L238 232 L233 222 Z" />
+  <path class="ill-silhouette" d="M235 207 C234 199 237 194 240 193 C243 194 246 199 245 207 Z" />
+  <rect class="ill-silhouette" x="241" y="205" width="7" height="10" rx="2" />
+  <path class="ill-highlight" d="M250 190 L251 232" stroke-width="1.5" />
+  <path class="ill-line" d="M240 193 C243 194 246 199 245 207 L247 222" />
+</svg>
