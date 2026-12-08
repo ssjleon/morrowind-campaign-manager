@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon, detailed version (64px and up): crescent and star above a small volcano,
+       on a round dark field. Colours come from the ill-* classes (see scripts/build-icons.mjs). -->
+  <defs>
+    <linearGradient id="c3-sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" class="ill-stop-page" />
+      <stop offset="1" class="ill-stop-highlight" />
+    </linearGradient>
+    <linearGradient id="c3-metal" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" class="ill-stop-light" />
+      <stop offset="1" class="ill-stop-brass" />
+    </linearGradient>
+    <clipPath id="c3-clip">
+      <circle cx="256" cy="256" r="232" />
+    </clipPath>
+  </defs>
+
+  <circle cx="256" cy="256" r="248" class="ill-silhouette" />
+  <g clip-path="url(#c3-clip)">
+    <rect width="512" height="512" fill="url(#c3-sky)" />
+    <!-- Smoke trail rising from the crater -->
+    <path class="ill-line" stroke-width="5" d="M262 300 C250 268 284 250 268 222 C254 198 290 186 280 160" />
+    <path class="ill-line ill-faint" stroke-width="3" d="M276 296 C268 270 300 254 288 228" />
+    <!-- Volcano with a glowing crater rim -->
+    <path class="ill-silhouette" d="M20 512 L20 452 C80 440 140 400 186 336 L222 304 L252 312 L276 302 L300 310 L330 340 C372 400 432 440 492 452 L492 512 Z" />
+    <path class="ill-highlight" stroke-width="4" d="M222 304 L252 312 L276 302 L300 310" />
+    <path class="ill-line" stroke-width="3" d="M186 336 C140 400 80 440 20 452 M300 310 L330 340 C372 400 432 440 492 452" />
+    <path class="ill-line-dark" stroke-width="3" d="M236 316 L214 380 L222 440 M272 314 L284 370 L270 430 M196 350 L160 420" />
+  </g>
+  <circle class="ill-line" cx="256" cy="256" r="236" stroke-width="8" />
+
+  <!-- Crescent and 8-point star in the sky -->
+  <path fill="url(#c3-metal)" d="M196.06 94.09 A82 82 0 1 0 271.09 216.87 A72 72 0 1 1 196.06 94.09 Z" />
+  <path class="ill-highlight" stroke-width="3" d="M196.06 94.09 A82 82 0 0 0 130 200" />
+  <path fill="url(#c3-metal)" d="M326 92 L332.51 132.29 L365.6 108.4 L341.71 141.49 L382 148 L341.71 154.51 L365.6 187.6 L332.51 163.71 L326 204 L319.49 163.71 L286.4 187.6 L310.29 154.51 L270 148 L310.29 141.49 L286.4 108.4 L319.49 132.29 Z" />
+  <path class="ill-line-dark" stroke-width="2" d="M326 92 L326 204 M270 148 L382 148" />
+</svg>

@@ -48,6 +48,15 @@ describe('App', () => {
     );
   });
 
+  it('shows the app icon before the name, inside the same home link, as decoration', async () => {
+    const brand = (await render()).querySelector('a.brand')!;
+    const icon = brand.firstElementChild as HTMLImageElement;
+    expect(icon.tagName).toBe('IMG');
+    expect(icon.getAttribute('src')).toBe('/favicon.svg');
+    expect(icon.getAttribute('alt')).toBe('');
+    expect(brand.textContent?.trim()).toBe('Unofficial Morrowind Campaign Manager');
+  });
+
   it('shows no account links while the session is loading', async () => {
     const page = await render();
     expect(page.querySelector('nav')?.textContent?.trim()).toBe('');

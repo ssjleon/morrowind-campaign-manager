@@ -35,11 +35,22 @@
   box-shadow: 0 1px 0 $color-brass-dark;
 }
 
+// The app icon sits before the name, centred beside it even when the name wraps on phones.
 .brand {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
   font-family: $font-heading;
   font-size: 1.125rem;
   color: $color-heading;
   text-decoration: none;
+}
+
+// One line of the title text high (1.5em, about 27px).
+.brand-icon {
+  flex-shrink: 0;
+  width: $brand-icon-size;
+  height: $brand-icon-size;
 }
 
 nav {
