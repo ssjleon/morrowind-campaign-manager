@@ -67,6 +67,29 @@
           "perception"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Long Blade"
+        },
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Axe"
+        },
+        {
+          "skill": "Blunt Weapon"
+        },
+        {
+          "skill": "Spear"
+        },
+        {
+          "skill": "Marksman"
+        },
+        {
+          "skill": "Hand-to-hand"
+        }
+      ],
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "fightingStyle",
@@ -313,6 +336,11 @@
           "perception"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Short Blade"
+        }
+      ],
       "magicSchools": [
         "Alteration",
         "Conjuration",
@@ -538,6 +566,17 @@
           "perception"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Marksman"
+        },
+        {
+          "skill": "Hand-to-hand"
+        }
+      ],
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "expertise",
@@ -715,6 +754,30 @@
           "speechcraft"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Axe"
+        },
+        {
+          "skill": "Blunt Weapon"
+        },
+        {
+          "skill": "Long Blade"
+        },
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Spear"
+        },
+        {
+          "skill": "Hand-to-hand"
+        },
+        {
+          "skill": "Marksman",
+          "only": "thrown"
+        }
+      ],
       "magicSchools": [],
       "unarmoredDefense": {
         "attribute": "endurance",
@@ -934,6 +997,14 @@
           "speechcraft"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Marksman"
+        }
+      ],
       "magicSchools": [
         "Conjuration",
         "Mysticism",
@@ -1158,6 +1229,14 @@
           "investigation"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Long Blade"
+        },
+        {
+          "skill": "Short Blade"
+        }
+      ],
       "magicSchools": [
         "Illusion"
       ],
@@ -1325,6 +1404,17 @@
           "perception"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Marksman"
+        },
+        {
+          "skill": "Long Blade"
+        }
+      ],
       "magicSchools": [],
       "savingThrows": [
         "speed",
@@ -1498,6 +1588,19 @@
           "perception"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Hand-to-hand"
+        },
+        {
+          "skill": "Blunt Weapon",
+          "only": "oneHanded"
+        },
+        {
+          "skill": "Marksman",
+          "only": "thrown"
+        }
+      ],
       "magicSchools": [],
       "unarmoredDefense": {
         "attribute": "agility",
@@ -1760,6 +1863,20 @@
           "insight"
         ]
       },
+      "weaponProficiencies": [
+        {
+          "skill": "Marksman"
+        },
+        {
+          "skill": "Long Blade"
+        },
+        {
+          "skill": "Short Blade"
+        },
+        {
+          "skill": "Spear"
+        }
+      ],
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "fightingStyle",

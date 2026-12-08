@@ -1,4 +1,10 @@
-import { AttributeId, AttributeRoll, CreationChoices, NewCharacter } from '../../../models';
+import {
+  AttributeId,
+  AttributeRoll,
+  CreationChoices,
+  defaultPlayState,
+  NewCharacter,
+} from '../../../models';
 import { startingSpells } from '../../../rules/starting-spells';
 import { attributeOrder, CreationData, findClass, finishedWarwyrd } from './creation-data';
 import { isStepValid } from './steps';
@@ -8,8 +14,8 @@ import { isStepValid } from './steps';
  * (the Create button is disabled until then, so that would be a bug).
  *
  * Draft-only fields (steps, the attribute pool, Warwyrd dice, pool indexes) are left out.
- * The character starts with no equipment, 0 gold, its free starting spells, and
- * resources null (= full).
+ * The character starts with no equipment, 0 gold, its free starting spells, resources
+ * null (= full) and an empty play state (no damage, effects, power uses or notes).
  */
 export function buildCharacter(
   choices: CreationChoices,
@@ -49,9 +55,13 @@ export function buildCharacter(
     chosenSkillProficiencies: [...choices.chosenSkillProficiencies],
     expertiseSkillIds:
       cls.levelOneChoice?.kind === 'expertise' ? [...choices.expertiseSkillIds] : [],
-    knownSpellIds: startingSpells(cls, data.spells).map((s) => s.id),
+    knownSpells: startingSpells(cls, data.spells).map((s) => ({
+      spellId: s.id,
+      source: 'starting' as const,
+    })),
     knownShoutIds: [],
     gold: 0,
     resources: null,
+    ...defaultPlayState(),
   };
 }

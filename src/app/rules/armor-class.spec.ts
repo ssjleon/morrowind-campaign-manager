@@ -15,6 +15,7 @@ import {
   WornArmorPiece,
   armorBonus,
   armorClass,
+  armorClassParts,
   hasHeavierPieces,
   paysHeavyArmorFatigue,
   totalArmorPoints,
@@ -336,5 +337,37 @@ describe('armorClass with class features (Classes book)', () => {
       const fightingStyle = style('warrior', 'Duelist');
       expect(armorClass({ pieces: [], attributeMods, fightingStyle })).toBe(10 + 1);
     });
+  });
+});
+
+describe('armorClassParts (the AC breakdown)', () => {
+  it('labels each part of the first rules.json example (Nord, full Steel: 17)', () => {
+    const parts = armorClassParts({
+      pieces: pieces('steel', FULL_SET),
+      attributeMods: mods({ endurance: 2 }),
+      modifiers: [NORD_HEAVY_ARMOR],
+    });
+    expect(parts).toEqual([
+      { label: 'Base', value: 10 },
+      { label: 'End', value: 2 },
+      { label: 'Heavy armor', value: 4 },
+      { label: 'Racial', value: 1 },
+    ]);
+  });
+
+  it('shows the unarmored formula, the class defense and Fortify AC effects', () => {
+    const parts = armorClassParts({
+      pieces: [],
+      attributeMods: mods({ speed: 2, endurance: 3 }),
+      unarmoredDefense: { attribute: 'endurance', shieldAllowed: true },
+      effects: 4,
+    });
+    expect(parts).toEqual([
+      { label: 'Base', value: 10 },
+      { label: 'Spd', value: 2 },
+      { label: 'Unarmored defense (End)', value: 3 },
+      { label: 'Effects', value: 4 },
+    ]);
+    expect(armorClass({ pieces: [], attributeMods: mods({ speed: 2 }), effects: 4 })).toBe(16);
   });
 });

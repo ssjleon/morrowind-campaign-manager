@@ -1,0 +1,38 @@
+/**
+ * Brings an active character document saved by an older version of the app up to the
+ * current shape, so the rest of the app only ever sees `Character`:
+ * - `knownSpellIds: string[]` (before the character sheet) becomes `knownSpells`, all
+ *   counted as starting spells (only starting spells could be known then).
+ * - Missing play-state fields get their defaults.
+ *
+ * The next save writes the new shape (and removes `knownSpellIds`), see SheetStore.
+ */
+import { KnownSpell, PlayState } from './character.model';
+
+/** A new character's play state: no damage, no effects, no powers used, no notes. */
+export function defaultPlayState(): PlayState {
+  return { attributeDamage: {}, effects: [], powerUses: {}, notes: '' };
+}
+
+/**
+ * Takes the raw document data (Firestore's untyped map) of an active or deleting character
+ * and returns it with the current fields. Drafts are returned unchanged.
+ */
+export function normalizeCharacter<T extends Record<string, unknown>>(data: T): T {
+  if (data['status'] === 'draft') return data;
+  const { knownSpellIds, ...rest } = data as Record<string, unknown>;
+  const defaults = defaultPlayState();
+  const knownSpells: KnownSpell[] = Array.isArray(rest['knownSpells'])
+    ? (rest['knownSpells'] as KnownSpell[])
+    : Array.isArray(knownSpellIds)
+      ? (knownSpellIds as string[]).map((spellId) => ({ spellId, source: 'starting' }))
+      : [];
+  return {
+    ...rest,
+    knownSpells,
+    attributeDamage: rest['attributeDamage'] ?? defaults.attributeDamage,
+    effects: rest['effects'] ?? defaults.effects,
+    powerUses: rest['powerUses'] ?? defaults.powerUses,
+    notes: rest['notes'] ?? defaults.notes,
+  } as unknown as T;
+}

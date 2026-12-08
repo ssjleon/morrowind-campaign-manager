@@ -2,12 +2,13 @@ import { Modifier } from '../models';
 import { attributeModifier } from './attribute-modifier';
 
 /**
- * Level 1 base magicka: Intelligence score + Intelligence mod, before percentage bonuses.
- * The book gives "minimum 1" only for later levels; it is used here too, so a very low
+ * Base magicka, before percentage bonuses: Intelligence score + Intelligence mod at level 1,
+ * and the same again for each later level (Basic Rules, Magicka). The book gives
+ * "minimum 1" only for later levels; it is used for level 1 too, so a very low
  * Intelligence never gives a negative pool.
  */
-export function baseMagicka(intelligence: number): number {
-  return Math.max(1, intelligence + attributeModifier(intelligence));
+export function baseMagicka(intelligence: number, level = 1): number {
+  return level * Math.max(1, intelligence + attributeModifier(intelligence));
 }
 
 /** All magickaPercent modifiers (race and birthsign) added together. */

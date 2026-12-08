@@ -1,7 +1,7 @@
 import classesJson from '../../../public/data/classes.json';
 import skillsJson from '../../../public/data/skills.json';
 import spellsJson from '../../../public/data/spells.json';
-import { ClassesData, SkillsData, SpellsData } from '.';
+import { ClassesData, SkillsData, SpellsData, WeaponProficiency } from '.';
 
 // Checks the structured fields in classes.json against the rulebook text stored next to
 // them (proficiencies.skills / .magic), so the two can't drift apart.
@@ -20,6 +20,32 @@ function parseSkillsText(text: string) {
     choose: match[2] ? Number(match[2]) : 0,
     options: match[3] ? names(match[3]) : [],
   };
+}
+
+/**
+ * "All weapon skills: A, B" / "A, B, and thrown Marksman weapons" / "one-handed Blunt Weapons"
+ * → sorted labels such as "Blunt Weapon (oneHanded)".
+ */
+function parseWeaponsText(text: string): string[] {
+  const list = text.replace(/^All weapon skills: /, '').split(/, (?:and )?/);
+  return list
+    .map((item) => {
+      const only = item.startsWith('thrown ')
+        ? 'thrown'
+        : item.startsWith('one-handed ')
+          ? 'oneHanded'
+          : null;
+      const skill = item
+        .replace(/^(thrown|one-handed) /, '')
+        .replace(/ weapons$/, '')
+        .replace(/Weapons$/, 'Weapon');
+      return only ? `${skill} (${only})` : skill;
+    })
+    .sort();
+}
+
+function describeWeapons(list: WeaponProficiency[]): string[] {
+  return list.map((p) => (p.only ? `${p.skill} (${p.only})` : p.skill)).sort();
 }
 
 describe('classes.json structured fields', () => {
@@ -82,6 +108,12 @@ describe('classes.json structured fields', () => {
 
     it('has saving throws in both favored attributes', () => {
       expect(cls.savingThrows).toEqual(cls.favoredAttributes);
+    });
+
+    it('has the weapon proficiencies of the rulebook weapons text', () => {
+      expect(describeWeapons(cls.weaponProficiencies)).toEqual(
+        parseWeaponsText(cls.proficiencies.weapons),
+      );
     });
   });
 

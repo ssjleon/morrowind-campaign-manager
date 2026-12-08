@@ -1,0 +1,38 @@
+import { RollPart } from '../models';
+import { rollDie, RandomSource } from './dice';
+import { formatParts, sumParts } from './roll-parts';
+
+export interface D20Roll {
+  /** The die itself, 1-20. */
+  natural: number;
+  total: number;
+  /** Hit rolls only: a natural roll of `critMin` or more always hits and is a critical hit. */
+  critical: boolean;
+  /** Hit rolls only: a natural 1 always misses. */
+  autoMiss: boolean;
+  /** "d20 (14) + Str 3 + Prof 2 + Fatigue -1 = 18". */
+  detail: string;
+}
+
+/**
+ * Rolls d20 + the parts. For hit rolls (`hit: true`) a natural 20 is a critical hit (19-20
+ * for Keen weapons, `critMin` 19) and a natural 1 an automatic miss (Basic Rules,
+ * "Critical hits"). Checks and saves have no criticals.
+ */
+export function rollD20(
+  parts: readonly RollPart[],
+  random: RandomSource,
+  options: { hit?: boolean; critMin?: number } = {},
+): D20Roll {
+  const natural = rollDie(20, random);
+  const total = natural + sumParts(parts);
+  const hit = options.hit ?? false;
+  const sum = parts.length ? `d20 (${natural}) + ${formatParts(parts)}` : `d20 (${natural})`;
+  return {
+    natural,
+    total,
+    critical: hit && natural >= (options.critMin ?? 20),
+    autoMiss: hit && natural === 1,
+    detail: `${sum} = ${total}`,
+  };
+}

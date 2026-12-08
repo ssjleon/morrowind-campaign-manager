@@ -6,18 +6,22 @@
  * fatigue band...) is computed by the rules engine in src/app/rules/ and never stored.
  * IDs refer to entries in the rules data in public/data/.
  *
- * One document goes through two states, told apart by `status`:
+ * One document goes through these states, told apart by `status`:
  * - 'draft' (CharacterDraft): being created; choices may still be missing.
  * - 'active' (Character): finished at level 1 and played from then on.
+ * - 'deleting' (DeletingCharacter): an active character being deleted. Its log entries
+ *   (append-only otherwise) may be deleted only in this state, so the app marks the
+ *   character first, then deletes the inventory, the log and the document.
  *
- * The inventory is not in this document: it is the subcollection
- * characters/{characterId}/inventory (see inventory.model.ts).
+ * The inventory and the solo combat log are not in this document: they are the
+ * subcollections characters/{characterId}/inventory (inventory.model.ts) and
+ * characters/{characterId}/log (log.model.ts).
  */
 import { AttributeId } from './common';
 import { Sex } from './races.model';
 import { AttributeDiceSet, AttributeRoll, Roll } from './roll.model';
 
-export type CharacterStatus = 'draft' | 'active';
+export type CharacterStatus = 'draft' | 'active' | 'deleting';
 
 /** The steps of character creation, in order. */
 export const CREATION_STEPS = [
@@ -43,6 +47,50 @@ export interface CurrentResources {
   fatigue: number;
   /** Hit dice spent on short rests since the last long rest. */
   hitDiceSpent: number;
+}
+
+/**
+ * A spell the character knows. Starting spells are free at creation; 'bought' spells will
+ * come from the DM's spell shop in a campaign (not built yet), with the gold paid.
+ */
+export interface KnownSpell {
+  spellId: string;
+  source: 'starting' | 'bought';
+  /** Only for bought spells. Left out (not undefined) otherwise: Firestore has no undefined. */
+  pricePaid?: number;
+}
+
+/**
+ * What a Fortify effect raises: a resource pool's maximum, an attribute, or AC (e.g. the
+ * Breton's Dragonskin, +4 AC).
+ */
+export type FortifyTarget = 'health' | 'magicka' | 'fatigue' | 'armorClass' | AttributeId;
+
+/**
+ * A temporary Fortify effect the player added (a potion, a power, a spell). It stays until
+ * the player removes it.
+ */
+export interface FortifyEffect {
+  /** Unique within the character, made by the app. */
+  id: string;
+  /** e.g. "Adrenaline Rush" or "Fortify Strength potion". */
+  source: string;
+  target: FortifyTarget;
+  /** A whole number above 0. */
+  amount: number;
+}
+
+/**
+ * The play state saved on the character (besides `resources` and `gold`). Older documents
+ * may lack it; normalizeCharacter() fills in the defaults.
+ */
+export interface PlayState {
+  /** Points of each attribute lost to Damage effects; restored by the player. */
+  attributeDamage: Partial<Record<AttributeId, number>>;
+  effects: FortifyEffect[];
+  /** Uses spent of limited powers, by key ("race:<trait name>" / "birthsign:<feature name>"). */
+  powerUses: Record<string, number>;
+  notes: string;
 }
 
 /**
@@ -93,7 +141,7 @@ export interface CharacterDraft extends CreationChoices {
   updatedAt: Date | null;
 }
 
-export interface Character {
+export interface Character extends PlayState {
   status: 'active';
   /** Firebase Auth uid of the player who owns the character. */
   ownerId: string;
@@ -129,7 +177,7 @@ export interface Character {
   /** Skill ids with expertise (Thief at level 1). */
   expertiseSkillIds: string[];
 
-  knownSpellIds: string[];
+  knownSpells: KnownSpell[];
   knownShoutIds: string[];
 
   gold: number;
@@ -147,8 +195,11 @@ export type DraftToSave = Omit<CharacterDraft, 'updatedAt'>;
 /** A finished character as written at the end of creation; the server sets the timestamps. */
 export type NewCharacter = Omit<Character, 'createdAt' | 'updatedAt'>;
 
+/** An active character being deleted (see the header). */
+export type DeletingCharacter = Omit<Character, 'status'> & { status: 'deleting' };
+
 /** Any character document. Check `status` to tell a draft from a finished character. */
-export type CharacterDoc = CharacterDraft | Character;
+export type CharacterDoc = CharacterDraft | Character | DeletingCharacter;
 
 /** A Firestore document together with its document id. */
 export type WithId<T> = T & { id: string };

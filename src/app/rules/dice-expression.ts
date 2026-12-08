@@ -1,0 +1,75 @@
+import { RollPart } from '../models';
+import { rollDie, RandomSource } from './dice';
+import { formatParts, sumParts } from './roll-parts';
+
+/** A dice expression such as "2d8" or "1d4-1": count × d(sides) + modifier. */
+export interface DiceExpression {
+  count: number;
+  sides: number;
+  modifier: number;
+}
+
+/** Parses "1d12", "2d6+1", "1d4-1" (spaces allowed). Throws on anything else. */
+export function parseDice(text: string): DiceExpression {
+  const match = /^\s*(\d+)d(\d+)\s*(?:([+-])\s*(\d+))?\s*$/i.exec(text);
+  if (!match) throw new Error(`Not a dice expression: "${text}"`);
+  const modifier = match[3] ? Number(match[4]) * (match[3] === '-' ? -1 : 1) : 0;
+  return { count: Number(match[1]), sides: Number(match[2]), modifier };
+}
+
+/** "1d8", "1d8 + 3", "1d4 - 1". */
+export function formatDice(expr: DiceExpression): string {
+  const dice = `${expr.count}d${expr.sides}`;
+  if (expr.modifier === 0) return dice;
+  return `${dice} ${expr.modifier > 0 ? '+' : '-'} ${Math.abs(expr.modifier)}`;
+}
+
+/** Damage dice plus labelled modifiers, e.g. "1d8" + Material 4 + Str 3. */
+export interface DamageFormula {
+  dice: DiceExpression;
+  /** Modifiers added once (also on a critical hit). */
+  parts: RollPart[];
+  /** The result is never below this (e.g. "1d4-1 points (minimum 1)"). */
+  minimum?: number;
+}
+
+/** What a damage button shows: "1d8 + 7" (the dice and the modifiers added up). */
+export function formatDamage(formula: DamageFormula): string {
+  const modifier = formula.dice.modifier + sumParts(formula.parts);
+  return formatDice({ ...formula.dice, modifier });
+}
+
+export interface DamageRoll {
+  dice: number[];
+  critical: boolean;
+  total: number;
+  /** e.g. "2d8 (3, 7) + Str 3 = 13", "Critical: 4d6 (1, 6, 2, 5) = 14". */
+  detail: string;
+}
+
+/**
+ * Rolls damage. On a critical hit every die is rolled twice as often (2d6 becomes 4d6);
+ * modifiers are added once (Basic Rules, "Critical hits").
+ */
+export function rollDamage(
+  formula: DamageFormula,
+  random: RandomSource,
+  critical = false,
+): DamageRoll {
+  const { count, sides, modifier } = formula.dice;
+  const n = critical ? count * 2 : count;
+  const dice = Array.from({ length: n }, () => rollDie(sides, random));
+  const parts =
+    modifier === 0 ? formula.parts : [{ label: 'Mod', value: modifier }, ...formula.parts];
+  const raw = dice.reduce((a, b) => a + b, 0) + sumParts(parts);
+  const total = Math.max(formula.minimum ?? 0, raw);
+  const rolled = `${n}d${sides} (${dice.join(', ')})`;
+  const sum = parts.length ? `${rolled} + ${formatParts(parts)}` : rolled;
+  const minimumNote = total !== raw ? ` (minimum ${formula.minimum})` : '';
+  return {
+    dice,
+    critical,
+    total,
+    detail: `${critical ? 'Critical: ' : ''}${sum} = ${total}${minimumNote}`,
+  };
+}

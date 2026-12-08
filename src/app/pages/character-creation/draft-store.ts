@@ -84,7 +84,8 @@ export class DraftStore {
       if ((error as { code?: string }).code === 'permission-denied') return 'missing';
       throw error;
     }
-    if (!found) return 'missing';
+    // A character being deleted is as good as gone.
+    if (!found || found.status === 'deleting') return 'missing';
     if (found.status === 'active') return 'active';
 
     // Copy only the choice fields, with defaults for any that are missing.

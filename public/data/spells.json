@@ -97,7 +97,11 @@
       "price": 30,
       "description": "Cast on a target you can see in 30ft range they make a strength saving throw, on a failed save the target gets Burden 20 points for 5 rounds on the target.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "strength",
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "heavy-burden-touch",
@@ -111,7 +115,11 @@
       "price": 40,
       "description": "Cast on a target you can touch in melee range, they make a strength saving throw, on a failed save the target gets Burden 40 points for 5 round.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "strength",
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "crushing-burden-touch",
@@ -125,7 +133,11 @@
       "price": 100,
       "description": "Cast on a target you can touch in melee range, they make a strength saving throw, on a failed save the target gets Burden 60 points for 5 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "strength",
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "heavy-burden",
@@ -139,7 +151,11 @@
       "price": 70,
       "description": "Cast on a target you can see in 30ft range, they make a strength saving throw, on a failed save the target gets Burden 40 points for 5 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "strength",
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "cruel-weary",
@@ -153,7 +169,11 @@
       "price": 120,
       "description": "Cast on a target you can see in 30ft range, they make a strength saving throw, on a failed save the target gets Burden 50-70 points for 5 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "strength",
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "feather",
@@ -167,7 +187,11 @@
       "price": 20,
       "description": "Feather 20 points for 10 rounds on Self.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "strong-feather",
@@ -181,7 +205,11 @@
       "price": 40,
       "description": "Feather 50 points for 10 rounds on Self.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "great-feather",
@@ -195,7 +223,11 @@
       "price": 80,
       "description": "Feather 100 points for 10 rounds on Self.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "fire-shield",
@@ -209,7 +241,18 @@
       "price": 280,
       "description": "For 10 rounds, grants resistance to fire damage on self, also enemies that end their turn within a 5ft radius of the caster take 1d4 fire damage.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "fire",
+          "when": "auto",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": 10
     },
     {
       "id": "frost-shield",
@@ -223,7 +266,18 @@
       "price": 280,
       "description": "For 10 rounds, grants resistance to frost damage on self, also enemies that end their turn within a 5ft radius of the caster take 1d4 frost damage.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "frost",
+          "when": "auto",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": 10
     },
     {
       "id": "lightning-shield",
@@ -237,7 +291,18 @@
       "price": 280,
       "description": "For 10 rounds, grants resistance to shock damage on self, also enemies that end their turn within a 5ft radius of the caster take 1d4 shock damage.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "shock",
+          "when": "auto",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": 10
     },
     {
       "id": "jump",
@@ -251,7 +316,11 @@
       "price": 20,
       "description": "Fortifies your next jump, add +1d4 to any type of jump skill check you attempt next. Lasts until you make 1 jump.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "tinurs-hoptoad",
@@ -265,7 +334,11 @@
       "price": 50,
       "description": "Fortifies your next 3 jumps, add +1d6 to any type of jump skill check you attempt next. Lasts until you make 3 jumps.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "levitate",
@@ -279,7 +352,11 @@
       "price": 180,
       "description": "Grants you the ability to float in any direction, but your movement is halved while the spell is in effect. Lasts for 5 rounds in combat or 10min out of combat. If the spell ends and you are at a great height, make an Agility saving throw to not take fall damage.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "lock",
@@ -293,7 +370,11 @@
       "price": 30,
       "description": "Locks any door or container that you can touch, your alteration spell save DC is the lock level.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "ondusis-open-door",
@@ -307,7 +388,11 @@
       "price": 100,
       "description": "Unlock a door or container that you can touch, roll hit chance to see if you can unlock the door or container.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "brittle-shield",
@@ -321,7 +406,11 @@
       "price": 40,
       "description": "Gives +1 to the caster’s armor class for 1d4 rounds.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "first-barrier",
@@ -335,7 +424,11 @@
       "price": 70,
       "description": "Gives +1 to the caster’s armor class for 5 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "second-barrier",
@@ -349,7 +442,11 @@
       "price": 120,
       "description": "Gives +2 to the caster’s armor class for 5 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "third-barrier",
@@ -363,7 +460,11 @@
       "price": 180,
       "description": "Gives +3 to the caster’s armor class for 5 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "fourth-barrier",
@@ -377,7 +478,11 @@
       "price": 280,
       "description": "Gives +4 to the caster’s armor class for 5 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "fifth-barrier",
@@ -391,7 +496,11 @@
       "price": 400,
       "description": "Gives +5 to the caster’s armor class for 5 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 5
     },
     {
       "id": "sixth-barrier",
@@ -405,7 +514,11 @@
       "price": 650,
       "description": "Gives +6 to the caster’s armor class for 10 rounds.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "stendarrs-shield",
@@ -419,7 +532,11 @@
       "price": 150,
       "description": "When you are hit by an enemy, gives +1d6 to your armor class for that attack only.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "slowfall",
@@ -433,7 +550,11 @@
       "price": 60,
       "description": "Lets you fall slowly to the ground avoiding all fall damage and the need to roll saving throws for falling, also lets you cross larger gaps if you jump from a higher place to a lower one. Lasts for 10min. or 10 rounds of combat.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "swift-swim",
@@ -447,7 +568,11 @@
       "price": 40,
       "description": "Doubles your movement while swimming/in deep water for 10min. or 10 rounds of combat.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "water-breathing",
@@ -461,7 +586,11 @@
       "price": 50,
       "description": "Lets you breathe under water for 10min. or 10 rounds of combat.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "vivecs-kiss",
@@ -475,7 +604,11 @@
       "price": 100,
       "description": "Lets you breathe under water for 1h. or 60 rounds of combat.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 60
     },
     {
       "id": "water-walking",
@@ -489,7 +622,11 @@
       "price": 40,
       "description": "Allows you to walk on water or any liquid for 10min. or 10 rounds of combat.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "bound-armor",
@@ -503,7 +640,11 @@
       "price": 500,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a set of spectral armor and equips it to the caster. The armor weighs nothing and has the same stats as regular unenchanted Daedric armor, however it also fortifies your armor skill granting a +2 bonus to your armor class, it counts as any armor type (light, medium or heavy) and can be worn by any character, the armor replaces any currently equipped armor before the spell was cast (robes stay equipped as they go above armor). When the spell ends the previously equipped armor is equipped again. Lasts for 4 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-shield",
@@ -517,7 +658,11 @@
       "price": 200,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral shield and equips it to the caster. The shield weighs nothing and has the same stats as regular unenchanted Daedric shield and grants a +1 bonus to your armor class. It counts as any shield type (light, medium or heavy) and can be equipped by any character. It replaces any currently equipped shield. When the spell ends the previously equipped shield is equipped again. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-battle-axe",
@@ -531,7 +676,11 @@
       "price": 140,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral Battle Axe and equips it to the caster. The Axe weighs nothing and has the same stats as regular unenchanted Daedric Battle Axe, however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-dagger",
@@ -545,7 +694,11 @@
       "price": 60,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral Dagger and equips it to the caster. The Dagger weighs nothing and has the same stats as regular unenchanted Daedric Tanto(intentional choice), however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Lasts for 4 rounds.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-longbow",
@@ -559,7 +712,11 @@
       "price": 140,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral Longbow and equips it to the caster. The bow weighs nothing and has the same stats as regular unenchanted Daedric Longbow, however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Unlike other longbows, this one uses your agility mod for its damage modifier since it is so light. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-longsword",
@@ -573,7 +730,11 @@
       "price": 140,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral Longsword and equips it to the caster. The sword weighs nothing and has the same stats as regular unenchanted Daedric Longsword, however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-mace",
@@ -587,7 +748,11 @@
       "price": 140,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral mace and equips it to the caster. The mace weighs nothing and has the same stats as regular unenchanted Daedric Mace, however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "bound-spear",
@@ -601,7 +766,11 @@
       "price": 140,
       "description": "Summons a Daedra from the realms of Oblivion to take the form of a spectral spear and equips it to the caster. The spear weighs nothing and has the same stats as regular unenchanted Daedric Spear, however it also adds +1 to its hit chance roll. It replaces any currently equipped weapon. When the spell ends the previously equipped weapon is equipped again. Lasts for 4 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "command-creature",
@@ -615,7 +784,11 @@
       "price": 850,
       "description": "Cast this spell on a target you can see in 60ft range, the creature must succeed a Willpower saving throw according to your conjuration spell save dc, on a failed save you take control of the creature’s actions for 1min or 6 rounds, if the save is successful then the spell has no effect but the magicka is still spent. This spell does NOT work on humanoids.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": 6
     },
     {
       "id": "command-humanoid",
@@ -629,7 +802,11 @@
       "price": 1000,
       "description": "Cast this spell on a target you can see in 60ft range, the humanoid must succeed a Willpower saving throw according to your conjuration spell save dc, on a failed save you take control of the humanoid’s actions for 1min or 6 rounds, if the save is successful then the spell has no effect but the magicka is still spent. This spell does NOT work on creatures.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": 6
     },
     {
       "id": "summon-ancestral-ghost",
@@ -643,7 +820,11 @@
       "price": 90,
       "description": "Summons an ancestral ghost next to the caster, you have complete control over the ghost’s actions. Use the ancestral ghost stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-bonelord",
@@ -657,7 +838,11 @@
       "price": 360,
       "description": "Summons a Bonelord next to the caster, you have complete control over the Bonelord’s actions. Use the Bonelord stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-least-bonewalker",
@@ -671,7 +856,11 @@
       "price": 160,
       "description": "Summons a Least Bonewalker next to the caster, you have complete control over the walker’s actions. Use the Least Bonewalker stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-greater-bonewalker",
@@ -685,7 +874,11 @@
       "price": 220,
       "description": "Summons a Greater Bonewalker next to the caster, you have complete control over the walker’s actions. Use the Greater Bonewalker stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-centurion-sphere",
@@ -699,7 +892,11 @@
       "price": 360,
       "description": "Summons a Dwemer Centurion Sphere next to the caster, you have complete control over the sphere’s actions. Use the Centurion Sphere stat block to see abilities. Lasts 12 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": 12
     },
     {
       "id": "summon-clannfear",
@@ -713,7 +910,11 @@
       "price": 320,
       "description": "Summons a Clannfear next to the caster, you have complete control over it’s actions. Use the Clannfear stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-daedroth",
@@ -727,7 +928,11 @@
       "price": 520,
       "description": "Summons a Daedroth next to the caster, you have complete control over it’s actions. Use the Daedroth stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-dremora",
@@ -741,7 +946,11 @@
       "price": 440,
       "description": "Summons a Dremora next to the caster, you have complete control over it’s actions. Use the Dremora stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-flame-atronach",
@@ -755,7 +964,11 @@
       "price": 340,
       "description": "Summons a Flame Atronach next to the caster, you have complete control over it’s actions. Use the Flame Atronach stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-frost-atronach",
@@ -769,7 +982,11 @@
       "price": 400,
       "description": "Summons a Frost Atronach next to the caster, you have complete control over it’s actions. Use the Frost Atronach stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-storm-atronach",
@@ -783,7 +1000,11 @@
       "price": 750,
       "description": "Summons a Storm Atronach next to the caster, you have complete control over it’s actions. Use the Storm Atronach stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-golden-saint",
@@ -797,7 +1018,11 @@
       "price": 1500,
       "description": "Summons a Golden Saint next to the caster, you have complete control over it’s actions. Use the Golden Saint stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 5,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-hunger",
@@ -811,7 +1036,11 @@
       "price": 460,
       "description": "Summons a Hunger next to the caster, you have complete control over it’s actions. Use the Hunger stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-scamp",
@@ -825,7 +1054,11 @@
       "price": 180,
       "description": "Summons a Scamp next to the caster, you have complete control over it’s actions. Use the Scamp stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-skeletal-minion",
@@ -839,7 +1072,11 @@
       "price": 160,
       "description": "Summons a Skeletal Minion next to the caster, you have complete control over it’s actions. Use the Skeletal Minion stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "summon-winged-twilight",
@@ -853,7 +1090,11 @@
       "price": 1200,
       "description": "Summons a Winged Twilight next to the caster, you have complete control over it’s actions. Use the Winged Twilight stat block to see abilities. Lasts 6 rounds or until defeated.",
       "levelRank": 5,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "blessed-touch",
@@ -867,7 +1108,11 @@
       "price": 140,
       "description": "If an undead enemy is within melee range of the caster when they cast this spell, the undead makes a willpower saving throw to resist the spell’s effect, on a failed save the undead gains the Fear condition and they roll a willpower saving throw every turn until they succeed.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "turn-undead",
@@ -881,7 +1126,11 @@
       "price": 280,
       "description": "In a 30ft cone originating from the caster, all undead targets need to roll a willpower saving throw, on a failed the undead gain the Fear condition and have to roll a willpower saving throw every turn until they succeed.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "evil-eye",
@@ -895,7 +1144,20 @@
       "price": 120,
       "description": "Cast this spell on a target in melee range, on hit damage their personality attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "personality",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "clench",
@@ -909,7 +1171,20 @@
       "price": 160,
       "description": "Cast this spell on a target in melee range, on hit damage their speed attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "speed",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "emasculate",
@@ -923,7 +1198,20 @@
       "price": 180,
       "description": "Cast this spell on a target in melee range, on hit damage their endurance attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "endurance",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "fuddle",
@@ -937,7 +1225,20 @@
       "price": 160,
       "description": "Cast this spell on a target in melee range, on hit damage their intelligence attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "intelligence",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "hex",
@@ -951,7 +1252,20 @@
       "price": 140,
       "description": "Cast this spell on a target in melee range, on hit damage their Luck attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "luck",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "stumble",
@@ -965,7 +1279,20 @@
       "price": 180,
       "description": "Cast this spell on a target in melee range, on hit damage their agility attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "agility",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "woe",
@@ -979,7 +1306,20 @@
       "price": 160,
       "description": "Cast this spell on a target in melee range, on hit damage their willpower attribute by 1d4-1 points(minimum 1).",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "damageAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "willpower",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "fleabite",
@@ -993,7 +1333,18 @@
       "price": 40,
       "description": "Cast on a target in melee range, on hit damage their fatigue by 1d4 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "fatigue",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "doze",
@@ -1007,7 +1358,18 @@
       "price": 60,
       "description": "Cast on a target in melee range, on hit damage their fatigue by 1d6 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d6",
+          "type": "fatigue",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "hornhand",
@@ -1021,7 +1383,18 @@
       "price": 90,
       "description": "Cast on a target in melee range, on hit damage their fatigue by 1d8 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "fatigue",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "spirit-knife",
@@ -1035,7 +1408,18 @@
       "price": 30,
       "description": "Cast on a target in melee range, on hit damage their health by 1d4 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "health",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "black-hand",
@@ -1049,7 +1433,18 @@
       "price": 40,
       "description": "Cast on a target in melee range, on hit damage their health by 1d6 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d6",
+          "type": "health",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "heartbite",
@@ -1063,7 +1458,18 @@
       "price": 120,
       "description": "Cast on a target in melee range, on hit damage their health by 2d8 points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "health",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "soulpinch",
@@ -1077,7 +1483,18 @@
       "price": 30,
       "description": "Cast on a target in melee range, on hit damage their magicka by 1d6 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d6",
+          "type": "magicka",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "brainleech",
@@ -1091,7 +1508,18 @@
       "price": 60,
       "description": "Cast on a target in melee range, on hit damage their magicka by 2d8 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "magicka",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "armor-eater",
@@ -1105,7 +1533,11 @@
       "price": 100,
       "description": "Cast on a target in melee range, on hit disintegrate their armor’s durability by 100 points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "weapon-eater",
@@ -1119,7 +1551,11 @@
       "price": 100,
       "description": "Cast on a target in melee range, on hit disintegrate their weapon’s durability by 100 points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "clumsy-touch",
@@ -1133,7 +1569,20 @@
       "price": 120,
       "description": "Cast this spell on a target in melee range, on hit drain their agility attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "agility",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "distraction",
@@ -1147,7 +1596,20 @@
       "price": 100,
       "description": "Cast this spell on a target in melee range, on hit drain their intelligence attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "intelligence",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "enervate",
@@ -1161,7 +1623,20 @@
       "price": 120,
       "description": "Cast this spell on a target in melee range, on hit drain their endurance attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "endurance",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "spite",
@@ -1175,7 +1650,20 @@
       "price": 100,
       "description": "Cast this spell on a target in melee range, on hit drain their personality attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "personality",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "temptation",
@@ -1189,7 +1677,20 @@
       "price": 110,
       "description": "Cast this spell on a target in melee range, on hit drain their willpower attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "willpower",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "torpor",
@@ -1203,7 +1704,20 @@
       "price": 110,
       "description": "Cast this spell on a target in melee range, on hit drain their speed attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "speed",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "strength-leech",
@@ -1217,7 +1731,20 @@
       "price": 120,
       "description": "Cast this spell on a target in melee range, on hit drain their strength attribute by 1d4-1 points(minimum 1) for 6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d4-1",
+          "type": "drainAttribute",
+          "when": "hit",
+          "halfOnSave": false,
+          "attribute": "strength",
+          "minimum": 1
+        }
+      ],
+      "durationTurns": 6
     },
     {
       "id": "firebite",
@@ -1231,7 +1758,18 @@
       "price": 60,
       "description": "Cast on a target in melee range, on hit doing 1d12 fire damage.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d12",
+          "type": "fire",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "fireball",
@@ -1245,7 +1783,18 @@
       "price": 70,
       "description": "You hurl a mote of fire at a target within 120ft range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Fire damage.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d10",
+          "type": "fire",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "cruel-firebloom",
@@ -1259,7 +1808,18 @@
       "price": 300,
       "description": "A flaming flower blooms from an unoccupied space on the ground in a 90ft range, the flower occupies a spherical area of 10ft, anyone who starts or ends their turn in that 10ft area must make an agility saving throw, taking 2d8 fire damage on a failed save and half as much on a successful one. Lasts for 4 turns.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "fire",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": 4
     },
     {
       "id": "greater-fireball",
@@ -1273,7 +1833,18 @@
       "price": 200,
       "description": "Cast this spell to create a 10ft-diameter sphere of fire in an unoccupied space on the ground within a 120ft range, anyone caught in that 10ft space makes an agility saving throw, taking 3d8 fire damage on a failed save and half as much on a successful one.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "3d8",
+          "type": "fire",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "fire-storm",
@@ -1287,7 +1858,18 @@
       "price": 300,
       "description": "A fiery blast whirls originating from your hands in a 30ft cone, anyone caught in the cone must make an agility saving throw, taking 4d8 fire damage on a failed save and half as much on a successful one.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "4d8",
+          "type": "fire",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "gods-fire",
@@ -1301,7 +1883,18 @@
       "price": 850,
       "description": "Cast this spell to create a 20ft-diameter sphere of fire in an unoccupied space on the ground within a 120ft range, anyone caught in that 20ft area must succeed an agility saving throw taking 10d6 fire damage on a failed save and half as much on a successful save.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "10d6",
+          "type": "fire",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "frostbite",
@@ -1315,7 +1908,18 @@
       "price": 70,
       "description": "Cast this spell on a target in melee range, on hit doing 1d12 frost damage and reducing the targets movement by 10ft until the end of their next turn.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d12",
+          "type": "frost",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "frostball",
@@ -1329,7 +1933,18 @@
       "price": 80,
       "description": "You hurl a bolt of frost at a target within 120ft range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 Frost damage. Reduces the target’s movement by 10ft until the end of their next turn.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d10",
+          "type": "frost",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "greater-frostball",
@@ -1343,7 +1958,18 @@
       "price": 260,
       "description": "Cast this spell to create a 10ft-diameter sphere of frost in an unoccupied space on the ground within a 120ft range, anyone caught in that 10ft space makes an agility saving throw, taking 3d10 frost damage on a failed save and half as much on a successful one. A failed save also reduces the target’s movement by 15ft until the end of their next turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "3d10",
+          "type": "frost",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "frost-storm",
@@ -1357,7 +1983,18 @@
       "price": 340,
       "description": "A freezing wind flows originating from your hands in a 30ft cone, anyone caught in the cone must make an agility saving throw, taking 4d8 frost damage on a failed save and half as much on a successful one. On a failed save also reduces target movement by 30ft until the end of their next turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "4d8",
+          "type": "frost",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "gods-frost",
@@ -1371,7 +2008,18 @@
       "price": 1200,
       "description": "Cast this spell to create a 20ft-diameter sphere of frost in an unoccupied space on the ground within a 120ft range, anyone caught in that 20ft area must succeed an agility saving throw taking 10d6 frost damage on a failed save and half as much on a successful save. On a failed save the target is also frozen in place and cannot act until the end of their next turn.",
       "levelRank": 5,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "10d6",
+          "type": "frost",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "venomous-hand",
@@ -1385,7 +2033,24 @@
       "price": 50,
       "description": "Cast on a target in melee range, on hit damage their health by 1d6 points and poison them for 1d6 poison damage if they fail an endurance saving throw, if they succeed then they take no poison damage only regular damage.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": "endurance",
+      "damage": [
+        {
+          "dice": "1d6",
+          "type": "health",
+          "when": "hit",
+          "halfOnSave": false
+        },
+        {
+          "dice": "1d6",
+          "type": "poison",
+          "when": "failedSave",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "poison-spray",
@@ -1399,7 +2064,25 @@
       "price": 120,
       "description": "Sprays a poison line 30ft in front of you originating from your hand dealing 1d12 poison damage to anyone who fails an endurance saving throw, where the poison lands on the ground at the end of that 30ft, it leaves a 5ft-diameter poison puddle, anyone that starts or ends their turn on the puddle takes an extra 1d6 poison damage, the puddle lasts for 2 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "endurance",
+      "damage": [
+        {
+          "dice": "1d12",
+          "type": "poison",
+          "when": "failedSave",
+          "halfOnSave": false
+        },
+        {
+          "dice": "1d6",
+          "type": "poison",
+          "when": "auto",
+          "halfOnSave": false,
+          "note": "puddle"
+        }
+      ],
+      "durationTurns": 2
     },
     {
       "id": "poison-bloom",
@@ -1413,7 +2096,18 @@
       "price": 380,
       "description": "A poisonous flower blooms from an unoccupied space on the ground in a 90ft range, the flower occupies a spherical area of 10ft and expands by 10ft every turn for 3 turns, anyone who starts or ends their turn in that area must make an endurance saving throw, taking 2d10 poison damage on a failed save and half as much on a successful one.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "endurance",
+      "damage": [
+        {
+          "dice": "2d10",
+          "type": "poison",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": 3
     },
     {
       "id": "viperbolt",
@@ -1427,7 +2121,26 @@
       "price": 120,
       "description": "Cast this spell on a target you can see in 100ft range, on hit deals poison damage to the target for 2 rounds, the first round it does 1d10 poison damage, the second round it does 1d6 poison damage.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d10",
+          "type": "poison",
+          "when": "hit",
+          "halfOnSave": false,
+          "note": "first round"
+        },
+        {
+          "dice": "1d6",
+          "type": "poison",
+          "when": "hit",
+          "halfOnSave": false,
+          "note": "second round"
+        }
+      ],
+      "durationTurns": 2
     },
     {
       "id": "deadly-poison",
@@ -1441,7 +2154,24 @@
       "price": 320,
       "description": "Cast on a target in melee range, on a hit the target takes 3d12 poison damage, additionally the target must make an endurance saving throw taking 2d8 poison damage on a failed save and none on a successful one, but they still take the original damage if the spell hits.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": "endurance",
+      "damage": [
+        {
+          "dice": "3d12",
+          "type": "poison",
+          "when": "hit",
+          "halfOnSave": false
+        },
+        {
+          "dice": "2d8",
+          "type": "poison",
+          "when": "failedSave",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "toxic-cloud",
@@ -1455,7 +2185,18 @@
       "price": 850,
       "description": "Cast on an unoccupied spot on the ground you can see in 60ft range, creates a cloud of toxic air in a 30ft sphere, targets that start or end their turn inside the cloud must make an endurance saving throw, taking 5d10 poison damage on a failed save and half as much on a successful one. Lasts for 3 turns.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "endurance",
+      "damage": [
+        {
+          "dice": "5d10",
+          "type": "poison",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": 3
     },
     {
       "id": "shocking-grasp",
@@ -1469,7 +2210,18 @@
       "price": 50,
       "description": "Cast on a target in melee range, on hit dealing 1d8 shock damage on hit. Target cannot make an opportunity attack against you until the end of their next turn.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "shock",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "stormhand",
@@ -1483,7 +2235,24 @@
       "price": 120,
       "description": "Cast on a target in melee range, on hit damaging their health by 1d8 points and dealing 1d8 shock damage. Target cannot make an opportunity attack against you until the end of their next turn.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "melee",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d8",
+          "type": "health",
+          "when": "hit",
+          "halfOnSave": false
+        },
+        {
+          "dice": "1d8",
+          "type": "shock",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "sparks",
@@ -1497,7 +2266,18 @@
       "price": 320,
       "description": "A 5ft wide, 40ft long beam of electric energy bursts forward from your hands, anyone standing in that beam must make a willpower saving throw, taking 4d8 shock damage on a failed save and half as much on a successful one. Targets that fail the save cannot make opportunity attacks until the end of their next turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [
+        {
+          "dice": "4d8",
+          "type": "shock",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "shockball",
@@ -1511,7 +2291,18 @@
       "price": 80,
       "description": "You hurl a lightning ball at a target within 120ft range. Make a ranged spell attack against the target. On a hit, the target takes 1d10 shock damage. Targets hit cannot make opportunity attacks until the end of their next turn.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [
+        {
+          "dice": "1d10",
+          "type": "shock",
+          "when": "hit",
+          "halfOnSave": false
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "greater-shockball",
@@ -1525,7 +2316,18 @@
       "price": 260,
       "description": "Cast this spell to create a 10ft-diameter sphere of lightning in an unoccupied space on the ground within a 120ft range, anyone caught in that 10ft space makes an agility saving throw, taking 3d10 shock damage on a failed save and half as much on a successful one. Targets hit cannot make opportunity attacks until the end of their next turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "3d10",
+          "type": "shock",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "shockbloom",
@@ -1539,7 +2341,18 @@
       "price": 340,
       "description": "A bolt of lightning strikes an unoccupied space on the ground in a 90ft range, an electrified flower blooms from the spot, the flower occupies a spherical area of 15ft, anyone who starts or ends their turn in that 15ft area must make a willpower saving throw taking 2d8 shock damage on a failed save and half as much on a successful one. Targets that fail the save cannot make opportunity attacks until the end of their next turn. Lasts for 4 turns.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [
+        {
+          "dice": "2d8",
+          "type": "shock",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": 4
     },
     {
       "id": "lightning-bolt",
@@ -1553,7 +2366,18 @@
       "price": 800,
       "description": "A 10ft wide, 100ft long beam of electric energy bursts forward from your hands, anyone standing in that beam must make a willpower saving throw, taking 8d8 shock damage on a failed save and half as much on a successful one. Targets that fail the save cannot make opportunity attacks until the end of their next turn.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [
+        {
+          "dice": "8d8",
+          "type": "shock",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "weakness-to-common-disease",
@@ -1567,7 +2391,11 @@
       "price": 40,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to common diseases for 10 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "weakness-to-fire",
@@ -1581,7 +2409,11 @@
       "price": 140,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to fire for 10 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "weakness-to-frost",
@@ -1595,7 +2427,11 @@
       "price": 140,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to frost for 10 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "weakness-to-shock",
@@ -1609,7 +2445,11 @@
       "price": 140,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to shock for 10 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "weakness-to-poison",
@@ -1623,7 +2463,11 @@
       "price": 120,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to poison for 10 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "weakness-to-magicka",
@@ -1637,7 +2481,11 @@
       "price": 160,
       "description": "Cast on a target you can see in 30ft range, on hit the target gains a weakness to magicka for 10 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": 10
     },
     {
       "id": "crying-eye",
@@ -1651,7 +2499,11 @@
       "price": 30,
       "description": "Cast on a target you can see in 60 ft range, on hit the target’s vision is reduced by 10ft for 1d4 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "erelvams-wild-sty",
@@ -1665,7 +2517,11 @@
       "price": 70,
       "description": "Cast on a target you can see in 80 ft range, on hit the target’s vision is reduced by 30ft for 1d6 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "alads-caliginy",
@@ -1679,7 +2535,11 @@
       "price": 140,
       "description": "Cast on a target you can see in 120 ft range, on hit the target’s vision is reduced by 60ft for 1d8 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "calm-creature",
@@ -1693,7 +2553,11 @@
       "price": 160,
       "description": "Cast on a creature you can see in 60 ft range, the creature makes a personality saving throw, on a successful save the creature continues its intent, but on a failed one the creature is calmed and stops attacking for 1d6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "calm-humanoid",
@@ -1707,7 +2571,11 @@
       "price": 160,
       "description": "Cast on a humanoid you can see in 60 ft range, the humanoid makes a personality saving throw, on a successful save the humanoid continues its intent, but on a failed one it is calmed and stops attacking for 1d6 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "chameleon",
@@ -1721,7 +2589,11 @@
       "price": 30,
       "description": "Cast this spell on yourself to add +1d4 to your next sneak roll.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "golanars-eye-maze",
@@ -1735,7 +2607,11 @@
       "price": 40,
       "description": "Cast this spell on yourself to add +1d6 to your next sneak roll.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shadow-form",
@@ -1749,7 +2625,11 @@
       "price": 50,
       "description": "Cast this spell on yourself to add +1d8 to your next sneak roll.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shadow-weave",
@@ -1763,7 +2643,11 @@
       "price": 100,
       "description": "Cast this spell on yourself to add +1d10 to your next sneak roll. Also grants a disadvantage to the next weapon attack made against you.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shadowmask",
@@ -1777,7 +2661,11 @@
       "price": 70,
       "description": "Cast this spell on yourself to add +1d12 to your next sneak roll.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "mephalas-skill",
@@ -1791,7 +2679,11 @@
       "price": 120,
       "description": "Cast this spell on yourself to add +1d12 to your next sneak roll. Also grants you an advantage on your next weapon hit roll.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "charming-touch",
@@ -1805,7 +2697,11 @@
       "price": 140,
       "description": "Cast on a target in melee range, they must succeed a personality saving throw or be charmed, forcing them to like the caster for 1h, granting you an advantage on your next speechcraft roll against that target.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "charm-mortal",
@@ -1819,7 +2715,11 @@
       "price": 200,
       "description": "Cast this spell on a target you can see in 60ft range, they must succeed a personality saving throw or be charmed, forcing them to like the caster for 1h, granting you an advantage AND allowing you to add +1d4 on your next speechcraft roll against that target.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "demoralize-creature",
@@ -1833,7 +2733,11 @@
       "price": 320,
       "description": "A 30ft cone of hazy green light shines from your hands, creatures caught in the cone must make a personality saving throw, on a failed save they become fearful of the caster and cannot attack them until they succeed the saving throw, additionally targets try their best to avoid the caster only being able to move away from them. Can attack other creatures and humanoids as normal. They can attempt the saving throw each turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "demoralize-humanoid",
@@ -1847,7 +2751,11 @@
       "price": 320,
       "description": "A 30ft cone of hazy green light shines from your hands, humanoids caught in the cone must make a personality saving throw, on a failed save they become fearful of the caster and cannot attack them until they succeed the saving throw, additionally targets try their best to avoid the caster only being able to move away from them. Can attack other creatures and humanoids as normal. They can attempt the saving throw each turn.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "frenzy-creature",
@@ -1861,7 +2769,11 @@
       "price": 300,
       "description": "You hurl a raging red ball of light at a creature you can see in 60ft range, the creature makes a personality saving throw, on a failed save the creature becomes frenzied and attacks the closest being, be it friend or foe. The creature can attempt the saving throw each turn until it succeeds, freeing it of the frenzy effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "frenzy-humanoid",
@@ -1875,7 +2787,11 @@
       "price": 340,
       "description": "Your hand glows with a violent red light, cast on a humanoid in 60ft range, they must make a personality saving throw, on a failed save the humanoid becomes frenzied and attacks the closest being, be it friend or foe. The creature can attempt the saving throw each turn until it succeeds, freeing it of the frenzy effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "rally-beast",
@@ -1889,7 +2805,11 @@
       "price": 100,
       "description": "Cast on a willing creature in 30ft range, the creature becomes immune to demoralize and frenzy effects for 1d6 rounds or 10min.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "rallying-touch",
@@ -1903,7 +2823,11 @@
       "price": 120,
       "description": "Cast on a willing humanoid in melee range, they become immune to demoralize and frenzy effects for 1d6 rounds or 10min.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "brevusas-averted-eyes",
@@ -1917,7 +2841,11 @@
       "price": 100,
       "description": "Cast on self to become invisible for 1d4 rounds or 1min. You are completely invisible and require no sneak checks for the duration of the spell, still requires a sneak check if you cast the spell close to anyone that might hear the casting unless you have silent casting. The invisibility breaks if you interact with anything or attack anyone.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "hide",
@@ -1931,7 +2859,11 @@
       "price": 140,
       "description": "Cast on self to become invisible for 1d6 rounds or 2min. You are completely invisible and require no sneak checks for the duration of the spell, still requires a sneak check if you cast the spell close to anyone that might hear the casting unless you have silent casting. The invisibility breaks if you interact with anything or attack anyone.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "invisibility",
@@ -1945,7 +2877,11 @@
       "price": 180,
       "description": "Cast on self to become invisible for 1d8 rounds or 3min. You are completely invisible and require no sneak checks for the duration of the spell, still requires a sneak check if you cast the spell close to anyone that might hear the casting unless you have silent casting. The invisibility breaks if you interact with anything or attack anyone. If the spell is broken before the duration expires, then add +1d4 to your next sneak roll.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "concealment",
@@ -1959,7 +2895,11 @@
       "price": 450,
       "description": "Cast on self and up to 1d4 willing targets in a 30ft sphere around you. You and the targets become invisible for 1d12 rounds or 30min. You are completely invisible and require no sneak checks for the duration of the spell, still requires a sneak check if you cast the spell close to anyone that might hear the casting unless you have silent casting. The invisibility breaks if you interact with anything or attack anyone.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "magelight",
@@ -1973,7 +2913,11 @@
       "price": 30,
       "description": "Cast on an unoccupied space on the ground in 90ft range, a ball of blue magical light hovers above the ground and shines on the surroundings in a 30ft sphere around it and lasts for 10min. or 1d6 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "night-eye",
@@ -1987,7 +2931,11 @@
       "price": 40,
       "description": "Cast on self, grants you night vision of 60ft in a radius around you, lasts for 1d6 rounds or 10min.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "earwig",
@@ -2001,7 +2949,11 @@
       "price": 60,
       "description": "Cast on a unoccupied space on the ground you can see in a range of 90ft, creates a sound that draws in nearby creatures and humanoids to see what the sound was IF they fail a personality saving throw, on a successful save the spell has no effect on them.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "personality",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "sanctuary",
@@ -2015,7 +2967,11 @@
       "price": 60,
       "description": "Cast on self to give disadvantage to any physical attack made against you for 1d4-1(minimum 1) rounds.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "sothas-grace",
@@ -2029,7 +2985,11 @@
       "price": 110,
       "description": "Cast on self to give disadvantage to any physical attack made against you for 1d6-1(minimum 1) rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "fathers-hand",
@@ -2043,7 +3003,11 @@
       "price": 150,
       "description": "Cast on self to give disadvantage to any physical attack made against you for 1d8-1(minimum 1) rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "paralysis",
@@ -2057,7 +3021,11 @@
       "price": 200,
       "description": "Cast on a target in melee range, the target makes a willpower saving throw, on a failed save the target in paralyzed for 1d4 rounds and cannot act at all until the effect wears off.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "medusas-gaze",
@@ -2071,7 +3039,11 @@
       "price": 1000,
       "description": "A dim green light shines softly from your eyes in a 30ft cone, all targets caught in the cone must make a willpower saving throw, on a failed save the targets are paralyzed and cannot act at all for 1d8 rounds.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "silence",
@@ -2085,7 +3057,11 @@
       "price": 100,
       "description": "Cast on a target you can see in a 30ft range, on hit the target cannot cast any spells for 1d4 rounds or 5min.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "far-silence",
@@ -2099,7 +3075,11 @@
       "price": 200,
       "description": "Cast on a target you can see in a 90ft range, on hit the target cannot cast any spells for 1d8 rounds or 10min.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": "ranged",
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "almsivi-intervention",
@@ -2113,7 +3093,11 @@
       "price": 320,
       "description": "Transports you and the whole party instantly to the nearest Tribunal temple. Good for escaping from a sticky situation, or just as a means of fast transportation. The temples to which you can be transported are in the following places: Ald’ruhn, Balmora, Gnisis, Molag Mar, Mournhold, Vivec. This spell takes time to cast, around 5min, but if mid combat it takes you 1d6+1 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "divine-intervention",
@@ -2127,7 +3111,11 @@
       "price": 320,
       "description": "Transports you and the whole party instantly to the nearest Imperial Cult shrine, usually found within an Imperial Legion fort. Good for escaping from a sticky situation, or just as a means of fast transportation. You can be transported to the following locations: Buckmoth Legion Fort(Ald’ruhn), Ebonheart, Fort Darius(Gnisis), Moonmoth Legion Fort(Balmora), Fort Pelagiad, Wolverine Hall, Mournhold, Fort Frostmoth. This spell takes time to cast, around 5min, but if mid combat it takes you 1d6+1 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "detect-creature",
@@ -2141,7 +3129,11 @@
       "price": 40,
       "description": "Cast on self to detect any creature in a 100ft radius around you, through walls, smoke or darkness. Lasts until you move.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "detect-enchantment",
@@ -2155,7 +3147,11 @@
       "price": 40,
       "description": "Cast on self to detect all enchanted items in a 100ft radius around you, whether they are carried by someone, in a container or on the ground. Lasts until you move.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "detect-key",
@@ -2169,7 +3165,11 @@
       "price": 40,
       "description": "Cast on self to detect all nearby keys in a 100ft radius around you, whether they are carried by someone, in a container or on the ground. Lasts until you move.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "purge-magic",
@@ -2183,7 +3183,11 @@
       "price": 180,
       "description": "Cast on a willing target in 30ft range to dispel any magical effect they may have active on them, including negative and positive effects.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "almalexias-grace",
@@ -2197,7 +3201,11 @@
       "price": 60,
       "description": "Casting this spell on yourself allows you to open magically trapped containers and doors without being hit by the magical trap’s damage. Lasts for 1min or 1d4 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "dispel",
@@ -2211,7 +3219,11 @@
       "price": 140,
       "description": "Cast on yourself to completely erase any magical spell effect that is currently active on you, including positive and negative effects.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "sothas-mirror",
@@ -2225,7 +3237,11 @@
       "price": 260,
       "description": "Cast as a reaction after being hit by a spell, the enemy caster makes an agility saving throw, on a failed save reflects half the spell’s damage rounded down back onto the enemy caster or half as much on a successful save.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shalidors-mirror",
@@ -2239,7 +3255,18 @@
       "price": 340,
       "description": "Cast as a reaction after being hit by a spell, the enemy caster makes an agility saving throw, on a failed save reflects half the spell’s damage rounded down +1d4 magicka damage back onto the enemy caster or half as much on a successful save.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "1d4",
+          "type": "magic",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "llivams-reversal",
@@ -2253,7 +3280,18 @@
       "price": 700,
       "description": "Cast as a reaction after being hit by a spell, the enemy caster makes an agility saving throw, on a failed save reflects half the spell’s damage rounded down +2d10 magicka damage back onto the enemy caster or half as much on a successful save.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "agility",
+      "damage": [
+        {
+          "dice": "2d10",
+          "type": "magic",
+          "when": "failedSave",
+          "halfOnSave": true
+        }
+      ],
+      "durationTurns": null
     },
     {
       "id": "weak-spelldrinker",
@@ -2267,7 +3305,11 @@
       "price": 90,
       "description": "Cast on yourself as a reaction to absorb 2d4 of the damage of the spell cast against you. Turns the damage absorbed directly into magicka to restore your pool by that many points",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "vivecs-feast",
@@ -2281,7 +3323,11 @@
       "price": 180,
       "description": "Cast on yourself as a reaction to absorb 3d6 of the damage of the spell cast against you. Turns the damage absorbed directly into magicka to restore your pool by that many points",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "tranasas-spelltrap",
@@ -2295,7 +3341,11 @@
       "price": 320,
       "description": "Cast on yourself as a reaction to absorb 4d8 of the damage of the spell cast against you. Turns the damage absorbed directly into magicka to restore your pool by that many points",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "mark",
@@ -2309,7 +3359,11 @@
       "price": 140,
       "description": "Cast this spell on yourself to mark your current location for teleportation. Must be on solid ground. The mark lasts until you choose to change it’s location or remove it.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "recall",
@@ -2323,7 +3377,11 @@
       "price": 400,
       "description": "Cast this spell on yourself and the whole party to transport instantly back to your previously placed Mark. This spell takes time to cast, around 5min, but if mid combat it takes you 1d6+1 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "soul-trap",
@@ -2337,7 +3395,11 @@
       "price": 50,
       "description": "Cast on a target in melee range, the target makes a willpower saving throw, on a failed save the target cannot make an opportunity attack on you and their soul is available for capture for 1d6 rounds if you have an appropriate size soul gem in your inventory. The soul is only captured if the target dies within the rounds of the spell’s duration.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": "willpower",
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "telekinesis",
@@ -2351,7 +3413,11 @@
       "price": 60,
       "description": "Cast this spell on yourself, allows you to manipulate objects from a distance. You can open containers and doors, pick up objects, operate switches or do melee attacks from far away. Roll a 1d6 x 10 to determine the distance you can gain in feet, and also if in combat roll a 1d4 do determine how many rounds the spell lasts.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "rilms-gift",
@@ -2365,7 +3431,11 @@
       "price": 160,
       "description": "Cast on a willing creature in melee range to cure them of any common or blight diseases they might have.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "rilms-cure",
@@ -2379,7 +3449,11 @@
       "price": 60,
       "description": "Cast to cure yourself of any common diseases.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "vivecs-tears",
@@ -2393,7 +3467,11 @@
       "price": 120,
       "description": "Cast to cure yourself of any blight diseases.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "panacea",
@@ -2407,7 +3485,11 @@
       "price": 300,
       "description": "Cast this spell to cure yourself or a willing target in melee range of any poison, common or blight diseases.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "balynas-antidote",
@@ -2421,7 +3503,11 @@
       "price": 50,
       "description": "Cast to cure poison on yourself. Removes any poison effects which last multiple rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "free-action",
@@ -2435,7 +3521,11 @@
       "price": 100,
       "description": "Cast on a target in melee range to cure them of paralysis.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "vitality",
@@ -2449,7 +3539,11 @@
       "price": 40,
       "description": "Cast on yourself to fortify your health by 1d6 temporary points lasting 3 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "blood-gift",
@@ -2463,7 +3557,11 @@
       "price": 100,
       "description": "Cast on yourself to fortify your health by 2d8 temporary points lasting 3 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "daedric-health",
@@ -2477,7 +3575,11 @@
       "price": 250,
       "description": "Cast on yourself to fortify your health by 3d12 temporary points lasting 3 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "enrichment",
@@ -2491,7 +3593,11 @@
       "price": 30,
       "description": "Cast on yourself to fortify your fatigue by 1d6 temporary points lasting 3 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "vigor",
@@ -2505,7 +3611,11 @@
       "price": 40,
       "description": "Cast on yourself to fortify your fatigue by 1d8 temporary points lasting 3 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "daedric-fatigue",
@@ -2519,7 +3629,11 @@
       "price": 140,
       "description": "Cast on yourself to fortify your fatigue by 3d8 temporary points lasting 3 rounds.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shield-of-armiger",
@@ -2533,7 +3647,11 @@
       "price": 50,
       "description": "Cast on yourself to resist blight diseases for 1d6 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "seryns-blessing",
@@ -2547,7 +3665,11 @@
       "price": 60,
       "description": "Cast on yourself to resist blight diseases for 1d8 rounds.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "resist-fire",
@@ -2561,7 +3683,11 @@
       "price": 120,
       "description": "Cast on yourself or a willing target in melee range, grants a resistance to fire damage for 1d6 rounds. If already resistant then grants immunity.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "flameguard",
@@ -2575,7 +3701,11 @@
       "price": 360,
       "description": "Cast on yourself or a willing target in melee range, grants an immunity to fire damage for 1d8 rounds. If already immune then the spell has no effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "resist-frost",
@@ -2589,7 +3719,11 @@
       "price": 120,
       "description": "Cast on yourself or a willing target in melee range, grants a resistance to frost damage for 1d6 rounds. If already resistant then grants immunity.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "frostguard",
@@ -2603,7 +3737,11 @@
       "price": 360,
       "description": "Cast on yourself or a willing target in melee range, grants an immunity to frost damage for 1d8 rounds. If already immune then the spell has no effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "resist-shock",
@@ -2617,7 +3755,11 @@
       "price": 120,
       "description": "Cast on yourself or a willing target in melee range, grants a resistance to shock damage for 1d6 rounds. If already resistant then grants immunity.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "shockguard",
@@ -2631,7 +3773,11 @@
       "price": 360,
       "description": "Cast on yourself or a willing target in melee range, grants an immunity to shock damage for 1d8 rounds. If already immune then the spell has no effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "resist-poison",
@@ -2645,7 +3791,11 @@
       "price": 100,
       "description": "Cast on yourself or a willing target in melee range, grants a resistance to poison damage for 1d6 rounds. If already resistant then grants immunity.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "poisonguard",
@@ -2659,7 +3809,11 @@
       "price": 300,
       "description": "Cast on yourself or a willing target in melee range, grants an immunity to poison damage for 1d8 rounds. If already immune then the spell has no effect.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "resist-magicka",
@@ -2673,7 +3827,11 @@
       "price": 140,
       "description": "Cast on yourself or a willing target in melee range, grants a resistance to non-elemental or poison magicka effects for 1d6 rounds. If already resistant then grants immunity.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "magickguard",
@@ -2687,7 +3845,11 @@
       "price": 600,
       "description": "Cast on yourself or a willing target in melee range, grants an immunity to non-elemental or poison magicka effects for 1d8 rounds. If already immune then the spell has no effect.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-agility",
@@ -2701,7 +3863,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the agility attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-endurance",
@@ -2715,7 +3881,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the endurance attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-intelligence",
@@ -2729,7 +3899,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the intelligence attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-luck",
@@ -2743,7 +3917,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the luck attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-personality",
@@ -2757,7 +3935,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the personality attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-speed",
@@ -2771,7 +3953,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the speed attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-strength",
@@ -2785,7 +3971,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the strength attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "restore-willpower",
@@ -2799,7 +3989,11 @@
       "price": 100,
       "description": "Cast on self or a willing target in melee range to restore the willpower attribute by 1d4 points back up to how many points it should be for your level. Cannot go over your max attribute points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "rest-of-st-merris",
@@ -2813,7 +4007,11 @@
       "price": 30,
       "description": "Cast on self or a willing target in melee range to restore fatigue by 1d4 points. Points restored are permanent until spent like normal.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "stamina",
@@ -2827,7 +4025,11 @@
       "price": 70,
       "description": "Cast on self or a willing target in melee range to restore fatigue by 2d6 points. Points restored are permanent until spent like normal.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "heal-companion",
@@ -2841,7 +4043,11 @@
       "price": 70,
       "description": "Cast on a willing target in melee range, heals the target by 2d6 points.",
       "levelRank": 1,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "balynas-soothing-balm",
@@ -2855,7 +4061,11 @@
       "price": 60,
       "description": "Cast on self, restores health by 1d12 points.",
       "levelRank": 1,
-      "startingSpell": true
+      "startingSpell": true,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "mothers-kiss",
@@ -2869,7 +4079,11 @@
       "price": 110,
       "description": "Cast on self, restores health by 3d6 points.",
       "levelRank": 2,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "hearth-heal",
@@ -2883,7 +4097,11 @@
       "price": 600,
       "description": "Cast on self, a 15ft wide circle originating from you, anyone touching the circle including you is healed by 5d8 points.",
       "levelRank": 4,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     },
     {
       "id": "regenerate",
@@ -2897,7 +4115,11 @@
       "price": 280,
       "description": "Cast on self or a willing target in melee range, heals for 2d10 at the end of your turn for 1d4 rounds.",
       "levelRank": 3,
-      "startingSpell": false
+      "startingSpell": false,
+      "attack": null,
+      "save": null,
+      "damage": [],
+      "durationTurns": null
     }
   ]
 }

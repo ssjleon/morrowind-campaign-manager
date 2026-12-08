@@ -9,6 +9,7 @@ import {
   SpellLevel,
   SpellSchool,
 } from './common';
+import { WeaponSkill } from './weapons.model';
 
 export type CasterTrackName = 'Full' | 'Half' | 'Minor';
 
@@ -40,6 +41,13 @@ export interface SkillProficiencies {
   /** How many the player picks from `options` at character creation. */
   choose: number;
   options: string[];
+}
+
+/** A weapon skill the class is proficient in, possibly only for some of its weapons. */
+export interface WeaponProficiency {
+  skill: WeaponSkill | 'Hand-to-hand';
+  /** Monk: one-handed Blunt Weapons; Barbarian and Monk: thrown Marksman weapons. */
+  only?: 'oneHanded' | 'thrown';
 }
 
 /** A Fighting Style option. `acBonus` is set for the styles that change AC. */
@@ -75,6 +83,8 @@ export interface CharacterClass {
   proficiencies: { armor: string; weapons: string; magic: string; skills: string };
   /** The same skill proficiencies as `proficiencies.skills`, structured. */
   skillProficiencies: SkillProficiencies;
+  /** The same weapon proficiencies as `proficiencies.weapons`, structured. */
+  weaponProficiencies: WeaponProficiency[];
   /** Schools the class is proficient in; empty for classes with Novice spells only. */
   magicSchools: SpellSchool[];
   /** Saving throw proficiencies: both favored attributes (Classes, "How classes work"). */

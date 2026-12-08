@@ -5,8 +5,10 @@ import {
   EncumbranceTierName,
   FightingStyle,
   Modifier,
+  RollPart,
   UnarmoredDefense,
 } from '../models';
+import { ATTRIBUTE_ABBR, sumParts, withoutZeros } from './roll-parts';
 
 /**
  * One piece of armor the character is wearing. Pairs are listed once per piece,
@@ -31,6 +33,8 @@ export interface ArmorClassInput {
   unarmoredDefense?: UnarmoredDefense;
   /** The character's Fighting Style; only styles with an `acBonus` change AC. */
   fightingStyle?: FightingStyle;
+  /** Fortify AC effects the player added (e.g. Dragonskin +4), summed. */
+  effects?: number;
 }
 
 /** The armor type that decides AC, or 'Unarmored' when no armor is worn. */
@@ -100,7 +104,17 @@ export function paysHeavyArmorFatigue(pieces: WornArmorPiece[]): boolean {
  * - Fighting Style: Sword and Board +1 while holding a shield; Skirmisher +1 in light or no armor.
  */
 export function armorClass(input: ArmorClassInput): number {
+  return sumParts(armorClassParts(input));
+}
+
+/**
+ * armorClass() as a labelled breakdown, for the AC shield's tooltip: "Base 10 + Agi 2 +
+ * Armor 3 + Shield 1 ...". Parts that add nothing are left out (but Base and the attribute
+ * mod always show).
+ */
+export function armorClassParts(input: ArmorClassInput): RollPart[] {
   const { pieces, shieldAc = 0, modifiers = [], encumbrance, unarmoredDefense } = input;
+  const effects = { label: 'Effects', value: input.effects ?? 0 };
   const hasShield = shieldAc > 0;
   const styleBonus = (type: EffectiveArmorType) => {
     const bonus = input.fightingStyle?.acBonus;
@@ -133,30 +147,49 @@ export function armorClass(input: ArmorClassInput): number {
       unarmoredDefense && (unarmoredDefense.shieldAllowed || !hasShield)
         ? mod(unarmoredDefense.attribute)
         : 0;
-    return (
-      10 +
-      mod('speed') +
-      classDefense +
-      shieldAc +
-      racialBonus('Unarmored') +
-      styleBonus('Unarmored')
+    return withoutZeros(
+      [
+        { label: 'Base', value: 10 },
+        { label: 'Spd', value: mod('speed') },
+        {
+          label: unarmoredDefense
+            ? `Unarmored defense (${ATTRIBUTE_ABBR[unarmoredDefense.attribute]})`
+            : 'Class',
+          value: classDefense,
+        },
+        { label: 'Shield', value: shieldAc },
+        { label: 'Racial', value: racialBonus('Unarmored') },
+        { label: 'Fighting style', value: styleBonus('Unarmored') },
+        effects,
+      ],
+      ['Base', 'Spd'],
     );
   }
 
   const governingMod = (type: ArmorType) => mod(type === 'Light' ? 'agility' : 'endurance');
   const type = armorType(pieces, governingMod, racialBonus);
-  const attributeMod = hasHeavierPieces(pieces)
-    ? Math.min(mod('agility'), mod('endurance'))
-    : governingMod(type);
+  const heavier = hasHeavierPieces(pieces);
+  const attribute: AttributeId = heavier
+    ? mod('agility') <= mod('endurance')
+      ? 'agility'
+      : 'endurance'
+    : type === 'Light'
+      ? 'agility'
+      : 'endurance';
+  const attributeLabel = ATTRIBUTE_ABBR[attribute];
 
-  return (
-    10 +
-    attributeMod +
-    armorBonus(totalArmorPoints(pieces)) +
-    shieldAc +
-    racialBonus(type) +
-    attributeAgain(type) +
-    styleBonus(type)
+  return withoutZeros(
+    [
+      { label: 'Base', value: 10 },
+      { label: attributeLabel, value: mod(attribute) },
+      { label: `${type} armor`, value: armorBonus(totalArmorPoints(pieces)) },
+      { label: 'Shield', value: shieldAc },
+      { label: 'Racial', value: racialBonus(type) },
+      { label: 'Birthsign', value: attributeAgain(type) },
+      { label: 'Fighting style', value: styleBonus(type) },
+      effects,
+    ],
+    ['Base', attributeLabel],
   );
 }
 

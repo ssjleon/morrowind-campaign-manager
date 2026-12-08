@@ -1,0 +1,108 @@
+import { AttributeId, AttributeScores, FortifyEffect, FortifyTarget } from '../models';
+import { ATTRIBUTE_MAX } from './final-attributes';
+
+/** The three pools the player tracks. */
+export type PoolName = 'health' | 'magicka' | 'fatigue';
+export type Pools = Record<PoolName, number>;
+export const POOLS: readonly PoolName[] = ['health', 'magicka', 'fatigue'];
+
+/** Taking damage (or spending): never below 0. */
+export function damageResource(current: number, amount: number): number {
+  return Math.max(0, current - amount);
+}
+
+/** Restoring: never above the (fortified) maximum. A value already above it stays. */
+export function restoreResource(current: number, amount: number, max: number): number {
+  return Math.max(current, Math.min(max, current + amount));
+}
+
+/** Every pool brought down to its maximum (after a maximum went down). */
+export function clampPools(current: Pools, max: Pools): Pools {
+  return {
+    health: Math.min(current.health, max.health),
+    magicka: Math.min(current.magicka, max.magicka),
+    fatigue: Math.min(current.fatigue, max.fatigue),
+  };
+}
+
+/** The total of the active Fortify effects on one target. */
+export function fortifyBonus(effects: readonly FortifyEffect[], target: FortifyTarget): number {
+  return effects.reduce((sum, e) => (e.target === target ? sum + e.amount : sum), 0);
+}
+
+/**
+ * A pool's maximum with Fortify effects: added after everything else, so Fortify Magicka
+ * is not multiplied by the race and birthsign percentages (Basic Rules, Magicka).
+ */
+export function fortifiedMax(
+  baseMax: number,
+  effects: readonly FortifyEffect[],
+  pool: PoolName,
+): number {
+  return baseMax + fortifyBonus(effects, pool);
+}
+
+/**
+ * Adding a Fortify Health / Magicka / Fatigue effect raises the maximum and the current
+ * value by its amount. Other targets leave the pools alone.
+ */
+export function addFortify(
+  effects: readonly FortifyEffect[],
+  current: Pools,
+  effect: FortifyEffect,
+): { effects: FortifyEffect[]; current: Pools } {
+  const pool = effect.target as PoolName;
+  return {
+    effects: [...effects, effect],
+    current: POOLS.includes(pool) ? { ...current, [pool]: current[pool] + effect.amount } : current,
+  };
+}
+
+/**
+ * Removing a Fortify effect lowers the maximum; the current values are clamped to the
+ * new maximums, which the caller works out from the remaining effects (`maxAfter`).
+ */
+export function removeFortify(
+  effects: readonly FortifyEffect[],
+  current: Pools,
+  id: string,
+  maxAfter: (effects: FortifyEffect[]) => Pools,
+): { effects: FortifyEffect[]; current: Pools } {
+  const remaining = effects.filter((e) => e.id !== id);
+  return { effects: remaining, current: clampPools(current, maxAfter(remaining)) };
+}
+
+/**
+ * An attribute's current score: the final score − Damage + Fortify, 0-30. A damaged
+ * attribute can reach 0; Fortify never takes it above 30 (Armory, potions).
+ */
+export function effectiveAttribute(finalScore: number, damage: number, fortify: number): number {
+  return Math.min(ATTRIBUTE_MAX, Math.max(0, finalScore - damage + fortify));
+}
+
+export function effectiveAttributes(
+  finals: AttributeScores,
+  damage: Partial<Record<AttributeId, number>>,
+  effects: readonly FortifyEffect[],
+): AttributeScores {
+  return Object.fromEntries(
+    (Object.keys(finals) as AttributeId[]).map((a) => [
+      a,
+      effectiveAttribute(finals[a], damage[a] ?? 0, fortifyBonus(effects, a)),
+    ]),
+  ) as AttributeScores;
+}
+
+/** Damaging an attribute: the damage never takes the unfortified score below 0. */
+export function damageAttributeScore(
+  damageSoFar: number,
+  amount: number,
+  finalScore: number,
+): number {
+  return Math.min(finalScore, damageSoFar + amount);
+}
+
+/** Restoring an attribute: never above its own normal (unfortified) score, i.e. damage ≥ 0. */
+export function restoreAttributeScore(damageSoFar: number, amount: number): number {
+  return Math.max(0, damageSoFar - amount);
+}

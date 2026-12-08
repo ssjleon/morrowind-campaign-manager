@@ -15,3 +15,6 @@ export * from './inventory.model';
 export * from './roll.model';
 export * from './user.model';
 export * from './background.model';
+export * from './character-defaults';
+export * from './log.model';
+export * from './initiative.model';

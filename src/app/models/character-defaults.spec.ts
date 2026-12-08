@@ -1,0 +1,36 @@
+import { normalizeCharacter } from './character-defaults';
+
+describe('normalizeCharacter', () => {
+  it('turns an older knownSpellIds list into starting known spells and adds the play state', () => {
+    const old = { status: 'active', name: 'Fargoth', knownSpellIds: ['firebite', 'sanctuary'] };
+    expect(normalizeCharacter(old)).toEqual({
+      status: 'active',
+      name: 'Fargoth',
+      knownSpells: [
+        { spellId: 'firebite', source: 'starting' },
+        { spellId: 'sanctuary', source: 'starting' },
+      ],
+      attributeDamage: {},
+      effects: [],
+      powerUses: {},
+      notes: '',
+    });
+  });
+
+  it('keeps a current document as it is', () => {
+    const current = {
+      status: 'active',
+      knownSpells: [{ spellId: 'fireball', source: 'bought', pricePaid: 70 }],
+      attributeDamage: { strength: 2 },
+      effects: [{ id: 'e1', source: 'Potion', target: 'health', amount: 5 }],
+      powerUses: { 'race:Adrenaline Rush': 1 },
+      notes: 'Owes Caius 20 gold',
+    };
+    expect(normalizeCharacter(current)).toEqual(current);
+  });
+
+  it('leaves drafts alone', () => {
+    const draft = { status: 'draft', name: '' };
+    expect(normalizeCharacter(draft)).toBe(draft);
+  });
+});

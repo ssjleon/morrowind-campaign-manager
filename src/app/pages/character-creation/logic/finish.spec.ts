@@ -16,16 +16,25 @@ describe('buildCharacter', () => {
       subclassId: null,
       healthRolls: [],
       attributeScoreImprovements: [],
+      attributeDamage: {},
+      effects: [],
+      powerUses: {},
+      notes: '',
     });
   });
 
   it('gives the free starting spells for the class schools', () => {
-    expect(buildCharacter(completeChoices(), 'u', testData).knownSpellIds).toHaveLength(9);
+    const mage = buildCharacter(completeChoices(), 'u', testData);
+    expect(mage.knownSpells).toHaveLength(9);
+    expect(mage.knownSpells.every((s) => s.source === 'starting')).toBe(true);
     const bard = completeChoices({
       classId: 'bard',
       chosenSkillProficiencies: ['lore', 'insight'],
     });
-    expect(buildCharacter(bard, 'u', testData).knownSpellIds).toEqual(['sanctuary', 'chameleon']);
+    expect(buildCharacter(bard, 'u', testData).knownSpells).toEqual([
+      { spellId: 'sanctuary', source: 'starting' },
+      { spellId: 'chameleon', source: 'starting' },
+    ]);
   });
 
   it('keeps how each attribute was rolled, without pool indexes', () => {
