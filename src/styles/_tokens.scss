@@ -111,3 +111,14 @@ $touch-target: 2.75rem; // 44px minimum tap size
 $content-max-width: 64rem;
 $creation-max-width: 68.75rem; // the character creation panel (1100px)
 $breakpoint-phone: 40rem; // single column below this
+
+// Character sheet
+$breakpoint-tablet: 48rem; // two columns from here
+$breakpoint-desktop: 75rem; // three columns from here (1200px)
+$touch-target-compact: 2rem; // small buttons in dense lists (skills); above WCAG's 24px minimum
+$drawer-width: 24rem; // the combat log / initiative drawers on desktop
+$drawer-height: 60dvh; // the same drawers on phones (from the bottom)
+$ac-shield-size: 7.5rem;
+$color-critical: $color-success-text; // natural 20
+$color-auto-miss: $color-error-text; // natural 1
+$shadow-popover: 0 0.5rem 1.5rem rgba(7, 6, 5, 0.8);

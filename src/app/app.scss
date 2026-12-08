@@ -90,6 +90,12 @@ main {
   &:focus {
     outline: none;
   }
+
+  // The character sheet: the whole width, with a little less side padding.
+  &.full-width {
+    max-width: none;
+    padding-inline: $space-3;
+  }
 }
 
 // In the normal flow at the bottom (main grows to fill the screen), so it never covers content.

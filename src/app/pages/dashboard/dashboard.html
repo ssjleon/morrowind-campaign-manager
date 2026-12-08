@@ -19,6 +19,9 @@
                 @if (c.status === 'draft') {
                   <span class="character-name">{{ c.name || 'Unnamed character' }}</span>
                   <span class="badge">Draft</span>
+                } @else if (c.status === 'deleting') {
+                  <span class="character-name">{{ c.name }}</span>
+                  <span class="badge">Being deleted</span>
                 } @else {
                   <a class="character-name" [routerLink]="['/characters', c.id]">{{ c.name }}</a>
                 }
@@ -49,7 +52,13 @@
                   [disabled]="deleting() === c.id"
                   (click)="remove(c)"
                 >
-                  {{ deleting() === c.id ? 'Deleting…' : 'Delete' }}
+                  {{
+                    deleting() === c.id
+                      ? 'Deleting…'
+                      : c.status === 'deleting'
+                        ? 'Finish deleting'
+                        : 'Delete'
+                  }}
                   <span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
                 </button>
               </div>

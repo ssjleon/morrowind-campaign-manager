@@ -1,0 +1,70 @@
+/**
+ * Test helpers for the character sheet: the real rules data and finished characters.
+ * Only specs import this file, so the JSON never reaches the app bundle.
+ */
+import armorJson from '../../../../../public/data/armor.json';
+import rulesJson from '../../../../../public/data/rules.json';
+import weaponsJson from '../../../../../public/data/weapons.json';
+import {
+  ArmorData,
+  Character,
+  CreationChoices,
+  InventoryItem,
+  RulesData,
+  WeaponsData,
+  WithId,
+} from '../../../models';
+import { buildCharacter } from '../../character-creation/logic/finish';
+import { completeChoices, testData } from '../../character-creation/logic/testing';
+import { SheetData, SheetState } from './derive';
+
+export const sheetData: SheetData = {
+  ...testData,
+  weapons: weaponsJson as WeaponsData,
+  armor: armorJson as ArmorData,
+  rules: rulesJson as unknown as RulesData,
+};
+
+/**
+ * A finished level 1 character. The default is the creation fixture: a High Elf male Mage
+ * born under The Mage, every attribute 12.
+ */
+export function testCharacter(
+  choices: Partial<CreationChoices> = {},
+  overrides: Partial<Character> = {},
+): WithId<Character> {
+  return {
+    ...buildCharacter(completeChoices(choices), 'alice', testData),
+    id: 'char-1',
+    createdAt: new Date('2026-01-01'),
+    updatedAt: new Date('2026-01-01'),
+    ...overrides,
+  };
+}
+
+/** A Nord Warrior born under The Warrior (Warwyrd 3), Sword and Board. */
+export function testWarrior(overrides: Partial<Character> = {}): WithId<Character> {
+  return testCharacter(
+    {
+      raceId: 'nord',
+      classId: 'warrior',
+      fightingStyle: 'Sword and Board',
+      birthsignId: 'the-warrior',
+      birthsignRoll: { method: 'rolled', value: 3 },
+      chosenSkillProficiencies: ['acrobatics', 'lore'],
+    },
+    overrides,
+  );
+}
+
+/** The play state saved on a character. */
+export function stateOf(character: Character): SheetState {
+  const { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes } = character;
+  return { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes };
+}
+
+let nextItem = 0;
+/** An inventory entry with a made-up id. */
+export function item(entry: InventoryItem): WithId<InventoryItem> {
+  return { ...entry, id: `item-${++nextItem}` };
+}

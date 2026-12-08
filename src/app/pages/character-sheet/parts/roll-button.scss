@@ -1,0 +1,86 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: inline-block;
+}
+
+.roll {
+  @include small-button;
+  min-width: 3.25rem;
+}
+
+.action {
+  @include button;
+}
+
+.blocked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.popover {
+  @include bevel-border;
+  @include panel-surface;
+  width: min(22rem, calc(100vw - #{$space-4}));
+  max-height: 70dvh;
+  overflow-y: auto;
+  padding: $space-3 $space-4;
+  box-shadow: $shadow-popover;
+}
+
+.result + .result {
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1px solid $color-brass-dark;
+}
+
+h3 {
+  margin: 0 0 $space-1;
+  font-size: $font-size-base;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $space-2;
+  margin: 0;
+  font-family: $font-heading;
+  font-size: 2rem;
+  line-height: 1.2;
+  color: $color-heading;
+}
+
+.mark {
+  font-family: $font-body;
+  font-size: $font-size-small;
+}
+
+.critical {
+  color: $color-critical;
+}
+
+.miss,
+.problem .detail {
+  color: $color-auto-miss;
+}
+
+.detail,
+.note {
+  margin: $space-1 0 0;
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: $color-text-muted;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-top: $space-3;
+}

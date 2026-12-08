@@ -1,0 +1,456 @@
+/**
+ * Every number the character sheet shows, worked out with the rules functions from what is
+ * saved (the character's choices and play state) and the inventory. Nothing here is
+ * stored. Pure: tested without Angular.
+ */
+import {
+  ArmorData,
+  AttributeId,
+  Birthsign,
+  Character,
+  CharacterClass,
+  CurrentResources,
+  EncumbranceTierName,
+  FatigueBandName,
+  FightingStyle,
+  InventoryItem,
+  KnownSpell,
+  LevelFeature,
+  Modifier,
+  Race,
+  RollPart,
+  RulesData,
+  Skill,
+  SkillsData,
+  Spell,
+  SpellDamage,
+  SpellsData,
+  Subclass,
+  Weapon,
+  WeaponsData,
+  WithId,
+} from '../../../models';
+import { armorClassParts } from '../../../rules/armor-class';
+import { critMin, weaponDamage, weaponHitParts, AttackContext } from '../../../rules/attacks';
+import { attributeModifier } from '../../../rules/attribute-modifier';
+import {
+  attributeCheckParts,
+  initiativeParts,
+  RollContext,
+  savingThrowParts,
+  skillCheckParts,
+} from '../../../rules/checks';
+import { DamageFormula, formatDamage } from '../../../rules/dice-expression';
+import { carryingCapacity, encumbranceTier } from '../../../rules/encumbrance';
+import { carriedWeight, EquipmentData, heldShield, wornPieces } from '../../../rules/equipment';
+import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
+import { finalAttributes } from '../../../rules/final-attributes';
+import { baseMagicka, maxMagicka } from '../../../rules/magicka';
+import { maxHealth } from '../../../rules/max-health';
+import { movementWithLoad } from '../../../rules/movement';
+import { proficiencyBonus } from '../../../rules/proficiency';
+import { raceModifiers } from '../../../rules/race-modifiers';
+import {
+  effectiveAttributes,
+  fortifiedMax,
+  fortifyBonus,
+  PoolName,
+  Pools,
+} from '../../../rules/resources';
+import { hitDiceAvailable, parsePowerUses, PowerUses } from '../../../rules/rests';
+import { sumParts } from '../../../rules/roll-parts';
+import {
+  castProblem,
+  schoolAttribute,
+  spellDamage,
+  spellHitParts,
+  spellSaveDCParts,
+} from '../../../rules/spell-rolls';
+
+/** The rules data the sheet needs, loaded once from public/data/. */
+export interface SheetData {
+  races: Race[];
+  classes: CharacterClass[];
+  birthsigns: Birthsign[];
+  skills: SkillsData;
+  spells: SpellsData;
+  weapons: WeaponsData;
+  armor: ArmorData;
+  rules: RulesData;
+}
+
+/** What the player changes while playing (saved on the character). */
+export type SheetState = Pick<
+  Character,
+  'resources' | 'gold' | 'knownSpells' | 'attributeDamage' | 'effects' | 'powerUses' | 'notes'
+>;
+
+export const COLLAPSED_PROBLEM = "Collapsed: you can't act";
+
+export interface AttributeView {
+  id: AttributeId;
+  name: string;
+  abbr: string;
+  /** The character's own score (race, birthsign, class), without damage or Fortify. */
+  normal: number;
+  damage: number;
+  fortify: number;
+  /** The score used for everything: normal − damage + fortify, 0-30. */
+  current: number;
+  mod: number;
+  check: RollPart[];
+  save: RollPart[];
+  saveProficient: boolean;
+}
+
+export interface SkillView {
+  skill: Skill;
+  abbr: string;
+  proficient: boolean;
+  expertise: boolean;
+  parts: RollPart[];
+  bonus: number;
+}
+
+export interface PoolView {
+  current: number;
+  max: number;
+  /** The maximum without Fortify effects. */
+  baseMax: number;
+  fortify: number;
+}
+
+export interface AttackView {
+  itemId: string;
+  weapon: Weapon;
+  hitParts: RollPart[];
+  hitBonus: number;
+  damage: DamageFormula;
+  damageText: string;
+  critMin: number;
+}
+
+export interface SpellDamageView {
+  damage: SpellDamage;
+  formula: DamageFormula;
+  text: string;
+}
+
+export interface SpellView {
+  spell: Spell;
+  known: KnownSpell;
+  proficient: boolean;
+  hitParts: RollPart[] | null;
+  hitBonus: number | null;
+  saveDC: number | null;
+  saveDCParts: RollPart[] | null;
+  damage: SpellDamageView[];
+  /** Why Cast is disabled; null when it can be cast. */
+  castProblem: string | null;
+}
+
+export interface PowerView {
+  /** Key in Character.powerUses: "race:<name>" or "birthsign:<name>". */
+  key: string;
+  source: 'race' | 'birthsign';
+  name: string;
+  text: string;
+  /** null when the text gives no limit we can track. */
+  uses: PowerUses | null;
+  used: number;
+}
+
+export interface FeatureView {
+  source: string;
+  name: string;
+  text: string;
+  level?: number;
+}
+
+export interface SheetView {
+  race: Race;
+  cls: CharacterClass;
+  birthsign: Birthsign;
+  subclass: Subclass | null;
+  sexLabel: string;
+  level: number;
+  proficiencyBonus: number;
+  movement: number;
+  modifiers: Modifier[];
+  attributes: AttributeView[];
+  mods: Record<AttributeId, number>;
+  pools: Record<PoolName, PoolView>;
+  fatigueBand: FatigueBandName;
+  fatigueMod: number | null;
+  encumbrance: {
+    weight: number;
+    capacity: number;
+    tier: EncumbranceTierName;
+    effects: string;
+  };
+  ac: { total: number; parts: RollPart[] };
+  initiative: { parts: RollPart[]; bonus: number };
+  skills: SkillView[];
+  attacks: AttackView[];
+  spells: SpellView[];
+  powers: PowerView[];
+  features: FeatureView[];
+  hitDice: { die: string; available: number; total: number };
+  /** Why attacks, casting and checks can't be rolled (Collapsed); null when they can. */
+  actProblem: string | null;
+}
+
+/** The current pools: saved values, or the maximums when `resources` is null (full). */
+export function currentPools(resources: CurrentResources | null, max: Pools): Pools {
+  if (!resources) return { ...max };
+  return {
+    health: Math.min(resources.health, max.health),
+    magicka: Math.min(resources.magicka, max.magicka),
+    fatigue: Math.min(resources.fatigue, max.fatigue),
+  };
+}
+
+export function equipmentData(data: SheetData): EquipmentData {
+  return {
+    weapons: data.weapons.weapons,
+    ammunition: data.weapons.ammunition,
+    armorSets: data.armor.armorSets,
+    shields: data.armor.shields,
+  };
+}
+
+/** Works out the whole sheet. Throws if the character refers to rules data that is missing. */
+export function deriveSheet(
+  character: Character,
+  state: SheetState,
+  items: readonly WithId<InventoryItem>[],
+  data: SheetData,
+): SheetView {
+  const race = data.races.find((r) => r.id === character.raceId);
+  const cls = data.classes.find((c) => c.id === character.classId);
+  const birthsign = data.birthsigns.find((b) => b.id === character.birthsignId);
+  if (!race || !cls || !birthsign) throw new Error('The character refers to unknown rules data');
+  const subclass = cls.subclasses.find((s) => s.id === character.subclassId) ?? null;
+
+  const modifiers = [...raceModifiers(race, character.sex), ...birthsign.modifiers];
+  const base = Object.fromEntries(
+    Object.entries(character.baseAttributes).map(([id, roll]) => [id, roll.value]),
+  ) as Record<AttributeId, number>;
+  const normal = finalAttributes(base, modifiers, cls.favoredAttributes);
+  const current = effectiveAttributes(normal, state.attributeDamage, state.effects);
+  const mods = Object.fromEntries(
+    (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
+  ) as Record<AttributeId, number>;
+
+  const level = character.level;
+  const prof = proficiencyBonus(level);
+
+  // Pools: base maximums from the rules, then Fortify effects on top.
+  const baseMax: Pools = {
+    health: maxHealth(
+      cls.hitDie,
+      mods.endurance,
+      mods.strength,
+      character.healthRolls.map((r) => r.value),
+    ),
+    magicka: maxMagicka(baseMagicka(current.intelligence, level), modifiers),
+    fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
+  };
+  const max: Pools = {
+    health: fortifiedMax(baseMax.health, state.effects, 'health'),
+    magicka: fortifiedMax(baseMax.magicka, state.effects, 'magicka'),
+    fatigue: fortifiedMax(baseMax.fatigue, state.effects, 'fatigue'),
+  };
+  const now = currentPools(state.resources, max);
+  const pool = (p: PoolName): PoolView => ({
+    current: now[p],
+    max: max[p],
+    baseMax: baseMax[p],
+    fortify: fortifyBonus(state.effects, p),
+  });
+
+  const band = fatigueBand(now.fatigue, max.fatigue);
+  const fatigueMod = fatigueBandModifier(band);
+
+  const equipment = equipmentData(data);
+  const weight = carriedWeight(items, equipment);
+  const capacity = carryingCapacity(current.strength);
+  const tier = encumbranceTier(weight, capacity);
+
+  const ctx: RollContext = {
+    mods,
+    proficiencyBonus: prof,
+    fatigueMod,
+    encumbrance: tier,
+    modifiers,
+  };
+
+  const attributes = data.skills.attributes.map((info): AttributeView => {
+    const saveProficient = cls.savingThrows.includes(info.id);
+    return {
+      id: info.id,
+      name: info.name,
+      abbr: info.abbr,
+      normal: normal[info.id],
+      damage: state.attributeDamage[info.id] ?? 0,
+      fortify: fortifyBonus(state.effects, info.id),
+      current: current[info.id],
+      mod: mods[info.id],
+      check: attributeCheckParts(info.id, ctx),
+      save: savingThrowParts(info.id, ctx, saveProficient),
+      saveProficient,
+    };
+  });
+
+  const proficientSkills = new Set([
+    ...cls.skillProficiencies.fixed,
+    ...character.chosenSkillProficiencies,
+  ]);
+  const skills = data.skills.skills.map((skill): SkillView => {
+    const training = {
+      proficient: proficientSkills.has(skill.id),
+      expertise: character.expertiseSkillIds.includes(skill.id),
+    };
+    const parts = skillCheckParts(skill, ctx, training);
+    return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts) };
+  });
+
+  const fightingStyle: FightingStyle | undefined =
+    cls.levelOneChoice?.kind === 'fightingStyle'
+      ? cls.levelOneChoice.options.find((s) => s.name === character.fightingStyle)
+      : undefined;
+  const shield = heldShield(items, equipment);
+  const acParts = armorClassParts({
+    pieces: wornPieces(items, equipment),
+    attributeMods: mods,
+    shieldAc: shield?.ac ?? 0,
+    modifiers,
+    encumbrance: tier,
+    unarmoredDefense: cls.unarmoredDefense,
+    fightingStyle,
+    effects: fortifyBonus(state.effects, 'armorClass'),
+  });
+
+  const warwyrd =
+    birthsign.modifiers.some((m) => m.type === 'meleeHitBonus') && character.birthsignRoll
+      ? character.birthsignRoll.value
+      : null;
+  const attackCtx: AttackContext = {
+    ...ctx,
+    weaponProficiencies: cls.weaponProficiencies,
+    warwyrd,
+  };
+  const attacks = items.flatMap((item): AttackView[] => {
+    if (item.kind !== 'weapon' || !item.equipped) return [];
+    const weapon = data.weapons.weapons.find((w) => w.id === item.weaponId);
+    if (!weapon) return [];
+    const hitParts = weaponHitParts(weapon, attackCtx);
+    const damage = weaponDamage(weapon, mods);
+    return [
+      {
+        itemId: item.id,
+        weapon,
+        hitParts,
+        hitBonus: sumParts(hitParts),
+        damage,
+        damageText: formatDamage(damage),
+        critMin: critMin(weapon),
+      },
+    ];
+  });
+
+  const spells = state.knownSpells.flatMap((known): SpellView[] => {
+    const spell = data.spells.spells.find((s) => s.id === known.spellId);
+    if (!spell) return [];
+    const attribute = schoolAttribute(spell, data.spells.schools);
+    const proficient = cls.magicSchools.includes(spell.school);
+    const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient) : null;
+    const dcParts = spell.save
+      ? spellSaveDCParts(attribute, mods[attribute], prof, proficient)
+      : null;
+    return [
+      {
+        spell,
+        known,
+        proficient,
+        hitParts,
+        hitBonus: hitParts ? sumParts(hitParts) : null,
+        saveDCParts: dcParts,
+        saveDC: dcParts ? sumParts(dcParts) : null,
+        damage: spell.damage.map((d) => {
+          const formula = spellDamage(d);
+          return { damage: d, formula, text: formatDamage(formula) };
+        }),
+        castProblem: castProblem(now.magicka, spell.magicka, band),
+      },
+    ];
+  });
+
+  const powers: PowerView[] = [
+    ...race.traits
+      .filter((t) => t.kind === 'power')
+      .map((t) => ({ source: 'race' as const, name: t.name, text: t.text, usesText: t.uses })),
+    ...birthsign.features
+      .filter((f) => f.kind === 'power')
+      .map((f) => ({ source: 'birthsign' as const, name: f.name, text: f.text, usesText: f.uses })),
+  ].map((p) => {
+    const key = `${p.source}:${p.name}`;
+    return {
+      key,
+      source: p.source,
+      name: p.name,
+      text: p.text,
+      uses: parsePowerUses(p.usesText),
+      used: state.powerUses[key] ?? 0,
+    };
+  });
+
+  const upTo = (features: LevelFeature[]) => features.filter((f) => f.level <= level);
+  const features: FeatureView[] = [
+    ...race.traits
+      .filter((t) => t.kind !== 'power')
+      .map((t) => ({ source: race.name, name: t.name, text: t.text })),
+    ...birthsign.features
+      .filter((f) => f.kind !== 'power')
+      .map((f) => ({ source: birthsign.name, name: f.name, text: f.text })),
+    ...upTo(cls.features).map((f) => ({ source: cls.name, ...f })),
+    ...(subclass ? upTo(subclass.features).map((f) => ({ source: subclass.name, ...f })) : []),
+  ];
+
+  const initiative = initiativeParts(mods.agility);
+  return {
+    race,
+    cls,
+    birthsign,
+    subclass,
+    sexLabel: character.sex === 'male' ? 'Male' : 'Female',
+    level,
+    proficiencyBonus: prof,
+    movement: movementWithLoad(mods.speed, tier),
+    modifiers,
+    attributes,
+    mods,
+    pools: { health: pool('health'), magicka: pool('magicka'), fatigue: pool('fatigue') },
+    fatigueBand: band,
+    fatigueMod,
+    encumbrance: {
+      weight,
+      capacity,
+      tier,
+      effects: data.rules.encumbrance.find((e) => e.tier === tier)?.effects ?? '',
+    },
+    ac: { total: sumParts(acParts), parts: acParts },
+    initiative: { parts: initiative, bonus: sumParts(initiative) },
+    skills,
+    attacks,
+    spells,
+    powers,
+    features,
+    hitDice: {
+      die: cls.hitDie,
+      available: hitDiceAvailable(level, state.resources?.hitDiceSpent ?? 0),
+      total: level,
+    },
+    actProblem: band === 'Collapsed' ? COLLAPSED_PROBLEM : null,
+  };
+}

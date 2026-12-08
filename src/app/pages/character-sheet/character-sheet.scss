@@ -1,0 +1,88 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  // Room for the drawer toggles fixed at the bottom on phones.
+  padding-bottom: calc($touch-target-compact + 3 * $space-2);
+  @media (min-width: $breakpoint-tablet) {
+    padding-bottom: 0;
+    padding-right: $space-8;
+  }
+}
+
+.state {
+  text-align: center;
+}
+.state-panel {
+  display: block;
+  max-width: 32rem;
+  margin: $space-4 auto;
+  .button,
+  .button-primary {
+    margin-right: $space-2;
+  }
+}
+
+.sheet {
+  display: grid;
+  gap: $space-4;
+}
+
+.notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  margin: 0;
+  padding: $space-2 $space-3;
+  border: 1px solid $color-error-border;
+  background: $color-error-bg;
+}
+.dismiss {
+  @include button;
+  min-height: $touch-target-compact;
+  padding: 0 $space-2;
+  font-size: $font-size-small;
+}
+
+.columns {
+  display: grid;
+  gap: $space-4;
+  align-items: start;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.desktop .columns {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.15fr);
+}
+.column {
+  display: grid;
+  gap: $space-4;
+  min-width: 0;
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+// Phones: the bars stay visible while scrolling.
+.pinned {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: grid;
+  gap: $space-1;
+  padding: $space-2;
+  @include panel-surface;
+}
+
+.book {
+  @include bevel-border;
+  @include panel-surface;
+  padding: $space-3;
+}
+.book-panel {
+  margin-top: $space-3;
+  &:focus-visible {
+    @include focus-ring;
+  }
+}

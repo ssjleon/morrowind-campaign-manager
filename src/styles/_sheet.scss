@@ -1,0 +1,34 @@
+// Small pieces shared by the character sheet's components. Use with `@use 'sheet' as *;`.
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// A compact button for dense lists (roll buttons, Damage / Restore).
+@mixin small-button {
+  @include button;
+  min-height: $touch-target-compact;
+  padding: 0 $space-2;
+  font-family: $font-body;
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+}
+
+// A plain list without bullets.
+@mixin plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// The heading of a group inside a panel (e.g. a spell school).
+@mixin group-heading {
+  margin: $space-4 0 $space-2;
+  font-family: $font-heading;
+  font-size: $font-size-base;
+  color: $color-heading;
+}
+
+// Text under a value: "+2 from Fortify".
+@mixin muted-small {
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}

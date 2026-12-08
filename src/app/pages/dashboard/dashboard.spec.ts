@@ -34,7 +34,7 @@ const active: WithId<CharacterDoc> = {
 describe('DashboardPage', () => {
   let backend: {
     listMine: ReturnType<typeof vi.fn>;
-    deleteWithInventory: ReturnType<typeof vi.fn>;
+    deleteCharacter: ReturnType<typeof vi.fn>;
   };
   let confirm: { ask: ReturnType<typeof vi.fn> };
   let user: ReturnType<typeof signal<AppUser | null>>;
@@ -47,7 +47,7 @@ describe('DashboardPage', () => {
         active,
         draft('new', '', '2026-03-01'),
       ]),
-      deleteWithInventory: vi.fn(async () => {}),
+      deleteCharacter: vi.fn(async () => {}),
     };
     confirm = { ask: vi.fn(async () => true) };
     TestBed.configureTestingModule({
@@ -112,7 +112,9 @@ describe('DashboardPage', () => {
       expect.objectContaining({ title: 'Delete this draft?' }),
     );
     expect(confirm.ask.mock.calls[0][0].requireText).toBeUndefined();
-    expect(backend.deleteWithInventory).toHaveBeenCalledWith('old');
+    expect(backend.deleteCharacter).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'old', status: 'draft' }),
+    );
     expect(rows(el)).toHaveLength(2);
   });
 
@@ -121,7 +123,7 @@ describe('DashboardPage', () => {
     const { fixture, el } = await render();
     rows(el)[1].querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
-    expect(backend.deleteWithInventory).not.toHaveBeenCalled();
+    expect(backend.deleteCharacter).not.toHaveBeenCalled();
     expect(rows(el)).toHaveLength(3);
   });
 
@@ -138,17 +140,34 @@ describe('DashboardPage', () => {
         requireText: { label: 'Type "Vivec" to confirm', value: 'Vivec' },
       }),
     );
-    expect(backend.deleteWithInventory).toHaveBeenCalledWith('done');
+    expect(backend.deleteCharacter).toHaveBeenCalledWith(
+      expect.objectContaining({ id: 'done', status: 'active' }),
+    );
     expect(rows(el)).toHaveLength(2);
   });
 
   it('keeps the character and shows an error when deleting fails', async () => {
-    backend.deleteWithInventory.mockRejectedValueOnce(new Error('offline'));
+    backend.deleteCharacter.mockRejectedValueOnce(new Error('offline'));
     const { fixture, el } = await render();
     rows(el)[2].querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
     expect(rows(el)).toHaveLength(3);
     expect(el.querySelector('[role=alert]')?.textContent).toContain("Couldn't delete Vivec.");
+  });
+
+  it('finishes a deletion that stopped halfway without asking again', async () => {
+    const halfDeleted = { ...active, status: 'deleting' } as WithId<CharacterDoc>;
+    backend.listMine.mockResolvedValueOnce([halfDeleted]);
+    const { fixture, el } = await render();
+    expect(rows(el)[0].textContent).toContain('Being deleted');
+    expect(rows(el)[0].querySelector('a')).toBeNull();
+    const button = rows(el)[0].querySelector<HTMLButtonElement>('button')!;
+    expect(button.textContent).toContain('Finish deleting');
+    button.click();
+    await fixture.whenStable();
+    expect(confirm.ask).not.toHaveBeenCalled();
+    expect(backend.deleteCharacter).toHaveBeenCalledWith(halfDeleted);
+    expect(rows(el)).toHaveLength(0);
   });
 
   it('shows the empty state when there are no characters', async () => {

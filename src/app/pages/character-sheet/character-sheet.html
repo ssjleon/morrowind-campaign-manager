@@ -1,0 +1,141 @@
+@switch (store.status()) {
+  @case ('loading') {
+    <p class="state" role="status">Loading character…</p>
+  }
+  @case ('missing') {
+    <app-panel class="state-panel" heading="Character not found" [level]="1">
+      <p>This character doesn't exist, or it isn't yours.</p>
+      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+    </app-panel>
+  }
+  @case ('draft') {
+    <app-panel class="state-panel" heading="Still a draft" [level]="1">
+      <p>This character isn't finished yet.</p>
+      <a class="button-primary" [routerLink]="['/characters', id(), 'create']">Continue creating</a>
+    </app-panel>
+  }
+  @case ('error') {
+    <app-panel class="state-panel" heading="Couldn't load the sheet" [level]="1">
+      <p role="alert">Check your connection and try again.</p>
+      <button type="button" class="button" (click)="reload()">Try again</button>
+      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+    </app-panel>
+  }
+  @case ('ready') {
+    <div class="sheet" [class]="layout()">
+      <app-sheet-header />
+
+      @if (store.notice(); as notice) {
+        <p class="notice" role="status">
+          {{ notice }}
+          <button type="button" class="dismiss" (click)="store.notice.set(null)">Dismiss</button>
+        </p>
+      }
+
+      @switch (layout()) {
+        @case ('phone') {
+          <div class="pinned" aria-label="Resources">
+            @for (pool of pools; track pool) {
+              <app-resource-bar
+                [kind]="pool"
+                [current]="store.view()!.pools[pool].current"
+                [max]="store.view()!.pools[pool].max"
+              />
+            }
+          </div>
+          <app-tab-list
+            prefix="section"
+            label="Sheet sections"
+            [tabs]="phoneTabs"
+            [(selected)]="phoneTab"
+          />
+          <div
+            class="column"
+            role="tabpanel"
+            tabindex="0"
+            [id]="panelId('section', phoneTab())"
+            [attr.aria-labelledby]="tabId('section', phoneTab())"
+          >
+            @switch (phoneTab()) {
+              @case ('stats') {
+                <ng-container [ngTemplateOutlet]="stats" />
+              }
+              @case ('combat') {
+                <ng-container [ngTemplateOutlet]="combat" />
+              }
+              @case ('spells') {
+                <app-panel heading="Spells"><app-spells-tab /></app-panel>
+              }
+              @case ('inventory') {
+                <app-panel heading="Inventory"><app-inventory-tab /></app-panel>
+              }
+              @case ('features') {
+                <app-panel heading="Features"><app-features-tab /></app-panel>
+                <app-panel heading="Notes"><app-notes-tab /></app-panel>
+              }
+            }
+          </div>
+        }
+        @case ('tablet') {
+          <div class="columns">
+            <div class="column"><ng-container [ngTemplateOutlet]="stats" /></div>
+            <div class="column">
+              <ng-container [ngTemplateOutlet]="combat" />
+              <ng-container [ngTemplateOutlet]="book" />
+            </div>
+          </div>
+        }
+        @default {
+          <div class="columns">
+            <div class="column"><ng-container [ngTemplateOutlet]="stats" /></div>
+            <div class="column"><ng-container [ngTemplateOutlet]="combat" /></div>
+            <div class="column"><ng-container [ngTemplateOutlet]="book" /></div>
+          </div>
+        }
+      }
+
+      <app-sheet-drawers />
+    </div>
+  }
+}
+
+<ng-template #stats>
+  <app-attributes-panel />
+  <app-saves-panel />
+  <app-skills-panel />
+</ng-template>
+
+<ng-template #combat>
+  <app-resources-panel />
+  <app-defense-panel />
+  <app-effects-panel />
+  <app-attacks-panel />
+</ng-template>
+
+<ng-template #book>
+  <section class="book" aria-label="Spells, inventory, features and notes">
+    <app-tab-list prefix="book" label="Sheet tabs" [tabs]="bookTabs" [(selected)]="bookTab" />
+    <div
+      class="book-panel"
+      role="tabpanel"
+      tabindex="0"
+      [id]="panelId('book', bookTab())"
+      [attr.aria-labelledby]="tabId('book', bookTab())"
+    >
+      @switch (bookTab()) {
+        @case ('spells') {
+          <app-spells-tab />
+        }
+        @case ('inventory') {
+          <app-inventory-tab />
+        }
+        @case ('features') {
+          <app-features-tab />
+        }
+        @case ('notes') {
+          <app-notes-tab />
+        }
+      }
+    </div>
+  </section>
+</ng-template>

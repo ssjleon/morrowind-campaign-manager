@@ -1,4 +1,6 @@
 export const environment = {
+    production: false,
+    useEmulators: false,
     firebaseConfig: {
         apiKey: "AIzaSyAWk4_lQJHZgGMUUq1HG_l8BCOIIZY3R7o",
         authDomain: "morrowind-campaign-manager.firebaseapp.com",

@@ -52,7 +52,7 @@ describe('AccountPage', () => {
     };
     characters = {
       listMine: vi.fn(async () => [{ id: 'c1' }, { id: 'c2' }]),
-      deleteWithInventory: vi.fn(async () => {}),
+      deleteCharacter: vi.fn(async () => {}),
     };
     TestBed.configureTestingModule({
       imports: [AccountPage],
@@ -91,7 +91,7 @@ describe('AccountPage', () => {
 
     deleteButton().click();
     await settle();
-    expect(characters['deleteWithInventory']).toHaveBeenCalledTimes(2);
+    expect(characters['deleteCharacter']).toHaveBeenCalledTimes(2);
     expect(authBackend['deleteCurrentUser']).toHaveBeenCalled();
   });
 

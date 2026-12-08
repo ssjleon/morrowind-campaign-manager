@@ -1,0 +1,126 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// Phones: a bar of toggles at the bottom, the open drawer above it.
+.toggles {
+  position: fixed;
+  z-index: 20;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  gap: $space-2;
+  padding: $space-2;
+  @include panel-surface;
+}
+.toggle {
+  @include small-button;
+  flex: 1;
+  gap: $space-2;
+}
+.badge {
+  min-width: 1.25rem;
+  padding: 0 $space-1;
+  border-radius: 999px;
+  background: $color-brass;
+  color: $color-page;
+  font-size: $font-size-small;
+  text-align: center;
+}
+.drawer {
+  position: fixed;
+  z-index: 19;
+  right: 0;
+  bottom: calc($touch-target-compact + 2 * $space-2);
+  left: 0;
+  height: $drawer-height;
+  overflow-y: auto;
+  padding: $space-3;
+  @include panel-surface;
+  box-shadow: $shadow-popover;
+  &[hidden] {
+    display: none;
+  }
+}
+
+// Wider screens: toggles on the right edge, the drawer full height beside them.
+@media (min-width: $breakpoint-tablet) {
+  .toggles {
+    top: 50%;
+    bottom: auto;
+    left: auto;
+    flex-direction: column;
+    transform: translateY(-50%);
+    &.shifted {
+      right: $drawer-width;
+    }
+  }
+  .drawer {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    width: $drawer-width;
+    height: auto;
+  }
+}
+
+.drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: $space-2;
+  h2 {
+    margin: 0;
+    font-size: $font-size-h2;
+  }
+}
+.close,
+.leave {
+  @include small-button;
+}
+.leave {
+  margin-top: $space-3;
+}
+.entries {
+  @include plain-list;
+}
+.entry {
+  padding: $space-2 0;
+  border-left: 3px solid transparent;
+  padding-left: $space-2;
+  & + & {
+    border-top: 1px solid $color-brass-dark;
+  }
+  &.critical {
+    border-left-color: $color-critical;
+  }
+  &.auto-miss {
+    border-left-color: $color-auto-miss;
+  }
+}
+.order {
+  display: flex;
+  gap: $space-3;
+  align-items: baseline;
+  &.current {
+    border-left-color: $color-brass-light;
+    background: $color-highlight;
+  }
+}
+.value {
+  min-width: 2rem;
+  font-family: $font-heading;
+  color: $color-heading;
+}
+.meta,
+.detail,
+.muted {
+  @include muted-small;
+}
+.muted {
+  margin: 0 0 $space-2;
+}
+.detail {
+  font-variant-numeric: tabular-nums;
+}

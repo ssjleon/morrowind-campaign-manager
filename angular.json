@@ -48,7 +48,13 @@
                   "maximumError": "8kB"
                 }
               ],
-              "outputHashing": "all"
+              "outputHashing": "all",
+              "fileReplacements": [
+                {
+                  "replace": "src/app/dev/dev-tools.ts",
+                  "with": "src/app/dev/dev-tools.prod.ts"
+                }
+              ]
             },
             "development": {
               "optimization": false,
@@ -58,6 +64,21 @@
                 {
                   "replace": "src/environments/environment.ts",
                   "with": "src/environments/environment.development.ts"
+                }
+              ]
+            },
+            "emulator": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true,
+              "fileReplacements": [
+                {
+                  "replace": "src/environments/environment.ts",
+                  "with": "src/environments/environment.emulator.ts"
+                },
+                {
+                  "replace": "src/app/core/emulators.ts",
+                  "with": "src/app/core/emulators.emulator.ts"
                 }
               ]
             }
@@ -72,6 +93,9 @@
             },
             "development": {
               "buildTarget": "morrowind-campaign-manager:build:development"
+            },
+            "emulator": {
+              "buildTarget": "morrowind-campaign-manager:build:emulator"
             }
           },
           "defaultConfiguration": "development"

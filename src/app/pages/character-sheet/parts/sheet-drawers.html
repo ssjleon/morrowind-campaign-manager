@@ -1,0 +1,120 @@
+<div class="toggles" [class.shifted]="open()" role="group" aria-label="Session">
+  <button
+    #toggleButton
+    type="button"
+    class="toggle"
+    data-drawer="log"
+    aria-controls="drawer-log"
+    [attr.aria-expanded]="open() === 'log'"
+    (click)="toggle('log')"
+  >
+    Combat log
+    @if (unread().log) {
+      <span class="badge">{{ unread().log }}<span class="visually-hidden"> new</span></span>
+    }
+  </button>
+  <button
+    #toggleButton
+    type="button"
+    class="toggle"
+    data-drawer="initiative"
+    aria-controls="drawer-initiative"
+    [attr.aria-expanded]="open() === 'initiative'"
+    (click)="toggle('initiative')"
+  >
+    Initiative
+    @if (unread().initiative) {
+      <span class="badge">{{ unread().initiative }}<span class="visually-hidden"> new</span></span>
+    }
+  </button>
+</div>
+
+<section
+  id="drawer-log"
+  class="drawer"
+  aria-labelledby="drawer-log-title"
+  [hidden]="open() !== 'log'"
+>
+  <header class="drawer-head">
+    <h2 id="drawer-log-title">Combat log</h2>
+    <button type="button" class="close" (click)="close()">
+      Close<span class="visually-hidden"> combat log</span>
+    </button>
+  </header>
+  @switch (log().state()) {
+    @case ('loading') {
+      <p class="muted" role="status">Loading the log…</p>
+    }
+    @case ('error') {
+      <p class="field-error" role="alert">
+        Couldn't load the combat log. Reload the page to try again.
+      </p>
+    }
+    @default {
+      @if (entries().length) {
+        <ol class="entries" aria-live="polite">
+          @for (e of entries(); track e.id) {
+            <li
+              class="entry"
+              [class.critical]="e.flag === 'critical'"
+              [class.auto-miss]="e.flag === 'autoMiss'"
+            >
+              <div class="meta">
+                <time>{{ time(e.createdAt) }}</time> · {{ e.characterName }}
+              </div>
+              <div class="text">{{ e.text }}</div>
+              @if (e.detail) {
+                <div class="detail">{{ e.detail }}</div>
+              }
+            </li>
+          }
+        </ol>
+      } @else {
+        <p class="muted">Nothing yet. Your rolls and changes show up here.</p>
+      }
+    }
+  }
+</section>
+
+<section
+  id="drawer-initiative"
+  class="drawer"
+  aria-labelledby="drawer-initiative-title"
+  [hidden]="open() !== 'initiative'"
+>
+  <header class="drawer-head">
+    <h2 id="drawer-initiative-title">Initiative</h2>
+    <button type="button" class="close" (click)="close()">
+      Close<span class="visually-hidden"> initiative</span>
+    </button>
+  </header>
+  @if (!tracker().available) {
+    <p class="muted">Join a campaign to use initiative.</p>
+  } @else {
+    @if (!tracker().encounterActive()) {
+      <p class="muted">No encounter is running.</p>
+    }
+    @if (order().length) {
+      <ol class="entries">
+        @for (e of order(); track e.id) {
+          <li
+            class="entry order"
+            [class.current]="e.id === tracker().currentEntryId()"
+            [attr.aria-current]="e.id === tracker().currentEntryId() ? 'true' : null"
+          >
+            <span class="value">{{ e.value }}</span>
+            <span class="text">{{ e.name }}</span>
+            @if (e.id === tracker().currentEntryId()) {
+              <span class="muted">Current turn</span>
+            }
+          </li>
+        }
+      </ol>
+    } @else {
+      <p class="muted">Nobody has rolled yet. Roll initiative on your sheet to join.</p>
+    }
+    @if (mine()) {
+      <button type="button" class="leave" (click)="leave()">Leave the initiative order</button>
+    }
+  }
+</section>

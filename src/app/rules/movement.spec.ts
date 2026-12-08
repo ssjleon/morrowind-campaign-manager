@@ -1,5 +1,5 @@
 import rules from '../../../public/data/rules.json';
-import { movement } from './movement';
+import { movement, movementWithLoad } from './movement';
 
 describe('movement', () => {
   it('uses the base and step from rules.json', () => {
@@ -17,5 +17,14 @@ describe('movement', () => {
 
   it('never drops below 5 ft', () => {
     expect(movement(-4)).toBe(5);
+  });
+});
+
+describe('movementWithLoad', () => {
+  it('halves movement when Overloaded, in whole 5 ft squares', () => {
+    expect(movementWithLoad(0, 'Heavy')).toBe(30);
+    expect(movementWithLoad(0, 'Overloaded')).toBe(15);
+    expect(movementWithLoad(1, 'Overloaded')).toBe(20);
+    expect(movementWithLoad(-2, 'Overloaded')).toBe(5);
   });
 });

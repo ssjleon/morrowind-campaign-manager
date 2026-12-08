@@ -1,0 +1,203 @@
+import { FortifyEffect } from '../../../models';
+import { deriveSheet } from './derive';
+import { item, sheetData, stateOf, testCharacter, testWarrior } from './testing';
+
+// The fixtures (every attribute 12):
+// - High Elf male Mage, The Mage: Int 14 (+2), Wil 13 (+1), Str 11, Spd 11, others 12 (+1).
+// - Nord male Warrior, The Warrior (Warwyrd 3): Str 14 (+2), End 14 (+2), Int/Agi/Per 11,
+//   Wil/Spd/Lck 12 (+1).
+
+const effect = (target: FortifyEffect['target'], amount: number): FortifyEffect => ({
+  id: `${target}-${amount}`,
+  source: 'Test',
+  target,
+  amount,
+});
+
+describe('deriveSheet', () => {
+  describe('a new High Elf Mage', () => {
+    const mage = testCharacter();
+    const view = deriveSheet(mage, stateOf(mage), [], sheetData);
+
+    it('works out the maximums from the rules', () => {
+      // Health: d8 max 8 + End 1 + Str 0. Magicka: (Int 14 + 2) × (100 + 150 + 50)%.
+      // Fatigue: 8 + Str 0 + End 1 + Agi 1 + Wil 1.
+      expect(view.pools.health).toMatchObject({ current: 9, max: 9 });
+      expect(view.pools.magicka).toMatchObject({ current: 48, max: 48 });
+      expect(view.pools.fatigue).toMatchObject({ current: 11, max: 11 });
+    });
+
+    it('starts full (resources null), Fresh, unarmored and unencumbered', () => {
+      expect(view.fatigueBand).toBe('Fresh');
+      expect(view.fatigueMod).toBe(1);
+      expect(view.ac.total).toBe(10);
+      expect(view.ac.parts).toEqual([
+        { label: 'Base', value: 10 },
+        { label: 'Spd', value: 0 },
+      ]);
+      expect(view.encumbrance).toMatchObject({ weight: 0, capacity: 275, tier: 'Light' });
+      expect(view.movement).toBe(30);
+      expect(view.proficiencyBonus).toBe(2);
+      expect(view.actProblem).toBeNull();
+    });
+
+    it('rolls Firebite to hit with Wil + Prof + High Elf Destruction +2 + Fresh', () => {
+      const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+      expect(firebite.hitParts).toEqual([
+        { label: 'Wil', value: 1 },
+        { label: 'Prof', value: 2 },
+        { label: 'Racial', value: 2 },
+        { label: 'Fatigue', value: 1 },
+      ]);
+      expect(firebite.hitBonus).toBe(6);
+      expect(firebite.saveDC).toBeNull();
+      expect(firebite.damage.map((d) => d.text)).toEqual(['1d12']);
+      expect(firebite.castProblem).toBeNull();
+    });
+
+    it('marks the Mage saving throws (Int, Wil) as proficient', () => {
+      const int = view.attributes.find((a) => a.id === 'intelligence')!;
+      expect(int).toMatchObject({ normal: 14, current: 14, mod: 2, saveProficient: true });
+      expect(int.save).toEqual([
+        { label: 'Int', value: 2 },
+        { label: 'Prof', value: 2 },
+        { label: 'Fatigue', value: 1 },
+      ]);
+    });
+
+    it('lists the class features up to level 1 and the race traits', () => {
+      const names = view.features.map((f) => f.name);
+      expect(names).toContain('Spellcasting');
+      expect(names).toContain('Highborn');
+      expect(names).not.toContain('Meditation'); // level 2
+    });
+
+    it('initiative is d20 + Agility mod', () => {
+      expect(view.initiative).toEqual({ parts: [{ label: 'Agi', value: 1 }], bonus: 1 });
+    });
+  });
+
+  describe('a Nord Warrior with gear', () => {
+    const warrior = testWarrior();
+    const items = [
+      item({ kind: 'weapon', weaponId: 'iron-longsword', quantity: 1, equipped: true }),
+      item({ kind: 'armor', armorSetId: 'iron', slot: 'cuirass', equipped: true }),
+      item({ kind: 'armor', armorSetId: 'iron', slot: 'pauldron', equipped: true }),
+      item({ kind: 'armor', armorSetId: 'iron', slot: 'pauldron', equipped: true }),
+      item({ kind: 'shield', shieldId: 'netch-leather-shield', equipped: true }),
+      item({ kind: 'weapon', weaponId: 'iron-dagger', quantity: 1, equipped: false }),
+    ];
+    const view = deriveSheet(warrior, stateOf(warrior), items, sheetData);
+
+    it('works out AC from the equipped armor, shield, Nord Heavy Armor and Sword and Board', () => {
+      // 10 + End 2 + armor 15 points → 1 + shield 1 + Nord Heavy Armor 1 + Sword and Board 1.
+      expect(view.ac.total).toBe(16);
+      expect(view.ac.parts).toEqual([
+        { label: 'Base', value: 10 },
+        { label: 'End', value: 2 },
+        { label: 'Heavy armor', value: 1 },
+        { label: 'Shield', value: 1 },
+        { label: 'Racial', value: 1 },
+        { label: 'Fighting style', value: 1 },
+      ]);
+    });
+
+    it('lists only equipped weapons as attacks, with the Warwyrd on melee hits', () => {
+      expect(view.attacks).toHaveLength(1);
+      const sword = view.attacks[0];
+      expect(sword.hitParts).toEqual([
+        { label: 'Str', value: 2 },
+        { label: 'Prof', value: 2 },
+        { label: 'Racial', value: 1 },
+        { label: 'Fatigue', value: 1 },
+        { label: 'Warwyrd', value: 3 },
+      ]);
+      expect(sword.hitBonus).toBe(9);
+      expect(sword.damageText).toBe('1d8 + 2');
+      expect(sword.critMin).toBe(20);
+    });
+
+    it('carries everything, worn or not', () => {
+      // Longsword 20, cuirass 30, two pauldrons 10 each, netch shield 6, dagger 3.
+      const dagger = sheetData.weapons.weapons.find((w) => w.id === 'iron-dagger')!.weight;
+      expect(view.encumbrance.weight).toBe(20 + 30 + 10 + 10 + 6 + dagger);
+      expect(view.encumbrance.capacity).toBe(350);
+    });
+
+    it('counts the Nord powers', () => {
+      expect(view.powers.map((p) => [p.key, p.uses?.max, p.used])).toEqual([
+        ['race:North Wind', 1, 0],
+        ['race:Woad', 1, 0],
+      ]);
+    });
+  });
+
+  describe('play state', () => {
+    it('lowers everything derived from a damaged attribute', () => {
+      const mage = testCharacter();
+      const view = deriveSheet(
+        mage,
+        { ...stateOf(mage), attributeDamage: { endurance: 4 } },
+        [],
+        sheetData,
+      );
+      // End 12 → 8: mod +1 → -1, so health 9 → 7 and fatigue 11 → 9.
+      const end = view.attributes.find((a) => a.id === 'endurance')!;
+      expect(end).toMatchObject({ normal: 12, damage: 4, current: 8, mod: -1 });
+      expect(view.pools.health.max).toBe(7);
+      expect(view.pools.fatigue.max).toBe(9);
+    });
+
+    it('adds Fortify Magicka after the percentages, and Fortify Strength to the score', () => {
+      const mage = testCharacter();
+      const effects = [effect('magicka', 10), effect('strength', 5)];
+      const view = deriveSheet(mage, { ...stateOf(mage), effects }, [], sheetData);
+      expect(view.pools.magicka).toMatchObject({ baseMax: 48, max: 58, fortify: 10 });
+      expect(view.attributes.find((a) => a.id === 'strength')).toMatchObject({
+        normal: 11,
+        fortify: 5,
+        current: 16,
+        mod: 3,
+      });
+    });
+
+    it('adds Fortify AC effects to the AC', () => {
+      const mage = testCharacter();
+      const view = deriveSheet(
+        mage,
+        { ...stateOf(mage), effects: [effect('armorClass', 4)] },
+        [],
+        sheetData,
+      );
+      expect(view.ac.total).toBe(14);
+      expect(view.ac.parts).toContainEqual({ label: 'Effects', value: 4 });
+    });
+
+    it('shows saved current values, never above the maximum', () => {
+      const mage = testCharacter();
+      const resources = { health: 50, magicka: 10, fatigue: 2, hitDiceSpent: 1 };
+      const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
+      expect(view.pools.health.current).toBe(9);
+      expect(view.pools.magicka.current).toBe(10);
+      expect(view.fatigueBand).toBe('Weary');
+      expect(view.hitDice).toEqual({ die: 'd8', available: 0, total: 1 });
+    });
+
+    it('blocks acting and casting while collapsed, but not saves', () => {
+      const mage = testCharacter();
+      const resources = { health: 9, magicka: 48, fatigue: 0, hitDiceSpent: 0 };
+      const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
+      expect(view.actProblem).toBe("Collapsed: you can't act");
+      expect(view.spells[0].castProblem).toBe("Collapsed: you can't cast");
+      expect(view.attributes[0].save.map((p) => p.label)).not.toContain('Fatigue');
+    });
+
+    it('disables Cast without enough magicka', () => {
+      const mage = testCharacter();
+      const resources = { health: 9, magicka: 5, fatigue: 11, hitDiceSpent: 0 };
+      const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
+      const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+      expect(firebite.castProblem).toBe('Not enough magicka (needs 6, you have 5)');
+    });
+  });
+});

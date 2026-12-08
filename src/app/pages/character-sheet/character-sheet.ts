@@ -1,54 +1,161 @@
-import { Component, inject, input, resource } from '@angular/core';
+import { NgTemplateOutlet } from '@angular/common';
+import {
+  Component,
+  DestroyRef,
+  effect,
+  inject,
+  input,
+  PendingTasks,
+  signal,
+  untracked,
+} from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { CharacterBackend } from '../../services/character-backend';
+import { CanLeave } from '../../core/unsaved-changes.guard';
+import { POOLS } from '../../rules/resources';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
+import { ResourceBar } from '../../shared/resource-bar/resource-bar';
+import { POOL_LABEL } from './logic/actions';
+import { AttributesPanel } from './parts/attributes-panel';
+import { DefensePanel } from './parts/defense-panel';
+import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
+import { FeaturesTab, NotesTab } from './parts/features-notes';
+import { InventoryTab } from './parts/inventory-tab';
+import { ResourcesPanel } from './parts/resources-panel';
+import { SavesPanel, SkillsPanel } from './parts/saves-skills';
+import { SheetDrawers } from './parts/sheet-drawers';
+import { SheetHeader } from './parts/sheet-header';
+import { SpellsTab } from './parts/spells-tab';
+import { panelId, TabDef, tabId, TabList } from './parts/tab-list';
+import { SheetRoller } from './roller';
+import { SheetStore } from './sheet-store';
+import { SheetUi } from './sheet-ui';
+
+export type SheetLayout = 'phone' | 'tablet' | 'desktop';
+
+/** Same values as $breakpoint-tablet and $breakpoint-desktop in _tokens.scss. */
+const TABLET_QUERY = '(min-width: 48rem)';
+const DESKTOP_QUERY = '(min-width: 75rem)';
+
+/** How long leaving waits for a pending save before asking. */
+const LEAVE_FLUSH_MS = 3000;
+
+const BOOK_TABS: TabDef[] = [
+  { id: 'spells', label: 'Spells' },
+  { id: 'inventory', label: 'Inventory' },
+  { id: 'features', label: 'Features' },
+  { id: 'notes', label: 'Notes' },
+];
+
+const PHONE_TABS: TabDef[] = [
+  { id: 'stats', label: 'Stats' },
+  { id: 'combat', label: 'Combat' },
+  { id: 'spells', label: 'Spells' },
+  { id: 'inventory', label: 'Inventory' },
+  { id: 'features', label: 'Features' },
+];
 
 /**
- * Placeholder character sheet at /characters/:id, so finishing creation has somewhere to go.
- * The real sheet (computed numbers, resources, inventory) comes in a later task.
+ * The character sheet at /characters/:id: the header bar, then three columns on desktop
+ * (stats; resources and combat; spells, inventory, features and notes as tabs), two on
+ * tablets, and section tabs with the resource bars pinned at the top on phones. The combat
+ * log and initiative drawers sit at the right edge (bottom on phones).
+ *
  * No background image: the sheet stays plain (see app.routes.ts).
  */
 @Component({
   selector: 'app-character-sheet',
-  imports: [RouterLink, Panel],
-  template: `
-    @if (character.isLoading()) {
-      <p role="status">Loading character…</p>
-    } @else if (character.error() || !character.value()) {
-      <app-panel heading="Character not found" [level]="1">
-        <p>This character doesn't exist, or it isn't yours.</p>
-        <a class="button" routerLink="/dashboard">Back to your dashboard</a>
-      </app-panel>
-    } @else {
-      @let c = character.value()!;
-      <app-panel [heading]="c.name || 'Unnamed character'" [level]="1">
-        @if (c.status === 'draft') {
-          <p>This character is still a draft.</p>
-          <a class="button-primary" [routerLink]="['/characters', c.id, 'create']">
-            Continue creating
-          </a>
-        } @else {
-          <p>The character sheet isn't built yet. Your character is saved.</p>
-          <a class="button" routerLink="/dashboard">Back to your dashboard</a>
-        }
-      </app-panel>
-    }
-  `,
-  styles: `
-    :host {
-      display: block;
-      max-width: 32rem;
-      margin: 1rem auto;
-    }
-  `,
+  imports: [
+    RouterLink,
+    NgTemplateOutlet,
+    Panel,
+    ResourceBar,
+    TabList,
+    SheetHeader,
+    AttributesPanel,
+    SavesPanel,
+    SkillsPanel,
+    ResourcesPanel,
+    DefensePanel,
+    EffectsPanel,
+    AttacksPanel,
+    SpellsTab,
+    InventoryTab,
+    FeaturesTab,
+    NotesTab,
+    SheetDrawers,
+  ],
+  providers: [SheetStore, SheetRoller, SheetUi],
+  templateUrl: './character-sheet.html',
+  styleUrl: './character-sheet.scss',
+  host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
 })
-export class CharacterSheetPage {
-  private readonly backend = inject(CharacterBackend);
+export class CharacterSheetPage implements CanLeave {
+  protected readonly store = inject(SheetStore);
+  private readonly confirm = inject(ConfirmService);
+  /** Loading counts as pending work, so whenStable() (tests) waits for it. */
+  private readonly pendingTasks = inject(PendingTasks);
+
   /** From the route's :id, via withComponentInputBinding() in app.config.ts. */
   readonly id = input.required<string>();
 
-  protected readonly character = resource({
-    params: () => this.id(),
-    loader: ({ params }) => this.backend.get(params),
-  });
+  protected readonly layout = signal<SheetLayout>('desktop');
+  protected readonly bookTabs = BOOK_TABS;
+  protected readonly phoneTabs = PHONE_TABS;
+  protected readonly bookTab = signal('spells');
+  protected readonly phoneTab = signal('stats');
+  protected readonly pools = POOLS;
+  protected readonly poolLabel = POOL_LABEL;
+  protected readonly tabId = tabId;
+  protected readonly panelId = panelId;
+
+  constructor() {
+    effect(() => {
+      const id = this.id();
+      untracked(() => void this.pendingTasks.run(() => this.store.load(id)));
+    });
+    this.watchLayout();
+  }
+
+  /** Follows the screen width with matchMedia (jsdom in tests has none: desktop). */
+  private watchLayout(): void {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const tablet = window.matchMedia(TABLET_QUERY);
+    const desktop = window.matchMedia(DESKTOP_QUERY);
+    const update = () =>
+      this.layout.set(desktop.matches ? 'desktop' : tablet.matches ? 'tablet' : 'phone');
+    update();
+    tablet.addEventListener('change', update);
+    desktop.addEventListener('change', update);
+    inject(DestroyRef).onDestroy(() => {
+      tablet.removeEventListener('change', update);
+      desktop.removeEventListener('change', update);
+    });
+  }
+
+  protected reload(): void {
+    void this.pendingTasks.run(() => this.store.load(this.id()));
+  }
+
+  canLeave(): boolean | Promise<boolean> {
+    return this.store.hasUnsavedChanges() ? this.confirmLeave() : true;
+  }
+
+  private async confirmLeave(): Promise<boolean> {
+    // Give a pending save a moment to finish, so leaving right after a change is quiet.
+    const wait = new Promise((resolve) => setTimeout(resolve, LEAVE_FLUSH_MS));
+    await Promise.race([this.store.flush().catch(() => {}), wait]);
+    if (!this.store.hasUnsavedChanges()) return true;
+    return this.confirm.ask({
+      title: 'Leave the character sheet?',
+      message: "Your latest changes haven't been saved yet. If you leave now, they will be lost.",
+      confirmLabel: 'Leave',
+      cancelLabel: 'Stay',
+    });
+  }
+
+  /** Closing or reloading the tab: the browser shows its own "Leave site?" prompt. */
+  protected onBeforeUnload(event: BeforeUnloadEvent): void {
+    if (this.store.hasUnsavedChanges()) event.preventDefault();
+  }
 }

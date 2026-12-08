@@ -32,7 +32,7 @@ export type DeletionState =
 /**
  * Deletes everything the signed-in user owns, then the account itself, in this order:
  *
- * 1. their characters, each with its inventory (only for verified emails: others can't
+ * 1. their characters, each with its inventory and log (only for verified emails: others can't
  *    have characters, and the rules would refuse the query);
  * 2. their profile, users/{uid};
  * 3. the Firebase Auth user (which also signs them out).
@@ -75,7 +75,7 @@ export class AccountDeletion {
       if (user.emailVerified) {
         this.state.set({ kind: 'working', step: 'Deleting your characters…' });
         for (const character of await this.characters.listMine(user.uid)) {
-          await this.characters.deleteWithInventory(character.id);
+          await this.characters.deleteCharacter(character);
         }
       }
 

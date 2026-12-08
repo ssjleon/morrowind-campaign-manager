@@ -9,10 +9,11 @@ rules_version = '2';
 //   - createdAt: timestamp (required, = request.time on create, immutable)
 //
 // Collection: characters, document id = auto id
-// One document per character, in one of two states (`status`):
+// One document per character, in one of three states (`status`):
 //
 // Fields in both states:
-//   - status: 'draft' | 'active' (required; draft -> active only, never back)
+//   - status: 'draft' | 'active' | 'deleting' (required; draft -> active -> deleting only,
+//     never back; 'deleting' is set alone, just before the app deletes the character)
 //   - ownerId: string (required, = creator's uid, immutable)
 //   - campaignId: null (required; joining campaigns will change this rule)
 //   - name: string (required, 0-60 chars; 1-60 when active)
@@ -34,12 +35,22 @@ rules_version = '2';
 //   - level: int 1-20, gold: int >= 0
 //   - subclassId: string <= 40 or null, bardTales: list <= 7
 //   - attributeScoreImprovements: list <= 5, healthRolls: list <= 19
-//   - knownSpellIds: list <= 200, knownShoutIds: list <= 60
+//   - knownSpells: list <= 200 of { spellId, source, pricePaid? }, knownShoutIds: list <= 60
 //   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
+//   - attributeDamage: map with attribute ids as keys, ints 0-30
+//   - effects: list <= 50 (Fortify effects), powerUses: map <= 40 keys, notes: string <= 10000
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
+//   Older active documents may still hold knownSpellIds and no play state; the app
+//   converts them on their next save (the rules check the new document only).
 //
 // Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts).
-//   Owner may read and delete only, for now; writes come with the inventory feature.
+//   Owner may read, delete (drop) and change only `equipped` and a lower `quantity`.
+//   Nobody creates items yet (the campaign DM will; in development the emulator does).
+//
+// Subcollection: characters/{id}/log, the solo combat log (log.model.ts). Append-only:
+//   the owner creates entries (authorId = own uid, createdAt = server time) while the
+//   character is active; nobody updates them; they are deleted only while the character
+//   is 'deleting'.
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
@@ -213,6 +224,20 @@ service cloud.firestore {
         && isCreationStep(data.furthestStep);
     }
 
+    function isAttributeDamage(n) {
+      return n is int && n >= 0 && n <= 30;
+    }
+
+    function isValidAttributeDamage(d) {
+      return d is map
+        && d.keys().hasOnly(['strength', 'intelligence', 'willpower', 'agility',
+                             'speed', 'endurance', 'personality', 'luck'])
+        && isAttributeDamage(d.get('strength', 0)) && isAttributeDamage(d.get('intelligence', 0))
+        && isAttributeDamage(d.get('willpower', 0)) && isAttributeDamage(d.get('agility', 0))
+        && isAttributeDamage(d.get('speed', 0)) && isAttributeDamage(d.get('endurance', 0))
+        && isAttributeDamage(d.get('personality', 0)) && isAttributeDamage(d.get('luck', 0));
+    }
+
     function isValidResources(resources) {
       return resources == null || (
         resources is map
@@ -228,14 +253,16 @@ service cloud.firestore {
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
-          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpellIds', 'knownShoutIds',
-          'gold', 'resources', 'createdAt', 'updatedAt'])
+          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
+          'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
+          'createdAt', 'updatedAt'])
         && data.keys().hasAll([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
-          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpellIds', 'knownShoutIds',
-          'gold', 'resources', 'createdAt', 'updatedAt'])
+          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
+          'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
+          'createdAt', 'updatedAt'])
         && data.status == 'active'
         && isValidCommon(data)
         && data.name.size() >= 1
@@ -250,11 +277,36 @@ service cloud.firestore {
         && data.level is int && data.level >= 1 && data.level <= 20
         && isListUpTo(data.attributeScoreImprovements, 5)
         && isListUpTo(data.healthRolls, 19)
-        && isListUpTo(data.knownSpellIds, 200)
+        && isListUpTo(data.knownSpells, 200)
         && isListUpTo(data.knownShoutIds, 60)
         && data.gold is int && data.gold >= 0
         && isValidResources(data.resources)
+        && isValidAttributeDamage(data.attributeDamage)
+        && isListUpTo(data.effects, 50)
+        && data.powerUses is map && data.powerUses.size() <= 40
+        && isShortString(data.notes, 10000)
         && data.createdAt is timestamp;
+    }
+
+    // The character document, read from inside its subcollections.
+    function characterData(characterId) {
+      return get(/databases/$(database)/documents/characters/$(characterId)).data;
+    }
+
+    function isValidLogEntry(data, characterId) {
+      return data.keys().hasOnly(['authorId', 'characterId', 'characterName', 'kind', 'text',
+                                  'detail', 'flag', 'createdAt'])
+        && data.keys().hasAll(['authorId', 'characterId', 'characterName', 'kind', 'text',
+                               'detail', 'flag', 'createdAt'])
+        && data.authorId == request.auth.uid
+        && data.characterId == characterId
+        && isShortString(data.characterName, 60)
+        && data.kind in ['roll', 'damage', 'restore', 'cast', 'fortify', 'rest', 'power',
+                         'gold', 'item', 'initiative']
+        && isShortString(data.text, 300) && data.text.size() >= 1
+        && (data.detail == null || isShortString(data.detail, 500))
+        && (data.flag == null || data.flag in ['critical', 'autoMiss'])
+        && data.createdAt == request.time;
     }
 
     match /characters/{characterId} {
@@ -280,21 +332,53 @@ service cloud.firestore {
           || (resource.data.status == 'active'
               && isValidActive(request.resource.data)
               && request.resource.data.createdAt == resource.data.createdAt)
+          // About to be deleted: only the status changes, and only this once. From here on
+          // the log may be deleted, and nothing else may be written.
+          || (resource.data.status == 'active'
+              && request.resource.data.status == 'deleting'
+              && request.resource.data.diff(resource.data).affectedKeys()
+                   .hasOnly(['status', 'updatedAt'])
+              && request.resource.data.updatedAt == request.time)
         );
 
       allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
 
       // characters/{characterId}/inventory/{itemId}: one document per item.
-      // For now the owner may only list and delete items (deleting a character or the
-      // account deletes its inventory first). Creating and editing items, and the
-      // campaign DM's access, come with the inventory feature.
+      // The owner lists items, equips and unequips them, drops some (a lower quantity)
+      // or all (delete; deleting a character or the account deletes its inventory first).
+      // Nobody creates items yet: the campaign DM will (TODO in CLAUDE.md); in development
+      // the emulator's admin access does.
       match /inventory/{itemId} {
         function ownsCharacter() {
-          return get(/databases/$(database)/documents/characters/$(characterId)).data.ownerId
-            == request.auth.uid;
+          return characterData(characterId).ownerId == request.auth.uid;
         }
 
         allow read, delete: if isVerified() && ownsCharacter();
+
+        allow update: if isVerified() && ownsCharacter()
+          && request.resource.data.diff(resource.data).affectedKeys()
+               .hasOnly(['equipped', 'quantity'])
+          && (!('equipped' in request.resource.data) || request.resource.data.equipped is bool)
+          && (!('quantity' in request.resource.data) || (
+                request.resource.data.quantity is int
+                && request.resource.data.quantity >= 1
+                && request.resource.data.quantity <= resource.data.quantity));
+      }
+
+      // characters/{characterId}/log/{entryId}: the solo combat log. Append-only: entries
+      // are added by the owner while the character is active and never changed. They may
+      // be deleted only once the character is marked 'deleting' (deleting the character).
+      match /log/{entryId} {
+        allow read: if isVerified() && characterData(characterId).ownerId == request.auth.uid;
+
+        allow create: if isVerified()
+          && characterData(characterId).ownerId == request.auth.uid
+          && characterData(characterId).status == 'active'
+          && isValidLogEntry(request.resource.data, characterId);
+
+        allow delete: if isVerified()
+          && characterData(characterId).ownerId == request.auth.uid
+          && characterData(characterId).status == 'deleting';
       }
     }
   }

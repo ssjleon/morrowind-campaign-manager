@@ -1,0 +1,176 @@
+import { inject, Injectable } from '@angular/core';
+import { RollPart } from '../../models';
+import { rollD20 } from '../../rules/d20';
+import { DamageFormula, rollDamage } from '../../rules/dice-expression';
+import { formatBonus } from '../../rules/roll-parts';
+import { DICE_RANDOM } from '../../shared/dice-random';
+import { SheetStore } from './sheet-store';
+
+/** A damage roll that can follow a hit roll (or a cast). */
+export interface DamageOption {
+  /** e.g. "1d12 fire" or "1d6 poison (second round)". */
+  label: string;
+  formula: DamageFormula;
+  /** Damage dealt on a hit: doubled dice when the hit was a critical. */
+  onHit: boolean;
+}
+
+/** A button offered in the result popover, e.g. "Roll damage: 1d8 + 2". */
+export interface FollowUp {
+  label: string;
+  run: () => RollOutcome | Promise<RollOutcome>;
+}
+
+/** What the result popover shows. */
+export interface RollOutcome {
+  title: string;
+  /** The number rolled; null for results that aren't a roll (a cast, a refusal). */
+  total: number | null;
+  /** "d20 (14) + Str 3 + Prof 2 + Fatigue -1 = 18", or a plain explanation. */
+  detail: string;
+  critical: boolean;
+  autoMiss: boolean;
+  /** Extra line, e.g. where the initiative went or a spell's save DC. */
+  note: string | null;
+  followUps: FollowUp[];
+  /** A refusal (e.g. "Collapsed: you can't act"): shown as an error. */
+  problem?: boolean;
+}
+
+export interface D20Request {
+  title: string;
+  parts: RollPart[];
+  /** Weapon and spell hit rolls: criticals and automatic misses. */
+  hit?: boolean;
+  critMin?: number;
+  /** Damage to offer after the roll (not after an automatic miss). */
+  damage?: DamageOption[];
+}
+
+/** A refusal shown in the popover instead of a roll. */
+export function refusal(title: string, reason: string): RollOutcome {
+  return {
+    title,
+    total: null,
+    detail: reason,
+    critical: false,
+    autoMiss: false,
+    note: null,
+    followUps: [],
+    problem: true,
+  };
+}
+
+/**
+ * Rolls dice for the sheet with DICE_RANDOM and writes every roll to the combat log.
+ * Provided by the page.
+ */
+@Injectable()
+export class SheetRoller {
+  private readonly store = inject(SheetStore);
+  private readonly random = inject(DICE_RANDOM);
+
+  rollD20(request: D20Request): RollOutcome {
+    const roll = rollD20(request.parts, this.random, {
+      hit: request.hit,
+      critMin: request.critMin,
+    });
+    const flagText = roll.critical
+      ? ' (critical hit!)'
+      : roll.autoMiss
+        ? ' (natural 1: automatic miss)'
+        : '';
+    void this.store.writeLog({
+      kind: 'roll',
+      text: `${request.title}: ${roll.total}${flagText}`,
+      detail: roll.detail,
+      flag: roll.critical ? 'critical' : roll.autoMiss ? 'autoMiss' : null,
+    });
+    const damage = roll.autoMiss ? [] : (request.damage ?? []);
+    const baseTitle = request.title.replace(/ (attack|hit roll)$/, '');
+    return {
+      title: request.title,
+      total: roll.total,
+      detail: roll.detail,
+      critical: roll.critical,
+      autoMiss: roll.autoMiss,
+      note: null,
+      followUps: damage.map((option) => {
+        const critical = roll.critical && option.onHit;
+        return {
+          label: `Roll damage: ${option.label}${critical ? ' (critical, dice doubled)' : ''}`,
+          run: () => this.rollDamage(baseTitle, option, critical),
+        };
+      }),
+    };
+  }
+
+  /** Rolls damage; `critical` doubles the dice (not the modifiers). */
+  rollDamage(title: string, option: DamageOption, critical = false): RollOutcome {
+    const roll = rollDamage(option.formula, this.random, critical);
+    void this.store.writeLog({
+      kind: 'roll',
+      text: `${title} damage: ${roll.total}${critical ? ' (critical)' : ''}`,
+      detail: `${option.label}: ${roll.detail}`,
+      flag: critical ? 'critical' : null,
+    });
+    return {
+      title: `${title} damage (${option.label})`,
+      total: roll.total,
+      detail: roll.detail,
+      critical,
+      autoMiss: false,
+      note: null,
+      followUps: [],
+    };
+  }
+
+  /**
+   * Rolls initiative (d20 + Agility mod). In a campaign with an encounter running, the
+   * character is added to the tracker with the result; otherwise the roll is only logged.
+   */
+  async rollInitiative(parts: RollPart[]): Promise<RollOutcome> {
+    const roll = rollD20(parts, this.random);
+    const tracker = this.store.initiative();
+    const character = this.store.character();
+    let note: string | null = null;
+    if (!tracker.available) {
+      note = 'Join a campaign to use the initiative tracker. The roll is in your log.';
+    } else if (!tracker.encounterActive()) {
+      note = 'No encounter is running. The roll is in your log.';
+    } else if (character) {
+      try {
+        await tracker.addSelf({
+          characterId: character.id,
+          ownerId: character.ownerId,
+          name: character.name,
+          value: roll.total,
+        });
+        note = 'Added to the initiative tracker.';
+      } catch {
+        note = "Couldn't join the initiative tracker. The roll is in your log.";
+      }
+    }
+    void this.store.writeLog({
+      kind: 'initiative',
+      text: `Initiative: ${roll.total}`,
+      detail: roll.detail,
+      flag: null,
+    });
+    return {
+      title: 'Initiative',
+      total: roll.total,
+      detail: roll.detail,
+      critical: false,
+      autoMiss: false,
+      note,
+      followUps: [],
+    };
+  }
+
+  /** The follow-up to roll a hit with its bonus in the label: "Roll to hit (+6)". */
+  hitFollowUp(request: D20Request): FollowUp {
+    const bonus = request.parts.reduce((sum, p) => sum + p.value, 0);
+    return { label: `Roll to hit (${formatBonus(bonus)})`, run: () => this.rollD20(request) };
+  }
+}

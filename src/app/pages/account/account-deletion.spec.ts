@@ -35,7 +35,9 @@ describe('AccountDeletion', () => {
     const record =
       <T>(name: string, result?: T) =>
       async (...args: unknown[]) => {
-        calls.push(args.length ? `${name}(${args.join(',')})` : name);
+        const text = (arg: unknown) =>
+          typeof arg === 'object' && arg && 'id' in arg ? String(arg.id) : String(arg);
+        calls.push(args.length ? `${name}(${args.map(text).join(',')})` : name);
         return result;
       };
     authBackend = {
@@ -47,8 +49,13 @@ describe('AccountDeletion', () => {
       deleteCurrentUser: vi.fn(record('deleteUser')),
     };
     characters = {
-      listMine: vi.fn(record('listMine', [{ id: 'c1' }, { id: 'c2' }])),
-      deleteWithInventory: vi.fn(record('deleteCharacter')),
+      listMine: vi.fn(
+        record('listMine', [
+          { id: 'c1', status: 'active' },
+          { id: 'c2', status: 'draft' },
+        ]),
+      ),
+      deleteCharacter: vi.fn(record('deleteCharacter')),
     };
     TestBed.configureTestingModule({
       providers: [
@@ -63,7 +70,7 @@ describe('AccountDeletion', () => {
     deletion = TestBed.inject(AccountDeletion);
   });
 
-  it('deletes the characters (with inventory), then the profile, then the account', async () => {
+  it('deletes the characters (with inventory and log), then the profile, then the account', async () => {
     await deletion.deleteAccount();
     expect(calls).toEqual([
       'listMine(alice)',
@@ -135,7 +142,7 @@ describe('AccountDeletion', () => {
   });
 
   it('reports other failures and stays signed in', async () => {
-    characters['deleteWithInventory'].mockRejectedValueOnce(new Error('offline'));
+    characters['deleteCharacter'].mockRejectedValueOnce(new Error('offline'));
     await deletion.deleteAccount();
     expect(deletion.state().kind).toBe('error');
     expect(authBackend['deleteCurrentUser']).not.toHaveBeenCalled();

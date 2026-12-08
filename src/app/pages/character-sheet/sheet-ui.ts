@@ -1,0 +1,46 @@
+import { inject, Injectable } from '@angular/core';
+import { FortifyTarget } from '../../models';
+import { addEffect, targetLabel } from './logic/actions';
+import { SheetView } from './logic/derive';
+import { FortifyDialogService } from './parts/fortify-dialog';
+import { SheetStore } from './sheet-store';
+
+/** A new effect id, unique within the character. */
+export function newEffectId(): string {
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+}
+
+/** Everything a Fortify effect can raise, in the order the form lists them. */
+export function fortifyTargets(view: SheetView): { value: FortifyTarget; label: string }[] {
+  const targets: FortifyTarget[] = [
+    'health',
+    'magicka',
+    'fatigue',
+    ...view.attributes.map((a) => a.id),
+    'armorClass',
+  ];
+  return targets.map((value) => ({ value, label: targetLabel(view, value) }));
+}
+
+/** Things several sheet panels do (provided by the page). */
+@Injectable()
+export class SheetUi {
+  private readonly store = inject(SheetStore);
+  private readonly fortify = inject(FortifyDialogService);
+
+  /** Opens the Fortify form with `target` preselected. */
+  openFortify(target: FortifyTarget): void {
+    const view = this.store.view();
+    if (!view) return;
+    this.fortify.open({
+      targets: fortifyTargets(view),
+      target,
+      submit: (request) => {
+        const state = this.store.state();
+        const current = this.store.view();
+        if (!state || !current) return 'The sheet is still loading';
+        return this.store.apply(addEffect(state, current, { ...request, id: newEffectId() }));
+      },
+    });
+  }
+}

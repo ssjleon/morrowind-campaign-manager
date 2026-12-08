@@ -1,0 +1,246 @@
+import { SheetState, deriveSheet } from './derive';
+import {
+  ActionResult,
+  addEffect,
+  castSpell,
+  changeGold,
+  damageAttribute,
+  damagePool,
+  removeEffect,
+  restoreAttribute,
+  restorePool,
+  settle,
+  takeLongRest,
+  takeShortRest,
+  usePower,
+} from './actions';
+import { sheetData, stateOf, testCharacter, testWarrior } from './testing';
+
+// Mage fixture maximums: Health 9, Magicka 48, Fatigue 11 (see derive.spec.ts).
+const mage = testCharacter();
+const fresh = stateOf(mage);
+const viewOf = (state: SheetState, character = mage) =>
+  deriveSheet(character, state, [], sheetData);
+
+function ok(result: ActionResult) {
+  if ('problem' in result) throw new Error(`Unexpected problem: ${result.problem}`);
+  return result;
+}
+
+describe('health, magicka and fatigue', () => {
+  it('takes damage, never below 0', () => {
+    const hit = ok(damagePool(fresh, viewOf(fresh), 'health', 4));
+    expect(hit.state.resources).toEqual({ health: 5, magicka: 48, fatigue: 11, hitDiceSpent: 0 });
+    expect(hit.log).toEqual({
+      kind: 'damage',
+      text: 'Took 4 damage: Health 9 → 5',
+      detail: null,
+      flag: null,
+    });
+    const dead = ok(damagePool(fresh, viewOf(fresh), 'health', 40));
+    expect(dead.state.resources!.health).toBe(0);
+  });
+
+  it('restores, never above the maximum', () => {
+    const hurt = ok(damagePool(fresh, viewOf(fresh), 'fatigue', 6)).state;
+    const back = ok(restorePool(hurt, viewOf(hurt), 'fatigue', 20));
+    expect(back.state.resources!.fatigue).toBe(11);
+    expect(back.log.text).toBe('Restored 6 fatigue: Fatigue 5 → 11');
+  });
+
+  it('says so when a pool is already full', () => {
+    expect(restorePool(fresh, viewOf(fresh), 'magicka', 5)).toEqual({
+      problem: 'Magicka is already full',
+    });
+  });
+
+  it('only takes whole numbers above 0', () => {
+    for (const amount of [0, -3, 1.5, NaN]) {
+      expect(damagePool(fresh, viewOf(fresh), 'health', amount)).toEqual({
+        problem: 'Enter a whole number above 0',
+      });
+    }
+  });
+});
+
+describe('attributes', () => {
+  it('never goes below 0', () => {
+    const view = viewOf(fresh);
+    const damaged = ok(damageAttribute(fresh, view, 'strength', 30));
+    expect(damaged.state.attributeDamage).toEqual({ strength: 11 });
+    expect(damaged.log.text).toBe('Strength damaged by 11: 11 → 0');
+    expect(damageAttribute(damaged.state, viewOf(damaged.state), 'strength', 1)).toEqual({
+      problem: "Strength can't go any lower",
+    });
+  });
+
+  it('is never restored above its own normal score', () => {
+    const damaged = ok(damageAttribute(fresh, viewOf(fresh), 'agility', 3)).state;
+    const restored = ok(restoreAttribute(damaged, viewOf(damaged), 'agility', 10));
+    expect(restored.state.attributeDamage).toEqual({});
+    expect(restored.log.text).toBe('Agility restored by 3: 9 → 12');
+    expect(restoreAttribute(fresh, viewOf(fresh), 'agility', 1)).toEqual({
+      problem: "Agility isn't damaged",
+    });
+  });
+
+  it('keeps a Fortify effect while the score is restored only to its normal value', () => {
+    const fortified = ok(
+      addEffect(fresh, viewOf(fresh), { id: 's', source: 'Potion', target: 'strength', amount: 5 }),
+    ).state;
+    const view = viewOf(fortified);
+    expect(view.attributes.find((a) => a.id === 'strength')!.current).toBe(16);
+    expect(restoreAttribute(fortified, view, 'strength', 1)).toEqual({
+      problem: "Strength isn't damaged",
+    });
+  });
+});
+
+describe('fortify effects', () => {
+  it('raise the maximum and the current value; removing clamps the current value', () => {
+    const hurt = ok(damagePool(fresh, viewOf(fresh), 'health', 2)).state; // 7 of 9
+    const rush = ok(
+      addEffect(hurt, viewOf(hurt), {
+        id: 'r',
+        source: ' Adrenaline Rush ',
+        target: 'health',
+        amount: 20,
+      }),
+    );
+    expect(rush.log.text).toBe('Fortify Health +20 (Adrenaline Rush)');
+    expect(rush.state.effects).toEqual([
+      { id: 'r', source: 'Adrenaline Rush', target: 'health', amount: 20 },
+    ]);
+    const view = viewOf(rush.state);
+    expect(view.pools.health).toMatchObject({ current: 27, max: 29 });
+
+    const removed = ok(removeEffect(rush.state, view, 'r'));
+    expect(removed.log.text).toBe('Fortify Health +20 ended (Adrenaline Rush)');
+    const settled = settle(removed.state, viewOf(removed.state));
+    expect(settled.resources!.health).toBe(9);
+  });
+
+  it('clamps health when a Fortify Endurance ends', () => {
+    const tough = ok(
+      addEffect(fresh, viewOf(fresh), {
+        id: 'e',
+        source: 'Potion',
+        target: 'endurance',
+        amount: 4,
+      }),
+    ).state;
+    // End 12 → 16: mod +3, health max 9 → 11.
+    const full = ok(
+      restorePool(
+        ok(damagePool(tough, viewOf(tough), 'health', 1)).state,
+        viewOf(tough),
+        'health',
+        5,
+      ),
+    ).state;
+    expect(full.resources!.health).toBe(11);
+    const ended = ok(removeEffect(full, viewOf(full), 'e')).state;
+    expect(settle(ended, viewOf(ended)).resources!.health).toBe(9);
+  });
+
+  it('need a source and a whole amount', () => {
+    const view = viewOf(fresh);
+    expect(addEffect(fresh, view, { id: 'x', source: '  ', target: 'health', amount: 3 })).toEqual({
+      problem: 'Name the source, e.g. "Fortify Strength potion"',
+    });
+    expect(
+      addEffect(fresh, view, { id: 'x', source: 'Potion', target: 'health', amount: 0 }),
+    ).toEqual({
+      problem: 'Enter a whole number above 0',
+    });
+  });
+});
+
+describe('castSpell', () => {
+  it('pays the magicka cost', () => {
+    const view = viewOf(fresh);
+    const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+    const cast = ok(castSpell(fresh, view, firebite));
+    expect(cast.state.resources!.magicka).toBe(42);
+    expect(cast.log).toMatchObject({
+      kind: 'cast',
+      text: 'Cast Firebite (6 magicka): Magicka 48 → 42',
+    });
+  });
+
+  it('refuses with too little magicka, and spends nothing', () => {
+    const low: SheetState = {
+      ...fresh,
+      resources: { health: 9, magicka: 5, fatigue: 11, hitDiceSpent: 0 },
+    };
+    const view = viewOf(low);
+    const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+    expect(castSpell(low, view, firebite)).toEqual({
+      problem: 'Not enough magicka (needs 6, you have 5)',
+    });
+  });
+});
+
+describe('rests and powers', () => {
+  const warrior = testWarrior();
+  const tired: SheetState = {
+    ...stateOf(warrior),
+    resources: { health: 3, magicka: 1, fatigue: 2, hitDiceSpent: 0 },
+    powerUses: { 'race:Woad': 1 },
+  };
+  const view = deriveSheet(warrior, tired, [], sheetData);
+
+  it('uses a power once per long rest', () => {
+    const northWind = view.powers.find((p) => p.name === 'North Wind')!;
+    const used = ok(usePower(tired, northWind));
+    expect(used.state.powerUses).toEqual({ 'race:Woad': 1, 'race:North Wind': 1 });
+    expect(used.log.text).toBe('Used North Wind (1 of 1)');
+    const woad = view.powers.find((p) => p.name === 'Woad')!;
+    expect(usePower(tired, woad)).toEqual({ problem: 'Woad is used up until your next long rest' });
+  });
+
+  it('short rest: fatigue back, a hit die heals roll + End, magicka and powers stay', () => {
+    const rest = ok(takeShortRest(tired, view, [7]));
+    // d12 roll 7 + End 2 = 9: health 3 → 12. Fatigue max 8 + 2 + 2 + 0 + 1 = 13.
+    expect(rest.state.resources).toEqual({ health: 12, magicka: 1, fatigue: 13, hitDiceSpent: 1 });
+    expect(rest.state.powerUses).toEqual({ 'race:Woad': 1 });
+    expect(rest.log.text).toBe(
+      'Short rest: spent 1 hit die, healed 9 (Health 3 → 12); fatigue restored',
+    );
+    expect(rest.log.detail).toBe('d12 (7) + End 2 = 9');
+    const after = deriveSheet(warrior, rest.state, [], sheetData);
+    expect(takeShortRest(rest.state, after, [5])).toEqual({ problem: 'Not enough hit dice left' });
+  });
+
+  it('long rest: everything back, power uses reset', () => {
+    const rest = ok(takeLongRest(tired, view));
+    expect(rest.state.resources).toEqual({
+      health: 16,
+      magicka: view.pools.magicka.max,
+      fatigue: 13,
+      hitDiceSpent: 0,
+    });
+    expect(rest.state.powerUses).toEqual({});
+  });
+
+  it('long rest: The Atronach gets no magicka back', () => {
+    const atronach = testCharacter({ birthsignId: 'the-atronach' });
+    const low: SheetState = {
+      ...stateOf(atronach),
+      resources: { health: 1, magicka: 3, fatigue: 1, hitDiceSpent: 1 },
+    };
+    const rest = ok(takeLongRest(low, deriveSheet(atronach, low, [], sheetData)));
+    expect(rest.state.resources!.magicka).toBe(3);
+    expect(rest.log.text).toContain('no magicka');
+  });
+});
+
+describe('changeGold', () => {
+  it('adds and spends, never below 0', () => {
+    const rich = ok(changeGold({ ...fresh, gold: 30 }, 20));
+    expect(rich.state.gold).toBe(50);
+    expect(rich.log.text).toBe('Added 20 gold: 30 → 50');
+    expect(ok(changeGold(rich.state, -50)).state.gold).toBe(0);
+    expect(changeGold({ ...fresh, gold: 10 }, -11)).toEqual({ problem: 'You only have 10 gold' });
+  });
+});

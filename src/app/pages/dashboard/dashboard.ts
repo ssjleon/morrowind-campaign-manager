@@ -77,31 +77,34 @@ export class DashboardPage {
   }
 
   /**
-   * Deletes a character and its inventory, after asking. A draft needs one click; a
-   * finished character needs its name typed, because a lot of play may be lost.
+   * Deletes a character with its inventory and log, after asking. A draft needs one click;
+   * a finished character needs its name typed, because a lot of play may be lost. A
+   * character whose deletion stopped halfway ('deleting') is finished without asking again.
    */
   protected async remove(c: WithId<CharacterDoc>): Promise<void> {
-    const ok = await this.confirm.ask(
-      c.status === 'draft'
-        ? {
-            title: 'Delete this draft?',
-            message: `"${c.name || 'Unnamed character'}" and all its choices will be deleted. This can't be undone.`,
-            confirmLabel: 'Delete draft',
-            cancelLabel: 'Keep it',
-          }
-        : {
-            title: `Delete ${c.name}?`,
-            message: `${c.name}, their inventory and everything about them will be deleted for good. This can't be undone.`,
-            confirmLabel: 'Delete character',
-            cancelLabel: 'Keep them',
-            requireText: { label: `Type "${c.name}" to confirm`, value: c.name },
-          },
-    );
+    const ok =
+      c.status === 'deleting' ||
+      (await this.confirm.ask(
+        c.status === 'draft'
+          ? {
+              title: 'Delete this draft?',
+              message: `"${c.name || 'Unnamed character'}" and all its choices will be deleted. This can't be undone.`,
+              confirmLabel: 'Delete draft',
+              cancelLabel: 'Keep it',
+            }
+          : {
+              title: `Delete ${c.name}?`,
+              message: `${c.name}, their inventory and everything about them will be deleted for good. This can't be undone.`,
+              confirmLabel: 'Delete character',
+              cancelLabel: 'Keep them',
+              requireText: { label: `Type "${c.name}" to confirm`, value: c.name },
+            },
+      ));
     if (!ok) return;
     this.deleting.set(c.id);
     this.deleteError.set(null);
     try {
-      await this.backend.deleteWithInventory(c.id);
+      await this.backend.deleteCharacter(c);
       this.characters.update((list) => list?.filter((x) => x.id !== c.id));
     } catch {
       this.deleteError.set(

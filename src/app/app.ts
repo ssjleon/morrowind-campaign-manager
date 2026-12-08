@@ -26,6 +26,18 @@ export class App {
     { initialValue: this.router.url },
   );
 
+  /**
+   * Pages with route data `{ fullWidth: true }` (the character sheet) use the whole page
+   * width instead of main's $content-max-width. Read from the deepest route's own config,
+   * like the background flag. `url()` is read so this updates on every navigation.
+   */
+  protected readonly fullWidth = computed(() => {
+    this.url();
+    let route = this.router.routerState.snapshot.root;
+    while (route.firstChild) route = route.firstChild;
+    return route.routeConfig?.data?.['fullWidth'] === true;
+  });
+
   /** On every page for unverified users, except /verify-email, which says the same. */
   protected readonly showVerifyBanner = computed(
     () => this.auth.needsVerification() && !this.url().startsWith('/verify-email'),

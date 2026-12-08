@@ -1,0 +1,66 @@
+<button
+  #button
+  type="button"
+  cdkOverlayOrigin
+  #origin="cdkOverlayOrigin"
+  [class]="variant()"
+  [class.blocked]="!!blocked()"
+  [attr.aria-disabled]="blocked() ? 'true' : null"
+  [attr.aria-haspopup]="'dialog'"
+  [attr.aria-expanded]="outcomes().length > 0"
+  [attr.aria-label]="variant() === 'roll' ? label() + ', ' + text() + ', roll' : null"
+  (click)="roll()"
+>
+  {{ text() }}
+</button>
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="origin"
+  [cdkConnectedOverlayOpen]="outcomes().length > 0"
+  [cdkConnectedOverlayPositions]="positions"
+  [cdkConnectedOverlayPush]="true"
+  [cdkConnectedOverlayViewportMargin]="8"
+  (overlayOutsideClick)="close()"
+  (overlayKeydown)="onKeydown($event)"
+  (detach)="close()"
+>
+  <div
+    class="popover"
+    role="dialog"
+    [attr.aria-labelledby]="titleId"
+    cdkTrapFocus
+    [cdkTrapFocusAutoCapture]="true"
+  >
+    <div aria-live="polite">
+      @for (outcome of outcomes(); track $index) {
+        <section class="result" [class.problem]="outcome.problem">
+          <h3 [id]="$first ? titleId : null">{{ outcome.title }}</h3>
+          @if (outcome.total !== null) {
+            <p class="total">
+              {{ outcome.total }}
+              @if (outcome.critical) {
+                <span class="mark critical">Critical hit</span>
+              }
+              @if (outcome.autoMiss) {
+                <span class="mark miss">Natural 1: automatic miss</span>
+              }
+            </p>
+          }
+          <p class="detail">{{ outcome.detail }}</p>
+          @if (outcome.note) {
+            <p class="note">{{ outcome.note }}</p>
+          }
+        </section>
+      }
+    </div>
+    <div class="actions">
+      @for (followUp of followUps(); track followUp) {
+        <button type="button" class="action" (click)="follow(followUp)">
+          {{ followUp.label }}
+        </button>
+      }
+      <button type="button" class="action" (click)="close()">Close</button>
+    </div>
+  </div>
+</ng-template>

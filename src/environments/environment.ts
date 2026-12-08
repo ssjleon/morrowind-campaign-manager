@@ -1,4 +1,8 @@
 export const environment = {
+    /** Production build: no dev tools (see src/app/dev/). */
+    production: true,
+    /** Connect to the local Firebase emulators (npm run start:emulator). */
+    useEmulators: false,
     firebaseConfig: {
         apiKey: "AIzaSyAWk4_lQJHZgGMUUq1HG_l8BCOIIZY3R7o",
         authDomain: "morrowind-campaign-manager.firebaseapp.com",

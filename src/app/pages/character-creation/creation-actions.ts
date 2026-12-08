@@ -1,15 +1,12 @@
-import { inject, Injectable, InjectionToken, signal } from '@angular/core';
-import { RandomSource } from '../../rules/dice';
+import { inject, Injectable, signal } from '@angular/core';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { DICE_RANDOM } from '../../shared/dice-random';
 import { DraftStore } from './draft-store';
 import { CreationData } from './logic/creation-data';
 import { applyChange, CreationChange } from './logic/invalidation';
 
-/** The dice roller's random source. Tests provide a fixed sequence. */
-export const DICE_RANDOM = new InjectionToken<RandomSource>('DICE_RANDOM', {
-  providedIn: 'root',
-  factory: () => Math.random,
-});
+// Shared with the character sheet; still exported here for the creation steps and specs.
+export { DICE_RANDOM };
 
 /**
  * Shared by the wizard page and its steps (provided by the page): the loaded rules data,

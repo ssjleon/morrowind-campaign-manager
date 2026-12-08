@@ -58,11 +58,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/character-creation/character-creation').then((m) => m.CharacterCreationPage),
   })),
-  // The character sheet stays plain: no background.
+  // The character sheet stays plain (no background) and uses the full page width.
+  // canDeactivate asks before leaving while a change is still being saved.
   {
     path: 'characters/:id',
     title: `Character · ${APP_NAME}`,
     canActivate: [authGuard, verifiedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: { fullWidth: true },
     loadComponent: () =>
       import('./pages/character-sheet/character-sheet').then((m) => m.CharacterSheetPage),
   },
