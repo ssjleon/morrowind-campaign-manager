@@ -20,6 +20,7 @@ rules_version = '2';
 //   - sex: 'male' | 'female' (null allowed in drafts)
 //   - fightingStyle: string <= 40 or null
 //   - birthsignRoll: null or { method: 'rolled' | 'manual' | 'average', value: int 1-4 }
+//     (a draft may also hold { method: 'manual', value: null | number } while being typed)
 //   - baseAttributes: map with only the 8 attribute ids as keys
 //   - chosenSkillProficiencies: list <= 6, expertiseSkillIds: list <= 2
 //   - updatedAt: timestamp (required, = request.time on every write)
@@ -36,6 +37,9 @@ rules_version = '2';
 //   - knownSpellIds: list <= 200, knownShoutIds: list <= 60
 //   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
+//
+// Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts).
+//   Owner may read and delete only, for now; writes come with the inventory feature.
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
@@ -115,6 +119,18 @@ service cloud.firestore {
       );
     }
 
+    // A draft's Warwyrd: a finished roll, or "Enter my own roll" with nothing typed yet
+    // (value null) or a number the app still flags (e.g. 5), so the field survives a reload.
+    function isDraftRoll(roll) {
+      return isValidRoll(roll) || (
+        roll is map
+        && roll.keys().hasOnly(['method', 'value'])
+        && roll.keys().hasAll(['method', 'value'])
+        && roll.method == 'manual'
+        && (roll.value == null || roll.value is number)
+      );
+    }
+
     function isValidAttributes(attributes) {
       return attributes is map
         && attributes.keys().hasOnly(['strength', 'intelligence', 'willpower', 'agility',
@@ -166,7 +182,6 @@ service cloud.firestore {
         && data.campaignId == null
         && isShortString(data.name, 60)
         && isIdOrNull(data.fightingStyle)
-        && isValidRoll(data.birthsignRoll)
         && isValidAttributes(data.baseAttributes)
         && isListUpTo(data.chosenSkillProficiencies, 6)
         && isListUpTo(data.expertiseSkillIds, 2)
@@ -190,6 +205,7 @@ service cloud.firestore {
         && isIdOrNull(data.classId)
         && isIdOrNull(data.birthsignId)
         && (data.sex == null || data.sex in ['male', 'female'])
+        && isDraftRoll(data.birthsignRoll)
         && hasDraftScores(data.baseAttributes)
         && (data.warwyrdDice == null || (data.warwyrdDice is list && data.warwyrdDice.size() == 3))
         && (data.attributePool == null || isListUpTo(data.attributePool, 8))
@@ -227,6 +243,7 @@ service cloud.firestore {
         && isShortString(data.classId, 40) && data.classId.size() >= 1
         && isShortString(data.birthsignId, 40) && data.birthsignId.size() >= 1
         && data.sex in ['male', 'female']
+        && isValidRoll(data.birthsignRoll)
         && hasFinalScores(data.baseAttributes)
         && isIdOrNull(data.subclassId)
         && isListUpTo(data.bardTales, 7)
@@ -266,6 +283,19 @@ service cloud.firestore {
         );
 
       allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
+
+      // characters/{characterId}/inventory/{itemId}: one document per item.
+      // For now the owner may only list and delete items (deleting a character or the
+      // account deletes its inventory first). Creating and editing items, and the
+      // campaign DM's access, come with the inventory feature.
+      match /inventory/{itemId} {
+        function ownsCharacter() {
+          return get(/databases/$(database)/documents/characters/$(characterId)).data.ownerId
+            == request.auth.uid;
+        }
+
+        allow read, delete: if isVerified() && ownsCharacter();
+      }
     }
   }
 }

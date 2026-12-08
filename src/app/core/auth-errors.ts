@@ -21,7 +21,15 @@ export function authErrorMessage(error: unknown): string | null {
     case 'auth/email-already-in-use':
       return 'An account with this email already exists. Sign in instead.';
     case 'auth/weak-password':
-      return 'Choose a password of at least 6 characters.';
+      return 'Choose a stronger password.';
+    // New accounts: the login page replaces this with what exactly is missing. On sign-in it
+    // only happens if "force upgrade on sign-in" is turned on in the console.
+    case 'auth/password-does-not-meet-requirements':
+      return "Your password no longer meets the requirements. Use 'Forgot password?' to choose a new one.";
+    case 'auth/user-mismatch':
+      return 'That is a different account. Sign in with the account you want to delete.';
+    case 'auth/missing-password':
+      return 'Enter your password.';
     case 'auth/invalid-email':
       return 'That email address is not valid.';
     case 'auth/too-many-requests':
@@ -31,8 +39,9 @@ export function authErrorMessage(error: unknown): string | null {
     case 'auth/popup-blocked':
       return 'The browser blocked the Google sign-in window. Allow pop-ups for this site and try again.';
     case 'auth/user-token-expired':
-    case 'auth/requires-recent-login':
       return 'Your session has expired. Sign out and sign in again.';
+    case 'auth/requires-recent-login':
+      return 'For your security, please sign in again first.';
     case 'auth/operation-not-allowed':
       return 'This sign-in method is not enabled.';
     default:

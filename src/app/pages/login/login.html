@@ -83,12 +83,36 @@
             formControlName="password"
             [attr.autocomplete]="mode() === 'signIn' ? 'current-password' : 'new-password'"
             [attr.aria-invalid]="showError('password')"
-            aria-describedby="login-password-error"
+            [attr.aria-describedby]="
+              mode() === 'signUp'
+                ? 'login-password-error password-requirements'
+                : 'login-password-error'
+            "
           />
           @if (showError('password')) {
-            <p class="field-error" id="login-password-error">
-              Enter a password of at least {{ minPassword }} characters.
-            </p>
+            <p class="field-error" id="login-password-error">Enter your password.</p>
+          }
+          @if (mode() === 'signUp') {
+            <!--
+              Ticks off as the player types. Not a live region (that would read out every key);
+              the field points to it with aria-describedby instead.
+            -->
+            <p class="requirements-title" id="password-requirements-title">Your password needs:</p>
+            <ul
+              class="requirements"
+              id="password-requirements"
+              aria-labelledby="password-requirements-title"
+            >
+              @for (check of checks(); track check.id) {
+                <li [class.met]="check.met">
+                  <span class="requirement-icon" aria-hidden="true">{{
+                    check.met ? '✓' : '•'
+                  }}</span>
+                  {{ check.label }}
+                  <span class="visually-hidden">{{ check.met ? '(done)' : '(missing)' }}</span>
+                </li>
+              }
+            </ul>
           }
           @if (mode() === 'signIn') {
             <button type="button" class="link-button forgot" (click)="setMode('reset')">
@@ -125,7 +149,11 @@
         }
       </div>
 
-      <button type="submit" class="button-primary submit" [disabled]="busy()">
+      <button
+        type="submit"
+        class="button-primary submit"
+        [disabled]="busy() || (mode() === 'signUp' && !passwordOk())"
+      >
         {{ busy() ? text().busy : text().submit }}
       </button>
     </form>

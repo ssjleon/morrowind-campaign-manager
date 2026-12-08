@@ -55,21 +55,25 @@
             <span>
               Use this roll
               @if (choices().warwyrdDice; as dice) {
-                <span
-                  class="dice"
-                  role="img"
-                  [attr.aria-label]="
-                    'Rolled ' + dice.join(', ') + '; keeps ' + dice[keptIndex(dice)]
-                  "
-                >
-                  @for (die of dice; track $index) {
-                    <span
-                      class="die"
-                      [class.kept]="$index === keptIndex(dice)"
-                      aria-hidden="true"
-                      >{{ die }}</span
-                    >
-                  }
+                <span class="roll">
+                  <span
+                    class="dice"
+                    role="img"
+                    [attr.aria-label]="'Rolled ' + dice.join(', ') + '; the highest counts'"
+                  >
+                    @for (die of dice; track $index) {
+                      <span
+                        class="die"
+                        [class.kept]="$index === keptIndex(dice)"
+                        [attr.title]="
+                          $index === keptIndex(dice) ? 'Highest: this one counts' : null
+                        "
+                        aria-hidden="true"
+                        >{{ die }}</span
+                      >
+                    }
+                  </span>
+                  <span class="result">Result: {{ result(dice) }}</span>
                 </span>
               }
             </span>
@@ -87,18 +91,22 @@
           </label>
           @if (method() === 'manual') {
             <div class="manual">
-              <label for="warwyrd-manual">Your roll (highest of your 3d4)</label>
+              <label for="warwyrd-manual">Your roll (1-4)</label>
+              <p class="note" id="warwyrd-hint">The highest of your own 3d4.</p>
               <input
+                #manualInput
                 id="warwyrd-manual"
                 type="number"
                 inputmode="numeric"
                 min="1"
                 max="4"
                 step="1"
-                [value]="manualText()"
+                [value]="manualValue() ?? ''"
                 (input)="typeManual($event)"
                 [attr.aria-invalid]="manualError() ? true : null"
-                [attr.aria-describedby]="manualError() ? 'warwyrd-error' : null"
+                [attr.aria-describedby]="
+                  manualError() ? 'warwyrd-hint warwyrd-error' : 'warwyrd-hint'
+                "
               />
               @if (manualError(); as error) {
                 <p id="warwyrd-error" class="field-error">{{ error }}</p>

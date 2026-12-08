@@ -9,6 +9,8 @@
   }
 }
 
+// At least 8.5rem per card: 4 per row on wide screens, 2 on phones. Every part of a card
+// wraps inside it, so nothing overlaps at any width.
 .pool-sets {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
@@ -18,13 +20,14 @@
   list-style: none;
 }
 
-// One rolled score: the total, its four dice, and which attribute uses it.
+// One rolled score, top to bottom: the total, "Dice:" with its four dice, and its use.
 .pool-set {
   @include bevel-border;
-  display: grid;
-  grid-template-columns: auto 1fr;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: $space-1 $space-2;
+  gap: $space-1;
+  min-width: 0;
   padding: $space-2;
   background: $color-panel-raised;
   cursor: grab;
@@ -37,34 +40,60 @@
 }
 
 .set-score {
-  grid-row: span 2;
   font-family: $font-heading;
   font-size: $font-size-h2;
+  line-height: 1.1;
   color: $color-heading;
-  min-width: 1.6em;
-  text-align: center;
+}
+
+// "Dice:" and the chips; the label moves above the chips when the card is narrow.
+.set-dice-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: $space-1;
+}
+
+.dice-label {
+  font-size: $font-size-small;
+  line-height: 1.5rem; // level with the chips
+  color: $color-text-muted;
 }
 
 .set-dice {
   display: flex;
-  gap: 2px;
+  gap: $space-1;
+}
+
+// A die and, for the dropped one, its caption underneath.
+.die-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
 }
 
 .die {
   display: inline-grid;
   place-items: center;
-  width: 1.4rem;
-  height: 1.4rem;
+  width: 1.5rem;
+  height: 1.5rem;
   font-size: $font-size-small;
-  border: 1px solid $color-brass-dark;
+  border: 1px solid $color-brass;
   border-radius: $radius;
   background: $color-bar-track;
 
-  // The dropped die: greyed out and struck through (not only colour).
+  // The dropped die is dimmed; the "dropped" caption says why (not only the look).
   &.dropped {
-    color: $color-text-disabled;
-    text-decoration: line-through;
+    opacity: $dropped-die-opacity;
+    border-style: dashed;
   }
+}
+
+.die-caption {
+  font-size: 0.7rem;
+  line-height: 1.2;
+  color: $color-text-disabled;
 }
 
 .set-user {
@@ -120,6 +149,12 @@
 
   tr.cdk-drop-list-dragging {
     background: $color-highlight;
+  }
+
+  // Brighter borders than the default, so the empty fields read as inputs.
+  select,
+  .score {
+    border-color: $color-input-border;
   }
 
   select {

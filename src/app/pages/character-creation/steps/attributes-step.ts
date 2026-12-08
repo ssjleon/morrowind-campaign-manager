@@ -1,6 +1,6 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Component, computed, inject, input } from '@angular/core';
-import { AttributeDiceSet, AttributeId } from '../../../models';
+import { AttributeId } from '../../../models';
 import { attributeSetScore, rollAttributePool } from '../../../rules/dice';
 import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
@@ -8,6 +8,7 @@ import {
   assignPooled,
   clearAttribute,
   poolIndexOf,
+  poolSetLabel,
   setManual,
   unusedPoolIndexes,
 } from '../logic/attribute-pool';
@@ -129,8 +130,5 @@ export class AttributesStep {
     });
   }
 
-  protected diceLabel(set: AttributeDiceSet): string {
-    const dropped = set.dice[set.dropped];
-    return `${attributeSetScore(set)}: rolled ${set.dice.join(', ')}, dropped ${dropped}`;
-  }
+  protected readonly poolSetLabel = poolSetLabel;
 }

@@ -9,9 +9,13 @@
 import { Injectable } from '@angular/core';
 import {
   createUserWithEmailAndPassword,
+  deleteUser,
+  EmailAuthProvider,
   getAdditionalUserInfo,
   GoogleAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   reload,
   sendEmailVerification,
   sendPasswordResetEmail,
@@ -20,9 +24,11 @@ import {
   signOut,
   updateProfile,
   User,
+  validatePassword,
 } from 'firebase/auth';
 import { AppUser } from '../models';
 import { firebaseAuth, firestore } from './firebase';
+import { FirebaseStrengthOptions } from './password-policy';
 
 function toAppUser(user: User): AppUser {
   // Firebase already marks Google sign-ins as verified; checking the provider as well
@@ -102,5 +108,50 @@ export class AuthBackend {
 
   async signOut(): Promise<void> {
     await signOut(firebaseAuth());
+  }
+
+  /**
+   * The password policy set in the Firebase console. validatePassword checks a password
+   * against it (fetching it once and caching it); with '' we only want the policy itself.
+   */
+  async passwordPolicy(): Promise<FirebaseStrengthOptions> {
+    const status = await validatePassword(firebaseAuth(), '');
+    return status.passwordPolicy.customStrengthOptions;
+  }
+
+  // ---- Deleting the account ----
+
+  /** The sign-in methods of the signed-in user, e.g. ['password'] or ['google.com']. */
+  providerIds(): string[] {
+    return signedInUser().providerData.map((p) => p.providerId);
+  }
+
+  /** When the user last signed in (or re-authenticated), from their ID token. */
+  async authTime(): Promise<Date> {
+    const token = await signedInUser().getIdTokenResult();
+    return new Date(token.authTime);
+  }
+
+  /** Confirms the password again, which counts as a fresh sign-in for deleteUser. */
+  async reauthenticateWithPassword(password: string): Promise<void> {
+    const user = signedInUser();
+    if (!user.email) throw new Error('This account has no email address');
+    await reauthenticateWithCredential(user, EmailAuthProvider.credential(user.email, password));
+  }
+
+  async reauthenticateWithGoogle(): Promise<void> {
+    await reauthenticateWithPopup(signedInUser(), new GoogleAuthProvider());
+  }
+
+  /** Deletes users/{uid}. Succeeds when it doesn't exist. */
+  async deleteProfile(uid: string): Promise<void> {
+    const { deleteDoc, doc } = await import('firebase/firestore');
+    const db = await firestore();
+    await deleteDoc(doc(db, 'users', uid));
+  }
+
+  /** Deletes the Firebase Auth user, which also signs them out. */
+  async deleteCurrentUser(): Promise<void> {
+    await deleteUser(signedInUser());
   }
 }

@@ -1,5 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, inject, Injectable } from '@angular/core';
+import { Component, computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
 export interface ConfirmOptions {
@@ -9,6 +9,16 @@ export interface ConfirmOptions {
   items?: string[];
   confirmLabel: string;
   cancelLabel?: string;
+  /**
+   * For things that can't be undone: the confirm button stays disabled until this text is
+   * typed exactly (spaces around it ignored, upper and lower case must match).
+   */
+  requireText?: { label: string; value: string };
+}
+
+/** Whether `typed` is the text a dialog asks for (see ConfirmOptions.requireText). */
+export function matchesRequiredText(typed: string, required: string): boolean {
+  return typed.trim() === required.trim();
 }
 
 let nextId = 0;
@@ -22,11 +32,21 @@ let nextId = 0;
 export class ConfirmDialog {
   protected readonly options = inject<DialogData>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<boolean>>(DialogRef);
+  protected readonly typed = signal('');
+  protected readonly matches = computed(() => {
+    const required = this.options.requireText;
+    return !required || matchesRequiredText(this.typed(), required.value);
+  });
+
+  protected confirm(): void {
+    if (this.matches()) this.ref.close(true);
+  }
 }
 
 interface DialogData extends ConfirmOptions {
   titleId: string;
   messageId: string;
+  inputId: string;
 }
 
 /**
@@ -48,6 +68,7 @@ export class ConfirmService {
       ...options,
       titleId: `confirm-title-${id}`,
       messageId: `confirm-message-${id}`,
+      inputId: `confirm-input-${id}`,
     };
     const ref = this.dialog.open<boolean, DialogData, ConfirmDialog>(ConfirmDialog, {
       data,
@@ -56,7 +77,8 @@ export class ConfirmService {
       ariaDescribedBy: data.messageId,
       backdropClass: 'app-dialog-backdrop',
       panelClass: 'app-dialog-panel',
-      autoFocus: '.confirm-cancel',
+      // When text must be typed, start in its field; otherwise on Cancel.
+      autoFocus: options.requireText ? '.confirm-input' : '.confirm-cancel',
     });
     return (await firstValueFrom(ref.closed)) === true;
   }

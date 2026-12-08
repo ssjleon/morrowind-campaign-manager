@@ -75,6 +75,11 @@ select {
     outline-offset: 1px;
   }
 
+  &::placeholder {
+    color: $color-placeholder;
+    opacity: 1; // Firefox dims placeholders by default
+  }
+
   &[aria-invalid='true'] {
     border-color: $color-error-border;
   }
@@ -107,6 +112,10 @@ input[type='radio'] {
 
 .button-primary {
   @include button($primary: true);
+}
+
+.button-danger {
+  @include button($danger: true);
 }
 
 // A button that looks like a link (for actions that don't go to another page).

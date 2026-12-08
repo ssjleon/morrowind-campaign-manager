@@ -3,10 +3,13 @@ import {
   Birthsign,
   CharacterClass,
   CreationChoices,
+  DraftRoll,
   Race,
+  Roll,
   SkillsData,
   SpellsData,
 } from '../../../models';
+import { isValidStoredRoll } from '../../../rules/rolls';
 
 /** The rules data the wizard needs, loaded once from public/data/. */
 export interface CreationData {
@@ -50,6 +53,16 @@ export function findClass(data: CreationData, id: string | null): CharacterClass
 
 export function findBirthsign(data: CreationData, id: string | null): Birthsign | undefined {
   return data.birthsigns.find((b) => b.id === id);
+}
+
+/**
+ * The Warwyrd as a finished Roll, or null while it is missing or not valid (e.g. a typed
+ * 5, or "Enter my own roll" with nothing typed yet).
+ */
+export function finishedWarwyrd(roll: DraftRoll | null): Roll | null {
+  if (!roll || roll.value === null) return null;
+  const finished: Roll = { method: roll.method, value: roll.value };
+  return isValidStoredRoll('warwyrd', finished) ? finished : null;
 }
 
 /** The eight attributes in book order. */

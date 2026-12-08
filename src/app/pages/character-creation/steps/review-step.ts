@@ -45,7 +45,7 @@ export class ReviewStep {
 
   protected rollMethod(): string {
     const roll = this.choices().birthsignRoll;
-    if (!roll) return '—';
+    if (!roll || roll.value === null) return '—';
     const how = { rolled: 'rolled here', manual: 'your own roll', average: 'average' }[roll.method];
     return `${roll.value} (${how})`;
   }

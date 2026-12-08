@@ -8,6 +8,16 @@
   text-shadow: $backdrop-text-shadow;
 }
 
+// A one-off message (e.g. "Your account was deleted."), on a solid box over the background.
+.notice {
+  max-width: 42rem;
+  margin: $space-4 auto 0;
+  padding: $space-2 $space-3;
+  text-align: center;
+  background: $color-highlight;
+  border: 1px solid $color-highlight-border;
+}
+
 .hero {
   text-align: center;
   margin: $space-4 auto $space-8;

@@ -1,6 +1,6 @@
 import { AttributeId, AttributeRoll, CreationChoices, NewCharacter } from '../../../models';
 import { startingSpells } from '../../../rules/starting-spells';
-import { attributeOrder, CreationData, findClass } from './creation-data';
+import { attributeOrder, CreationData, findClass, finishedWarwyrd } from './creation-data';
 import { isStepValid } from './steps';
 
 /**
@@ -36,7 +36,8 @@ export function buildCharacter(
     sex: choices.sex!,
     raceId: choices.raceId!,
     birthsignId: choices.birthsignId!,
-    birthsignRoll: choices.birthsignRoll,
+    // Valid here (checked above); a non-Warrior sign has none.
+    birthsignRoll: finishedWarwyrd(choices.birthsignRoll),
     classId: cls.id,
     fightingStyle: cls.levelOneChoice?.kind === 'fightingStyle' ? choices.fightingStyle : null,
     subclassId: null,

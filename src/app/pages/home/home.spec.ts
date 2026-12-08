@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { NoticeService } from '../../core/notice.service';
 import { AppUser } from '../../models';
 import { HomePage } from './home';
 
@@ -21,6 +22,15 @@ describe('HomePage', () => {
     await fixture.whenStable();
     return fixture.nativeElement as HTMLElement;
   }
+
+  it('shows a waiting notice once, e.g. after the account was deleted', async () => {
+    TestBed.inject(NoticeService).show('Your account was deleted.');
+    const first = await render();
+    expect(first.querySelector('[role=status] .notice')?.textContent).toBe(
+      'Your account was deleted.',
+    );
+    expect((await render()).querySelector('.notice')).toBeNull();
+  });
 
   it('shows the app name as the main heading', async () => {
     expect((await render()).querySelector('h1')?.textContent).toContain(

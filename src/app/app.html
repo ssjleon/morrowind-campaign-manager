@@ -13,6 +13,7 @@
     @if (user) {
       <span class="user-name">{{ user.displayName || user.email }}</span>
       <a class="button" routerLink="/dashboard">Dashboard</a>
+      <a class="button" routerLink="/account">Account</a>
       <button type="button" class="button" (click)="signOut()" [disabled]="signingOut()">
         {{ signingOut() ? 'Signing out…' : 'Sign out' }}
       </button>

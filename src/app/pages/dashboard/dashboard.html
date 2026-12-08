@@ -37,22 +37,22 @@
                   </span>
                 }
               </div>
-              @if (c.status === 'draft') {
-                <div class="character-actions">
+              <div class="character-actions">
+                @if (c.status === 'draft') {
                   <a class="button" [routerLink]="['/characters', c.id, 'create']">
                     Continue<span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
                   </a>
-                  <button
-                    type="button"
-                    class="button"
-                    [disabled]="deleting() === c.id"
-                    (click)="remove(c)"
-                  >
-                    {{ deleting() === c.id ? 'Deleting…' : 'Delete' }}
-                    <span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
-                  </button>
-                </div>
-              }
+                }
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="deleting() === c.id"
+                  (click)="remove(c)"
+                >
+                  {{ deleting() === c.id ? 'Deleting…' : 'Delete' }}
+                  <span class="visually-hidden"> {{ c.name || 'unnamed draft' }}</span>
+                </button>
+              </div>
             </li>
           }
         </ul>

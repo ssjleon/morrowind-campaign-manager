@@ -2,6 +2,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { AppUser } from '../models';
 import { AuthBackend } from './auth-backend';
 import { authErrorCode } from './auth-errors';
+import { FALLBACK_POLICY, PasswordPolicy, policyFromFirebase } from './password-policy';
 
 /** Longest display name allowed (same limit as firestore.rules). */
 export const DISPLAY_NAME_MAX = 60;
@@ -130,7 +131,27 @@ export class AuthService {
 
   async signOut(): Promise<void> {
     await this.backend.signOut();
+    this.clearUser();
+  }
+
+  /**
+   * Forgets the signed-in user, e.g. after the account was deleted (deleting the Firebase
+   * user already signs it out, so there is nothing to call).
+   */
+  clearUser(): void {
     this.currentUser.set(null);
     this.verificationSentAt.set(null);
+  }
+
+  /**
+   * The password requirements for new accounts, as set in the Firebase console, or
+   * FALLBACK_POLICY when they can't be fetched (e.g. offline).
+   */
+  async passwordPolicy(): Promise<PasswordPolicy> {
+    try {
+      return policyFromFirebase(await this.backend.passwordPolicy());
+    } catch {
+      return FALLBACK_POLICY;
+    }
   }
 }

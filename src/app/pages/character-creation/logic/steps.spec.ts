@@ -50,7 +50,13 @@ describe('stepProblems', () => {
       expect(problems('birthsign', warrior)).toEqual(message);
       expect(
         problems('birthsign', { ...warrior, birthsignRoll: { method: 'manual', value: 5 } }),
-      ).toEqual(message);
+      ).toEqual(['Your Warwyrd roll must be a whole number from 1 to 4.']);
+      expect(
+        problems('birthsign', { ...warrior, birthsignRoll: { method: 'manual', value: 2.5 } }),
+      ).toEqual(['Your Warwyrd roll must be a whole number from 1 to 4.']);
+      expect(
+        problems('birthsign', { ...warrior, birthsignRoll: { method: 'manual', value: null } }),
+      ).toEqual(['Type your Warwyrd roll (1-4).']);
       expect(
         problems('birthsign', { ...warrior, birthsignRoll: { method: 'average', value: 2 } }),
       ).toEqual(message);

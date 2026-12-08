@@ -32,7 +32,10 @@ const active: WithId<CharacterDoc> = {
 };
 
 describe('DashboardPage', () => {
-  let backend: { listMine: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
+  let backend: {
+    listMine: ReturnType<typeof vi.fn>;
+    deleteWithInventory: ReturnType<typeof vi.fn>;
+  };
   let confirm: { ask: ReturnType<typeof vi.fn> };
   let user: ReturnType<typeof signal<AppUser | null>>;
 
@@ -44,7 +47,7 @@ describe('DashboardPage', () => {
         active,
         draft('new', '', '2026-03-01'),
       ]),
-      delete: vi.fn(async () => {}),
+      deleteWithInventory: vi.fn(async () => {}),
     };
     confirm = { ask: vi.fn(async () => true) };
     TestBed.configureTestingModule({
@@ -101,12 +104,15 @@ describe('DashboardPage', () => {
     expect(row.textContent).toContain('Level 1 High Elf Mage');
   });
 
-  it('deletes a draft after confirming', async () => {
+  it('deletes a draft (and its inventory) after a simple confirm', async () => {
     const { fixture, el } = await render();
     rows(el)[1].querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
-    expect(confirm.ask).toHaveBeenCalled();
-    expect(backend.delete).toHaveBeenCalledWith('old');
+    expect(confirm.ask).toHaveBeenCalledWith(
+      expect.objectContaining({ title: 'Delete this draft?' }),
+    );
+    expect(confirm.ask.mock.calls[0][0].requireText).toBeUndefined();
+    expect(backend.deleteWithInventory).toHaveBeenCalledWith('old');
     expect(rows(el)).toHaveLength(2);
   });
 
@@ -115,8 +121,34 @@ describe('DashboardPage', () => {
     const { fixture, el } = await render();
     rows(el)[1].querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
-    expect(backend.delete).not.toHaveBeenCalled();
+    expect(backend.deleteWithInventory).not.toHaveBeenCalled();
     expect(rows(el)).toHaveLength(3);
+  });
+
+  it('asks for the name before deleting a finished character', async () => {
+    const { fixture, el } = await render();
+    const remove = rows(el)[2].querySelector<HTMLButtonElement>('button')!;
+    expect(remove.textContent).toContain('Delete');
+    expect(remove.textContent).toContain('Vivec');
+    remove.click();
+    await fixture.whenStable();
+    expect(confirm.ask).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Delete Vivec?',
+        requireText: { label: 'Type "Vivec" to confirm', value: 'Vivec' },
+      }),
+    );
+    expect(backend.deleteWithInventory).toHaveBeenCalledWith('done');
+    expect(rows(el)).toHaveLength(2);
+  });
+
+  it('keeps the character and shows an error when deleting fails', async () => {
+    backend.deleteWithInventory.mockRejectedValueOnce(new Error('offline'));
+    const { fixture, el } = await render();
+    rows(el)[2].querySelector<HTMLButtonElement>('button')!.click();
+    await fixture.whenStable();
+    expect(rows(el)).toHaveLength(3);
+    expect(el.querySelector('[role=alert]')?.textContent).toContain("Couldn't delete Vivec.");
   });
 
   it('shows the empty state when there are no characters', async () => {

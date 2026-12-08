@@ -1,0 +1,109 @@
+<h1>Account</h1>
+
+@if (auth.user(); as user) {
+  <div class="sections">
+    <app-panel heading="Your account">
+      <dl class="details">
+        <dt>Display name</dt>
+        <dd>{{ user.displayName || '—' }}</dd>
+        <dt>Email</dt>
+        <dd>{{ user.email || '—' }}</dd>
+        <dt>Sign-in</dt>
+        <dd>{{ signInMethod() }}</dd>
+      </dl>
+    </app-panel>
+
+    <app-panel heading="Delete my account">
+      @let state = deletion.state();
+      <p>This deletes, for good:</p>
+      <ul class="deleted">
+        <li>
+          @if (!user.emailVerified) {
+            Your characters (you have none: your email isn't verified)
+          } @else if (characterCount.hasValue()) {
+            Your {{ characterCount.value() }}
+            {{ characterCount.value() === 1 ? 'character' : 'characters' }}, drafts included, with
+            their inventories
+          } @else {
+            All your characters, drafts included, with their inventories
+          }
+        </li>
+        <li>Your profile (your display name)</li>
+        <li>Your sign-in: you won't be able to sign in with this account again</li>
+      </ul>
+      <p class="warning">This can't be undone.</p>
+
+      @if (state.kind === 'needsReauth') {
+        <section class="reauth" aria-labelledby="reauth-heading">
+          <h3 id="reauth-heading" tabindex="-1">Sign in again to continue</h3>
+          <p>For your security, confirm it's you before your account is deleted.</p>
+          @if (state.method === 'password') {
+            <form (submit)="$event.preventDefault(); signInAgain()">
+              <div class="field">
+                <label for="reauth-password">Password</label>
+                <input
+                  id="reauth-password"
+                  type="password"
+                  autocomplete="current-password"
+                  [value]="password()"
+                  (input)="password.set($any($event.target).value)"
+                  [attr.aria-invalid]="state.error ? true : null"
+                  [attr.aria-describedby]="state.error ? 'reauth-error' : null"
+                />
+              </div>
+              @if (state.error) {
+                <p class="field-error" id="reauth-error" role="alert">{{ state.error }}</p>
+              }
+              <div class="actions">
+                <button type="button" class="button" (click)="cancel()">Cancel</button>
+                <button type="submit" class="button-danger" [disabled]="!password()">
+                  Confirm and delete
+                </button>
+              </div>
+            </form>
+          } @else {
+            @if (state.error) {
+              <p class="field-error" role="alert">{{ state.error }}</p>
+            }
+            <div class="actions">
+              <button type="button" class="button" (click)="cancel()">Cancel</button>
+              <button type="button" class="button-danger" (click)="signInAgain()">
+                Sign in with Google and delete
+              </button>
+            </div>
+          }
+        </section>
+      } @else {
+        <form (submit)="$event.preventDefault(); deleteAccount()">
+          <div class="field">
+            <label for="delete-confirm">Type {{ deleteWord }} to confirm</label>
+            <input
+              id="delete-confirm"
+              autocomplete="off"
+              autocapitalize="characters"
+              spellcheck="false"
+              [value]="typed()"
+              (input)="typed.set($any($event.target).value)"
+              [disabled]="working()"
+            />
+          </div>
+          <button type="submit" class="button-danger" [disabled]="!confirmed() || working()">
+            {{ working() ? 'Deleting…' : 'Delete my account' }}
+          </button>
+        </form>
+      }
+
+      <!-- Progress is read out politely; failures are announced straight away. -->
+      <p role="status" class="progress">
+        @if (state.kind === 'working') {
+          {{ state.step }}
+        }
+      </p>
+      <div role="alert">
+        @if (state.kind === 'error') {
+          <p class="error">{{ state.message }}</p>
+        }
+      </div>
+    </app-panel>
+  </div>
+}

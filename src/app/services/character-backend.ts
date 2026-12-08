@@ -20,11 +20,15 @@ import {
   setDoc,
   Timestamp,
   where,
+  writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
 import { CharacterDoc, DraftToSave, NewCharacter, WithId } from '../models';
 
 const COLLECTION = 'characters';
+const INVENTORY = 'inventory';
+/** Firestore allows 500 writes per batch; stay below it. */
+const BATCH_SIZE = 450;
 
 /** Firestore Timestamps become Dates. Pending server timestamps are estimated locally. */
 function toCharacter(snapshot: DocumentSnapshot<DocumentData>): WithId<CharacterDoc> {
@@ -77,7 +81,22 @@ export class CharacterBackend {
     return snapshot.docs.map(toCharacter);
   }
 
-  async delete(id: string): Promise<void> {
-    await deleteDoc(doc(await firestore(), COLLECTION, id));
+  /**
+   * Deletes the character and its inventory subcollection (Firestore never deletes
+   * subcollections along with their parent document).
+   *
+   * The items go first, in batches (several deletes sent as one request), because the
+   * inventory rules check the owner on the parent document. If this stops halfway, calling
+   * it again finishes the job.
+   */
+  async deleteWithInventory(id: string): Promise<void> {
+    const db = await firestore();
+    const items = await getDocs(collection(db, COLLECTION, id, INVENTORY));
+    for (let start = 0; start < items.docs.length; start += BATCH_SIZE) {
+      const batch = writeBatch(db);
+      for (const item of items.docs.slice(start, start + BATCH_SIZE)) batch.delete(item.ref);
+      await batch.commit();
+    }
+    await deleteDoc(doc(db, COLLECTION, id));
   }
 }

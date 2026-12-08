@@ -16,11 +16,28 @@
   margin: $space-1 0 $space-3 calc(1.15rem + #{$space-4});
 }
 
+.manual .note {
+  margin: 0 0 $space-1;
+}
+
+// The three dice and "Result: N" beside them; wraps under the label on narrow screens.
+.roll {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  margin-left: $space-2;
+  vertical-align: middle;
+}
+
 .dice {
   display: inline-flex;
   gap: $space-1;
-  margin-left: $space-2;
-  vertical-align: middle;
+}
+
+.result {
+  font-family: $font-heading;
+  color: $color-brass-light;
 }
 
 // One die face; the kept one is brass, the others muted.

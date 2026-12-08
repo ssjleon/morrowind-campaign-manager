@@ -28,8 +28,9 @@
     repeating-linear-gradient(-45deg, $color-texture 0 1px, transparent 1px 4px);
 }
 
-// Standard button. $primary gives the brass-filled call-to-action variant.
-@mixin button($primary: false) {
+// Standard button. $primary gives the brass-filled call-to-action variant, $danger the red
+// one for actions that can't be undone (e.g. deleting the account).
+@mixin button($primary: false, $danger: false) {
   @include bevel-border;
   @include focus-ring;
   display: inline-flex;
@@ -50,6 +51,14 @@
     background: $color-brass-light;
     &:hover:not(:disabled) {
       background: $color-link;
+    }
+  } @else if $danger {
+    color: $color-error-text;
+    background: $color-error-bg;
+    border-color: $color-error-text; // $color-error-border is under 3:1 on the panel
+    box-shadow: none;
+    &:hover:not(:disabled) {
+      background: $color-error-bg-hover;
     }
   } @else {
     color: $color-text;

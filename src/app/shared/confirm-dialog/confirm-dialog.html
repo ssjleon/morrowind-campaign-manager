@@ -8,12 +8,29 @@
       }
     </ul>
   }
-  <div class="actions">
-    <button type="button" class="button confirm-cancel" (click)="ref.close(false)">
-      {{ options.cancelLabel ?? 'Cancel' }}
-    </button>
-    <button type="button" class="button-primary" (click)="ref.close(true)">
-      {{ options.confirmLabel }}
-    </button>
-  </div>
+  <!-- A form, so Enter in the text field confirms once the text matches. -->
+  <form (submit)="$event.preventDefault(); confirm()">
+    @if (options.requireText; as required) {
+      <div class="field">
+        <label [for]="options.inputId">{{ required.label }}</label>
+        <input
+          class="confirm-input"
+          [id]="options.inputId"
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          [value]="typed()"
+          (input)="typed.set($any($event.target).value)"
+        />
+      </div>
+    }
+    <div class="actions">
+      <button type="button" class="button confirm-cancel" (click)="ref.close(false)">
+        {{ options.cancelLabel ?? 'Cancel' }}
+      </button>
+      <button type="submit" class="button-primary" [disabled]="!matches()">
+        {{ options.confirmLabel }}
+      </button>
+    </div>
+  </form>
 </div>
