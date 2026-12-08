@@ -7,7 +7,8 @@
     "build": "ng build",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
-    "backgrounds": "node scripts/build-backgrounds.mjs"
+    "backgrounds": "node scripts/build-backgrounds.mjs",
+    "icons": "node scripts/build-icons.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

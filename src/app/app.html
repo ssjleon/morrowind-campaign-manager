@@ -3,7 +3,10 @@
 <a class="skip-link" href="#main" (click)="skipToMain($event, main)">Skip to content</a>
 
 <header class="site-header">
-  <a class="brand" routerLink="/">Unofficial Morrowind Campaign Manager</a>
+  <a class="brand" routerLink="/">
+    <img class="brand-icon" src="/favicon.svg" alt="" width="27" height="27" />
+    <span>Unofficial Morrowind Campaign Manager</span>
+  </a>
 
   <nav aria-label="Account">
     @let user = auth.user();

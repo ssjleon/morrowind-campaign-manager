@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- App icon, small version (favicon, 16-48px, header): volcano outline, crescent and star.
+       Drawn on a 32px grid with thick shapes only; no fine detail. -->
+  <defs>
+    <clipPath id="c3s-clip">
+      <circle cx="16" cy="16" r="14" />
+    </clipPath>
+  </defs>
+  <circle class="ill-silhouette" cx="16" cy="16" r="15.5" />
+  <path class="ill-bronze" clip-path="url(#c3s-clip)" d="M2 32 L2 27 C6 26 10 23 13 19 L15 18 L17 18.5 L19 18 L21 19 C24 23 27 26 31 27 L31 32 Z" />
+  <path class="ill-highlight" stroke-width="1.25" d="M13 19 L15 18 L17 18.5 L19 18 L21 19" />
+  <circle class="ill-line" cx="16" cy="16" r="14.75" stroke-width="1.5" />
+  <path class="ill-light-fill" d="M11.98 5 A6.5 6.5 0 1 0 17.72 14.58 A5.6 5.6 0 1 1 11.98 5 Z" />
+  <path class="ill-light-fill" d="M22 5.4 L22.9 8.44 L25.98 7.7 L23.8 10 L25.98 12.3 L22.9 11.56 L22 14.6 L21.1 11.56 L18.02 12.3 L20.2 10 L18.02 7.7 L21.1 8.44 Z" />
+</svg>

@@ -94,6 +94,10 @@ Done so far:
   - `viewBox="0 0 400 300"`, `aria-hidden="true" focusable="false"` on the `<svg>`. Gradient/pattern ids need a per-file prefix (`ca-`, `pa-`, `ja-`), because several SVGs share one page.
   - Inside a link, `:host-context(a:hover / a:focus-visible)` brightens `.ill-line` and `.ill-highlight` (no transition with `prefers-reduced-motion`). Angular 22 renames CSS custom properties per component, so don't pass hover state into them through a CSS variable from the parent.
 - Home title: `.hero h1` uses `$font-size-app-title` (about 12% above `$font-size-h1`) and `$font-weight-bold` (Almendra Bold).
+- App icon: an original crescent, star and volcano emblem. The two masters are in `design/icon/`: `icon-small.svg` (32px grid, thick shapes only, for 16-48px) and `icon-large.svg` (detail, for 64px and up). They use the same `ill-*` classes as the illustrations.
+  - `npm run icons` (`scripts/build-icons.mjs`, sharp) fills in the colours from `_tokens.scss` and writes to `public/`: `favicon.svg` (small), `favicon.ico` (16/32/48 PNG entries, written by the script itself), `apple-touch-icon.png` (180, solid `$color-page` background), `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` (emblem in the 80% safe zone) and `manifest.webmanifest` (name, short_name "MW Campaigns", theme/background colour = `$color-page`).
+  - Never edit the generated files; change a master and re-run. `index.html` links the icons and the manifest.
+  - The header shows `favicon.svg` before the app name inside the home link (`alt=""`, `$brand-icon-size` = 1.5em, one line of the title), centred beside the name even when it wraps.
 - Footer: the app shell's `.site-footer` shows the fan-project / trademark disclaimer on every page. It sits in the normal flow (never fixed), so it can't cover content. Keep the wording when editing.
 - Fonts are self-hosted in `public/fonts/` (Almendra headings, EB Garamond body, both OFL). To swap the heading font, put the file in `public/fonts/` and change `$heading-font-file` / `$heading-font-file-bold` in `_tokens.scss`.
 - The Email/Password and Google sign-in providers must be enabled in the Firebase console (Authentication > Sign-in method).
@@ -103,6 +107,7 @@ Done so far:
 - `npm start` (`ng serve`): dev server at http://localhost:4200 (development configuration by default)
 - `npm run build` (`ng build`): production build to `dist/morrowind-campaign-manager/browser`
 - `npm run backgrounds`: converts `design/backgrounds/*.png` to WebP in `public/backgrounds/` and rewrites the manifest
+- `npm run icons`: regenerates the favicon, app icons and web app manifest in `public/` from `design/icon/`
 - `npm test` (`ng test`): runs Vitest in jsdom via `@angular/build:unit-test`
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
 - Format: `npx prettier --write <files>` (100 chars, single quotes, Angular parser for `.html`; no linter is set up). Pass only the files you changed: older files aren't Prettier-formatted.
