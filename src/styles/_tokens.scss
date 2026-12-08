@@ -54,9 +54,17 @@ $color-dialog-backdrop: rgba(7, 6, 5, 0.8); // behind modal dialogs ($color-page
 // Dropped dice and unavailable choices: muted but readable, 5:1 (4.6:1 on $color-panel-raised).
 // Not for text on $color-highlight (only 3.5:1 there).
 $color-text-disabled: #8f8268;
+// Placeholder text in form fields (5.3:1 on the field background).
+$color-placeholder: $color-text-disabled;
+// Border of small fields inside tables (e.g. the attribute assignment table), brighter than
+// the default brass so empty fields read as inputs: 10.3:1 on $color-panel.
+$color-input-border: $color-brass-light;
+// The dropped die on a rolled attribute score; the digit stays at 5.6:1.
+$dropped-die-opacity: 0.6;
 
 $color-error-text: #ff9c8a; // 7.6:1
 $color-error-bg: #3a1610;
+$color-error-bg-hover: #4d1d15; // danger button hover, error text still 6.9:1
 $color-error-border: #9a3b2a;
 
 // Resource bars. White text sits on the fill and on the empty track; both are 5:1 or more.

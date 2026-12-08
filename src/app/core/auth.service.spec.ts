@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { AppUser } from '../models';
 import { AuthBackend } from './auth-backend';
 import { AuthService, cleanDisplayName, VERIFICATION_COOLDOWN_MS } from './auth.service';
+import { FALLBACK_POLICY } from './password-policy';
 
 const alice: AppUser = {
   uid: 'alice-uid',
@@ -31,6 +32,10 @@ class FakeAuthBackend {
   readonly signInWithGoogle = vi.fn(async () => ({ user: alice, isNewUser: true }));
   readonly saveProfile = vi.fn(async () => {});
   readonly signOut = vi.fn(async () => {});
+  readonly passwordPolicy = vi.fn(async () => ({
+    minPasswordLength: 10,
+    containsUppercaseLetter: true,
+  }));
 
   emit(user: AppUser | null): void {
     this.listener!(user);
@@ -48,6 +53,26 @@ describe('AuthService', () => {
       providers: [{ provide: AuthBackend, useValue: backend }],
     });
     service = TestBed.inject(AuthService);
+  });
+
+  describe('passwordPolicy', () => {
+    it('uses the policy from the Firebase console', async () => {
+      expect(await service.passwordPolicy()).toEqual(
+        expect.objectContaining({ minLength: 10, upper: true, lower: false }),
+      );
+    });
+
+    it('falls back to 8 characters, upper, lower and a number when it cannot be read', async () => {
+      backend.passwordPolicy.mockRejectedValueOnce(new Error('offline'));
+      expect(await service.passwordPolicy()).toEqual(FALLBACK_POLICY);
+    });
+  });
+
+  it('clearUser forgets the user without calling Firebase', () => {
+    backend.emit(alice);
+    service.clearUser();
+    expect(service.user()).toBeNull();
+    expect(backend.signOut).not.toHaveBeenCalled();
   });
 
   describe('user signal', () => {

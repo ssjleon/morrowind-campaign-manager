@@ -5,6 +5,7 @@ import {
   clearAttribute,
   DraftAttributes,
   poolIndexOf,
+  poolSetLabel,
   setManual,
   unusedPoolIndexes,
   withoutRolled,
@@ -129,5 +130,15 @@ describe('attributeProblems', () => {
       .filter((a): a is AttributeId => a !== 'strength')
       .reduce((s, a) => setManual(s, a, 10), scores);
     expect(attributeProblems(all, null, attributes)).toHaveLength(1);
+  });
+});
+
+describe('poolSetLabel', () => {
+  it('names the score, the kept dice, the dropped die and its use', () => {
+    const set = { dice: [6, 2, 6, 3], dropped: 1 };
+    expect(poolSetLabel(set, null)).toBe('Score 15: dice 6, 6, 3, dropped 2; unused');
+    expect(poolSetLabel(set, 'Strength')).toBe(
+      'Score 15: dice 6, 6, 3, dropped 2; used for Strength',
+    );
   });
 });

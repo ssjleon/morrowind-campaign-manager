@@ -1,3 +1,10 @@
+<!-- role="status": read out politely when the page opens with a message. -->
+<div role="status">
+  @if (notice) {
+    <p class="notice">{{ notice }}</p>
+  }
+</div>
+
 <div class="hero">
   <h1>Unofficial Morrowind Campaign Manager</h1>
   <p class="tagline">

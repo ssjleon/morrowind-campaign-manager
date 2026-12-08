@@ -52,6 +52,14 @@ export interface CurrentResources {
 export type DraftAttribute =
   { method: 'rolled'; value: number; poolIndex: number } | { method: 'manual'; value: number };
 
+/**
+ * The Warwyrd during creation. Besides a finished Roll, the player may have picked
+ * "Enter my own roll" and typed nothing yet (null) or a number that isn't 1-4: that is
+ * saved too, so the option and the typed number survive a reload. Only a valid Roll can
+ * finish creation.
+ */
+export type DraftRoll = Roll | { method: 'manual'; value: number | null };
+
 /** The choices made in the creation wizard. Everything may still be missing. */
 export interface CreationChoices {
   name: string;
@@ -62,7 +70,7 @@ export interface CreationChoices {
   fightingStyle: string | null;
   birthsignId: string | null;
   /** The Warrior's Warwyrd; null for other birthsigns. */
-  birthsignRoll: Roll | null;
+  birthsignRoll: DraftRoll | null;
   /** The three d4 the app rolled for the Warwyrd, shown again when the draft is reopened. */
   warwyrdDice: number[] | null;
   /** The eight sets rolled in the app, assigned or not. null until the player rolls. */

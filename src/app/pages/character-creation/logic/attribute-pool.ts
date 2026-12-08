@@ -116,3 +116,14 @@ export function attributeProblems(
 
   return problems;
 }
+
+/**
+ * What a screen reader says for one rolled score card, e.g.
+ * "Score 15: dice 6, 6, 3, dropped 2; unused" or "...; used for Strength".
+ */
+export function poolSetLabel(set: AttributeDiceSet, usedFor: string | null): string {
+  const kept = set.dice.filter((_, i) => i !== set.dropped);
+  const dropped = set.dice[set.dropped];
+  const use = usedFor ? `used for ${usedFor}` : 'unused';
+  return `Score ${attributeSetScore(set)}: dice ${kept.join(', ')}, dropped ${dropped}; ${use}`;
+}

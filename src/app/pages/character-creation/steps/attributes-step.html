@@ -8,6 +8,7 @@
   <section class="pool" aria-labelledby="pool-title">
     <h3 id="pool-title">Rolled scores</h3>
     @if (pool(); as sets) {
+      <p class="note">Each score = the 3 highest of 4d6; the dimmed die was dropped.</p>
       <p class="note">
         Drag a score onto an attribute, or pick it in the attribute's "From pool" list. Each score
         can be used once.
@@ -22,14 +23,22 @@
             [cdkDragData]="$index"
             [cdkDragDisabled]="user !== null"
           >
-            <span class="visually-hidden">
-              {{ diceLabel(set) }}{{ user ? '; used for ' + user : '; not used yet' }}
-            </span>
+            <!-- The card's accessible label; the visible parts below are hidden from screen readers. -->
+            <span class="visually-hidden">{{ poolSetLabel(set, user) }}</span>
             <span class="set-score" aria-hidden="true">{{ setScore(set) }}</span>
-            <span class="set-dice" aria-hidden="true">
-              @for (die of set.dice; track $index) {
-                <span class="die" [class.dropped]="$index === set.dropped">{{ die }}</span>
-              }
+            <span class="set-dice-row" aria-hidden="true">
+              <span class="dice-label">Dice:</span>
+              <span class="set-dice">
+                @for (die of set.dice; track $index) {
+                  @let dropped = $index === set.dropped;
+                  <span class="die-slot" [attr.title]="dropped ? 'Dropped (lowest die)' : null">
+                    <span class="die" [class.dropped]="dropped">{{ die }}</span>
+                    @if (dropped) {
+                      <span class="die-caption">dropped</span>
+                    }
+                  </span>
+                }
+              </span>
             </span>
             <span class="set-user" aria-hidden="true">{{ user ?? 'Unused' }}</span>
           </li>
@@ -74,12 +83,11 @@
             <th scope="row">{{ row.name }}</th>
             @if (pool()) {
               <td>
-                <select
-                  [id]="'pool-' + row.id"
-                  [attr.aria-label]="row.name + ' from the rolled scores'"
-                  (change)="selectPooled(row.id, $event)"
-                >
-                  <option value="" [selected]="poolIndex(row.id) === null">—</option>
+                <label class="visually-hidden" [for]="'pool-' + row.id">
+                  {{ row.name }} from the rolled scores
+                </label>
+                <select [id]="'pool-' + row.id" (change)="selectPooled(row.id, $event)">
+                  <option value="" [selected]="poolIndex(row.id) === null">Pick</option>
                   @for (i of options(row.id); track i) {
                     <option [value]="i" [selected]="poolIndex(row.id) === i">
                       {{ setScore(pool()![i]) }} (roll {{ i + 1 }})
@@ -89,14 +97,18 @@
               </td>
             }
             <td>
+              <label class="visually-hidden" [for]="'score-' + row.id">
+                {{ row.name }} score (3-18)
+              </label>
               <input
                 class="score"
+                [id]="'score-' + row.id"
                 type="number"
                 inputmode="numeric"
                 min="3"
                 max="18"
                 step="1"
-                [attr.aria-label]="row.name + ' score'"
+                placeholder="3-18"
                 [value]="scoreText(row.id)"
                 (input)="type(row.id, $event)"
                 [attr.aria-invalid]="isInvalid(row.id) ? true : null"

@@ -9,7 +9,8 @@ import { RulesDataService } from '../../services/rules-data.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { CharacterCreationPage } from './character-creation';
 import { DICE_RANDOM } from './creation-actions';
-import { testData } from './logic/testing';
+import { CreationChoices } from '../../models';
+import { completeChoices, testData, testPool } from './logic/testing';
 
 describe('CharacterCreationPage', () => {
   let fixture: ComponentFixture<CharacterCreationPage>;
@@ -139,5 +140,137 @@ describe('CharacterCreationPage', () => {
     await pick('race', 'nord');
     confirm.ask.mockResolvedValueOnce(false);
     expect(await fixture.componentInstance.canLeave()).toBe(false);
+  });
+
+  it('labels each rolled score card with its dice, and the table fields with labels', async () => {
+    backend['get'].mockResolvedValue({
+      ...completeChoices({
+        attributePool: testPool(),
+        baseAttributes: { strength: { method: 'rolled', value: 15, poolIndex: 0 } },
+        currentStep: 'attributes',
+        furthestStep: 'attributes',
+      }),
+      id: 'd1',
+      status: 'draft',
+      ownerId: 'alice',
+      campaignId: null,
+      updatedAt: null,
+    });
+    fixture.componentRef.setInput('id', 'd1');
+    await fixture.whenStable();
+
+    expect(el.querySelector('.pool')?.textContent).toContain(
+      'Each score = the 3 highest of 4d6; the dimmed die was dropped.',
+    );
+    const cards = [...el.querySelectorAll('.pool-set')];
+    expect(cards).toHaveLength(8);
+    // testPool's first set is 1, 6, 5, 4 with the 1 dropped.
+    expect(cards[0].querySelector('.visually-hidden')?.textContent?.trim()).toBe(
+      'Score 15: dice 6, 5, 4, dropped 1; used for Strength',
+    );
+    expect(cards[1].querySelector('.visually-hidden')?.textContent?.trim()).toMatch(
+      /^Score 14: .*; unused$/,
+    );
+    const dropped = cards[0].querySelectorAll('.die.dropped');
+    expect(dropped).toHaveLength(1);
+    expect(cards[0].querySelector('.die-caption')?.textContent).toBe('dropped');
+
+    const score = el.querySelector<HTMLInputElement>('#score-luck')!;
+    expect(score.placeholder).toBe('3-18');
+    expect(el.querySelector("label[for='score-luck']")?.textContent?.trim()).toBe(
+      'Luck score (3-18)',
+    );
+    expect(el.querySelector("label[for='pool-luck']")).not.toBeNull();
+    expect(el.querySelector<HTMLSelectElement>('#pool-luck')!.options[0].text).toBe('Pick');
+  });
+
+  describe('The Warrior birthsign', () => {
+    /** Opens a saved draft on the Birthsign step with The Warrior and its dice rolled. */
+    async function openWarrior(birthsignRoll: CreationChoices['birthsignRoll']) {
+      backend['get'].mockResolvedValue({
+        ...completeChoices({
+          birthsignId: 'the-warrior',
+          warwyrdDice: [2, 4, 1],
+          birthsignRoll,
+          currentStep: 'birthsign',
+          furthestStep: 'birthsign',
+        }),
+        id: 'd1',
+        status: 'draft',
+        ownerId: 'alice',
+        campaignId: null,
+        updatedAt: null,
+      });
+      fixture.componentRef.setInput('id', 'd1');
+      await fixture.whenStable();
+    }
+    const field = () => el.querySelector<HTMLInputElement>('#warwyrd-manual');
+    async function type(text: string) {
+      field()!.value = text;
+      field()!.dispatchEvent(new Event('input'));
+      await fixture.whenStable();
+    }
+
+    it('shows the rolled dice with the highest one marked and its result', async () => {
+      await openWarrior({ method: 'rolled', value: 4 });
+      expect(heading()).toBe('Birthsign');
+      const dice = [...el.querySelectorAll('.warwyrd .die')];
+      expect(dice.map((d) => d.textContent?.trim())).toEqual(['2', '4', '1']);
+      expect(dice.map((d) => d.classList.contains('kept'))).toEqual([false, true, false]);
+      expect(el.querySelector('.warwyrd .result')?.textContent).toContain('Result: 4');
+      expect(field()).toBeNull();
+    });
+
+    it('"Enter my own roll" shows a focused field; 2 enables Next, 5 shows an error', async () => {
+      await openWarrior({ method: 'rolled', value: 4 });
+      await pick('warwyrd', 'manual');
+      expect(field()).not.toBeNull();
+      expect(el.querySelector("label[for='warwyrd-manual']")?.textContent).toContain(
+        'Your roll (1-4)',
+      );
+      expect(document.activeElement).toBe(field());
+      expect(button('Next').disabled).toBe(true);
+
+      await type('2');
+      expect(button('Next').disabled).toBe(false);
+      expect(el.querySelector('#warwyrd-error')).toBeNull();
+      expect(fixture.componentInstance['store'].choices().birthsignRoll).toEqual({
+        method: 'manual',
+        value: 2,
+      });
+
+      await type('5');
+      expect(el.querySelector('#warwyrd-error')?.textContent).toContain(
+        'Enter a whole number from 1 to 4.',
+      );
+      expect(field()!.getAttribute('aria-invalid')).toBe('true');
+      expect(button('Next').disabled).toBe(true);
+      expect(el.querySelector('#step-problems')?.textContent).toContain(
+        'Your Warwyrd roll must be a whole number from 1 to 4.',
+      );
+    });
+
+    it('hides the field when the average is taken, and uses it', async () => {
+      await openWarrior({ method: 'manual', value: 2 });
+      expect(field()).not.toBeNull();
+      await pick('warwyrd', 'average');
+      expect(field()).toBeNull();
+      expect(fixture.componentInstance['store'].choices().birthsignRoll).toEqual({
+        method: 'average',
+        value: 3,
+      });
+      expect(button('Next').disabled).toBe(false);
+    });
+
+    it('restores the selected option and the typed value from a draft', async () => {
+      await openWarrior({ method: 'manual', value: 5 });
+      expect(
+        el.querySelector<HTMLInputElement>("input[name='warwyrd'][value='manual']")!.checked,
+      ).toBe(true);
+      expect(field()!.value).toBe('5');
+      expect(el.querySelector('#warwyrd-error')).not.toBeNull();
+      // Opening a draft doesn't move the focus into the field.
+      expect(document.activeElement).not.toBe(field());
+    });
   });
 });

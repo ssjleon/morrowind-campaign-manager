@@ -58,7 +58,7 @@ export function applyChange(
       if (change.birthsignId === choices.birthsignId) return { patch: {}, lost: [] };
       const toWarrior = change.birthsignId === WARRIOR_SIGN;
       const lost =
-        choices.birthsignId === WARRIOR_SIGN && choices.birthsignRoll
+        choices.birthsignId === WARRIOR_SIGN && choices.birthsignRoll?.value != null
           ? [`Your Warwyrd roll (${choices.birthsignRoll.value})`]
           : [];
       const dice = toWarrior ? (change.warwyrdDice ?? null) : null;

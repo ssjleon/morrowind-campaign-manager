@@ -43,6 +43,31 @@
   }
 }
 
+// Password checklist on Create account: muted until met, then green with a tick.
+.requirements-title {
+  margin: $space-2 0 $space-1;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+.requirements {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+
+  li.met {
+    color: $color-success-text;
+  }
+}
+
+.requirement-icon {
+  display: inline-block;
+  width: 1.2em;
+  text-align: center;
+}
+
 .forgot {
   margin-top: $space-1;
 }

@@ -1,7 +1,15 @@
 import { CREATION_STEPS, CreationChoices, CreationStep } from '../../../models';
-import { isValidStoredRoll } from '../../../rules/rolls';
 import { attributeProblems } from './attribute-pool';
-import { attributeOrder, CreationData, findClass, WARRIOR_SIGN } from './creation-data';
+import {
+  attributeOrder,
+  CreationData,
+  findClass,
+  finishedWarwyrd,
+  WARRIOR_SIGN,
+} from './creation-data';
+
+/** Shown when the typed Warwyrd roll is not 1-4. */
+export const WARWYRD_RANGE_MESSAGE = 'Your Warwyrd roll must be a whole number from 1 to 4.';
 
 export const STEP_LABELS: Record<CreationStep, string> = {
   race: 'Race',
@@ -55,11 +63,12 @@ export function stepProblems(
       if (!data.birthsigns.some((b) => b.id === choices.birthsignId)) {
         return ['Choose a birthsign.'];
       }
-      if (choices.birthsignId === WARRIOR_SIGN) {
+      if (choices.birthsignId === WARRIOR_SIGN && !finishedWarwyrd(choices.birthsignRoll)) {
         const roll = choices.birthsignRoll;
-        if (!roll || !isValidStoredRoll('warwyrd', roll)) {
-          return ['Roll your Warwyrd, type your own roll (1-4) or take the average.'];
+        if (roll?.method === 'manual') {
+          return roll.value === null ? ['Type your Warwyrd roll (1-4).'] : [WARWYRD_RANGE_MESSAGE];
         }
+        return ['Roll your Warwyrd, type your own roll (1-4) or take the average.'];
       }
       return [];
     }

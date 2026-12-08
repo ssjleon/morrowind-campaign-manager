@@ -32,6 +32,14 @@ export const routes: Routes = [
     data: background,
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
   },
+  // Account settings and deletion. No verifiedGuard: unverified accounts can delete
+  // themselves too. Plain (no background): not an overview page.
+  {
+    path: 'account',
+    title: `Account · ${APP_NAME}`,
+    canActivate: [authGuard],
+    loadComponent: () => import('./pages/account/account').then((m) => m.AccountPage),
+  },
   {
     path: 'verify-email',
     title: `Verify your email · ${APP_NAME}`,

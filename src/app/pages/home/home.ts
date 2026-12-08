@@ -1,6 +1,7 @@
 import { Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth.service';
+import { NoticeService } from '../../core/notice.service';
 import {
   CampaignIllustration,
   CharacterIllustration,
@@ -20,6 +21,8 @@ import {
 })
 export class HomePage {
   protected readonly auth = inject(AuthService);
+  /** A message from the previous page, e.g. after deleting the account. Shown once. */
+  protected readonly notice = inject(NoticeService).take();
 
   protected readonly actions = [
     {
