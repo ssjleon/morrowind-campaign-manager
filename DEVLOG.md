@@ -1,6 +1,6 @@
 # Devlog
 
-# Introduction
+## Introduction
 These are notes about myy decisions and workflow throught this project. I had initially forgotten to add this file when I started but I was still keeping track of what i had done in a different notes file, only the first few days are revised from previous work, everything from 2026-12-08 onward is written here when it was developed. All of my commits on the repo coincide with this log.
 
 ## 2026-12-05: Setup
@@ -56,3 +56,61 @@ These are notes about myy decisions and workflow throught this project. I had in
 
 **Stuck**
 - Fake keyboard-mash emails could create accounts. That's why I added email verification.
+
+## 2026-12-08 (evening): Character sheet
+
+**Worked on**
+
+- The character sheet:
+- Clickable rolls with a full breakdown.
+- Health, Magicka and Fatigue with Damage/Restore, plus fortify effects and    rests.
+- An AC shield, spells with a Cast button, and drawers for the combat log and initiative.
+
+**Decisions**
+
+- Players manage their own Health, Fatigue and attributes, but every change goes to the combat log so the DM can see it. Attributes can't go below 0 or above the character's own score.
+- Dice are rolled in the browser, which can't be made fully cheat-proof without a server. Instead, the log is append-only, and players can only add themselves to initiative or leave it.
+
+**AI**
+
+- Claude Code reported that all tests passed but hadn't opened the sheet in a browser. Testing it myself found the real problems.
+- It deployed the new database rules before the new site, so the live site couldn't save characters until I deployed hosting too.
+- I thought it calculated magicka wrong (99 instead of my 165). It was me: my own rule adds the percentage bonuses together instead of multiplying them. I kept adding, because multiplying made stacked builds far too strong.
+
+**Stuck**
+
+- Testing with the Firebase emulator:
+- Verification emails only show up in the terminal.
+- My ad blocker blocked the database requests (ERR_BLOCKED_BY_CLIENT).
+- The emulator hung overnight.
+- Finishing a character kept failing.
+
+## 2026-12-09: Armory, fixing saves, sheet corrections
+
+**Worked on**
+
+- Removed the emulator and the dev-only "add test item" button.
+- Found why saving failed: my Firestore rules were so long that they hit Firebase's limit of 1,000 checks per request. Also, profiles were never created on sign-in, and the app hid the real errors.
+- Armory tab: all 1,225 items from my books, searchable and filterable, with - Buy (costs gold) or Add (free). Every one is logged. It includes 201 scrolls, one per spell.
+- Sheet fixes:
+Attributes now show Score, Mod and Check.
+Score improvements, subclass grants and weapon/armor skill proficiencies now apply.
+Classes can't equip gear they aren't trained in.
+Added Passive Perception and Bargaining, skill groups, and a Conditions panel.
+
+**Decisions**
+
+- Gave up on the emulator. It cost more time than it saved, so I test on the live site with my own account.
+- Players add their own items from the Armory, instead of only the DM. That's how my table already works, and the log keeps it honest.
+- Gear a class can't use can still be bought and carried, but not equipped.
+
+**AI**
+
+- It got wrong: its plan refilled all enchantment uses on a long rest, and fully recharged items from empty soul gems. My Armory book says 1 use back per rest (2 with Enchant), and recharging needs a filled gem and a DC 10 check. I corrected both.
+- It got wrong: buying took the item and the gold in two separate saves, so a failure could give a free item. I asked for one combined save.
+- It found real calculation bugs that today's level 1 characters couldn't show, e.g. score improvements were never added.
+- I reported the Speed modifier as wrong, but the number was right: the button showed the check bonus (mod + fatigue band). The fix was clearer labels.
+
+**Stuck**
+
+My Classes book and Basic Rules disagree on using weapons you aren't proficient with. I decided to fix the Classes book because it has the wrong rule.
