@@ -6,6 +6,7 @@ import {
   BirthsignsData,
   ClassesData,
   CreaturesData,
+  ItemsData,
   RacesData,
   RulesData,
   SkillsData,
@@ -23,6 +24,7 @@ export interface RulesDataFiles {
   spells: SpellsData;
   weapons: WeaponsData;
   armor: ArmorData;
+  items: ItemsData;
   creatures: CreaturesData;
 }
 

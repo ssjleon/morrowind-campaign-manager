@@ -1,0 +1,108 @@
+@use 'tokens' as *;
+@use 'sheet' as *;
+@use 'mixins' as *;
+
+// The tab is narrow in the desktop's third column: lay rows out by its own width.
+:host {
+  display: block;
+  container-type: inline-size;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9.5rem, 1fr));
+  gap: $space-2 $space-3;
+  margin-bottom: $space-3;
+}
+.field {
+  display: grid;
+  gap: 0.125rem;
+  font-size: $font-size-small;
+}
+.search {
+  grid-column: 1 / -1;
+}
+.legend {
+  display: block;
+}
+.range {
+  display: flex;
+  gap: $space-1;
+  align-items: center;
+}
+.range input {
+  width: 100%;
+  min-width: 0;
+}
+.summary,
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  align-items: center;
+  justify-content: space-between;
+}
+.pager {
+  justify-content: center;
+  margin-top: $space-3;
+}
+.count,
+.muted {
+  @include muted-small;
+  margin: 0;
+}
+.results {
+  @include plain-list;
+  margin-top: $space-2;
+}
+.results > li + li {
+  border-top: 1px solid $color-brass-dark;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(0, 1fr) minmax(0, 1.4fr) 4.5rem 4rem;
+  gap: $space-2;
+  align-items: baseline;
+  width: 100%;
+  min-height: $touch-target-compact;
+  padding: $space-1 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.row:hover .name,
+.row[aria-expanded='true'] .name {
+  color: $color-heading;
+}
+.row:focus-visible {
+  @include focus-ring;
+}
+.cat,
+.stat {
+  @include muted-small;
+}
+.num {
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.small {
+  @include small-button;
+}
+@container (max-width: 34rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .cat,
+  .stat {
+    grid-column: 1;
+  }
+  .stat {
+    grid-row: 2;
+  }
+  .cat {
+    display: none;
+  }
+}

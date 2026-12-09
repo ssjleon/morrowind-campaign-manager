@@ -1,0 +1,585 @@
+/**
+ * The Armory catalog: weapons.json, armor.json and items.json merged into one list of
+ * entries with a common shape, plus search, filters, sorting and paging. Pure (no Angular).
+ *
+ * Inventory items point at catalog ids (InventoryItem.catalogId):
+ * - weapons, ammunition and shields keep their ids from weapons.json / armor.json;
+ * - an armor piece is "setId:slot" (the same form items.json uses for `baseItem`);
+ * - items.json entries keep their ids.
+ * The ids don't collide (checked in catalog.spec.ts).
+ *
+ * An enchanted item takes its damage, armor points, shield AC and weight from its base
+ * item (Armory: "A weapon keeps its base stats from the tables above and adds its
+ * enchantment").
+ */
+import {
+  ArmorData,
+  ArmorSlot,
+  ArmorType,
+  ClothingSlot,
+  EnchantmentKind,
+  Item,
+  ItemArmorSlot,
+  ItemCategory,
+  ItemRarity,
+  ItemsData,
+  SpellLevel,
+  SpellSchool,
+  Weapon,
+  WeaponSkill,
+  WeaponsData,
+} from '../models';
+
+export type CatalogCategory = ItemCategory;
+export type CatalogRarity = ItemRarity;
+
+/** Display order of the categories (the Armory's category filter). */
+export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [
+  'weapon',
+  'ammunition',
+  'armor',
+  'shield',
+  'clothing',
+  'potion',
+  'poison',
+  'ingredient',
+  'tool',
+  'scroll',
+];
+
+export const CATEGORY_LABEL: Record<CatalogCategory, string> = {
+  weapon: 'Weapon',
+  ammunition: 'Ammunition',
+  armor: 'Armor',
+  shield: 'Shield',
+  clothing: 'Clothing',
+  potion: 'Potion',
+  poison: 'Poison',
+  ingredient: 'Ingredient',
+  tool: 'Tool',
+  scroll: 'Scroll',
+};
+
+/** Items bought and carried as a stack with a quantity. */
+const STACKABLE: ReadonlySet<CatalogCategory> = new Set([
+  'ammunition',
+  'potion',
+  'poison',
+  'ingredient',
+  'tool',
+  'scroll',
+]);
+
+/** Azura's Star "works as a Grand soul gem" (Armory, Soul gems). */
+export const GRAND_SOUL = 600;
+
+/** A worn armor item: which slot, how many pieces (2 for a pair), and the stats per piece. */
+export interface CatalogArmor {
+  slot: ArmorSlot;
+  pieces: 1 | 2;
+  type: ArmorType | null;
+  armorPoints: number;
+}
+
+export interface CatalogEnchantment {
+  kind: EnchantmentKind;
+  text: string;
+  /** Uses when full; null when it never runs out (constant, "—"). */
+  uses: number | null;
+  /** Full charge and cost per use (for recharging with a soul gem); null when unknown. */
+  charge: number | null;
+  costPerUse: number | null;
+  /** The book's uses text for unique items, e.g. "10 (40/4)". */
+  usesText: string | null;
+  saveDC: number | null;
+  spellAttack: number | null;
+}
+
+export interface CatalogScroll {
+  spellId: string;
+  readDC: number;
+  saveDC: number;
+  spellAttack: number;
+}
+
+export interface CatalogEntry {
+  id: string;
+  name: string;
+  category: CatalogCategory;
+  /** null when it can't be bought. */
+  price: number | null;
+  /** Pounds per item; null where the book gives none (counted as 0). */
+  weight: number | null;
+  /** Plain weapons, armor and shields count as 'common'. */
+  rarity: CatalogRarity;
+  stackable: boolean;
+  /** The one number that matters most: damage, armor points, shield AC, potion strength... */
+  keyStat: string;
+  /** The plain item an enchanted one is made from, by name. */
+  baseName: string | null;
+  /** Equips as a weapon with these stats (enchanted weapons: the base weapon's). */
+  weapon: Weapon | null;
+  armor: CatalogArmor | null;
+  shield: { type: ArmorType; ac: number } | null;
+  clothingSlot: ClothingSlot | null;
+  enchantment: CatalogEnchantment | null;
+  scroll: CatalogScroll | null;
+  /** Soul gems: the largest soul it holds; null for anything else. */
+  soulCapacity: number | null;
+  /** Azura's Star: emptied instead of used up. */
+  reusableGem: boolean;
+  // Filter fields (null when they don't apply).
+  skill: WeaponSkill | null;
+  armorType: ArmorType | null;
+  slot: string | null;
+  material: string | null;
+  quality: string | null;
+  school: SpellSchool | null;
+  spellLevel: SpellLevel | null;
+  description: string | null;
+  note: string | null;
+  where: string | null;
+}
+
+export type CatalogIndex = ReadonlyMap<string, CatalogEntry>;
+
+function blank(
+  id: string,
+  name: string,
+  category: CatalogCategory,
+): Omit<CatalogEntry, 'price' | 'weight' | 'rarity' | 'keyStat'> {
+  return {
+    id,
+    name,
+    category,
+    stackable: STACKABLE.has(category),
+    baseName: null,
+    weapon: null,
+    armor: null,
+    shield: null,
+    clothingSlot: null,
+    enchantment: null,
+    scroll: null,
+    soulCapacity: null,
+    reusableGem: false,
+    skill: null,
+    armorType: null,
+    slot: null,
+    material: null,
+    quality: null,
+    school: null,
+    spellLevel: null,
+    description: null,
+    note: null,
+    where: null,
+  };
+}
+
+/** "1d8 + 2", "1d4". */
+export function weaponDamageText(weapon: Weapon): string {
+  return weapon.materialBonus ? `${weapon.damageDie} + ${weapon.materialBonus}` : weapon.damageDie;
+}
+
+/** Charge and cost from a unique item's uses text: "10 (1,500/150)" gives 1500 and 150. */
+export function parseUsesText(text: string): { charge: number; costPerUse: number } | null {
+  const match = /\(([\d,]+)\s*\/\s*([\d,]+)\)/.exec(text);
+  if (!match) return null;
+  const num = (s: string) => Number(s.replace(/,/g, ''));
+  const charge = num(match[1]);
+  const costPerUse = num(match[2]);
+  return charge > 0 && costPerUse > 0 ? { charge, costPerUse } : null;
+}
+
+function enchantmentOf(item: Item): CatalogEnchantment | null {
+  if (!('enchantment' in item) || !item.enchantment) return null;
+  const e = item.enchantment;
+  const fromText = 'usesText' in e ? parseUsesText(e.usesText) : null;
+  return {
+    kind: e.kind,
+    text: e.text,
+    uses: e.uses ?? null,
+    charge: 'charge' in e ? e.charge : (fromText?.charge ?? null),
+    costPerUse: 'costPerUse' in e ? e.costPerUse : (fromText?.costPerUse ?? null),
+    usesText: 'usesText' in e ? e.usesText : null,
+    saveDC: e.saveDC ?? null,
+    spellAttack: e.spellAttack ?? null,
+  };
+}
+
+/** Pairs and single right gauntlets of items.json, as worn armor. */
+function armorSlotOf(slot: ItemArmorSlot): { slot: ArmorSlot; pieces: 1 | 2 } {
+  if (slot === 'gauntlets') return { slot: 'gauntlet', pieces: 2 };
+  if (slot === 'gauntlet-right') return { slot: 'gauntlet', pieces: 1 };
+  return { slot, pieces: 1 };
+}
+
+const SLOT_LABEL: Record<ArmorSlot, string> = {
+  cuirass: 'Cuirass',
+  helm: 'Helm',
+  pauldron: 'Pauldron',
+  gauntlet: 'Gauntlet',
+  greaves: 'Greaves',
+  boots: 'Boots',
+};
+
+function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
+  const out: CatalogEntry[] = [];
+  for (const w of weapons.weapons) {
+    out.push({
+      ...blank(w.id, w.name, 'weapon'),
+      stackable: w.properties.includes('Thrown'),
+      price: w.price,
+      weight: w.weight,
+      rarity: 'common',
+      keyStat: weaponDamageText(w),
+      weapon: w,
+      skill: w.skill,
+      material: w.material,
+      slot: w.hands === 2 ? 'two-handed' : 'one-handed',
+    });
+  }
+  for (const a of weapons.ammunition) {
+    out.push({
+      ...blank(a.id, a.name, 'ammunition'),
+      price: a.price,
+      weight: a.weight,
+      rarity: 'common',
+      keyStat: a.damageBonus,
+      skill: 'Marksman',
+      slot: a.kind,
+      material: a.name.replace(/ (Arrow|Bolt)$/, ''),
+    });
+  }
+  for (const set of armor.armorSets) {
+    for (const piece of set.pieces) {
+      out.push({
+        ...blank(`${set.id}:${piece.slot}`, piece.name, 'armor'),
+        price: piece.price,
+        weight: piece.weight,
+        rarity: 'common',
+        keyStat: `${piece.armorPoints} armor points`,
+        armor: { slot: piece.slot, pieces: 1, type: set.type, armorPoints: piece.armorPoints },
+        armorType: set.type,
+        slot: SLOT_LABEL[piece.slot],
+        material: set.name,
+      });
+    }
+  }
+  for (const s of armor.shields) {
+    out.push({
+      ...blank(s.id, s.name, 'shield'),
+      price: s.price,
+      weight: s.weight,
+      rarity: 'common',
+      keyStat: `+${s.ac} AC`,
+      shield: { type: s.type, ac: s.ac },
+      armorType: s.type,
+      slot: s.tower ? 'Tower shield' : 'Shield',
+      material: s.name.replace(/ (Tower )?Shield$/, ''),
+    });
+  }
+  return out;
+}
+
+/** An artifact weapon without a base weapon: its type's stats plus its damage bonus. */
+function artifactWeapon(item: Item & { category: 'weapon' }, weapons: WeaponsData): Weapon | null {
+  const type = weapons.types.find((t) => t.name === item.weaponType);
+  if (!type) return null;
+  const sameType = weapons.weapons.find((w) => w.type === type.name);
+  return {
+    id: item.id,
+    name: item.name,
+    type: type.name,
+    material: 'Artifact',
+    skill: type.skill,
+    damageDie: type.damageDie,
+    materialBonus: item.damageBonus ?? 0,
+    versatileDie: sameType?.versatileDie ?? null,
+    hands: type.hands,
+    properties: type.properties,
+    silverGrade: true,
+    range: sameType?.range ?? null,
+    damageAttribute: type.damageAttribute,
+    weight: item.weight ?? sameType?.weight ?? 0,
+    durability: null,
+    price: item.price ?? 0,
+    source: 'Morrowind',
+    priceAdjusted: false,
+  };
+}
+
+function itemEntry(
+  item: Item,
+  plain: ReadonlyMap<string, CatalogEntry>,
+  weapons: WeaponsData,
+): CatalogEntry {
+  const base = blank(item.id, item.name, item.category);
+  const common = {
+    ...base,
+    price: item.price,
+    weight: item.weight,
+    rarity: ('rarity' in item && item.rarity ? item.rarity : 'common') as CatalogRarity,
+    enchantment: enchantmentOf(item),
+    where: 'where' in item ? (item.where ?? null) : null,
+    note: 'note' in item ? (item.note ?? null) : null,
+  };
+  switch (item.category) {
+    case 'weapon': {
+      const from = item.baseItem ? plain.get(item.baseItem) : undefined;
+      const weapon = from?.weapon
+        ? { ...from.weapon, id: item.id, name: item.name, silverGrade: true }
+        : artifactWeapon(item, weapons);
+      return {
+        ...common,
+        weight: item.weight ?? from?.weight ?? null,
+        keyStat: weapon ? weaponDamageText(weapon) : '',
+        baseName: from?.name ?? item.weaponType ?? null,
+        weapon,
+        stackable: weapon?.properties.includes('Thrown') ?? false,
+        skill: weapon?.skill ?? null,
+        material: from?.material ?? weapon?.material ?? null,
+        slot: weapon ? (weapon.hands === 2 ? 'two-handed' : 'one-handed') : null,
+      };
+    }
+    case 'ammunition': {
+      const from = plain.get(item.baseItem);
+      // Enchanted stars, knives and darts are thrown weapons; arrows and bolts aren't held.
+      const weapon = from?.weapon
+        ? { ...from.weapon, id: item.id, name: item.name, silverGrade: true }
+        : null;
+      return {
+        ...common,
+        weight: item.weight ?? from?.weight ?? null,
+        keyStat: weapon ? weaponDamageText(weapon) : (from?.keyStat ?? ''),
+        baseName: from?.name ?? null,
+        weapon,
+        skill: 'Marksman',
+        slot: from?.slot ?? (weapon ? weapon.type : null),
+        material: from?.material ?? null,
+      };
+    }
+    case 'armor': {
+      const from = item.baseItem ? plain.get(item.baseItem) : undefined;
+      const { slot, pieces } = armorSlotOf(item.slot);
+      const each = pieces === 2 ? ' each' : '';
+      return {
+        ...common,
+        weight: item.weight ?? (from?.weight != null ? from.weight * pieces : null),
+        keyStat: `${item.armorPoints} armor points${each}`,
+        baseName: from?.name ?? item.baseNote ?? null,
+        armor: { slot, pieces, type: item.armorType, armorPoints: item.armorPoints },
+        armorType: item.armorType,
+        slot: pieces === 2 ? 'Gauntlets (pair)' : SLOT_LABEL[slot],
+        material: from?.material ?? null,
+      };
+    }
+    case 'shield': {
+      const from = item.baseItem ? plain.get(item.baseItem) : undefined;
+      return {
+        ...common,
+        weight: item.weight ?? from?.weight ?? null,
+        keyStat: `+${item.shieldAc} AC`,
+        baseName: from?.name ?? null,
+        shield: { type: item.armorType, ac: item.shieldAc },
+        armorType: item.armorType,
+        slot: from?.slot ?? 'Shield',
+        material: from?.material ?? null,
+      };
+    }
+    case 'clothing':
+      return {
+        ...common,
+        keyStat: item.enchantment ? item.enchantment.kind : 'plain',
+        baseName: item.baseItem ?? null,
+        clothingSlot: item.slot,
+        slot: item.slot,
+        quality: item.quality ?? null,
+      };
+    case 'potion':
+    case 'poison':
+      return {
+        ...common,
+        keyStat: [item.effect, item.strength].filter(Boolean).join(' '),
+        quality: item.quality ?? null,
+        description: item.description,
+        slot: item.group,
+      };
+    case 'ingredient':
+      return {
+        ...common,
+        keyStat: item.effects.slice(0, 2).join(', '),
+        description: `Effects: ${item.effects.join(', ')}.`,
+        where: item.where,
+      };
+    case 'tool': {
+      const gem = item.toolType === 'soul gem';
+      const capacity = gem ? (item.holdsUpTo ?? GRAND_SOUL) : null;
+      const bonus =
+        item.bonus === null || item.bonus === undefined
+          ? ''
+          : typeof item.bonus === 'number'
+            ? ` ${item.bonus >= 0 ? '+' : ''}${item.bonus}`
+            : ` ${item.bonus}`;
+      return {
+        ...common,
+        keyStat: gem ? `holds up to ${capacity}` : `${item.toolType}${bonus}`,
+        description: item.description,
+        slot: item.toolType,
+        quality: item.grade ?? null,
+        soulCapacity: capacity,
+        reusableGem: gem && item.rarity === 'artifact',
+      };
+    }
+    case 'scroll':
+      return {
+        ...common,
+        keyStat: `${item.spellLevel} ${item.school}`,
+        description: item.description,
+        school: item.school,
+        spellLevel: item.spellLevel,
+        scroll: {
+          spellId: item.spellId,
+          readDC: item.readDC,
+          saveDC: item.saveDC,
+          spellAttack: item.spellAttack,
+        },
+      };
+  }
+}
+
+/**
+ * Every catalog entry: the plain weapons, ammunition, armor pieces and shields, then
+ * items.json when it's loaded (it is loaded only when the Armory or an owned item needs it).
+ */
+export function buildCatalog(
+  weapons: WeaponsData,
+  armor: ArmorData,
+  items: ItemsData | null,
+): CatalogEntry[] {
+  const plain = plainEntries(weapons, armor);
+  if (!items) return plain;
+  const byId = new Map(plain.map((e) => [e.id, e]));
+  return [...plain, ...items.items.map((item) => itemEntry(item, byId, weapons))];
+}
+
+export function indexCatalog(entries: readonly CatalogEntry[]): CatalogIndex {
+  return new Map(entries.map((e) => [e.id, e]));
+}
+
+// ---- Search, filters, sorting, paging ----
+
+export interface CatalogFilters {
+  search: string;
+  category: CatalogCategory | '';
+  skill: string;
+  armorType: string;
+  slot: string;
+  material: string;
+  rarity: string;
+  quality: string;
+  school: string;
+  spellLevel: string;
+  minPrice: number | null;
+  maxPrice: number | null;
+}
+
+export type CatalogSort = 'name' | 'price' | 'weight';
+
+export function emptyFilters(): CatalogFilters {
+  return {
+    search: '',
+    category: '',
+    skill: '',
+    armorType: '',
+    slot: '',
+    material: '',
+    rarity: '',
+    quality: '',
+    school: '',
+    spellLevel: '',
+    minPrice: null,
+    maxPrice: null,
+  };
+}
+
+/** The select filters, each matched against the entry field of the same name. */
+export const SELECT_FILTERS = [
+  'skill',
+  'armorType',
+  'slot',
+  'material',
+  'rarity',
+  'quality',
+  'school',
+  'spellLevel',
+] as const;
+export type SelectFilter = (typeof SELECT_FILTERS)[number];
+
+/** Lower case without accents, so "dwemer" finds "Dwemer" and "dunmer" finds "Dúnmer". */
+function fold(text: string): string {
+  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+}
+
+export function filterCatalog(
+  entries: readonly CatalogEntry[],
+  filters: CatalogFilters,
+): CatalogEntry[] {
+  const words = fold(filters.search).split(/\s+/).filter(Boolean);
+  return entries.filter((e) => {
+    if (filters.category && e.category !== filters.category) return false;
+    for (const key of SELECT_FILTERS) {
+      if (filters[key] && e[key] !== filters[key]) return false;
+    }
+    if (filters.minPrice !== null && (e.price === null || e.price < filters.minPrice)) {
+      return false;
+    }
+    if (filters.maxPrice !== null && (e.price === null || e.price > filters.maxPrice)) {
+      return false;
+    }
+    if (words.length) {
+      const name = fold(e.name);
+      if (!words.every((w) => name.includes(w))) return false;
+    }
+    return true;
+  });
+}
+
+/** Sorted copy: by name, or cheapest / lightest first (unknown price or weight last). */
+export function sortCatalog(entries: readonly CatalogEntry[], by: CatalogSort): CatalogEntry[] {
+  const byName = (a: CatalogEntry, b: CatalogEntry) => a.name.localeCompare(b.name);
+  if (by === 'name') return [...entries].sort(byName);
+  const value = (e: CatalogEntry) => (by === 'price' ? e.price : e.weight);
+  return [...entries].sort((a, b) => {
+    const va = value(a);
+    const vb = value(b);
+    if (va === null && vb === null) return byName(a, b);
+    if (va === null) return 1;
+    if (vb === null) return -1;
+    return va - vb || byName(a, b);
+  });
+}
+
+export const PAGE_SIZE = 50;
+
+export interface CatalogPage {
+  items: CatalogEntry[];
+  /** 0-based, clamped to the last page. */
+  page: number;
+  pages: number;
+}
+
+export function pageOf(list: readonly CatalogEntry[], page: number, size = PAGE_SIZE): CatalogPage {
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const current = Math.min(Math.max(0, page), pages - 1);
+  return { items: list.slice(current * size, (current + 1) * size), page: current, pages };
+}
+
+/** The values a select filter can take within the entries (e.g. the category's slots). */
+export function filterOptions(entries: readonly CatalogEntry[], key: SelectFilter): string[] {
+  const values = new Set<string>();
+  for (const e of entries) {
+    const v = e[key];
+    if (v) values.add(v);
+  }
+  return [...values].sort((a, b) => a.localeCompare(b));
+}

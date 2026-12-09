@@ -299,5 +299,40 @@ describe('DraftStore', () => {
       expect(backend.docs.get('char-1')?.status).toBe('draft');
       expect(store.hasUnsavedChanges()).toBe(true);
     });
+
+    it('gives the specific reason and logs the real error', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      await store.start();
+      await settle(0);
+      backend.saveNewCharacter.mockRejectedValueOnce({ code: 'permission-denied', message: 'no' });
+      await expect(store.finish(character())).rejects.toBeDefined();
+      expect(store.saveError()).toContain('permission denied');
+      expect(spy.mock.calls[0][0]).toContain('permission-denied: no');
+      spy.mockRestore();
+    });
+
+    it('stops waiting after 15 s, so "Creating…" can end', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {});
+      await store.start();
+      await settle(0);
+      backend.saveNewCharacter.mockReturnValueOnce(new Promise(() => {}));
+      const finishing = store.finish(character());
+      const check = expect(finishing).rejects.toMatchObject({ code: 'timeout' });
+      await vi.advanceTimersByTimeAsync(15_000);
+      await check;
+      expect(store.saveError()).toContain("didn't answer");
+      vi.mocked(console.error).mockRestore();
+    });
+
+    it('counts a failed write as done when the character is active after all', async () => {
+      await store.start();
+      await settle(0);
+      backend.saveNewCharacter.mockImplementationOnce(async (id, c) => {
+        backend.docs.set(id, { ...c, id, createdAt: new Date(), updatedAt: new Date() });
+        throw { code: 'unavailable' };
+      });
+      await expect(store.finish(character())).resolves.toBeUndefined();
+      expect(store.hasUnsavedChanges()).toBe(false);
+    });
   });
 });

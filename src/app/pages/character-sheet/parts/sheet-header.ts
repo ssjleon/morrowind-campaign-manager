@@ -47,6 +47,9 @@ import { SheetStore } from '../sheet-store';
           }
           @case ('error') {
             <span class="error">Couldn't save, retrying</span>
+            @if (store.saveError(); as reason) {
+              <span class="error-detail">{{ reason }}</span>
+            }
           }
         }
       </p>
@@ -108,6 +111,12 @@ import { SheetStore } from '../sheet-store';
       color: $color-success-text;
     }
     .error {
+      color: $color-error-text;
+    }
+    .error-detail {
+      display: block;
+      max-width: 22rem;
+      margin-left: auto;
       color: $color-error-text;
     }
   `,

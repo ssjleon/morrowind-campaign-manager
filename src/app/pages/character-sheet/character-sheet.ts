@@ -20,6 +20,8 @@ import { AttributesPanel } from './parts/attributes-panel';
 import { DefensePanel } from './parts/defense-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab } from './parts/features-notes';
+import { InventoryActions } from './inventory-actions';
+import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
 import { ResourcesPanel } from './parts/resources-panel';
 import { SavesPanel, SkillsPanel } from './parts/saves-skills';
@@ -43,6 +45,7 @@ const LEAVE_FLUSH_MS = 3000;
 const BOOK_TABS: TabDef[] = [
   { id: 'spells', label: 'Spells' },
   { id: 'inventory', label: 'Inventory' },
+  { id: 'armory', label: 'Armory' },
   { id: 'features', label: 'Features' },
   { id: 'notes', label: 'Notes' },
 ];
@@ -52,6 +55,7 @@ const PHONE_TABS: TabDef[] = [
   { id: 'combat', label: 'Combat' },
   { id: 'spells', label: 'Spells' },
   { id: 'inventory', label: 'Inventory' },
+  { id: 'armory', label: 'Armory' },
   { id: 'features', label: 'Features' },
 ];
 
@@ -81,11 +85,12 @@ const PHONE_TABS: TabDef[] = [
     AttacksPanel,
     SpellsTab,
     InventoryTab,
+    ArmoryTab,
     FeaturesTab,
     NotesTab,
     SheetDrawers,
   ],
-  providers: [SheetStore, SheetRoller, SheetUi],
+  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

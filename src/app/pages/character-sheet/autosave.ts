@@ -1,4 +1,5 @@
 import { signal } from '@angular/core';
+import { reportWriteError, SLOW_WRITE_MESSAGE } from '../../core/firestore-errors';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
 
@@ -16,12 +17,18 @@ export const RETRY_MAX_MS = 30_000;
 export class Autosaver {
   private readonly status = signal<SaveState>('idle');
   readonly state = this.status.asReadonly();
+  private readonly lastError = signal<string | null>(null);
+  /** Why the last save failed (shown next to "Couldn't save"); null after a success. */
+  readonly error = this.lastError.asReadonly();
   private dirty = false;
   private saving: Promise<void> | null = null;
   private failures = 0;
   private timer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(private readonly save: () => Promise<void>) {}
+  constructor(
+    private readonly save: () => Promise<void>,
+    private readonly context = 'Saving',
+  ) {}
 
   /** Something changed: save it soon. */
   touch(): void {
@@ -54,13 +61,19 @@ export class Autosaver {
     if (this.saving || !this.dirty) return;
     this.dirty = false;
     this.status.set('saving');
-    const slow = setTimeout(() => this.status.set('error'), SLOW_SAVE_MS);
+    const slow = setTimeout(() => {
+      console.warn(`[firestore] ${this.context}: no answer after ${SLOW_SAVE_MS / 1000} s`);
+      this.lastError.set(SLOW_WRITE_MESSAGE);
+      this.status.set('error');
+    }, SLOW_SAVE_MS);
     this.saving = this.save();
     try {
       await this.saving;
       this.failures = 0;
+      this.lastError.set(null);
       this.status.set('saved');
-    } catch {
+    } catch (error) {
+      this.lastError.set(reportWriteError(this.context, error));
       this.dirty = true;
       this.failures++;
       this.status.set('error');

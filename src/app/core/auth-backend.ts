@@ -11,7 +11,6 @@ import {
   createUserWithEmailAndPassword,
   deleteUser,
   EmailAuthProvider,
-  getAdditionalUserInfo,
   GoogleAuthProvider,
   onAuthStateChanged,
   reauthenticateWithCredential,
@@ -92,18 +91,24 @@ export class AuthBackend {
     await sendPasswordResetEmail(firebaseAuth(), email);
   }
 
-  async signInWithGoogle(): Promise<{ user: AppUser; isNewUser: boolean }> {
+  async signInWithGoogle(): Promise<AppUser> {
     const credential = await signInWithPopup(firebaseAuth(), new GoogleAuthProvider());
-    const isNewUser = getAdditionalUserInfo(credential)?.isNewUser ?? false;
-    return { user: toAppUser(credential.user), isNewUser };
+    return toAppUser(credential.user);
   }
 
-  /** Writes users/{uid} = { displayName, createdAt }. */
-  async saveProfile(uid: string, displayName: string): Promise<void> {
+  /**
+   * Creates users/{uid} = { displayName, createdAt } when it doesn't exist yet, and leaves
+   * an existing profile alone (writing it again would be an update, which may not change
+   * createdAt). Returns whether it was created.
+   */
+  async ensureProfile(uid: string, displayName: string): Promise<boolean> {
     // Loaded on demand, like in firebase.ts, to keep Firestore out of the first download.
-    const { doc, serverTimestamp, setDoc } = await import('firebase/firestore');
+    const { doc, getDoc, serverTimestamp, setDoc } = await import('firebase/firestore');
     const db = await firestore();
-    await setDoc(doc(db, 'users', uid), { displayName, createdAt: serverTimestamp() });
+    const ref = doc(db, 'users', uid);
+    if ((await getDoc(ref)).exists()) return false;
+    await setDoc(ref, { displayName, createdAt: serverTimestamp() });
+    return true;
   }
 
   async signOut(): Promise<void> {

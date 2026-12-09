@@ -4,9 +4,7 @@
   "scripts": {
     "ng": "ng",
     "start": "ng serve",
-    "start:emulator": "ng serve --configuration emulator",
     "build": "ng build",
-    "check:dev-tools": "node scripts/check-no-dev-tools.mjs",
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "backgrounds": "node scripts/build-backgrounds.mjs",

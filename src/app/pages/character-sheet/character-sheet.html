@@ -69,6 +69,9 @@
               @case ('inventory') {
                 <app-panel heading="Inventory"><app-inventory-tab /></app-panel>
               }
+              @case ('armory') {
+                <app-panel heading="Armory"><app-armory-tab /></app-panel>
+              }
               @case ('features') {
                 <app-panel heading="Features"><app-features-tab /></app-panel>
                 <app-panel heading="Notes"><app-notes-tab /></app-panel>
@@ -128,6 +131,9 @@
         }
         @case ('inventory') {
           <app-inventory-tab />
+        }
+        @case ('armory') {
+          <app-armory-tab />
         }
         @case ('features') {
           <app-features-tab />

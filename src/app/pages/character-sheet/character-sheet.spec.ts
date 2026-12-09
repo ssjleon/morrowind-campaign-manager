@@ -1,7 +1,5 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { DevItemPicker } from '../../dev/dev-item-picker';
-import { DEV_TOOLS_COMPONENT } from '../../dev/dev-tools-token';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
 import { item, testCharacter } from './logic/testing';
@@ -11,7 +9,7 @@ describe('CharacterSheetPage', () => {
   let backend: FakeSheetBackend;
   let log: FakeCombatLog;
 
-  function setup(devTools: unknown = null) {
+  function setup() {
     const fakes = sheetProviders();
     backend = fakes.backend;
     log = fakes.log;
@@ -23,7 +21,6 @@ describe('CharacterSheetPage', () => {
         ...fakes.providers,
         // Every d20 shows 14: 0.65 * 20 = 13, + 1.
         { provide: DICE_RANDOM, useValue: () => 0.65 },
-        { provide: DEV_TOOLS_COMPONENT, useValue: devTools },
       ],
     });
   }
@@ -83,33 +80,8 @@ describe('CharacterSheetPage', () => {
 
   it('shows equipped weapons as attacks', async () => {
     setup();
-    backend.items = [
-      item({ kind: 'weapon', weaponId: 'iron-dagger', quantity: 1, equipped: true }),
-    ];
+    backend.items = [item('iron-dagger', { equipped: true })];
     const { el } = await render();
     expect(el.querySelector('app-attacks-panel')!.textContent).toContain('Iron Dagger');
-  });
-
-  describe('dev-only test items', () => {
-    async function openInventory() {
-      const { fixture, el } = await render();
-      button(el, 'Inventory').click();
-      await fixture.whenStable();
-      return el.querySelector('app-inventory-tab')!;
-    }
-
-    it('are absent when there are no dev tools (production builds)', async () => {
-      setup(null);
-      const inventory = await openInventory();
-      expect(inventory.textContent).toContain('Gold');
-      expect(inventory.textContent).not.toContain('Dev only');
-      expect(inventory.textContent).not.toContain('Add test item');
-    });
-
-    it('are shown in development builds', async () => {
-      setup(DevItemPicker);
-      const inventory = await openInventory();
-      expect(inventory.textContent).toContain('Dev only: test items');
-    });
   });
 });

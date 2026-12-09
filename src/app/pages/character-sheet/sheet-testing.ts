@@ -7,7 +7,11 @@ import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
 import { CharacterDoc, InventoryItem, LogEntry, NewLogEntry, WithId } from '../../models';
-import { CharacterBackend, PlayStateToSave } from '../../services/character-backend';
+import {
+  CharacterBackend,
+  InventoryBatch,
+  PlayStateToSave,
+} from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import {
   ChannelState,
@@ -16,6 +20,7 @@ import {
   SessionChannelsFactory,
 } from '../../services/session-channels';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import itemsJson from '../../../../public/data/items.json';
 import { sheetData } from './logic/testing';
 
 export class FakeSheetBackend {
@@ -47,13 +52,40 @@ export class FakeSheetBackend {
   readonly setEquipped = vi.fn(async (_c: string, itemId: string, equipped: boolean) => {
     this.setItems(this.items.map((i) => (i.id === itemId ? ({ ...i, equipped } as typeof i) : i)));
   });
-  readonly dropItem = vi.fn(async (_c: string, itemId: string, remaining: number) => {
-    this.setItems(
-      remaining > 0
-        ? this.items.map((i) => (i.id === itemId ? ({ ...i, quantity: remaining } as typeof i) : i))
-        : this.items.filter((i) => i.id !== itemId),
-    );
-  });
+  /** When set, the next commitInventory fails with this error. */
+  failCommit: unknown = null;
+  /** The log the batches write to (the sheet's own log, as in Firestore). */
+  log: FakeCombatLog | null = null;
+  private created = 0;
+  readonly commitInventory = vi.fn(
+    async (
+      _c: string,
+      change: InventoryBatch,
+      log: { path: string[]; entry: NewLogEntry },
+    ): Promise<void> => {
+      if (this.failCommit) {
+        const error = this.failCommit;
+        this.failCommit = null;
+        throw error;
+      }
+      let items = this.items
+        .filter((i) => !(change.remove ?? []).includes(i.id))
+        .map((i) => {
+          const u = change.update?.find((x) => x.id === i.id);
+          return u ? { ...i, ...u.change } : i;
+        });
+      items = [
+        ...items,
+        ...(change.create ?? []).map((c) => ({
+          ...c,
+          addedAt: new Date(),
+          id: `new-${++this.created}`,
+        })),
+      ];
+      this.setItems(items);
+      await this.log?.append(log.entry);
+    },
+  );
 
   setItems(items: WithId<InventoryItem>[]): void {
     this.items = items;
@@ -80,9 +112,11 @@ export class FakeCombatLog implements CombatLog {
 export function sheetProviders() {
   const backend = new FakeSheetBackend();
   const log = new FakeCombatLog();
+  backend.log = log;
   const confirm = { ask: vi.fn(async () => true) };
   const files: Record<string, unknown> = {
     ...sheetData,
+    items: itemsJson,
     races: { races: sheetData.races },
     classes: { classes: sheetData.classes },
     birthsigns: { birthsigns: sheetData.birthsigns },

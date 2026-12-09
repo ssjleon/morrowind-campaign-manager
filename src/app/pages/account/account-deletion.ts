@@ -1,3 +1,4 @@
+import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable, InjectionToken, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { AuthBackend } from '../../core/auth-backend';
@@ -88,10 +89,11 @@ export class AccountDeletion {
       if (authErrorCode(error) === 'auth/requires-recent-login') {
         this.askToSignInAgain(null);
       } else {
+        const reason = reportWriteError('Deleting the account', error);
         this.state.set({
           kind: 'error',
           message:
-            "Couldn't finish deleting your account. Check your connection and try again: " +
+            `Couldn't finish deleting your account: ${reason} Try again: ` +
             'anything already deleted stays deleted, and the rest will be.',
         });
       }

@@ -12,7 +12,6 @@ import { FirebaseApp, getApp, getApps, initializeApp } from 'firebase/app';
 import { Auth, getAuth } from 'firebase/auth';
 import type { Firestore } from 'firebase/firestore';
 import { environment } from '../../environments/environment';
-import { connectAuthToEmulator, connectFirestoreToEmulator } from './emulators';
 
 export function firebaseApp(): FirebaseApp {
   return getApps().length ? getApp() : initializeApp(environment.firebaseConfig);
@@ -22,19 +21,14 @@ let authInstance: Auth | null = null;
 let firestoreInstance: Promise<Firestore> | null = null;
 
 export function firebaseAuth(): Auth {
-  if (!authInstance) {
-    authInstance = getAuth(firebaseApp());
-    connectAuthToEmulator(authInstance);
-  }
+  authInstance ??= getAuth(firebaseApp());
   return authInstance;
 }
 
-/** One Firestore instance, created (and connected to the emulator, if any) on first use. */
+/** One Firestore instance, created on first use. */
 export function firestore(): Promise<Firestore> {
-  firestoreInstance ??= import('firebase/firestore').then(async ({ getFirestore }) => {
-    const db = getFirestore(firebaseApp());
-    await connectFirestoreToEmulator(db);
-    return db;
-  });
+  firestoreInstance ??= import('firebase/firestore').then(({ getFirestore }) =>
+    getFirestore(firebaseApp()),
+  );
   return firestoreInstance;
 }

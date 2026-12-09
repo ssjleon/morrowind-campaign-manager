@@ -173,7 +173,19 @@ export class ResourcesPanel {
         'Health, fatigue, hit dice and powers come back (magicka too, except for The Atronach). Fortify effects stay.',
       confirmLabel: 'Long rest',
     });
-    if (ok) this.finish(takeLongRest(this.state(), this.view()));
+    if (!ok) return;
+    const problem = this.store.apply(takeLongRest(this.state(), this.view()));
+    if (problem) {
+      this.message.set({ text: problem, problem: true });
+      return;
+    }
+    // Enchanted items regain 1 use (2 when proficient in Enchant); a short rest gives none.
+    const chargeProblem = await this.store.longRestCharges();
+    this.message.set(
+      chargeProblem
+        ? { text: `Rested, but the item uses weren't restored: ${chargeProblem}`, problem: true }
+        : { text: 'Long rest taken.', problem: false },
+    );
   }
 
   private finish(result: ActionResult): void {

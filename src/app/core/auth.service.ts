@@ -2,6 +2,7 @@ import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core'
 import { AppUser } from '../models';
 import { AuthBackend } from './auth-backend';
 import { authErrorCode } from './auth-errors';
+import { logWriteError, withTimeout } from './firestore-errors';
 import { FALLBACK_POLICY, PasswordPolicy, policyFromFirebase } from './password-policy';
 
 /** Longest display name allowed (same limit as firestore.rules). */
@@ -50,12 +51,38 @@ export class AuthService {
     this.resolveReady = resolve;
   });
 
+  /** Set while signUp runs, so the new account's auth event doesn't write the profile first. */
+  private signingUp = false;
+  /** Users whose profile was checked (or created) in this session. */
+  private readonly profileChecked = new Set<string>();
+
   constructor() {
     const unsubscribe = this.backend.onUserChanged((user) => {
       this.currentUser.set(user);
       this.resolveReady(user);
+      // Every sign-in (email, Google, or a session restored on page load) makes sure
+      // users/{uid} exists, so accounts that missed it at sign-up get one now.
+      if (user && !this.signingUp) void this.ensureProfile(user);
     });
     inject(DestroyRef).onDestroy(unsubscribe);
+  }
+
+  /**
+   * Creates users/{uid} if it is missing, once per session and user. Never throws: a
+   * missing profile breaks nothing in the app, so the error is only logged.
+   */
+  ensureProfile(user: AppUser, name = user.displayName): Promise<void> {
+    if (this.profileChecked.has(user.uid)) return Promise.resolve();
+    this.profileChecked.add(user.uid);
+    // Google names can be longer than firestore.rules allows, so trim to 60 characters.
+    const displayName = cleanDisplayName(name, user.email?.split('@')[0]);
+    return withTimeout(this.backend.ensureProfile(user.uid, displayName)).then(
+      () => undefined,
+      (error: unknown) => {
+        this.profileChecked.delete(user.uid); // try again at the next sign-in
+        logWriteError('Creating the user profile (users/{uid})', error);
+      },
+    );
   }
 
   /** Resolves with the current user once Firebase knows whether someone is signed in. */
@@ -68,7 +95,9 @@ export class AuthService {
   // the next onAuthStateChanged event hasn't arrived yet when the login page navigates on.
 
   async signIn(email: string, password: string): Promise<void> {
-    this.currentUser.set(await this.backend.signIn(email.trim(), password));
+    const user = await this.backend.signIn(email.trim(), password);
+    this.currentUser.set(user);
+    await this.ensureProfile(user);
   }
 
   /**
@@ -77,12 +106,20 @@ export class AuthService {
    */
   async signUp(displayName: string, email: string, password: string): Promise<void> {
     const name = cleanDisplayName(displayName);
-    const user = await this.backend.createAccount(email.trim(), password);
-    await this.backend.setDisplayName(name);
+    this.signingUp = true;
+    let user: AppUser;
+    try {
+      user = await this.backend.createAccount(email.trim(), password);
+      await this.backend.setDisplayName(name);
+    } finally {
+      this.signingUp = false;
+    }
     // Changing the profile doesn't fire onAuthStateChanged, so update the signal here
     // to show the name in the header straight away.
     this.currentUser.set({ ...user, displayName: name });
-    await this.backend.saveProfile(user.uid, name);
+    // The account exists now: a failed profile write is logged, not thrown, and the
+    // next sign-in creates it.
+    await this.ensureProfile(user, name);
     // The account exists now, so a failed email must not fail the sign-up: the banner's
     // Resend button can send it again.
     await this.sendVerificationEmail().catch(() => undefined);
@@ -118,15 +155,11 @@ export class AuthService {
     }
   }
 
-  /** Signs in with a Google popup; the first time, also writes users/{uid}. */
+  /** Signs in with a Google popup and makes sure users/{uid} exists. */
   async signInWithGoogle(): Promise<void> {
-    const { user, isNewUser } = await this.backend.signInWithGoogle();
+    const user = await this.backend.signInWithGoogle();
     this.currentUser.set(user);
-    if (isNewUser) {
-      // Google names can be longer than firestore.rules allows, so trim to 60 characters.
-      const fallback = user.email?.split('@')[0];
-      await this.backend.saveProfile(user.uid, cleanDisplayName(user.displayName, fallback));
-    }
+    await this.ensureProfile(user);
   }
 
   async signOut(): Promise<void> {
@@ -140,6 +173,7 @@ export class AuthService {
    */
   clearUser(): void {
     this.currentUser.set(null);
+    this.profileChecked.clear();
     this.verificationSentAt.set(null);
   }
 

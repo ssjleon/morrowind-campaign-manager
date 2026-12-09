@@ -31,10 +31,22 @@ import {
   CharacterDoc,
   DraftToSave,
   InventoryItem,
+  InventoryItemChange,
   NewCharacter,
+  NewInventoryItem,
+  NewLogEntry,
   normalizeCharacter,
   WithId,
 } from '../models';
+
+/** The writes of one inventory action (see commitInventory). */
+export interface InventoryBatch {
+  create?: NewInventoryItem[];
+  update?: { id: string; change: InventoryItemChange }[];
+  remove?: string[];
+  /** The whole play state, with the new gold (Buy). */
+  playState?: PlayStateToSave;
+}
 
 const COLLECTION = 'characters';
 const INVENTORY = 'inventory';
@@ -53,6 +65,25 @@ function toCharacter(snapshot: DocumentSnapshot<DocumentData>): WithId<Character
     updatedAt: date(data['updatedAt']),
     ...(data['status'] !== 'draft' ? { createdAt: date(data['createdAt']) } : {}),
   } as WithId<CharacterDoc>;
+}
+
+/**
+ * An inventory document as the app uses it, or null for a document it can't read (e.g.
+ * one written before items pointed at the catalog). Missing counters default to 0 / null.
+ */
+export function toInventoryItem(data: DocumentData): InventoryItem | null {
+  if (typeof data['catalogId'] !== 'string') return null;
+  const added = data['addedAt'];
+  return {
+    catalogId: data['catalogId'],
+    quantity: typeof data['quantity'] === 'number' ? data['quantity'] : 1,
+    equipped: data['equipped'] === true,
+    acquiredBy: data['acquiredBy'] === 'bought' ? 'bought' : 'added',
+    pricePaid: typeof data['pricePaid'] === 'number' ? data['pricePaid'] : null,
+    usesSpent: typeof data['usesSpent'] === 'number' ? data['usesSpent'] : 0,
+    soul: typeof data['soul'] === 'number' ? data['soul'] : null,
+    addedAt: added instanceof Timestamp ? added.toDate() : null,
+  };
 }
 
 /**
@@ -135,7 +166,12 @@ export class CharacterBackend {
       stop = onSnapshot(
         collection(db, COLLECTION, characterId, INVENTORY),
         (snapshot) =>
-          next(snapshot.docs.map((d) => ({ ...(d.data() as InventoryItem), id: d.id }))),
+          next(
+            snapshot.docs.flatMap((d) => {
+              const item = toInventoryItem(d.data({ serverTimestamps: 'estimate' }));
+              return item ? [{ ...item, id: d.id }] : [];
+            }),
+          ),
         error,
       );
     }, error);
@@ -145,18 +181,48 @@ export class CharacterBackend {
     };
   }
 
+  /**
+   * Writes one inventory action as a single batch, so it all succeeds or nothing does:
+   * new items (addedAt = server time), changed and removed items, optionally the play
+   * state with the new gold (Buy), and the log entry.
+   *
+   * The play state goes as a whole (like savePlayState), so an older character document
+   * is brought up to date by the same write.
+   */
+  async commitInventory(
+    characterId: string,
+    change: InventoryBatch,
+    log: { path: [string, ...string[]]; entry: NewLogEntry },
+  ): Promise<void> {
+    const db = await firestore();
+    const batch = writeBatch(db);
+    const items = collection(db, COLLECTION, characterId, INVENTORY);
+    for (const item of change.create ?? []) {
+      batch.set(doc(items), { ...item, addedAt: serverTimestamp() });
+    }
+    for (const { id, change: fields } of change.update ?? []) {
+      batch.update(doc(items, id), fields);
+    }
+    for (const id of change.remove ?? []) batch.delete(doc(items, id));
+    if (change.playState) {
+      batch.update(doc(db, COLLECTION, characterId), {
+        ...change.playState,
+        knownSpellIds: deleteField(),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    const [first, ...rest] = log.path;
+    batch.set(doc(collection(db, first, ...rest)), {
+      ...log.entry,
+      createdAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
   /** Equips or unequips an inventory item. */
   async setEquipped(characterId: string, itemId: string, equipped: boolean): Promise<void> {
     const db = await firestore();
     await updateDoc(doc(db, COLLECTION, characterId, INVENTORY, itemId), { equipped });
-  }
-
-  /** Drops some of a stack (`remaining` left), or the whole item when `remaining` is 0. */
-  async dropItem(characterId: string, itemId: string, remaining: number): Promise<void> {
-    const db = await firestore();
-    const ref = doc(db, COLLECTION, characterId, INVENTORY, itemId);
-    if (remaining > 0) await updateDoc(ref, { quantity: remaining });
-    else await deleteDoc(ref);
   }
 
   /**

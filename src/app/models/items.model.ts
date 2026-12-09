@@ -1,0 +1,224 @@
+/**
+ * public/data/items.json: the Armory's enchanted, unique and artifact items, clothing and
+ * jewelry, potions, poisons, ingredients, tools and scrolls. It complements weapons.json
+ * and armor.json (plain weapons, ammunition, armor pieces and shields): an enchanted item
+ * names its plain item in `baseItem`.
+ */
+import { ArmorType, SourcedFile, SpellLevel, SpellSchool } from './common';
+
+export type ItemCategory =
+  | 'weapon'
+  | 'ammunition'
+  | 'armor'
+  | 'shield'
+  | 'clothing'
+  | 'potion'
+  | 'poison'
+  | 'scroll'
+  | 'ingredient'
+  | 'tool';
+
+/** clothing also uses 'common' (plain, unenchanted clothes). */
+export type ItemRarity = 'common' | 'generic' | 'unique' | 'artifact';
+
+/**
+ * strikes: goes off on every hit (one use). used: an action or bonus action (one use).
+ * constant: always on while worn or held. special: no enchantment (a note instead).
+ */
+export type EnchantmentKind = 'strikes' | 'used' | 'constant' | 'special';
+
+interface EnchantmentBase {
+  kind: EnchantmentKind;
+  text: string;
+  /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
+  uses: number | null;
+  saveDC: number | null;
+  spellAttack: number | null;
+}
+
+/** Generic (shop) items: charge and cost per use from Morrowind. */
+export interface GenericEnchantment extends EnchantmentBase {
+  charge: number | null;
+  costPerUse: number | null;
+}
+
+/** Unique items and artifacts: the uses as rulebook text, e.g. "10 (40/4)" or "—". */
+export interface UniqueEnchantment extends EnchantmentBase {
+  usesText: string;
+}
+
+export type Enchantment = GenericEnchantment | UniqueEnchantment;
+
+interface ItemBase {
+  id: string;
+  name: string;
+  /** Pounds; null where the book gives none (most clothing, potions, scrolls). */
+  weight: number | null;
+  /** Gold; null for items that can't be bought (Volendrung, Azura's Star). */
+  price: number | null;
+}
+
+export interface EnchantedWeaponItem extends ItemBase {
+  category: 'weapon';
+  rarity: 'generic' | 'unique' | 'artifact';
+  group?: string;
+  /** An id in weapons.json weapons; missing for artifacts with weaponType instead. */
+  baseItem?: string;
+  /** Artifacts without a base weapon: a weapons.json types name, plus a damage bonus. */
+  weaponType?: string;
+  damageBonus?: number;
+  enchantment: Enchantment;
+  note?: string | null;
+  silverGrade: boolean;
+  where?: string;
+}
+
+export interface EnchantedAmmunitionItem extends ItemBase {
+  category: 'ammunition';
+  rarity: 'generic';
+  group?: string;
+  /** An id in weapons.json ammunition (arrows, bolts) or weapons (stars, darts). */
+  baseItem: string;
+  enchantment: Enchantment;
+  note: string | null;
+  silverGrade: boolean;
+}
+
+/**
+ * Armor slots as items.json writes them: also 'gauntlets' (a left + right pair in one
+ * item, each with these armor points) and 'gauntlet-right' (one gauntlet).
+ */
+export type ItemArmorSlot =
+  | 'cuirass'
+  | 'helm'
+  | 'pauldron'
+  | 'gauntlet'
+  | 'greaves'
+  | 'boots'
+  | 'gauntlets'
+  | 'gauntlet-right';
+
+export interface EnchantedArmorItem extends ItemBase {
+  category: 'armor';
+  slot: ItemArmorSlot;
+  rarity: 'generic' | 'unique' | 'artifact';
+  /** "setId:slot" in armor.json, or null (e.g. a cloth bracer, see baseNote). */
+  baseItem: string | null;
+  baseNote?: string;
+  /** null for pieces that aren't armor (a cloth bracer). */
+  armorType: ArmorType | null;
+  armorPoints: number;
+  wornAsPair?: boolean;
+  enchantment: Enchantment;
+  where?: string;
+}
+
+export interface EnchantedShieldItem extends ItemBase {
+  category: 'shield';
+  slot: 'shield';
+  rarity: 'generic' | 'unique' | 'artifact';
+  /** A shield id in armor.json; null for artifacts without one. */
+  baseItem?: string | null;
+  armorType: ArmorType;
+  shieldAc: number;
+  enchantment: Enchantment;
+  where?: string;
+}
+
+export type ClothingSlot =
+  'shirt' | 'pants' | 'skirt' | 'robe' | 'shoes' | 'belt' | 'gloves' | 'ring' | 'amulet';
+
+export type ClothingQuality = 'Common' | 'Expensive' | 'Extravagant' | 'Exquisite';
+
+export interface ClothingItem extends ItemBase {
+  category: 'clothing';
+  slot: ClothingSlot;
+  rarity: ItemRarity;
+  quality?: ClothingQuality;
+  group?: string;
+  /** A display name such as "Common Ring" (not an id). */
+  baseItem?: string;
+  enchantment?: Enchantment;
+  where?: string;
+}
+
+export type PotionQuality = 'Bargain' | 'Cheap' | 'Standard' | 'Quality' | 'Exclusive';
+
+export interface PotionItem extends ItemBase {
+  category: 'potion';
+  group: string;
+  effect?: string;
+  description: string;
+  quality?: PotionQuality | null;
+  /** Dice or a number, e.g. "1d6" or "5". */
+  strength?: string;
+  durationRounds?: number;
+  note?: string;
+}
+
+export interface PoisonItem extends ItemBase {
+  category: 'poison';
+  group: string;
+  effect: string;
+  description: string;
+  quality: PotionQuality;
+  strength: string;
+  durationRounds: number;
+  poisonDC: number;
+}
+
+export interface IngredientItem extends ItemBase {
+  category: 'ingredient';
+  effects: string[];
+  where: string;
+}
+
+export type ToolType = 'alchemy apparatus' | 'lockpick' | 'probe' | 'repair tool' | 'soul gem';
+
+export interface ToolItem extends ItemBase {
+  category: 'tool';
+  toolType: ToolType;
+  grade?: string;
+  description: string;
+  /** "+1" for apparatus, a number for lockpicks and probes. */
+  bonus?: string | number | null;
+  uses?: number | null;
+  multiplier?: number | null;
+  /** Soul gems: the largest soul value it holds (null for Azura's Star: as a Grand gem). */
+  holdsUpTo?: number | null;
+  rarity?: 'artifact';
+}
+
+export interface ScrollItem extends ItemBase {
+  category: 'scroll';
+  /** An id in spells.json. */
+  spellId: string;
+  school: SpellSchool;
+  spellLevel: SpellLevel;
+  magickaCost: number;
+  /** The Enchant check to read it: Novice 10 up to Master 18. */
+  readDC: number;
+  /** Bought and found scrolls: always 13 / +5. */
+  saveDC: number;
+  spellAttack: number;
+  description: string;
+}
+
+export type Item =
+  | EnchantedWeaponItem
+  | EnchantedAmmunitionItem
+  | EnchantedArmorItem
+  | EnchantedShieldItem
+  | ClothingItem
+  | PotionItem
+  | PoisonItem
+  | IngredientItem
+  | ToolItem
+  | ScrollItem;
+
+export interface ItemsData extends SourcedFile {
+  scrollRules: { reading: string; sorcerer: string; bought: string };
+  note: string;
+  categories: ItemCategory[];
+  items: Item[];
+}

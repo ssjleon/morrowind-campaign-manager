@@ -3,6 +3,7 @@
  * Only specs import this file, so the JSON never reaches the app bundle.
  */
 import armorJson from '../../../../../public/data/armor.json';
+import itemsJson from '../../../../../public/data/items.json';
 import rulesJson from '../../../../../public/data/rules.json';
 import weaponsJson from '../../../../../public/data/weapons.json';
 import {
@@ -10,12 +11,14 @@ import {
   Character,
   CreationChoices,
   InventoryItem,
+  ItemsData,
   RulesData,
   WeaponsData,
   WithId,
 } from '../../../models';
 import { buildCharacter } from '../../character-creation/logic/finish';
 import { completeChoices, testData } from '../../character-creation/logic/testing';
+import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
 import { SheetData, SheetState } from './derive';
 
 export const sheetData: SheetData = {
@@ -63,8 +66,28 @@ export function stateOf(character: Character): SheetState {
   return { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes };
 }
 
+/** The whole Armory catalog, items.json included. */
+export const itemsData = itemsJson as unknown as ItemsData;
+export const fullCatalog: CatalogIndex = indexCatalog(
+  buildCatalog(sheetData.weapons, sheetData.armor, itemsData),
+);
+
 let nextItem = 0;
-/** An inventory entry with a made-up id. */
-export function item(entry: InventoryItem): WithId<InventoryItem> {
-  return { ...entry, id: `item-${++nextItem}` };
+/** An inventory entry with a made-up id: one unequipped, added item unless overridden. */
+export function item(
+  catalogId: string,
+  overrides: Partial<InventoryItem> = {},
+): WithId<InventoryItem> {
+  return {
+    catalogId,
+    quantity: 1,
+    equipped: false,
+    acquiredBy: 'added',
+    pricePaid: null,
+    usesSpent: 0,
+    soul: null,
+    addedAt: null,
+    ...overrides,
+    id: `item-${++nextItem}`,
+  };
 }

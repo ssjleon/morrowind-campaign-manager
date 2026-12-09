@@ -1,3 +1,4 @@
+import { reportWriteError } from '../../core/firestore-errors';
 import { Component, computed, inject, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
@@ -106,10 +107,9 @@ export class DashboardPage {
     try {
       await this.backend.deleteCharacter(c);
       this.characters.update((list) => list?.filter((x) => x.id !== c.id));
-    } catch {
-      this.deleteError.set(
-        `Couldn't delete ${c.name || 'the draft'}. Check your connection and try again.`,
-      );
+    } catch (error) {
+      const reason = reportWriteError('Deleting a character', error);
+      this.deleteError.set(`Couldn't delete ${c.name || 'the draft'}: ${reason}`);
     } finally {
       this.deleting.set(null);
     }

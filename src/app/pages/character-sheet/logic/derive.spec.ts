@@ -1,6 +1,6 @@
 import { FortifyEffect } from '../../../models';
 import { deriveSheet } from './derive';
-import { item, sheetData, stateOf, testCharacter, testWarrior } from './testing';
+import { fullCatalog, item, sheetData, stateOf, testCharacter, testWarrior } from './testing';
 
 // The fixtures (every attribute 12):
 // - High Elf male Mage, The Mage: Int 14 (+2), Wil 13 (+1), Str 11, Spd 11, others 12 (+1).
@@ -80,12 +80,12 @@ describe('deriveSheet', () => {
   describe('a Nord Warrior with gear', () => {
     const warrior = testWarrior();
     const items = [
-      item({ kind: 'weapon', weaponId: 'iron-longsword', quantity: 1, equipped: true }),
-      item({ kind: 'armor', armorSetId: 'iron', slot: 'cuirass', equipped: true }),
-      item({ kind: 'armor', armorSetId: 'iron', slot: 'pauldron', equipped: true }),
-      item({ kind: 'armor', armorSetId: 'iron', slot: 'pauldron', equipped: true }),
-      item({ kind: 'shield', shieldId: 'netch-leather-shield', equipped: true }),
-      item({ kind: 'weapon', weaponId: 'iron-dagger', quantity: 1, equipped: false }),
+      item('iron-longsword', { equipped: true }),
+      item('iron:cuirass', { equipped: true }),
+      item('iron:pauldron', { equipped: true }),
+      item('iron:pauldron', { equipped: true }),
+      item('netch-leather-shield', { equipped: true }),
+      item('iron-dagger'),
     ];
     const view = deriveSheet(warrior, stateOf(warrior), items, sheetData);
 
@@ -115,6 +115,19 @@ describe('deriveSheet', () => {
       expect(sword.hitBonus).toBe(9);
       expect(sword.damageText).toBe('1d8 + 2');
       expect(sword.critMin).toBe(20);
+    });
+
+    it('attacks with an enchanted weapon at its base weapon stats, noting the enchantment', () => {
+      const club = deriveSheet(
+        warrior,
+        stateOf(warrior),
+        [item('firebite-club', { equipped: true })],
+        sheetData,
+        fullCatalog,
+      ).attacks[0];
+      expect(club.weapon).toMatchObject({ name: 'Firebite Club', damageDie: '1d4', hands: 1 });
+      expect(club.damageText).toBe('1d4 + 2');
+      expect(club.enchantment).toBe('+1d4 fire damage.');
     });
 
     it('carries everything, worn or not', () => {

@@ -2,6 +2,7 @@ import { DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { AuthService } from '../../core/auth.service';
 import { CreationChoices, DraftToSave, NewCharacter } from '../../models';
 import { CharacterBackend } from '../../services/character-backend';
+import { reportWriteError, SLOW_WRITE_MESSAGE, withTimeout } from '../../core/firestore-errors';
 import { emptyChoices } from './logic/creation-data';
 
 export type SaveState = 'idle' | 'saving' | 'saved' | 'error';
@@ -45,6 +46,9 @@ export class DraftStore {
 
   private readonly saveStatus = signal<SaveState>('idle');
   readonly saveState = this.saveStatus.asReadonly();
+  private readonly lastError = signal<string | null>(null);
+  /** Why the last save failed (shown next to "Couldn't save"); null after a success. */
+  readonly saveError = this.lastError.asReadonly();
 
   /** Changes made before the draft exists (warn before leaving). */
   private touched = false;
@@ -138,17 +142,30 @@ export class DraftStore {
     this.draftId.set(id);
     this.saveStatus.set('saving');
     try {
-      await this.backend.saveNewCharacter(id, character);
+      // A timeout, so "Creating…" can't wait forever (offline writes don't fail).
+      await withTimeout(this.backend.saveNewCharacter(id, character));
     } catch (error) {
-      this.finishing = false;
-      this.saveStatus.set('error');
-      if (this.dirty) this.schedule(SAVE_DEBOUNCE_MS);
-      throw error;
+      // The write may have gone through anyway (e.g. it was only slow): then it's done.
+      if (!(await this.isActive(id))) {
+        this.finishing = false;
+        this.saveStatus.set('error');
+        this.lastError.set(reportWriteError('Creating the character', error));
+        if (this.dirty) this.schedule(SAVE_DEBOUNCE_MS);
+        throw error;
+      }
     }
     this.finished = true;
     this.dirty = false;
     this.touched = false;
     this.saveStatus.set('saved');
+  }
+
+  private async isActive(id: string): Promise<boolean> {
+    try {
+      return (await withTimeout(this.backend.get(id), 5000))?.status === 'active';
+    } catch {
+      return false;
+    }
   }
 
   /** True when leaving now would lose something. */
@@ -170,14 +187,20 @@ export class DraftStore {
 
     this.dirty = false;
     this.saveStatus.set('saving');
-    const slow = setTimeout(() => this.saveStatus.set('error'), SLOW_SAVE_MS);
+    const slow = setTimeout(() => {
+      console.warn(`[firestore] Saving the draft: no answer after ${SLOW_SAVE_MS / 1000} s`);
+      this.lastError.set(SLOW_WRITE_MESSAGE);
+      this.saveStatus.set('error');
+    }, SLOW_SAVE_MS);
     this.saving = this.backend.saveDraft(id, this.toDraft());
 
     try {
       await this.saving;
       this.failures = 0;
+      this.lastError.set(null);
       this.saveStatus.set('saved');
-    } catch {
+    } catch (error) {
+      this.lastError.set(reportWriteError('Saving the draft', error));
       this.dirty = true;
       this.failures++;
       this.saveStatus.set('error');

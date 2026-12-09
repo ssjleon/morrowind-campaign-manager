@@ -1,68 +1,110 @@
-/** How inventory entries are shown: names, details and groups. Pure. */
-import { InventoryItem } from '../../../models';
-import {
-  EquipmentData,
-  findArmorPiece,
-  findShield,
-  findWeapon,
-  itemWeight,
-} from '../../../rules/equipment';
+/** How inventory entries are shown: grouped rows with names and details. Pure. */
+import { InventoryItem, WithId } from '../../../models';
+import { CatalogEntry, CatalogIndex, CATEGORY_LABEL } from '../../../rules/catalog';
+import { maxUses, usesLeft } from '../../../rules/enchantment';
+import { canEquip, entryOf } from '../../../rules/equipment';
 
-/** The item's display name; a clear placeholder when the data no longer has it. */
-export function itemName(item: InventoryItem, data: EquipmentData): string {
-  switch (item.kind) {
-    case 'weapon':
-      return findWeapon(data, item.weaponId)?.name ?? 'Unknown weapon';
-    case 'armor':
-      return findArmorPiece(data, item.armorSetId, item.slot)?.piece.name ?? 'Unknown armor';
-    case 'shield':
-      return findShield(data, item.shieldId)?.name ?? 'Unknown shield';
-    case 'ammunition':
-      return data.ammunition.find((a) => a.id === item.ammunitionId)?.name ?? 'Unknown ammunition';
-    case 'misc':
-      return item.name;
+/** One line of the inventory: a single document, or a stack of identical ones. */
+export interface InventoryRow {
+  /** The document id, or "group:<catalogId>" for a stack of several documents. */
+  key: string;
+  entry: CatalogEntry | undefined;
+  name: string;
+  detail: string;
+  /** The documents in this row, largest quantity first (taken from in that order). */
+  docs: WithId<InventoryItem>[];
+  quantity: number;
+  /** Total weight with one decimal at most. */
+  weight: string;
+  equippable: boolean;
+  equipped: boolean;
+  /** Counted uses: null when the enchantment isn't counted. */
+  uses: { left: number; max: number } | null;
+  /** A filled soul gem's soul. */
+  soul: number | null;
+}
+
+/**
+ * A document joins its catalog id's group when nothing about it is its own: unequipped,
+ * no uses spent and no soul in it. Anything else stays a row of its own.
+ */
+function isPlain(item: InventoryItem): boolean {
+  return !item.equipped && item.usesSpent === 0 && item.soul === null;
+}
+
+/** The item's display name; a clear placeholder when the catalog doesn't have it (yet). */
+export function entryName(entry: CatalogEntry | undefined): string {
+  return entry?.name ?? 'Unknown item';
+}
+
+/** A short line under the name: what the item is and does. */
+export function entryDetail(entry: CatalogEntry | undefined): string {
+  if (!entry) return '';
+  const parts = [CATEGORY_LABEL[entry.category]];
+  if (entry.weapon) {
+    parts.push(
+      entry.weapon.skill,
+      entry.keyStat,
+      entry.weapon.hands === 2 ? 'two-handed' : 'one-handed',
+    );
+  } else if (entry.armor) {
+    parts.push(entry.armor.type ?? 'not armor', entry.keyStat);
+  } else if (entry.shield) {
+    parts.push(entry.shield.type, entry.keyStat);
+  } else if (entry.keyStat) {
+    parts.push(entry.keyStat);
   }
+  return parts.join(' · ');
 }
 
-/** A short line under the name: what the item does. */
-export function itemDetail(item: InventoryItem, data: EquipmentData): string {
-  switch (item.kind) {
-    case 'weapon': {
-      const w = findWeapon(data, item.weaponId);
-      if (!w) return '';
-      const damage = w.materialBonus ? `${w.damageDie} + ${w.materialBonus}` : w.damageDie;
-      return [w.skill, damage, w.hands === 2 ? 'two-handed' : 'one-handed', ...w.properties].join(
-        ' · ',
-      );
-    }
-    case 'armor': {
-      const found = findArmorPiece(data, item.armorSetId, item.slot);
-      return found ? `${found.set.type} · ${found.piece.armorPoints} armor points` : '';
-    }
-    case 'shield': {
-      const s = findShield(data, item.shieldId);
-      return s ? `${s.type} shield · +${s.ac} AC` : '';
-    }
-    case 'ammunition':
-      return data.ammunition.find((a) => a.id === item.ammunitionId)?.damageBonus ?? '';
-    case 'misc':
-      return item.notes ?? '';
+function round1(n: number): string {
+  return String(Math.round(n * 10) / 10);
+}
+
+/** The inventory as rows: equipped first, then by name; identical plain items stacked. */
+export function inventoryRows(
+  items: readonly WithId<InventoryItem>[],
+  catalog: CatalogIndex,
+): InventoryRow[] {
+  const groups = new Map<string, WithId<InventoryItem>[]>();
+  for (const item of items) {
+    const key = isPlain(item) ? `group:${item.catalogId}` : item.id;
+    groups.set(key, [...(groups.get(key) ?? []), item]);
   }
+  return [...groups.entries()]
+    .map(([key, docs]): InventoryRow => {
+      const sorted = [...docs].sort((a, b) => b.quantity - a.quantity);
+      const first = sorted[0];
+      const entry = entryOf(first, catalog);
+      const quantity = sorted.reduce((sum, d) => sum + d.quantity, 0);
+      const max = maxUses(entry);
+      return {
+        key: sorted.length === 1 ? first.id : key,
+        entry,
+        name: entryName(entry),
+        detail: entryDetail(entry),
+        docs: sorted,
+        quantity,
+        weight: round1((entry?.weight ?? 0) * quantity),
+        equippable: canEquip(entry),
+        equipped: first.equipped,
+        uses: max === null ? null : { left: usesLeft(max, first.usesSpent), max },
+        soul: first.soul,
+      };
+    })
+    .sort((a, b) => Number(b.equipped) - Number(a.equipped) || a.name.localeCompare(b.name));
 }
 
-export function itemQuantity(item: InventoryItem): number {
-  return 'quantity' in item ? item.quantity : 1;
-}
-
-export function canEquip(item: InventoryItem): boolean {
-  return item.kind === 'weapon' || item.kind === 'armor' || item.kind === 'shield';
-}
-
-export function isEquipped(item: InventoryItem): boolean {
-  return 'equipped' in item && item.equipped;
-}
-
-/** Total weight with one decimal at most. */
-export function weightText(item: InventoryItem, data: EquipmentData): string {
-  return String(Math.round(itemWeight(item, data) * 10) / 10);
+/** Potions are drunk, poisons applied to a weapon, ingredients eaten. */
+export function useVerb(entry: CatalogEntry): { button: string; past: string } | null {
+  switch (entry.category) {
+    case 'potion':
+      return { button: 'Drink', past: 'drank' };
+    case 'poison':
+      return { button: 'Apply', past: 'applied' };
+    case 'ingredient':
+      return { button: 'Eat', past: 'ate' };
+    default:
+      return null;
+  }
 }

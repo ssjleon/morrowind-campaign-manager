@@ -203,8 +203,9 @@ export class CharacterCreationPage implements CanLeave {
       await this.store.finish(buildCharacter(this.choices(), uid, data));
       await this.router.navigate(['/characters', this.store.id()]);
     } catch {
+      // DraftStore.finish logged the real error and kept the reason.
       this.finishError.set(
-        "Couldn't create the character. Check your connection and try again; your draft is kept.",
+        `Couldn't create the character: ${this.store.saveError() ?? 'unknown error'} Your draft is kept.`,
       );
     } finally {
       this.busy.set(false);

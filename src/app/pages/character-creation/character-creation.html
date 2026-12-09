@@ -41,6 +41,9 @@
           }
           @case ('error') {
             Couldn't save, retrying
+            @if (store.saveError(); as reason) {
+              <span class="save-detail">{{ reason }}</span>
+            }
           }
           @default {
             Saved after the first step

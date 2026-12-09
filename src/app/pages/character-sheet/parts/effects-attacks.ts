@@ -117,6 +117,9 @@ export class EffectsPanel {
                 @if (a.critMin < 20) {
                   <span class="note">crit {{ a.critMin }}-20</span>
                 }
+                @if (a.enchantment) {
+                  <span class="note enchant">{{ a.enchantment }}</span>
+                }
               </span>
               <span class="rolls">
                 <span class="note">Hit</span>
@@ -171,6 +174,9 @@ export class EffectsPanel {
     }
     .empty {
       margin: 0;
+    }
+    .enchant {
+      display: block;
     }
   `,
 })

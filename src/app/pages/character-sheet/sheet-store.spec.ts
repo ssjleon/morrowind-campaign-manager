@@ -24,9 +24,7 @@ describe('SheetStore', () => {
 
   describe('load', () => {
     it('loads an active character with its numbers and inventory', async () => {
-      backend.items = [
-        item({ kind: 'weapon', weaponId: 'iron-dagger', quantity: 1, equipped: false }),
-      ];
+      backend.items = [item('iron-dagger')];
       await store.load('char-1');
       expect(store.status()).toBe('ready');
       expect(store.view()!.pools.health.max).toBe(9);
@@ -127,22 +125,86 @@ describe('SheetStore', () => {
     beforeEach(() => store.load('char-1'));
 
     it('refuses to equip a second cuirass', async () => {
-      backend.setItems([
-        item({ kind: 'armor', armorSetId: 'iron', slot: 'cuirass', equipped: true }),
-        item({ kind: 'armor', armorSetId: 'iron', slot: 'cuirass', equipped: false }),
-      ]);
+      backend.setItems([item('iron:cuirass', { equipped: true }), item('iron:cuirass')]);
       const problem = await store.setEquipped(store.items()[1], true);
       expect(problem).toBe('You already wear a cuirass');
       expect(backend.setEquipped).not.toHaveBeenCalled();
     });
 
-    it('drops part of a stack and logs it', async () => {
-      backend.setItems([item({ kind: 'misc', name: 'Bread', weight: 0.5, quantity: 3 })]);
-      expect(await store.drop(store.items()[0], 2)).toBeNull();
-      expect(backend.dropItem).toHaveBeenCalledWith('char-1', store.items()[0].id, 1);
+    it('loads items.json when the inventory holds one of its items', async () => {
+      expect(store.catalogState()).toBe('base');
+      backend.setItems([item('bargain-restore-health', { quantity: 3 })]);
+      await vi.waitFor(() => expect(store.catalogState()).toBe('full'));
+      expect(store.catalog().get('bargain-restore-health')?.name).toBe('Bargain Restore Health');
+    });
+
+    it('writes an inventory action as one batch with its log entry', async () => {
+      const potion = item('bargain-restore-health', { quantity: 3 });
+      backend.setItems([potion]);
+      const problem = await store.commitInventory({
+        commit: {
+          update: [{ id: potion.id, change: { quantity: 2 } }],
+          log: {
+            kind: 'item',
+            text: 'Nerevar drank Bargain Restore Health',
+            detail: null,
+            flag: null,
+          },
+        },
+      });
+      expect(problem).toBeNull();
+      expect(store.items()[0].quantity).toBe(2);
+      const [, batch, written] = backend.commitInventory.mock.calls[0];
+      expect(batch.playState).toBeUndefined();
+      expect(written.path).toEqual(['characters', 'char-1', 'log']);
       expect(log.append).toHaveBeenCalledWith(
-        expect.objectContaining({ text: 'Dropped 2 × Bread' }),
+        expect.objectContaining({
+          text: 'Nerevar drank Bargain Restore Health',
+          authorId: 'alice',
+        }),
       );
+    });
+
+    it('buying sends the new gold in the same batch', async () => {
+      store.apply({
+        state: { ...store.state()!, gold: 100 },
+        log: { kind: 'gold', text: 'x', detail: null, flag: null },
+      });
+      const problem = await store.commitInventory({
+        commit: {
+          create: [
+            {
+              catalogId: 'iron-dagger',
+              quantity: 1,
+              equipped: false,
+              acquiredBy: 'bought',
+              pricePaid: 10,
+              usesSpent: 0,
+              soul: null,
+            },
+          ],
+          gold: 90,
+          log: { kind: 'item', text: 'bought', detail: null, flag: null },
+        },
+      });
+      expect(problem).toBeNull();
+      expect(store.state()!.gold).toBe(90);
+      expect(backend.commitInventory.mock.calls[0][1].playState?.gold).toBe(90);
+    });
+
+    it('puts the gold back and says why when the batch fails', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      store.apply({
+        state: { ...store.state()!, gold: 100 },
+        log: { kind: 'gold', text: 'x', detail: null, flag: null },
+      });
+      backend.failCommit = { code: 'permission-denied', message: 'no' };
+      const problem = await store.commitInventory({
+        commit: { gold: 90, log: { kind: 'item', text: 'bought', detail: null, flag: null } },
+      });
+      expect(problem).toContain('permission denied');
+      expect(store.state()!.gold).toBe(100);
+      spy.mockRestore();
     });
   });
 });

@@ -152,7 +152,7 @@ describe('DashboardPage', () => {
     rows(el)[2].querySelector<HTMLButtonElement>('button')!.click();
     await fixture.whenStable();
     expect(rows(el)).toHaveLength(3);
-    expect(el.querySelector('[role=alert]')?.textContent).toContain("Couldn't delete Vivec.");
+    expect(el.querySelector('[role=alert]')?.textContent).toContain("Couldn't delete Vivec:");
   });
 
   it('finishes a deletion that stopped halfway without asking again', async () => {

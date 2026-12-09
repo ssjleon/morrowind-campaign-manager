@@ -42,7 +42,8 @@ import {
 } from '../../../rules/checks';
 import { DamageFormula, formatDamage } from '../../../rules/dice-expression';
 import { carryingCapacity, encumbranceTier } from '../../../rules/encumbrance';
-import { carriedWeight, EquipmentData, heldShield, wornPieces } from '../../../rules/equipment';
+import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
+import { carriedWeight, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { finalAttributes } from '../../../rules/final-attributes';
 import { baseMagicka, maxMagicka } from '../../../rules/magicka';
@@ -123,6 +124,8 @@ export interface PoolView {
 export interface AttackView {
   itemId: string;
   weapon: Weapon;
+  /** An enchanted weapon's enchantment text (the player applies it). */
+  enchantment: string | null;
   hitParts: RollPart[];
   hitBonus: number;
   damage: DamageFormula;
@@ -210,21 +213,21 @@ export function currentPools(resources: CurrentResources | null, max: Pools): Po
   };
 }
 
-export function equipmentData(data: SheetData): EquipmentData {
-  return {
-    weapons: data.weapons.weapons,
-    ammunition: data.weapons.ammunition,
-    armorSets: data.armor.armorSets,
-    shields: data.armor.shields,
-  };
+/** The catalog of the plain weapons and armor (without items.json). */
+export function baseCatalog(data: SheetData): CatalogIndex {
+  return indexCatalog(buildCatalog(data.weapons, data.armor, null));
 }
 
-/** Works out the whole sheet. Throws if the character refers to rules data that is missing. */
+/**
+ * Works out the whole sheet. Throws if the character refers to rules data that is missing.
+ * Items resolve through `catalog` (by default the plain weapons and armor only).
+ */
 export function deriveSheet(
   character: Character,
   state: SheetState,
   items: readonly WithId<InventoryItem>[],
   data: SheetData,
+  catalog: CatalogIndex = baseCatalog(data),
 ): SheetView {
   const race = data.races.find((r) => r.id === character.raceId);
   const cls = data.classes.find((c) => c.id === character.classId);
@@ -272,8 +275,7 @@ export function deriveSheet(
   const band = fatigueBand(now.fatigue, max.fatigue);
   const fatigueMod = fatigueBandModifier(band);
 
-  const equipment = equipmentData(data);
-  const weight = carriedWeight(items, equipment);
+  const weight = carriedWeight(items, catalog);
   const capacity = carryingCapacity(current.strength);
   const tier = encumbranceTier(weight, capacity);
 
@@ -319,11 +321,11 @@ export function deriveSheet(
     cls.levelOneChoice?.kind === 'fightingStyle'
       ? cls.levelOneChoice.options.find((s) => s.name === character.fightingStyle)
       : undefined;
-  const shield = heldShield(items, equipment);
+  const shield = heldShield(items, catalog);
   const acParts = armorClassParts({
-    pieces: wornPieces(items, equipment),
+    pieces: wornPieces(items, catalog),
     attributeMods: mods,
-    shieldAc: shield?.ac ?? 0,
+    shieldAc: shield?.shield?.ac ?? 0,
     modifiers,
     encumbrance: tier,
     unarmoredDefense: cls.unarmoredDefense,
@@ -340,9 +342,11 @@ export function deriveSheet(
     weaponProficiencies: cls.weaponProficiencies,
     warwyrd,
   };
+  // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
   const attacks = items.flatMap((item): AttackView[] => {
-    if (item.kind !== 'weapon' || !item.equipped) return [];
-    const weapon = data.weapons.weapons.find((w) => w.id === item.weaponId);
+    if (!item.equipped) return [];
+    const entry = catalog.get(item.catalogId);
+    const weapon = entry?.weapon;
     if (!weapon) return [];
     const hitParts = weaponHitParts(weapon, attackCtx);
     const damage = weaponDamage(weapon, mods);
@@ -350,6 +354,7 @@ export function deriveSheet(
       {
         itemId: item.id,
         weapon,
+        enchantment: entry.enchantment?.text ?? null,
         hitParts,
         hitBonus: sumParts(hitParts),
         damage,

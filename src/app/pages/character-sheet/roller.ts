@@ -1,3 +1,6 @@
+import { SpellDamageView } from './logic/derive';
+import { damageLabel } from './logic/spell-text';
+import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { RollPart } from '../../models';
 import { rollD20 } from '../../rules/d20';
@@ -126,6 +129,36 @@ export class SheetRoller {
   }
 
   /**
+   * What a cast offers next: the spell attack (then its damage on a hit), or the damage
+   * rolls straight away for spells without an attack roll.
+   */
+  spellFollowUps(
+    spellName: string,
+    hitParts: RollPart[] | null,
+    damage: SpellDamageView[],
+  ): FollowUp[] {
+    const options = damage.map((d): DamageOption => ({
+      label: damageLabel(d),
+      formula: d.formula,
+      onHit: d.damage.when === 'hit',
+    }));
+    if (hitParts) {
+      return [
+        this.hitFollowUp({
+          title: `${spellName} attack`,
+          parts: hitParts,
+          hit: true,
+          damage: options.filter((o) => o.onHit),
+        }),
+      ];
+    }
+    return options.map((o) => ({
+      label: `Roll damage: ${o.label}`,
+      run: () => this.rollDamage(spellName, o),
+    }));
+  }
+
+  /**
    * Rolls initiative (d20 + Agility mod). In a campaign with an encounter running, the
    * character is added to the tracker with the result; otherwise the roll is only logged.
    */
@@ -147,8 +180,10 @@ export class SheetRoller {
           value: roll.total,
         });
         note = 'Added to the initiative tracker.';
-      } catch {
-        note = "Couldn't join the initiative tracker. The roll is in your log.";
+      } catch (error) {
+        reportWriteError('Joining the initiative tracker', error);
+        note =
+          "Couldn't join the initiative tracker (details in the browser console). The roll is in your log.";
       }
     }
     void this.store.writeLog({

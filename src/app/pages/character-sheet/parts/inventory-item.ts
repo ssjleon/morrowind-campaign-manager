@@ -1,0 +1,242 @@
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
+import { InventoryActions } from '../inventory-actions';
+import { InventoryRow, useVerb } from '../logic/items';
+import { SheetStore } from '../sheet-store';
+import { RollButton } from './roll-button';
+
+const KIND_LABEL: Record<string, string> = {
+  strikes: 'Strikes',
+  used: 'Used',
+  constant: 'Constant',
+  special: 'Note',
+};
+
+let nextId = 0;
+
+/**
+ * One inventory line with what can be done to it: equip, use (potions, poisons,
+ * ingredients), read (scrolls), spend an enchantment use, fill or use a soul gem, drop.
+ * Equipped enchanted items show their enchantment and uses; the player applies the
+ * effects themselves (e.g. with Fortify or Restore).
+ */
+@Component({
+  selector: 'app-inventory-item',
+  imports: [RollButton],
+  template: `
+    <div class="main">
+      <span class="name">
+        {{ row().name }}
+        @if (row().quantity > 1) {
+          <span class="muted">× {{ row().quantity }}</span>
+        }
+        @if (row().equipped) {
+          <span class="tag">Equipped</span>
+        }
+        @if (row().soul !== null) {
+          <span class="tag">Soul {{ row().soul }}</span>
+        }
+      </span>
+      <span class="muted"
+        >{{ row().detail }}{{ row().detail ? ' · ' : '' }}{{ row().weight }} lb</span
+      >
+      @if (row().equipped && enchantment(); as e) {
+        <p class="enchant">
+          <span class="kind">{{ kindLabel(e.kind) }}:</span> {{ e.text }}
+          @if (row().uses; as u) {
+            <span class="uses">Uses {{ u.left }}/{{ u.max }}</span>
+          }
+        </p>
+      }
+    </div>
+    <div class="buttons">
+      @if (row().equippable) {
+        <button type="button" class="small" [disabled]="busy()" (click)="toggleEquip()">
+          {{ row().equipped ? 'Unequip' : 'Equip'
+          }}<span class="visually-hidden"> {{ row().name }}</span>
+        </button>
+      }
+      @if (row().equipped && row().uses) {
+        <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
+          Use charge<span class="visually-hidden"> of {{ row().name }}</span>
+        </button>
+      }
+      @if (verb()) {
+        <button type="button" class="small" [disabled]="busy()" (click)="run(use)">
+          {{ verb()!.button }}<span class="visually-hidden"> {{ row().name }}</span>
+        </button>
+      }
+      @if (row().entry?.scroll) {
+        <app-roll-button variant="action" text="Read" [label]="'Read ' + row().name" [run]="read" />
+      }
+      @if (row().entry?.soulCapacity) {
+        @if (row().soul === null) {
+          <button type="button" class="small" [disabled]="busy()" (click)="filling.set(true)">
+            Fill<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        } @else {
+          <app-roll-button
+            variant="action"
+            text="Recharge"
+            [label]="'Recharge with ' + row().name"
+            [run]="recharge"
+          />
+        }
+      }
+      <button type="button" class="small" [disabled]="busy()" (click)="drop(1)">
+        {{ row().quantity > 1 ? 'Drop 1' : 'Drop'
+        }}<span class="visually-hidden"> {{ row().name }}</span>
+      </button>
+      @if (row().quantity > 1) {
+        <button type="button" class="small" [disabled]="busy()" (click)="drop(row().quantity)">
+          Drop all<span class="visually-hidden"> {{ row().name }}</span>
+        </button>
+      }
+    </div>
+    @if (filling()) {
+      <form class="fill" (submit)="$event.preventDefault(); fill()">
+        <label [for]="soulId">Soul value (1-{{ row().entry?.soulCapacity }})</label>
+        <input
+          [id]="soulId"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="row().entry?.soulCapacity ?? 600"
+          [value]="soulText()"
+          (input)="soulText.set($any($event.target).value)"
+        />
+        <button type="submit" class="small" [disabled]="busy()">Trap soul</button>
+        <button type="button" class="small" (click)="filling.set(false)">Cancel</button>
+      </form>
+    }
+    @if (problem(); as p) {
+      <p class="field-error" role="alert">{{ p }}</p>
+    }
+  `,
+  styles: `
+    @use 'tokens' as *;
+    @use 'sheet' as *;
+    :host {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: $space-2;
+      padding: $space-2 0;
+    }
+    .main {
+      display: grid;
+      gap: 0.125rem;
+      flex: 1 1 14rem;
+    }
+    .muted {
+      @include muted-small;
+    }
+    .tag {
+      margin-left: $space-1;
+      padding: 0 $space-1;
+      border: 1px solid $color-brass;
+      border-radius: $radius;
+      font-size: $font-size-small;
+    }
+    .enchant {
+      margin: 0;
+      font-size: $font-size-small;
+    }
+    .kind {
+      color: $color-heading;
+    }
+    .uses {
+      margin-left: $space-1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .buttons,
+    .fill {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+    }
+    .fill {
+      flex-basis: 100%;
+    }
+    .fill input {
+      width: 5rem;
+      min-height: $touch-target-compact;
+    }
+    .small {
+      @include small-button;
+    }
+    .field-error {
+      flex-basis: 100%;
+      margin: 0;
+    }
+  `,
+})
+export class InventoryItemRow {
+  readonly row = input.required<InventoryRow>();
+
+  private readonly store = inject(SheetStore);
+  private readonly actions = inject(InventoryActions);
+  private readonly confirm = inject(ConfirmService);
+
+  protected readonly busy = signal(false);
+  protected readonly problem = signal<string | null>(null);
+  protected readonly filling = signal(false);
+  protected readonly soulText = signal('');
+  protected readonly soulId = `soul-${nextId++}`;
+
+  protected readonly enchantment = computed(() => this.row().entry?.enchantment ?? null);
+  protected readonly verb = computed(() => {
+    const entry = this.row().entry;
+    return entry ? useVerb(entry) : null;
+  });
+
+  protected kindLabel(kind: string): string {
+    return KIND_LABEL[kind] ?? kind;
+  }
+
+  protected readonly useCharge = () => this.actions.useCharge(this.row());
+  protected readonly use = () => this.actions.use(this.row());
+  protected readonly read = () => this.actions.readScroll(this.row());
+  protected readonly recharge = () => this.actions.recharge(this.row());
+
+  protected async run(action: () => Promise<string | null>): Promise<void> {
+    if (this.busy()) return;
+    this.busy.set(true);
+    this.problem.set(null);
+    try {
+      this.problem.set(await action());
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  protected toggleEquip(): Promise<void> {
+    const row = this.row();
+    return this.run(() => this.store.setEquipped(row.docs[0], !row.equipped));
+  }
+
+  protected fill(): Promise<void> {
+    const text = String(this.soulText()).trim();
+    return this.run(async () => {
+      const problem = await this.actions.fillGem(this.row(), text === '' ? NaN : Number(text));
+      if (!problem) {
+        this.filling.set(false);
+        this.soulText.set('');
+      }
+      return problem;
+    });
+  }
+
+  protected async drop(count: number): Promise<void> {
+    const row = this.row();
+    const what = count > 1 ? `${count} × ${row.name}` : row.name;
+    const ok = await this.confirm.ask({
+      title: `Drop ${what}?`,
+      message: 'Dropped items are gone from your inventory.',
+      confirmLabel: 'Drop',
+    });
+    if (ok) await this.run(() => this.actions.drop(row, count));
+  }
+}

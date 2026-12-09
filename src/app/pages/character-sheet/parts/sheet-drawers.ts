@@ -1,3 +1,4 @@
+import { reportWriteError } from '../../../core/firestore-errors';
 import {
   Component,
   computed,
@@ -103,8 +104,9 @@ export class SheetDrawers {
         detail: null,
         flag: null,
       });
-    } catch {
-      this.store.notice.set("Couldn't leave the initiative order. Check your connection.");
+    } catch (error) {
+      const reason = reportWriteError('Leaving the initiative order', error);
+      this.store.notice.set(`Couldn't leave the initiative order: ${reason}`);
     }
   }
 }

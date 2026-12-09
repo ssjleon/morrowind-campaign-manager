@@ -1,34 +1,13 @@
 import { Component, computed, inject } from '@angular/core';
-import { SpellDamage } from '../../../models';
 import { formatBonus, formatParts } from '../../../rules/roll-parts';
 import { castSpell } from '../logic/actions';
-import { SpellDamageView, SpellView } from '../logic/derive';
-import { DamageOption, FollowUp, refusal, RollOutcome, SheetRoller } from '../roller';
+import { SpellView } from '../logic/derive';
+import { damageLabel } from '../logic/spell-text';
+import { refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { RollButton } from './roll-button';
 
-const DAMAGE_TYPE: Record<SpellDamage['type'], string> = {
-  fire: 'fire',
-  frost: 'frost',
-  shock: 'shock',
-  poison: 'poison',
-  health: 'health',
-  magic: 'magic',
-  fatigue: 'fatigue',
-  magicka: 'magicka',
-  damageAttribute: 'attribute damage',
-  drainAttribute: 'attribute drain',
-};
-
-/** "1d12 fire", "1d4 Strength drain", plus the spell's own note. */
-export function damageLabel(d: SpellDamageView): string {
-  const type =
-    d.damage.attribute &&
-    (d.damage.type === 'damageAttribute' || d.damage.type === 'drainAttribute')
-      ? `${d.damage.attribute} ${d.damage.type === 'damageAttribute' ? 'damage' : 'drain'}`
-      : DAMAGE_TYPE[d.damage.type];
-  return [d.text, type, d.damage.note ? `(${d.damage.note})` : ''].filter(Boolean).join(' ');
-}
+export { damageLabel };
 
 /**
  * The known spells grouped by school, with cost, hit bonus, save DC and damage. Cast pays
@@ -176,27 +155,7 @@ export class SpellsTab {
     const problem = this.store.apply(result);
     if (problem || !('log' in result)) return refusal(title, problem ?? '');
 
-    const options = current.damage.map((d): DamageOption => ({
-      label: damageLabel(d),
-      formula: d.formula,
-      onHit: d.damage.when === 'hit',
-    }));
-    let followUps: FollowUp[];
-    if (current.hitParts) {
-      followUps = [
-        this.roller.hitFollowUp({
-          title: `${s.spell.name} attack`,
-          parts: current.hitParts,
-          hit: true,
-          damage: options.filter((o) => o.onHit),
-        }),
-      ];
-    } else {
-      followUps = options.map((o) => ({
-        label: `Roll damage: ${o.label}`,
-        run: () => this.roller.rollDamage(s.spell.name, o),
-      }));
-    }
+    const followUps = this.roller.spellFollowUps(s.spell.name, current.hitParts, current.damage);
     const dc = current.saveDCParts
       ? `Targets make a ${s.spell.save} save against DC ${current.saveDC} (${formatParts(current.saveDCParts)}).`
       : null;

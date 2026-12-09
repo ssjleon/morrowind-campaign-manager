@@ -82,18 +82,25 @@ export interface ChannelOwner {
   campaignId: string | null;
 }
 
+/** Where a character's log lives: its campaign's log, or its own solo log. */
+export function logCollectionPath(character: ChannelOwner): [string, ...string[]] {
+  return character.campaignId
+    ? ['campaigns', character.campaignId, 'log']
+    : ['characters', character.id, 'log'];
+}
+
 /** Opens the channels for a character; tests replace it through DI. */
 @Injectable({ providedIn: 'root' })
 export class SessionChannelsFactory {
   open(character: ChannelOwner): SessionChannels {
     if (character.campaignId) {
       return {
-        log: new FirestoreCombatLog(['campaigns', character.campaignId, 'log']),
+        log: new FirestoreCombatLog(logCollectionPath(character)),
         initiative: new CampaignInitiative(character.campaignId),
       };
     }
     return {
-      log: new FirestoreCombatLog(['characters', character.id, 'log']),
+      log: new FirestoreCombatLog(logCollectionPath(character)),
       initiative: new NoInitiative(),
     };
   }

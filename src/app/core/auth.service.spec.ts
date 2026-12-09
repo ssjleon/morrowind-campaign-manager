@@ -29,8 +29,8 @@ class FakeAuthBackend {
   readonly reloadUser = vi.fn(async (): Promise<AppUser | null> => alice);
   readonly sendPasswordReset = vi.fn(async () => {});
   readonly setDisplayName = vi.fn(async () => {});
-  readonly signInWithGoogle = vi.fn(async () => ({ user: alice, isNewUser: true }));
-  readonly saveProfile = vi.fn(async () => {});
+  readonly signInWithGoogle = vi.fn(async (): Promise<AppUser> => alice);
+  readonly ensureProfile = vi.fn(async () => true);
   readonly signOut = vi.fn(async () => {});
   readonly passwordPolicy = vi.fn(async () => ({
     minPasswordLength: 10,
@@ -138,7 +138,27 @@ describe('AuthService', () => {
       await service.signUp('  Alice ', 'alice@example.com', 'secret1');
       expect(backend.createAccount).toHaveBeenCalledWith('alice@example.com', 'secret1');
       expect(backend.setDisplayName).toHaveBeenCalledWith('Alice');
-      expect(backend.saveProfile).toHaveBeenCalledWith('alice-uid', 'Alice');
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', 'Alice');
+    });
+
+    it("doesn't let the new account's auth event write the profile without its name", async () => {
+      backend.createAccount.mockImplementationOnce(async () => {
+        backend.emit({ ...unverifiedAlice, displayName: null });
+        return { ...unverifiedAlice, displayName: null };
+      });
+      await service.signUp('Alice', 'alice@example.com', 'secret1');
+      expect(backend.ensureProfile).toHaveBeenCalledOnce();
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', 'Alice');
+    });
+
+    it('still succeeds, and logs the error, when the profile write fails', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      backend.ensureProfile.mockRejectedValueOnce({ code: 'permission-denied', message: 'no' });
+      await expect(
+        service.signUp('Alice', 'alice@example.com', 'secret1'),
+      ).resolves.toBeUndefined();
+      expect(spy.mock.calls[0][0]).toContain('permission-denied');
+      spy.mockRestore();
     });
 
     it('shows the display name straight away, though updateProfile fires no auth event', async () => {
@@ -149,14 +169,14 @@ describe('AuthService', () => {
 
     it('cuts the display name to 60 characters', async () => {
       await service.signUp('x'.repeat(80), 'alice@example.com', 'secret1');
-      expect(backend.saveProfile).toHaveBeenCalledWith('alice-uid', 'x'.repeat(60));
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', 'x'.repeat(60));
     });
 
     it('writes no profile when the email is already in use', async () => {
       const error = { code: 'auth/email-already-in-use' };
       backend.createAccount.mockRejectedValueOnce(error);
       await expect(service.signUp('Alice', 'alice@example.com', 'secret1')).rejects.toBe(error);
-      expect(backend.saveProfile).not.toHaveBeenCalled();
+      expect(backend.ensureProfile).not.toHaveBeenCalled();
       expect(backend.sendVerificationEmail).not.toHaveBeenCalled();
     });
 
@@ -261,30 +281,40 @@ describe('AuthService', () => {
   });
 
   describe('signInWithGoogle', () => {
-    it('writes users/{uid} for a new user, with the name cut to 60 characters', async () => {
+    it('makes sure users/{uid} exists, with the name cut to 60 characters', async () => {
       const longName = 'Sotha Sil, Lord of the Clockwork City, Father of Mysteries, Tribunal';
-      backend.signInWithGoogle.mockResolvedValueOnce({
-        user: { ...alice, displayName: longName },
-        isNewUser: true,
-      });
+      backend.signInWithGoogle.mockResolvedValueOnce({ ...alice, displayName: longName });
       await service.signInWithGoogle();
-      expect(backend.saveProfile).toHaveBeenCalledWith('alice-uid', longName.slice(0, 60).trim());
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', longName.slice(0, 60).trim());
       expect(service.user()?.uid).toBe('alice-uid');
     });
 
-    it('does not write the profile again for a returning user', async () => {
-      backend.signInWithGoogle.mockResolvedValueOnce({ user: alice, isNewUser: false });
+    it('uses the start of the email when the Google account has no name', async () => {
+      backend.signInWithGoogle.mockResolvedValueOnce({ ...alice, displayName: null });
       await service.signInWithGoogle();
-      expect(backend.saveProfile).not.toHaveBeenCalled();
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', 'alice');
+    });
+  });
+
+  describe('profile on sign-in', () => {
+    it('checks the profile on email sign-in', async () => {
+      await service.signIn('alice@example.com', 'secret1');
+      expect(backend.ensureProfile).toHaveBeenCalledWith('alice-uid', 'Alice');
     });
 
-    it('uses the start of the email when the Google account has no name', async () => {
-      backend.signInWithGoogle.mockResolvedValueOnce({
-        user: { ...alice, displayName: null },
-        isNewUser: true,
-      });
-      await service.signInWithGoogle();
-      expect(backend.saveProfile).toHaveBeenCalledWith('alice-uid', 'alice');
+    it('checks it when a saved session is restored, once per session', () => {
+      backend.emit(alice);
+      backend.emit(alice);
+      expect(backend.ensureProfile).toHaveBeenCalledOnce();
+    });
+
+    it('tries again at the next sign-in after a failure', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      backend.ensureProfile.mockRejectedValueOnce({ code: 'unavailable' });
+      await service.signIn('alice@example.com', 'secret1');
+      await service.signIn('alice@example.com', 'secret1');
+      expect(backend.ensureProfile).toHaveBeenCalledTimes(2);
+      spy.mockRestore();
     });
   });
 

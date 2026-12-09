@@ -9,6 +9,7 @@ export * from './classes.model';
 export * from './spells.model';
 export * from './weapons.model';
 export * from './armor.model';
+export * from './items.model';
 export * from './creatures.model';
 export * from './character.model';
 export * from './inventory.model';

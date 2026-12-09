@@ -1,8 +1,11 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { reportWriteError, withTimeout } from '../../core/firestore-errors';
+import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Character, InventoryItem, WithId } from '../../models';
+import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
 import { equipProblem } from '../../rules/equipment';
+import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import {
@@ -10,12 +13,16 @@ import {
   CombatLog,
   InitiativeTracker,
   NoInitiative,
+  logCollectionPath,
   SessionChannelsFactory,
 } from '../../services/session-channels';
 import { Autosaver } from './autosave';
 import { ActionResult, LogLine, settle } from './logic/actions';
-import { deriveSheet, equipmentData, SheetData, SheetState, SheetView } from './logic/derive';
-import { itemName } from './logic/items';
+import { InventoryResult, longRestCharges } from './logic/armory-actions';
+import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
+
+/** Whether the catalog includes items.json yet. */
+export type CatalogState = 'base' | 'loading' | 'full' | 'error';
 
 export type SheetStatus = 'loading' | 'ready' | 'draft' | 'missing' | 'error';
 
@@ -41,6 +48,8 @@ export class SheetStore {
   private readonly rulesData = inject(RulesDataService);
   private readonly auth = inject(AuthService);
   private readonly channelsFactory = inject(SessionChannelsFactory);
+  private readonly armory = inject(ArmoryCatalogService);
+  private readonly pendingTasks = inject(PendingTasks);
 
   readonly status = signal<SheetStatus>('loading');
   readonly character = signal<WithId<Character> | null>(null);
@@ -48,14 +57,19 @@ export class SheetStore {
   readonly state = signal<SheetState | null>(null);
   readonly items = signal<WithId<InventoryItem>[]>([]);
   readonly inventoryState = signal<ChannelState>('loading');
+  /** The Armory catalog: weapons and armor at first, items.json once it is needed. */
+  readonly catalogEntries = signal<CatalogEntry[]>([]);
+  readonly catalog = computed(() => indexCatalog(this.catalogEntries()));
+  readonly catalogState = signal<CatalogState>('base');
   /** One-off messages for the page's live region (e.g. a failed log write). */
   readonly notice = signal<string | null>(null);
 
   readonly log = signal<CombatLog>(NO_LOG);
   readonly initiative = signal<InitiativeTracker>(new NoInitiative());
 
-  private readonly autosaver = new Autosaver(() => this.save());
+  private readonly autosaver = new Autosaver(() => this.save(), 'Saving the character sheet');
   readonly saveState = this.autosaver.state;
+  readonly saveError = this.autosaver.error;
   private stopInventory: (() => void) | null = null;
 
   /** Every number on the sheet; null until loaded, or if the rules data doesn't match. */
@@ -65,7 +79,7 @@ export class SheetStore {
     const data = this.data();
     if (!character || !state || !data) return null;
     try {
-      return deriveSheet(character, state, this.items(), data);
+      return deriveSheet(character, state, this.items(), data, this.catalog());
     } catch {
       return null;
     }
@@ -99,6 +113,7 @@ export class SheetStore {
     const character = found as WithId<Character>;
     const { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes } = character;
     this.data.set(data);
+    this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
     this.character.set(character);
     this.state.set({ resources, gold, knownSpells, attributeDamage, effects, powerUses, notes });
     if (!this.view()) return this.status.set('error');
@@ -112,6 +127,9 @@ export class SheetStore {
       (items) => {
         this.items.set(items);
         this.inventoryState.set('ready');
+        // An item from items.json (enchanted, clothing, potions...) needs the full catalog.
+        const catalog = this.catalog();
+        if (items.some((i) => !catalog.has(i.catalogId))) void this.loadFullCatalog();
       },
       () => this.inventoryState.set('error'),
     );
@@ -140,6 +158,26 @@ export class SheetStore {
   }
 
   /**
+   * Loads items.json into the catalog (once): when the Armory opens, or when the
+   * inventory holds an item the plain weapons and armor don't have.
+   */
+  async loadFullCatalog(): Promise<void> {
+    if (this.catalogState() === 'full' || this.catalogState() === 'loading') return;
+    this.catalogState.set('loading');
+    // A pending task, so the app (and whenStable() in specs) counts the load as work.
+    const done = this.pendingTasks.add();
+    try {
+      this.catalogEntries.set(await this.armory.load());
+      this.catalogState.set('full');
+    } catch (error) {
+      console.error('[armory] Loading items.json failed', error);
+      this.catalogState.set('error');
+    } finally {
+      done();
+    }
+  }
+
+  /**
    * Applies a player action. Returns the problem to show (nothing changes), or null once
    * the new state is set, queued for saving and logged.
    */
@@ -149,7 +187,7 @@ export class SheetStore {
     const data = this.data();
     if (!character || !data) return 'The sheet is still loading';
     const next = result.state;
-    const view = deriveSheet(character, next, this.items(), data);
+    const view = deriveSheet(character, next, this.items(), data, this.catalog());
     this.state.set(settle(next, view));
     this.autosaver.touch();
     void this.writeLog(result.log);
@@ -176,16 +214,16 @@ export class SheetStore {
         characterId: character.id,
         characterName: character.name,
       });
-    } catch {
-      this.notice.set("Couldn't write to the combat log. Check your connection.");
+    } catch (error) {
+      this.notice.set(
+        `Couldn't write to the combat log: ${reportWriteError('Writing the combat log', error)}`,
+      );
     }
   }
 
   /** Why the item can't be equipped now, or null. */
   equipProblem(item: WithId<InventoryItem>): string | null {
-    const data = this.data();
-    if (!data) return null;
-    return equipProblem(this.items(), item, equipmentData(data));
+    return equipProblem(this.items(), item, this.catalog());
   }
 
   /** Equips or unequips an item (saved straight away, not logged). */
@@ -197,35 +235,73 @@ export class SheetStore {
       if (problem) return problem;
     }
     try {
-      await this.backend.setEquipped(character.id, item.id, equipped);
+      await withTimeout(this.backend.setEquipped(character.id, item.id, equipped));
       return null;
-    } catch {
-      return "Couldn't change your equipment. Check your connection and try again.";
+    } catch (error) {
+      return `Couldn't change your equipment: ${reportWriteError('Equipping an item', error)}`;
     }
   }
 
-  /** Drops `count` of an item (all of it when it's the whole stack), logged. */
-  async drop(item: WithId<InventoryItem>, count: number): Promise<string | null> {
+  /**
+   * Writes an inventory action (rules: logic/armory-actions.ts) as one batch: the items,
+   * the gold when buying, and the log entry, all or nothing. Returns the problem to show,
+   * or null once it's saved.
+   *
+   * Buying changes gold, which the autosaver also saves: pending sheet changes are sent
+   * first, and the new gold is set here before the batch, so no later autosave can write
+   * the old amount back. If the batch fails, the gold goes back.
+   */
+  async commitInventory(result: InventoryResult): Promise<string | null> {
+    if ('problem' in result) return result.problem;
     const character = this.character();
-    const data = this.data();
-    if (!character || !data) return null;
-    const quantity = 'quantity' in item ? item.quantity : 1;
-    if (!Number.isInteger(count) || count < 1 || count > quantity) {
-      return `Drop between 1 and ${quantity}`;
+    const uid = this.auth.user()?.uid;
+    const state = this.state();
+    if (!character || !uid || !state) return 'The sheet is still loading';
+    const { commit } = result;
+
+    let playState: SheetState | undefined;
+    if (commit.gold !== undefined) {
+      await withTimeout(this.autosaver.flush()).catch(() => undefined);
+      playState = { ...this.state()!, gold: commit.gold };
+      this.state.set(playState);
     }
     try {
-      await this.backend.dropItem(character.id, item.id, quantity - count);
-    } catch {
-      return "Couldn't drop the item. Check your connection and try again.";
+      await withTimeout(
+        this.backend.commitInventory(
+          character.id,
+          { create: commit.create, update: commit.update, remove: commit.remove, playState },
+          {
+            path: logCollectionPath(character),
+            entry: {
+              ...commit.log,
+              text: commit.log.text.slice(0, 300),
+              detail: commit.log.detail?.slice(0, 500) ?? null,
+              authorId: uid,
+              characterId: character.id,
+              characterName: character.name,
+            },
+          },
+        ),
+      );
+      return null;
+    } catch (error) {
+      if (playState) {
+        const now = this.state()!;
+        this.state.set({ ...now, gold: state.gold });
+        this.autosaver.touch();
+      }
+      return reportWriteError('Changing the inventory', error);
     }
-    const name = itemName(item, equipmentData(data));
-    void this.writeLog({
-      kind: 'item',
-      text: count > 1 ? `Dropped ${count} × ${name}` : `Dropped ${name}`,
-      detail: null,
-      flag: null,
-    });
-    return null;
+  }
+
+  /** After a long rest: enchanted items regain 1 use, or 2 when proficient in Enchant. */
+  async longRestCharges(): Promise<string | null> {
+    const view = this.view();
+    if (!view) return null;
+    const proficient = view.skills.find((s) => s.skill.id === 'enchant')?.proficient ?? false;
+    const catalog = this.catalog();
+    const result = longRestCharges(this.items(), (i) => catalog.get(i.catalogId), proficient);
+    return result ? this.commitInventory(result) : null;
   }
 
   /** For unsavedChangesGuard: false while a change hasn't reached Firestore. */

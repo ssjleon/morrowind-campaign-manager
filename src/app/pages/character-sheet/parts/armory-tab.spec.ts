@@ -1,0 +1,165 @@
+import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { DICE_RANDOM } from '../../../shared/dice-random';
+import { CharacterSheetPage } from '../character-sheet';
+import { item, testCharacter } from '../logic/testing';
+import { FakeCombatLog, FakeSheetBackend, sheetProviders } from '../sheet-testing';
+
+/** The Armory and Inventory tabs on the whole sheet, with the fake backend. */
+describe('Armory and inventory', () => {
+  let backend: FakeSheetBackend;
+  let log: FakeCombatLog;
+
+  function setup(gold = 20) {
+    const fakes = sheetProviders();
+    backend = fakes.backend;
+    log = fakes.log;
+    backend.docs.set('char-1', testCharacter({ name: 'Manami' }, { gold }));
+    TestBed.configureTestingModule({
+      imports: [CharacterSheetPage],
+      providers: [
+        provideRouter([]),
+        ...fakes.providers,
+        { provide: DICE_RANDOM, useValue: () => 0.65 },
+      ],
+    });
+  }
+
+  const button = (root: ParentNode, text: string) =>
+    [...root.querySelectorAll('button')].find((b) => b.textContent!.trim().startsWith(text))!;
+
+  async function openTab(name: 'Armory' | 'Inventory') {
+    const fixture = TestBed.createComponent(CharacterSheetPage);
+    fixture.componentRef.setInput('id', 'char-1');
+    await fixture.whenStable();
+    const el = fixture.nativeElement as HTMLElement;
+    const tab = [...el.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find(
+      (t) => t.textContent!.trim() === name,
+    )!;
+    tab.click();
+    await fixture.whenStable();
+    return { fixture, el };
+  }
+
+  function type(input: HTMLInputElement, value: string) {
+    input.value = value;
+    input.dispatchEvent(new Event('input'));
+  }
+
+  async function search(
+    fixture: { whenStable(): Promise<unknown> },
+    el: HTMLElement,
+    text: string,
+  ) {
+    type(el.querySelector<HTMLInputElement>('app-armory-tab input[type="search"]')!, text);
+    await fixture.whenStable();
+  }
+
+  it('searches by name as you type and counts the results', async () => {
+    setup();
+    const { fixture, el } = await openTab('Armory');
+    const armory = el.querySelector('app-armory-tab')!;
+    expect(armory.textContent).toContain('results');
+    await search(fixture, el, 'bargain restore health');
+    expect(armory.querySelector('.count')!.textContent!.trim()).toBe('1 result');
+    expect(armory.querySelector('.results')!.textContent).toContain('Bargain Restore Health');
+  });
+
+  it('clears the filters', async () => {
+    setup();
+    const { fixture, el } = await openTab('Armory');
+    await search(fixture, el, 'zzzz no such item');
+    expect(el.textContent).toContain('No items match');
+    button(el.querySelector('app-armory-tab')!, 'Clear filters').click();
+    await fixture.whenStable();
+    expect(
+      el.querySelector('app-armory-tab input[type="search"]')!.getAttribute('value'),
+    ).toBeFalsy();
+    expect(el.querySelectorAll('app-armory-tab .results li').length).toBe(50);
+  });
+
+  it('buys a stack in one batch: item, gold and log', async () => {
+    setup(20);
+    const { fixture, el } = await openTab('Armory');
+    await search(fixture, el, 'bargain restore health');
+    el.querySelector<HTMLButtonElement>('app-armory-tab .row')!.click();
+    await fixture.whenStable();
+    const details = el.querySelector('app-armory-details')!;
+    type(details.querySelector('input')!, '3');
+    await fixture.whenStable();
+    const buy = button(details, 'Buy');
+    expect(buy.textContent).toContain('15 gold');
+    buy.click();
+    await fixture.whenStable();
+
+    expect(backend.commitInventory).toHaveBeenCalledTimes(1);
+    expect(backend.items).toEqual([
+      expect.objectContaining({
+        catalogId: 'bargain-restore-health',
+        quantity: 3,
+        acquiredBy: 'bought',
+        pricePaid: 15,
+      }),
+    ]);
+    const [, change] = backend.commitInventory.mock.calls[0];
+    expect(change.playState?.gold).toBe(5);
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Manami bought Bargain Restore Health x3 (15 gold)' }),
+    );
+  });
+
+  it('disables Buy with the reason when gold is short, and Add still works', async () => {
+    setup(4);
+    const { fixture, el } = await openTab('Armory');
+    await search(fixture, el, 'bargain restore health');
+    el.querySelector<HTMLButtonElement>('app-armory-tab .row')!.click();
+    await fixture.whenStable();
+    const details = el.querySelector('app-armory-details')!;
+    const buy = button(details, 'Buy');
+    expect(buy.getAttribute('aria-disabled')).toBe('true');
+    expect(details.textContent).toContain('Not enough gold: costs 5, you have 4');
+    buy.click();
+    await fixture.whenStable();
+    expect(backend.commitInventory).not.toHaveBeenCalled();
+
+    button(details, 'Add').click();
+    await fixture.whenStable();
+    expect(backend.items).toEqual([
+      expect.objectContaining({ catalogId: 'bargain-restore-health', acquiredBy: 'added' }),
+    ]);
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Manami added Bargain Restore Health (free)' }),
+    );
+  });
+
+  it('groups a stack in the inventory and drinks one potion from it', async () => {
+    setup();
+    backend.items = [
+      item('bargain-restore-health', { quantity: 1 }),
+      item('bargain-restore-health', { quantity: 2 }),
+    ];
+    const { fixture, el } = await openTab('Inventory');
+    const rows = el.querySelectorAll('app-inventory-item');
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain('3');
+    button(rows[0], 'Drink').click();
+    await fixture.whenStable();
+    expect(backend.items.reduce((n, i) => n + i.quantity, 0)).toBe(2);
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Manami drank Bargain Restore Health' }),
+    );
+  });
+
+  it('refuses gloves under gauntlets when equipping', async () => {
+    setup();
+    backend.items = [item('iron:gauntlet', { equipped: true }), item('common-gloves')];
+    const { fixture, el } = await openTab('Inventory');
+    const gloves = [...el.querySelectorAll('app-inventory-item')].find((r) =>
+      r.textContent!.includes('Gloves'),
+    )!;
+    button(gloves, 'Equip').click();
+    await fixture.whenStable();
+    expect(el.textContent).toContain("Gloves can't be worn under gauntlets");
+    expect(backend.items.find((i) => i.catalogId === 'common-gloves')!.equipped).toBe(false);
+  });
+});

@@ -30,7 +30,8 @@ export class RollButton {
   readonly text = input.required<string>();
   /** What it rolls, for screen readers and the popover title: "Athletics check". */
   readonly label = input.required<string>();
-  readonly run = input.required<() => RollOutcome | Promise<RollOutcome>>();
+  /** Returns what to show; null shows nothing (e.g. the player cancelled a dialog). */
+  readonly run = input.required<() => RollOutcome | null | Promise<RollOutcome | null>>();
   readonly blocked = input<string | null>(null);
   /** 'roll' is the compact bonus button; 'action' a normal button (Cast). */
   readonly variant = input<'roll' | 'action'>('roll');
@@ -52,7 +53,8 @@ export class RollButton {
     }
     this.busy.set(true);
     try {
-      this.show(await this.run()());
+      const outcome = await this.run()();
+      if (outcome) this.show(outcome);
     } finally {
       this.busy.set(false);
     }

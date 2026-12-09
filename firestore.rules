@@ -7,6 +7,8 @@ rules_version = '2';
 // Collection: users, document id = Firebase Auth uid
 //   - displayName: string (required, 1-60 chars)
 //   - createdAt: timestamp (required, = request.time on create, immutable)
+//   The app creates it at sign-up and on any sign-in where it is missing (never
+//   overwrites it).
 //
 // Collection: characters, document id = auto id
 // One document per character, in one of three states (`status`):
@@ -40,12 +42,19 @@ rules_version = '2';
 //   - attributeDamage: map with attribute ids as keys, ints 0-30
 //   - effects: list <= 50 (Fortify effects), powerUses: map <= 40 keys, notes: string <= 10000
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
+//   While playing, only the play state (gold, resources, attributeDamage, effects,
+//   powerUses, notes, knownSpells) changes; the creation choices stay as they are.
 //   Older active documents may still hold knownSpellIds and no play state; the app
-//   converts them on their next save (the rules check the new document only).
+//   converts them on their next save.
 //
-// Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts).
-//   Owner may read, delete (drop) and change only `equipped` and a lower `quantity`.
-//   Nobody creates items yet (the campaign DM will; in development the emulator does).
+// Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts):
+//   { catalogId: string 1-80, quantity: int 1-999, equipped: bool,
+//     acquiredBy: 'bought' | 'added', pricePaid: int >= 0 (bought) or null (added),
+//     usesSpent: int 0-1000, soul: null or int 1-1000 (filled soul gems), addedAt: timestamp }
+//   The owner of an active character creates items (unequipped, nothing spent, addedAt =
+//   server time; a soul only on a gem split off a stack to be filled), changes only equipped, a lower quantity, usesSpent and soul,
+//   and deletes them. Buying is one batch: the item, the gold on the character and the
+//   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
 //
 // Subcollection: characters/{id}/log, the solo combat log (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
@@ -54,7 +63,11 @@ rules_version = '2';
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
-// (e.g. that a race id exists); the app does that.
+// (e.g. that a race id exists, or an item's price); the app does that.
+//
+// Cost: Firestore stops evaluating a request after 1000 expressions (and then denies
+// it). Every branch below checks the status first, so a wrong branch costs one
+// comparison, and a play save validates only the fields it changes.
 //
 // Every write to characters needs a verified email (CLAUDE.md, Data).
 // ===============================================================
@@ -88,11 +101,19 @@ service cloud.firestore {
     }
 
     function isIdOrNull(value) {
-      return value == null || (isShortString(value, 40) && value.size() >= 1);
+      return value == null || (value is string && value.size() >= 1 && value.size() <= 40);
+    }
+
+    function isId(value) {
+      return value is string && value.size() >= 1 && value.size() <= 40;
     }
 
     function isListUpTo(value, maxSize) {
       return value is list && value.size() <= maxSize;
+    }
+
+    function isIntBetween(value, min, max) {
+      return value is int && value >= min && value <= max;
     }
 
     // ---------------------------------------------------------------
@@ -104,7 +125,7 @@ service cloud.firestore {
 
       allow create: if isOwner(uid)
         && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
-        && request.resource.data.keys().hasAll(['displayName', 'createdAt'])
+        && request.resource.data.keys().size() == 2
         && validDisplayName(request.resource.data.displayName)
         && request.resource.data.createdAt == request.time;
 
@@ -124,20 +145,20 @@ service cloud.firestore {
       return roll == null || (
         roll is map
         && roll.keys().hasOnly(['method', 'value'])
-        && roll.keys().hasAll(['method', 'value'])
+        && roll.keys().size() == 2
         && roll.method in ['rolled', 'manual', 'average']
-        && roll.value is int && roll.value >= 1 && roll.value <= 4
+        && isIntBetween(roll.value, 1, 4)
       );
     }
 
     // A draft's Warwyrd: a finished roll, or "Enter my own roll" with nothing typed yet
     // (value null) or a number the app still flags (e.g. 5), so the field survives a reload.
     function isDraftRoll(roll) {
-      return isValidRoll(roll) || (
+      return roll == null || (
         roll is map
         && roll.keys().hasOnly(['method', 'value'])
-        && roll.keys().hasAll(['method', 'value'])
-        && roll.method == 'manual'
+        && roll.keys().size() == 2
+        && roll.method in ['rolled', 'manual', 'average']
         && (roll.value == null || roll.value is number)
       );
     }
@@ -154,19 +175,18 @@ service cloud.firestore {
       return score == null || (
         score is map
         && score.keys().hasOnly(['method', 'value', 'poolIndex'])
-        && score.method in ['rolled', 'manual']
+        && (score.method == 'rolled' || score.method == 'manual')
         && score.value is number
-        && (!('poolIndex' in score) || (score.poolIndex is int && score.poolIndex >= 0
-                                        && score.poolIndex < 8))
+        && (!('poolIndex' in score) || isIntBetween(score.poolIndex, 0, 7))
       );
     }
 
     // One finished score: a 4d6-drop-lowest result, 3-18.
     function isFinalScore(score) {
       return score is map
-        && score.keys().hasOnly(['method', 'value'])
-        && score.method in ['rolled', 'manual']
-        && score.value is int && score.value >= 3 && score.value <= 18;
+        && score.keys().size() == 2
+        && (score.method == 'rolled' || score.method == 'manual')
+        && isIntBetween(score.value, 3, 18);
     }
 
     function hasDraftScores(a) {
@@ -176,11 +196,13 @@ service cloud.firestore {
         && isDraftScore(a.get('personality', null)) && isDraftScore(a.get('luck', null));
     }
 
+    // All 8 present (the map's keys are already limited to the 8 ids) and finished.
     function hasFinalScores(a) {
-      return isFinalScore(a.get('strength', null)) && isFinalScore(a.get('intelligence', null))
-        && isFinalScore(a.get('willpower', null)) && isFinalScore(a.get('agility', null))
-        && isFinalScore(a.get('speed', null)) && isFinalScore(a.get('endurance', null))
-        && isFinalScore(a.get('personality', null)) && isFinalScore(a.get('luck', null));
+      return a.size() == 8
+        && isFinalScore(a.strength) && isFinalScore(a.intelligence)
+        && isFinalScore(a.willpower) && isFinalScore(a.agility)
+        && isFinalScore(a.speed) && isFinalScore(a.endurance)
+        && isFinalScore(a.personality) && isFinalScore(a.luck);
     }
 
     function isCreationStep(step) {
@@ -200,22 +222,18 @@ service cloud.firestore {
     }
 
     function isValidDraft(data) {
-      return data.keys().hasOnly([
+      return data.status == 'draft'
+        && data.keys().hasOnly([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'warwyrdDice', 'attributePool',
           'baseAttributes', 'chosenSkillProficiencies', 'expertiseSkillIds',
           'currentStep', 'furthestStep', 'updatedAt'])
-        && data.keys().hasAll([
-          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
-          'fightingStyle', 'birthsignId', 'birthsignRoll', 'warwyrdDice', 'attributePool',
-          'baseAttributes', 'chosenSkillProficiencies', 'expertiseSkillIds',
-          'currentStep', 'furthestStep', 'updatedAt'])
-        && data.status == 'draft'
+        && data.keys().size() == 18
         && isValidCommon(data)
         && isIdOrNull(data.raceId)
         && isIdOrNull(data.classId)
         && isIdOrNull(data.birthsignId)
-        && (data.sex == null || data.sex in ['male', 'female'])
+        && (data.sex == null || data.sex == 'male' || data.sex == 'female')
         && isDraftRoll(data.birthsignRoll)
         && hasDraftScores(data.baseAttributes)
         && (data.warwyrdDice == null || (data.warwyrdDice is list && data.warwyrdDice.size() == 3))
@@ -224,31 +242,33 @@ service cloud.firestore {
         && isCreationStep(data.furthestStep);
     }
 
-    function isAttributeDamage(n) {
-      return n is int && n >= 0 && n <= 30;
-    }
-
     function isValidAttributeDamage(d) {
       return d is map
         && d.keys().hasOnly(['strength', 'intelligence', 'willpower', 'agility',
                              'speed', 'endurance', 'personality', 'luck'])
-        && isAttributeDamage(d.get('strength', 0)) && isAttributeDamage(d.get('intelligence', 0))
-        && isAttributeDamage(d.get('willpower', 0)) && isAttributeDamage(d.get('agility', 0))
-        && isAttributeDamage(d.get('speed', 0)) && isAttributeDamage(d.get('endurance', 0))
-        && isAttributeDamage(d.get('personality', 0)) && isAttributeDamage(d.get('luck', 0));
+        && isIntBetween(d.get('strength', 0), 0, 30)
+        && isIntBetween(d.get('intelligence', 0), 0, 30)
+        && isIntBetween(d.get('willpower', 0), 0, 30)
+        && isIntBetween(d.get('agility', 0), 0, 30)
+        && isIntBetween(d.get('speed', 0), 0, 30)
+        && isIntBetween(d.get('endurance', 0), 0, 30)
+        && isIntBetween(d.get('personality', 0), 0, 30)
+        && isIntBetween(d.get('luck', 0), 0, 30);
     }
 
     function isValidResources(resources) {
       return resources == null || (
         resources is map
         && resources.keys().hasOnly(['health', 'magicka', 'fatigue', 'hitDiceSpent'])
-        && resources.keys().hasAll(['health', 'magicka', 'fatigue', 'hitDiceSpent'])
+        && resources.keys().size() == 4
         && resources.health is int && resources.magicka is int
         && resources.fatigue is int && resources.hitDiceSpent is int
       );
     }
 
-    function isValidActive(data) {
+    // A character just finished in creation: every field, with the play state of a new
+    // character (full resources, no damage, no effects, no power uses).
+    function isNewActive(data) {
       return data.keys().hasOnly([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
@@ -256,36 +276,63 @@ service cloud.firestore {
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
           'createdAt', 'updatedAt'])
-        && data.keys().hasAll([
-          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
-          'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
-          'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
-          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
-          'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
-          'createdAt', 'updatedAt'])
-        && data.status == 'active'
+        && data.keys().size() == 28
         && isValidCommon(data)
         && data.name.size() >= 1
-        && isShortString(data.raceId, 40) && data.raceId.size() >= 1
-        && isShortString(data.classId, 40) && data.classId.size() >= 1
-        && isShortString(data.birthsignId, 40) && data.birthsignId.size() >= 1
-        && data.sex in ['male', 'female']
+        && isId(data.raceId)
+        && isId(data.classId)
+        && isId(data.birthsignId)
+        && (data.sex == 'male' || data.sex == 'female')
         && isValidRoll(data.birthsignRoll)
         && hasFinalScores(data.baseAttributes)
         && isIdOrNull(data.subclassId)
         && isListUpTo(data.bardTales, 7)
-        && data.level is int && data.level >= 1 && data.level <= 20
+        && isIntBetween(data.level, 1, 20)
         && isListUpTo(data.attributeScoreImprovements, 5)
         && isListUpTo(data.healthRolls, 19)
         && isListUpTo(data.knownSpells, 200)
         && isListUpTo(data.knownShoutIds, 60)
         && data.gold is int && data.gold >= 0
-        && isValidResources(data.resources)
-        && isValidAttributeDamage(data.attributeDamage)
-        && isListUpTo(data.effects, 50)
-        && data.powerUses is map && data.powerUses.size() <= 40
-        && isShortString(data.notes, 10000)
-        && data.createdAt is timestamp;
+        && data.resources == null
+        && data.attributeDamage == {}
+        && data.effects == []
+        && data.powerUses == {}
+        && data.notes == ''
+        && data.createdAt == request.time;
+    }
+
+    // Playing: only the play state changes (and the old knownSpellIds field goes), and
+    // only the fields that changed are checked.
+    function isValidPlay(before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'powerUses',
+                              'notes', 'knownSpells', 'knownSpellIds', 'updatedAt'])
+        && !('knownSpellIds' in after)
+        && after.keys().hasAll(['gold', 'resources', 'attributeDamage', 'effects',
+                                'powerUses', 'notes', 'knownSpells'])
+        && after.updatedAt == request.time
+        && (!('gold' in changed) || (after.gold is int && after.gold >= 0))
+        && (!('resources' in changed) || isValidResources(after.resources))
+        && (!('attributeDamage' in changed) || isValidAttributeDamage(after.attributeDamage))
+        && (!('effects' in changed) || isListUpTo(after.effects, 50))
+        && (!('powerUses' in changed) || (after.powerUses is map && after.powerUses.size() <= 40))
+        && (!('notes' in changed) || isShortString(after.notes, 10000))
+        && (!('knownSpells' in changed) || isListUpTo(after.knownSpells, 200));
+    }
+
+    // Every allowed change of a character, by status (checked first, so the wrong branch
+    // costs only a comparison).
+    function isValidCharacterUpdate(before, after) {
+      return (before.status == 'draft' && after.status == 'draft' && isValidDraft(after))
+        // Finishing creation: createdAt is stamped now.
+        || (before.status == 'draft' && after.status == 'active' && isNewActive(after))
+        // Playing: createdAt and the creation choices never change.
+        || (before.status == 'active' && after.status == 'active' && isValidPlay(before, after))
+        // About to be deleted: only the status changes, and only this once. From here on
+        // the log may be deleted, and nothing else may be written.
+        || (before.status == 'active' && after.status == 'deleting'
+            && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt'])
+            && after.updatedAt == request.time);
     }
 
     // The character document, read from inside its subcollections.
@@ -296,8 +343,7 @@ service cloud.firestore {
     function isValidLogEntry(data, characterId) {
       return data.keys().hasOnly(['authorId', 'characterId', 'characterName', 'kind', 'text',
                                   'detail', 'flag', 'createdAt'])
-        && data.keys().hasAll(['authorId', 'characterId', 'characterName', 'kind', 'text',
-                               'detail', 'flag', 'createdAt'])
+        && data.keys().size() == 8
         && data.authorId == request.auth.uid
         && data.characterId == characterId
         && isShortString(data.characterName, 60)
@@ -307,6 +353,28 @@ service cloud.firestore {
         && (data.detail == null || isShortString(data.detail, 500))
         && (data.flag == null || data.flag in ['critical', 'autoMiss'])
         && data.createdAt == request.time;
+    }
+
+    function isNewInventoryItem(data) {
+      return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
+                                  'pricePaid', 'usesSpent', 'soul', 'addedAt'])
+        && data.keys().size() == 8
+        && data.catalogId is string && data.catalogId.size() >= 1 && data.catalogId.size() <= 80
+        && isIntBetween(data.quantity, 1, 999)
+        && data.equipped == false
+        && ((data.acquiredBy == 'bought' && data.pricePaid is int && data.pricePaid >= 0)
+            || (data.acquiredBy == 'added' && data.pricePaid == null))
+        && data.usesSpent == 0
+        && (data.soul == null || isIntBetween(data.soul, 1, 1000))
+        && data.addedAt == request.time;
+    }
+
+    function isValidInventoryUpdate(before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['equipped', 'quantity', 'usesSpent', 'soul'])
+        && after.equipped is bool
+        && after.quantity is int && after.quantity >= 1 && after.quantity <= before.quantity
+        && isIntBetween(after.usesSpent, 0, 1000)
+        && (after.soul == null || isIntBetween(after.soul, 1, 1000));
     }
 
     match /characters/{characterId} {
@@ -321,48 +389,27 @@ service cloud.firestore {
       allow update: if isVerified()
         && resource.data.ownerId == request.auth.uid
         && request.resource.data.ownerId == resource.data.ownerId
-        && (
-          // Autosaving a draft.
-          (resource.data.status == 'draft' && isValidDraft(request.resource.data))
-          // Finishing creation: createdAt is stamped now.
-          || (resource.data.status == 'draft'
-              && isValidActive(request.resource.data)
-              && request.resource.data.createdAt == request.time)
-          // Playing: createdAt never changes. Never back to a draft.
-          || (resource.data.status == 'active'
-              && isValidActive(request.resource.data)
-              && request.resource.data.createdAt == resource.data.createdAt)
-          // About to be deleted: only the status changes, and only this once. From here on
-          // the log may be deleted, and nothing else may be written.
-          || (resource.data.status == 'active'
-              && request.resource.data.status == 'deleting'
-              && request.resource.data.diff(resource.data).affectedKeys()
-                   .hasOnly(['status', 'updatedAt'])
-              && request.resource.data.updatedAt == request.time)
-        );
+        && isValidCharacterUpdate(resource.data, request.resource.data);
 
       allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
 
       // characters/{characterId}/inventory/{itemId}: one document per item.
-      // The owner lists items, equips and unequips them, drops some (a lower quantity)
-      // or all (delete; deleting a character or the account deletes its inventory first).
-      // Nobody creates items yet: the campaign DM will (TODO in CLAUDE.md); in development
-      // the emulator's admin access does.
+      // The owner lists items; while the character is active, buys or adds them (create),
+      // equips, uses up and recharges them; and drops them (delete; deleting a character or
+      // the account deletes its inventory first, while the character is 'deleting').
       match /inventory/{itemId} {
-        function ownsCharacter() {
-          return characterData(characterId).ownerId == request.auth.uid;
-        }
+        allow read, delete: if isVerified()
+          && characterData(characterId).ownerId == request.auth.uid;
 
-        allow read, delete: if isVerified() && ownsCharacter();
+        allow create: if isVerified()
+          && characterData(characterId).ownerId == request.auth.uid
+          && characterData(characterId).status == 'active'
+          && isNewInventoryItem(request.resource.data);
 
-        allow update: if isVerified() && ownsCharacter()
-          && request.resource.data.diff(resource.data).affectedKeys()
-               .hasOnly(['equipped', 'quantity'])
-          && (!('equipped' in request.resource.data) || request.resource.data.equipped is bool)
-          && (!('quantity' in request.resource.data) || (
-                request.resource.data.quantity is int
-                && request.resource.data.quantity >= 1
-                && request.resource.data.quantity <= resource.data.quantity));
+        allow update: if isVerified()
+          && characterData(characterId).ownerId == request.auth.uid
+          && characterData(characterId).status == 'active'
+          && isValidInventoryUpdate(resource.data, request.resource.data);
       }
 
       // characters/{characterId}/log/{entryId}: the solo combat log. Append-only: entries
