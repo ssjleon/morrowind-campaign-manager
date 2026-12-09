@@ -116,12 +116,12 @@ import { RollButton } from './roll-button';
     .number {
       grid-area: 1 / 1;
       font-size: 2.75rem;
-      transform: translateY(-0.25rem);
+      transform: translateY(-0.7rem);
     }
     .caption {
       grid-area: 1 / 1;
       align-self: end;
-      margin-bottom: 1.5rem;
+      margin-bottom: 2.4rem;
       font-size: $font-size-small;
       color: $color-text-muted;
     }

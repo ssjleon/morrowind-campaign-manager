@@ -2,7 +2,8 @@
 import { InventoryItem, WithId } from '../../../models';
 import { CatalogEntry, CatalogIndex, CATEGORY_LABEL } from '../../../rules/catalog';
 import { maxUses, usesLeft } from '../../../rules/enchantment';
-import { canEquip, entryOf } from '../../../rules/equipment';
+import { canEquip, entryOf, usableProblem } from '../../../rules/equipment';
+import { Proficiencies } from '../../../rules/proficiencies';
 
 /** One line of the inventory: a single document, or a stack of identical ones. */
 export interface InventoryRow {
@@ -18,6 +19,8 @@ export interface InventoryRow {
   weight: string;
   equippable: boolean;
   equipped: boolean;
+  /** Why the class can't use it (it can still be carried); null when it can. */
+  unusable: string | null;
   /** Counted uses: null when the enchantment isn't counted. */
   uses: { left: number; max: number } | null;
   /** A filled soul gem's soul. */
@@ -65,6 +68,7 @@ function round1(n: number): string {
 export function inventoryRows(
   items: readonly WithId<InventoryItem>[],
   catalog: CatalogIndex,
+  profs?: Proficiencies,
 ): InventoryRow[] {
   const groups = new Map<string, WithId<InventoryItem>[]>();
   for (const item of items) {
@@ -88,6 +92,7 @@ export function inventoryRows(
         weight: round1((entry?.weight ?? 0) * quantity),
         equippable: canEquip(entry),
         equipped: first.equipped,
+        unusable: entry && profs && canEquip(entry) ? usableProblem(entry, profs) : null,
         uses: max === null ? null : { left: usesLeft(max, first.usesSpent), max },
         soul: first.soul,
       };

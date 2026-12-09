@@ -1,7 +1,8 @@
 import armorJson from '../../../public/data/armor.json';
+import classesJson from '../../../public/data/classes.json';
 import itemsJson from '../../../public/data/items.json';
 import weaponsJson from '../../../public/data/weapons.json';
-import { ArmorData, InventoryItem, ItemsData, WeaponsData } from '../models';
+import { ArmorData, ClassesData, InventoryItem, ItemsData, WeaponsData } from '../models';
 import { armorClass } from './armor-class';
 import { buildCatalog, indexCatalog } from './catalog';
 import { carryingCapacity, encumbranceTier } from './encumbrance';
@@ -11,8 +12,10 @@ import {
   equipProblem,
   handsInUse,
   heldShield,
+  usableProblem,
   wornPieces,
 } from './equipment';
+import { proficiencies } from './proficiencies';
 
 const weapons = weaponsJson as WeaponsData;
 const catalog = indexCatalog(
@@ -209,5 +212,65 @@ describe('carriedWeight', () => {
   it('feeds encumbranceTier (Strength 10 carries 250)', () => {
     const items = [inv('iron-longsword', false, 4)];
     expect(encumbranceTier(carriedWeight(items, catalog), carryingCapacity(10))).toBe('Burdened');
+  });
+});
+
+describe('class proficiencies (Basic Rules: only armor and weapons of your class)', () => {
+  const classes = (classesJson as unknown as ClassesData).classes;
+  const profsOf = (classId: string, subclassId: string | null = null, level = 1) => {
+    const cls = classes.find((c) => c.id === classId)!;
+    return proficiencies({
+      cls,
+      subclass: cls.subclasses.find((s) => s.id === subclassId) ?? null,
+      level,
+      chosenSkills: [],
+      expertiseSkills: [],
+      modifiers: [],
+    });
+  };
+  const entry = (id: string) => catalog.get(id)!;
+
+  it('keeps a Mage out of armor and away from axes, but not clothing or daggers', () => {
+    const mage = profsOf('mage');
+    expect(usableProblem(entry('iron:cuirass'), mage)).toBe("Your class can't wear Heavy armor");
+    expect(usableProblem(entry('iron-war-axe'), mage)).toBe("Your class can't use Axe weapons");
+    expect(usableProblem(entry('iron-dagger'), mage)).toBeNull();
+    expect(usableProblem(entry('common-robe'), mage)).toBeNull();
+  });
+
+  it('lets a Monk use one-handed blunt weapons only', () => {
+    const monk = profsOf('monk');
+    expect(usableProblem(entry('iron-club'), monk)).toBeNull();
+    expect(usableProblem(entry('iron-warhammer'), monk)).toBe(
+      'Your class can only use one-handed Blunt Weapon weapons',
+    );
+  });
+
+  it('needs Block and the shield type: a Bard holds light and medium shields, not heavy', () => {
+    const bard = profsOf('bard');
+    expect(usableProblem(entry('netch-leather-shield'), bard)).toBeNull();
+    expect(usableProblem(entry('bonemold-shield'), bard)).toBeNull();
+    expect(usableProblem(entry('iron-shield'), bard)).toBe("Your class can't use Heavy shields");
+    expect(usableProblem(entry('netch-leather-shield'), profsOf('thief'))).toBe(
+      "You aren't trained in Block, so you can't use shields",
+    );
+  });
+
+  it('opens Heavy armor to a Battlemage from level 3', () => {
+    expect(usableProblem(entry('iron:cuirass'), profsOf('mage', 'battlemage', 2))).not.toBeNull();
+    expect(usableProblem(entry('iron:cuirass'), profsOf('mage', 'battlemage', 3))).toBeNull();
+  });
+
+  it('refuses to equip it, but it can stay in the inventory', () => {
+    expect(equipProblem([], inv('iron:cuirass', false), catalog, profsOf('mage'))).toBe(
+      "Your class can't wear Heavy armor",
+    );
+  });
+
+  it('ignores equipped gear the class cannot use (no armor points, no shield)', () => {
+    const items = [inv('iron:cuirass'), inv('iron-shield')];
+    expect(wornPieces(items, catalog, profsOf('mage'))).toEqual([]);
+    expect(heldShield(items, catalog, profsOf('mage'))).toBeNull();
+    expect(wornPieces(items, catalog, profsOf('warrior')).length).toBe(1);
   });
 });

@@ -171,3 +171,56 @@ describe('classes.json structured fields', () => {
     ]);
   });
 });
+
+describe('classes.json armor proficiencies and subclass grants', () => {
+  const skillNameById = new Map(skills.map((s) => [s.id, s.name]));
+  const attributeName = (id: string) => id[0].toUpperCase() + id.slice(1);
+
+  it.each(classes.map((c) => [c.name, c] as const))(
+    '%s: armorProficiencies match the armor text',
+    (_, cls) => {
+      const text = cls.proficiencies.armor;
+      expect(cls.armorProficiencies).toEqual({
+        types: (['Light', 'Medium', 'Heavy'] as const).filter((t) => text.includes(t)),
+        unarmored: text.includes('Unarmored'),
+        block: text.includes('Block'),
+      });
+    },
+  );
+
+  /** Skill names and "X saving throws" in the "Proficiency in ..." / "Expertise in ..." clauses. */
+  function grantsFromText(text: string) {
+    const found = { proficiency: new Set<string>(), expertise: new Set<string>() };
+    for (const clause of text.split(/;\s*/)) {
+      const kind = /^proficiency in/i.test(clause)
+        ? 'proficiency'
+        : /^expertise in/i.test(clause)
+          ? 'expertise'
+          : null;
+      if (!kind) continue;
+      for (const s of skills) {
+        if (new RegExp(`\\b${s.name}\\b`).test(clause)) found[kind].add(s.name);
+      }
+      for (const m of clause.matchAll(/(\w+) saving throws/g)) found[kind].add(`${m[1]} saves`);
+    }
+    return found;
+  }
+
+  const subclasses = classes.flatMap((c) => c.subclasses.map((s) => [s.name, s] as const));
+  it.each(subclasses)('%s: proficiencyGrants match the grants text', (_, sub) => {
+    const g = sub.proficiencyGrants;
+    const proficiency = new Set([
+      ...(g.armor ?? []).map((t) => `${t} Armor`),
+      ...(g.unarmored ? ['Unarmored'] : []),
+      ...(g.block ? ['Block'] : []),
+      ...(g.weapons ?? []).map((w) => w.skill),
+      ...(g.schools ?? []),
+      ...(g.skills ?? []).map((id) => skillNameById.get(id)!),
+      ...(g.saves ?? []).map((a) => `${attributeName(a)} saves`),
+    ]);
+    const expertise = new Set((g.expertise ?? []).map((id) => skillNameById.get(id)!));
+    const text = grantsFromText(sub.grants);
+    expect([...proficiency].sort()).toEqual([...text.proficiency].sort());
+    expect([...expertise].sort()).toEqual([...text.expertise].sort());
+  });
+});

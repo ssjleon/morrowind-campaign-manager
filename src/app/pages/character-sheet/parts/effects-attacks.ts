@@ -198,6 +198,7 @@ export class AttacksPanel {
         hit: true,
         critMin: a.critMin,
         damage: [this.option(a)],
+        note: this.view().attackNotes.join('. ') || null,
       });
   }
 

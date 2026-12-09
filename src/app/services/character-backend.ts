@@ -93,7 +93,14 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
  */
 export type PlayStateToSave = Pick<
   Character,
-  'resources' | 'gold' | 'knownSpells' | 'attributeDamage' | 'effects' | 'powerUses' | 'notes'
+  | 'resources'
+  | 'gold'
+  | 'knownSpells'
+  | 'attributeDamage'
+  | 'effects'
+  | 'conditions'
+  | 'powerUses'
+  | 'notes'
 >;
 
 @Injectable({ providedIn: 'root' })

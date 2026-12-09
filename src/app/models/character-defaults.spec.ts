@@ -12,6 +12,7 @@ describe('normalizeCharacter', () => {
       ],
       attributeDamage: {},
       effects: [],
+      conditions: [],
       powerUses: {},
       notes: '',
     });
@@ -23,6 +24,7 @@ describe('normalizeCharacter', () => {
       knownSpells: [{ spellId: 'fireball', source: 'bought', pricePaid: 70 }],
       attributeDamage: { strength: 2 },
       effects: [{ id: 'e1', source: 'Potion', target: 'health', amount: 5 }],
+      conditions: ['prone'],
       powerUses: { 'race:Adrenaline Rush': 1 },
       notes: 'Owes Caius 20 gold',
     };

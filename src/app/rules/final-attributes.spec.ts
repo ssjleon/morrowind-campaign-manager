@@ -1,7 +1,12 @@
 import birthsignsJson from '../../../public/data/birthsigns.json';
 import racesJson from '../../../public/data/races.json';
 import { AttributeScores, BirthsignsData, RacesData } from '../models';
-import { attributeBonus, finalAttribute, finalAttributes } from './final-attributes';
+import {
+  attributeBonus,
+  finalAttribute,
+  finalAttributes,
+  improvementBonus,
+} from './final-attributes';
 import { raceModifiers } from './race-modifiers';
 
 const races = (racesJson as RacesData).races;
@@ -61,5 +66,31 @@ describe('finalAttributes', () => {
       personality: 10,
       luck: 10,
     });
+  });
+});
+
+describe('attribute score improvements', () => {
+  const asis = [
+    { level: 4, kind: 'single' as const, attribute: 'strength' as const },
+    {
+      level: 8,
+      kind: 'pair' as const,
+      attributes: ['strength', 'agility'] as ['strength', 'agility'],
+    },
+  ];
+
+  it('adds +2 for a single and +1 to each of a pair, from the level they were taken', () => {
+    expect(improvementBonus(asis, 'strength', 3)).toBe(0);
+    expect(improvementBonus(asis, 'strength', 4)).toBe(2);
+    expect(improvementBonus(asis, 'strength', 8)).toBe(3);
+    expect(improvementBonus(asis, 'agility', 8)).toBe(1);
+    expect(improvementBonus(asis, 'luck', 20)).toBe(0);
+  });
+
+  it('raises the final score (and so the modifier), still at most 30', () => {
+    const scores = finalAttributes(tens, [], [], asis, 8);
+    expect(scores.strength).toBe(13);
+    expect(scores.agility).toBe(11);
+    expect(finalAttribute(29, 'strength', [], ['strength'], 3)).toBe(30);
   });
 });

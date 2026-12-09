@@ -111,11 +111,21 @@ export class SheetStore {
     if (found.status === 'draft') return this.status.set('draft');
 
     const character = found as WithId<Character>;
-    const { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes } = character;
+    const { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes } =
+      character;
     this.data.set(data);
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
     this.character.set(character);
-    this.state.set({ resources, gold, knownSpells, attributeDamage, effects, powerUses, notes });
+    this.state.set({
+      resources,
+      gold,
+      knownSpells,
+      attributeDamage,
+      effects,
+      conditions,
+      powerUses,
+      notes,
+    });
     if (!this.view()) return this.status.set('error');
 
     const channels = this.channelsFactory.open(character);
@@ -223,7 +233,7 @@ export class SheetStore {
 
   /** Why the item can't be equipped now, or null. */
   equipProblem(item: WithId<InventoryItem>): string | null {
-    return equipProblem(this.items(), item, this.catalog());
+    return equipProblem(this.items(), item, this.catalog(), this.view()?.proficiencies);
   }
 
   /** Equips or unequips an item (saved straight away, not logged). */

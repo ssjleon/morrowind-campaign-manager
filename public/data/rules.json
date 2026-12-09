@@ -310,5 +310,73 @@
       20
     ]
   },
-  "levelling": "Milestone based, at the DM's discretion. No experience points."
+  "levelling": "Milestone based, at the DM's discretion. No experience points.",
+  "conditionsRule": "Conditions last as long as the spell, poison or ability that caused them says, or until something removes them (a Cure spell or potion, a successful save, or healing).",
+  "conditions": [
+    {
+      "id": "blinded",
+      "name": "Blinded",
+      "text": "You can't see, and automatically fail checks that need sight. Your attack rolls have disadvantage; attack rolls against you have advantage. (Blind spells that only shorten your sight to a distance blind you beyond that distance.)"
+    },
+    {
+      "id": "calmed",
+      "name": "Calmed",
+      "text": "You stop attacking and won't start a fight. It ends at once if you or an ally of yours are attacked or harmed."
+    },
+    {
+      "id": "charmed",
+      "name": "Charmed",
+      "text": "You regard the charmer as a friend: you can't attack or harm them, and they have advantage on Speechcraft and Personality checks against you. It ends if the charmer or their allies harm you."
+    },
+    {
+      "id": "collapsed",
+      "name": "Collapsed",
+      "text": "Your fatigue is 0. You are prone and can't act or move until you regain at least 1 fatigue (see Fatigue Bands)."
+    },
+    {
+      "id": "commanded",
+      "name": "Commanded",
+      "text": "You obey the caster's commands and act on their turn as they direct. You won't take an obviously suicidal order without a new saving throw."
+    },
+    {
+      "id": "frenzied",
+      "name": "Frenzied",
+      "text": "On your turn you must attack the nearest creature you can see, friend or foe, with your best attack. You can't cast spells except to attack."
+    },
+    {
+      "id": "frightened",
+      "name": "Frightened (Fear)",
+      "text": "You can't attack the source of your fear or willingly move closer to it, and must use your movement to get away from it if you can. You have disadvantage on checks and attack rolls while you can see it."
+    },
+    {
+      "id": "invisible",
+      "name": "Invisible",
+      "text": "You can't be seen without magic. Attack rolls against you have disadvantage and your attack rolls have advantage. Invisibility from spells, potions and enchantments ends when you attack or cast a spell."
+    },
+    {
+      "id": "paralyzed",
+      "name": "Paralyzed",
+      "text": "You can't move, speak, act or react, and automatically fail Strength and Agility saving throws. Attack rolls against you have advantage."
+    },
+    {
+      "id": "prone",
+      "name": "Prone",
+      "text": "You are lying on the ground. Standing up costs half your movement. Your attack rolls have disadvantage. Melee attacks against you from within 5 ft have advantage; ranged attacks against you have disadvantage."
+    },
+    {
+      "id": "silenced",
+      "name": "Silenced",
+      "text": "You can't cast spells. You can still use enchanted items, read scrolls and drink potions."
+    },
+    {
+      "id": "stunned",
+      "name": "Stunned",
+      "text": "You can't move, act or react, and automatically fail Strength and Agility saving throws. Attack rolls against you have advantage."
+    },
+    {
+      "id": "unconscious",
+      "name": "Unconscious",
+      "text": "You are paralyzed and prone, drop whatever you are holding, and don't know what is happening around you. Attack rolls against you have advantage. Healing or (if you were knocked out) being shaken awake with an action ends it."
+    }
+  ]
 }

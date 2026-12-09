@@ -1,4 +1,4 @@
-import { AttributeId, AttributeScores, Modifier } from '../models';
+import { AttributeId, AttributeScoreImprovement, AttributeScores, Modifier } from '../models';
 
 /** Attribute scores range from 1 to 30 (Basic Rules, "Determining your attribute scores"). */
 export const ATTRIBUTE_MIN = 1;
@@ -16,31 +16,56 @@ export function attributeBonus(modifiers: Modifier[], attribute: AttributeId): n
 }
 
 /**
+ * What attribute score improvements add to one attribute: +2 for a single, +1 to each of a
+ * pair. Only those taken at or below `level` count.
+ */
+export function improvementBonus(
+  improvements: readonly AttributeScoreImprovement[],
+  attribute: AttributeId,
+  level: number,
+): number {
+  return improvements.reduce((sum, asi) => {
+    if (asi.level > level) return sum;
+    if (asi.kind === 'single') return asi.attribute === attribute ? sum + 2 : sum;
+    return asi.attributes.includes(attribute) ? sum + 1 : sum;
+  }, 0);
+}
+
+/**
  * One final attribute score: the rolled base, plus race and birthsign bonuses (`modifiers`),
- * plus 1 if the class favors it, kept within 1-30.
+ * plus 1 if the class favors it, plus attribute score improvements (`asi`), kept within 1-30.
  */
 export function finalAttribute(
   base: number,
   attribute: AttributeId,
   modifiers: Modifier[],
   favored: readonly AttributeId[],
+  asi = 0,
 ): number {
   const favoredBonus = favored.includes(attribute) ? FAVORED_BONUS : 0;
-  const score = base + attributeBonus(modifiers, attribute) + favoredBonus;
+  const score = base + attributeBonus(modifiers, attribute) + favoredBonus + asi;
   return Math.min(ATTRIBUTE_MAX, Math.max(ATTRIBUTE_MIN, score));
 }
 
-/** finalAttribute() for all eight attributes. */
+/** finalAttribute() for all eight attributes, with the improvements taken up to `level`. */
 export function finalAttributes(
   base: AttributeScores,
   modifiers: Modifier[],
   favored: readonly AttributeId[],
+  improvements: readonly AttributeScoreImprovement[] = [],
+  level = 1,
 ): AttributeScores {
   const entries = Object.entries(base) as [AttributeId, number][];
   return Object.fromEntries(
     entries.map(([attribute, score]) => [
       attribute,
-      finalAttribute(score, attribute, modifiers, favored),
+      finalAttribute(
+        score,
+        attribute,
+        modifiers,
+        favored,
+        improvementBonus(improvements, attribute, level),
+      ),
     ]),
   ) as AttributeScores;
 }

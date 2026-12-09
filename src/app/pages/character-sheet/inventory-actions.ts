@@ -62,6 +62,8 @@ export class InventoryActions {
 
   useCharge(row: InventoryRow): Promise<string | null> {
     if (!row.entry) return Promise.resolve('This item is still loading');
+    const cantAct = this.store.view()?.actProblem;
+    if (cantAct) return Promise.resolve(cantAct);
     return this.store.commitInventory(useCharge(row.entry, row.docs[0], this.characterName()));
   }
 

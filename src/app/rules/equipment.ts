@@ -5,7 +5,9 @@
  */
 import { ArmorSlot, ClothingSlot, InventoryItem } from '../models';
 import { WornArmorPiece } from './armor-class';
+import { isProficientWith } from './attacks';
 import { CatalogEntry, CatalogIndex } from './catalog';
+import { Proficiencies } from './proficiencies';
 
 /** How many pieces a slot takes: pauldrons and gauntlets come in pairs (armor.json slots). */
 export const SLOT_COUNT: Record<ArmorSlot, number> = {
@@ -57,15 +59,49 @@ export function canEquip(entry: CatalogEntry | undefined): boolean {
   return !!entry && !!(entry.weapon || entry.armor || entry.shield || entry.clothingSlot);
 }
 
-function equipped(
-  items: readonly InventoryItem[],
+/**
+ * Why the character can't use this item at all, or null. Basic Rules: you can only wear
+ * armor of your class's armor skills and use weapons of its weapon skills; shields need
+ * Block (Classes: "Proficiency lets you use shields") and, as decided, the shield's armor
+ * type too. Clothing and everything else is fine. The item can still be carried.
+ */
+export function usableProblem(entry: CatalogEntry, profs: Proficiencies): string | null {
+  const type = entry.armor?.type;
+  if (type && !profs.armor.includes(type)) return `Your class can't wear ${type} armor`;
+  if (entry.shield) {
+    if (!profs.block) return "You aren't trained in Block, so you can't use shields";
+    if (!profs.armor.includes(entry.shield.type)) {
+      return `Your class can't use ${entry.shield.type} shields`;
+    }
+  }
+  const weapon = entry.weapon;
+  if (weapon && !isProficientWith(weapon, profs.weapons)) {
+    const partly = profs.weapons.find((p) => p.skill === weapon.skill && p.only);
+    if (partly) {
+      const which = partly.only === 'thrown' ? 'thrown' : 'one-handed';
+      return `Your class can only use ${which} ${weapon.skill} weapons`;
+    }
+    return `Your class can't use ${weapon.skill} weapons`;
+  }
+  return null;
+}
+
+/**
+ * The equipped items with their entries. With `profs`, only those the character can use:
+ * what they can't use (an older character's gear) gives nothing.
+ */
+export function equippedEntries<T extends InventoryItem>(
+  items: readonly T[],
   catalog: CatalogIndex,
-): { item: InventoryItem; entry: CatalogEntry }[] {
+  profs?: Proficiencies,
+): { item: T; entry: CatalogEntry }[] {
   return items.flatMap((item) => {
     const entry = item.equipped ? entryOf(item, catalog) : undefined;
-    return entry ? [{ item, entry }] : [];
+    if (!entry || (profs && usableProblem(entry, profs))) return [];
+    return [{ item, entry }];
   });
 }
+const equipped = equippedEntries;
 
 /**
  * The armor pieces worn, as armorClass() takes them: each pauldron or gauntlet is its own
@@ -75,8 +111,9 @@ function equipped(
 export function wornPieces(
   items: readonly InventoryItem[],
   catalog: CatalogIndex,
+  profs?: Proficiencies,
 ): WornArmorPiece[] {
-  return equipped(items, catalog).flatMap(({ entry }) => {
+  return equipped(items, catalog, profs).flatMap(({ entry }) => {
     const a = entry.armor;
     if (!a || !a.type) return [];
     return Array.from({ length: a.pieces }, () => ({
@@ -91,8 +128,9 @@ export function wornPieces(
 export function heldShield(
   items: readonly InventoryItem[],
   catalog: CatalogIndex,
+  profs?: Proficiencies,
 ): CatalogEntry | null {
-  return equipped(items, catalog).find(({ entry }) => entry.shield)?.entry ?? null;
+  return equipped(items, catalog, profs).find(({ entry }) => entry.shield)?.entry ?? null;
 }
 
 function handsOf(entry: CatalogEntry): number {
@@ -125,9 +163,12 @@ export function equipProblem(
   items: readonly InventoryItem[],
   item: InventoryItem,
   catalog: CatalogIndex,
+  profs?: Proficiencies,
 ): string | null {
   const entry = entryOf(item, catalog);
   if (!entry || !canEquip(entry)) return "This can't be worn or held";
+  const unusable = profs ? usableProblem(entry, profs) : null;
+  if (unusable) return unusable;
   const others = items.filter((i) => i !== item);
 
   if (entry.armor) {

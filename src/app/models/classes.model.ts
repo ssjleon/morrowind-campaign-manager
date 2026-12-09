@@ -1,5 +1,6 @@
 /** public/data/classes.json: classes, subclasses, caster tracks and shouts. */
 import {
+  ArmorType,
   AttributeId,
   HitDie,
   LevelFeature,
@@ -28,7 +29,33 @@ export interface Subclass {
   name: string;
   description: string;
   grants: string;
+  /** The same grants as `grants`, structured; they apply from level 3 (when picked). */
+  proficiencyGrants: ProficiencyGrants;
   features: LevelFeature[];
+}
+
+/**
+ * What a subclass adds to the class's proficiencies. Skill ids for `skills` and
+ * `expertise` (skills.json); choices (Wizard: two schools of your choice) are not listed.
+ */
+export interface ProficiencyGrants {
+  armor?: ArmorType[];
+  unarmored?: boolean;
+  block?: boolean;
+  weapons?: WeaponProficiency[];
+  schools?: SpellSchool[];
+  skills?: string[];
+  expertise?: string[];
+  saves?: AttributeId[];
+}
+
+/** Which armor the class can wear (besides none), and whether it can use shields (Block). */
+export interface ArmorProficiencies {
+  types: ArmorType[];
+  /** Proficient in the Unarmored skill ("Unarmored only"); anyone may go unarmored. */
+  unarmored: boolean;
+  /** Block: shields of a type in `types`. */
+  block: boolean;
 }
 
 /** A Bard tale: [name, earliest level it can be picked, rules text]. */
@@ -85,6 +112,8 @@ export interface CharacterClass {
   skillProficiencies: SkillProficiencies;
   /** The same weapon proficiencies as `proficiencies.weapons`, structured. */
   weaponProficiencies: WeaponProficiency[];
+  /** The same armor proficiencies as `proficiencies.armor`, structured. */
+  armorProficiencies: ArmorProficiencies;
   /** Schools the class is proficient in; empty for classes with Novice spells only. */
   magicSchools: SpellSchool[];
   /** Saving throw proficiencies: both favored attributes (Classes, "How classes work"). */

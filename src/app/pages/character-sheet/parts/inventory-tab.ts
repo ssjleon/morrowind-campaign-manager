@@ -101,5 +101,7 @@ export class InventoryTab {
   ];
 
   /** Equipped first, then by name; identical plain items stacked. */
-  protected readonly rows = computed(() => inventoryRows(this.store.items(), this.store.catalog()));
+  protected readonly rows = computed(() =>
+    inventoryRows(this.store.items(), this.store.catalog(), this.store.view()?.proficiencies),
+  );
 }

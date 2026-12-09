@@ -19,6 +19,7 @@
  */
 import { AttributeId } from './common';
 import { Sex } from './races.model';
+import { ConditionId } from './rules.model';
 import { AttributeDiceSet, AttributeRoll, Roll } from './roll.model';
 
 export type CharacterStatus = 'draft' | 'active' | 'deleting';
@@ -88,6 +89,8 @@ export interface PlayState {
   /** Points of each attribute lost to Damage effects; restored by the player. */
   attributeDamage: Partial<Record<AttributeId, number>>;
   effects: FortifyEffect[];
+  /** Conditions the player has added (Basic Rules, Conditions); the automatic ones aren't saved. */
+  conditions: ConditionId[];
   /** Uses spent of limited powers, by key ("race:<trait name>" / "birthsign:<feature name>"). */
   powerUses: Record<string, number>;
   notes: string;

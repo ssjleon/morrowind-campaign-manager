@@ -2,7 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { CharacterDoc, WithId } from '../../models';
 import { RETRY_BASE_MS, SAVE_DEBOUNCE_MS } from './autosave';
 import { damagePool } from './logic/actions';
-import { item, testCharacter } from './logic/testing';
+import { item, testCharacter, testWarrior } from './logic/testing';
 import { SheetStore } from './sheet-store';
 import { FakeSheetBackend, FakeCombatLog, sheetProviders } from './sheet-testing';
 
@@ -124,7 +124,16 @@ describe('SheetStore', () => {
   describe('items', () => {
     beforeEach(() => store.load('char-1'));
 
+    it("refuses armor the class can't wear (a Mage and an iron cuirass)", async () => {
+      backend.setItems([item('iron:cuirass')]);
+      const problem = await store.setEquipped(store.items()[0], true);
+      expect(problem).toBe("Your class can't wear Heavy armor");
+      expect(backend.setEquipped).not.toHaveBeenCalled();
+    });
+
     it('refuses to equip a second cuirass', async () => {
+      backend.docs.set('char-2', { ...testWarrior(), id: 'char-2' });
+      await store.load('char-2');
       backend.setItems([item('iron:cuirass', { equipped: true }), item('iron:cuirass')]);
       const problem = await store.setEquipped(store.items()[1], true);
       expect(problem).toBe('You already wear a cuirass');

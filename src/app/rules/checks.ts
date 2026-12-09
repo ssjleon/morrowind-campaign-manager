@@ -95,6 +95,35 @@ export function skillCheckParts(
 }
 
 /**
+ * A passive score (Basic Rules, Perception and Mercantile): 10 + the skill's attribute mod
+ * + proficiency bonus if proficient (doubled with expertise) + other modifiers (the racial
+ * skill bonus). Passive Perception uses Perception (Luck), Bargaining uses Mercantile
+ * (Personality). Nothing is rolled, so the fatigue band and encumbrance don't apply.
+ */
+export function passiveParts(
+  skill: Skill,
+  ctx: RollContext,
+  training: { proficient: boolean; expertise: boolean },
+): RollPart[] {
+  const attribute = bestAttribute(skill.attributes, ctx.mods);
+  const abbr = ATTRIBUTE_ABBR[attribute];
+  const prof = !training.proficient
+    ? 0
+    : training.expertise
+      ? ctx.proficiencyBonus * 2
+      : ctx.proficiencyBonus;
+  return withoutZeros(
+    [
+      { label: 'Base', value: 10 },
+      { label: abbr, value: ctx.mods[attribute] },
+      { label: training.expertise ? 'Expertise' : 'Prof', value: prof },
+      { label: 'Racial', value: racialSkillBonus(ctx.modifiers, skill.name) },
+    ],
+    ['Base', abbr],
+  );
+}
+
+/**
  * A saving throw: d20 + the attribute's mod + proficiency bonus if proficient (the class's
  * favored attributes) + fatigue band mod (+ the encumbrance penalty for Agility).
  */

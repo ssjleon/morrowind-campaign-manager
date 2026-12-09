@@ -1,11 +1,13 @@
 import { SheetState, deriveSheet } from './derive';
 import {
   ActionResult,
+  addCondition,
   addEffect,
   castSpell,
   changeGold,
   damageAttribute,
   damagePool,
+  removeCondition,
   removeEffect,
   restoreAttribute,
   restorePool,
@@ -242,5 +244,38 @@ describe('changeGold', () => {
     expect(rich.log.text).toBe('Added 20 gold: 30 → 50');
     expect(ok(changeGold(rich.state, -50)).state.gold).toBe(0);
     expect(changeGold({ ...fresh, gold: 10 }, -11)).toEqual({ problem: 'You only have 10 gold' });
+  });
+});
+
+describe('conditions', () => {
+  const mage = testCharacter();
+  const state = stateOf(mage);
+  const view = deriveSheet(mage, state, [], sheetData);
+
+  it('adds a condition and logs it', () => {
+    const result = addCondition(state, view, 'blinded');
+    expect('state' in result && result.state.conditions).toEqual(['blinded']);
+    expect('log' in result && result.log.text).toBe('Gained a condition: Blinded');
+  });
+
+  it("doesn't add one twice, or one that applies on its own", () => {
+    const blinded = { ...state, conditions: ['blinded' as const] };
+    const blindView = deriveSheet(mage, blinded, [], sheetData);
+    expect(addCondition(blinded, blindView, 'blinded')).toEqual({ problem: 'Already Blinded' });
+    const resources = { health: 9, magicka: 48, fatigue: 0, hitDiceSpent: 0 };
+    const collapsed = { ...state, resources };
+    expect(addCondition(collapsed, deriveSheet(mage, collapsed, [], sheetData), 'prone')).toEqual({
+      problem: 'Prone already applies',
+    });
+  });
+
+  it('removes a condition and logs it', () => {
+    const blinded = { ...state, conditions: ['blinded' as const] };
+    const result = removeCondition(blinded, view, 'blinded');
+    expect('state' in result && result.state.conditions).toEqual([]);
+    expect('log' in result && result.log.text).toBe('Condition ended: Blinded');
+    expect(removeCondition(state, view, 'blinded')).toEqual({
+      problem: 'That condition is already gone',
+    });
   });
 });

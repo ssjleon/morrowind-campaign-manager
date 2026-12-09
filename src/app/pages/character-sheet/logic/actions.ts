@@ -3,7 +3,13 @@
  * derived view and returns the new state and the combat log line, or a problem (shown to
  * the player, nothing changes). Tested without Angular.
  */
-import { AttributeId, FortifyEffect, FortifyTarget, NewLogEntry } from '../../../models';
+import {
+  AttributeId,
+  ConditionId,
+  FortifyEffect,
+  FortifyTarget,
+  NewLogEntry,
+} from '../../../models';
 import { addFortify } from '../../../rules/resources';
 import {
   damageAttributeScore,
@@ -200,6 +206,34 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
       `Fortify ${targetLabel(view, effect.target)} +${effect.amount} ended (${effect.source})`,
     ),
   };
+}
+
+/** Adds a condition (Basic Rules, Conditions). Automatic ones are already on. */
+export function addCondition(state: SheetState, view: SheetView, id: ConditionId): ActionResult {
+  const rule = view.conditions.find((c) => c.id === id);
+  if (rule) {
+    return {
+      problem: rule.source === 'player' ? `Already ${rule.name}` : `${rule.name} already applies`,
+    };
+  }
+  if (!view.conditionRules.some((r) => r.id === id)) return { problem: 'Unknown condition' };
+  return {
+    state: { ...state, conditions: [...state.conditions, id] },
+    log: line('condition', `Gained a condition: ${conditionName(view, id)}`),
+  };
+}
+
+/** Removes a condition the player added (automatic ones end with their cause). */
+export function removeCondition(state: SheetState, view: SheetView, id: ConditionId): ActionResult {
+  if (!state.conditions.includes(id)) return { problem: 'That condition is already gone' };
+  return {
+    state: { ...state, conditions: state.conditions.filter((c) => c !== id) },
+    log: line('condition', `Condition ended: ${conditionName(view, id)}`),
+  };
+}
+
+function conditionName(view: SheetView, id: ConditionId): string {
+  return view.conditionRules.find((c) => c.id === id)?.name ?? id;
 }
 
 /** Casting pays the spell's magicka; it can't be cast without enough (or when collapsed). */

@@ -18,6 +18,7 @@ import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
 import { DefensePanel } from './parts/defense-panel';
+import { ConditionsPanel } from './parts/conditions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab } from './parts/features-notes';
 import { InventoryActions } from './inventory-actions';
@@ -82,6 +83,7 @@ const PHONE_TABS: TabDef[] = [
     ResourcesPanel,
     DefensePanel,
     EffectsPanel,
+    ConditionsPanel,
     AttacksPanel,
     SpellsTab,
     InventoryTab,

@@ -214,3 +214,78 @@ describe('deriveSheet', () => {
     });
   });
 });
+
+describe('deriveSheet: proficiencies, passives and conditions', () => {
+  it('marks the class weapon and armor skills proficient (Warrior: Long Blade, Block)', () => {
+    const warrior = testWarrior();
+    const view = deriveSheet(warrior, stateOf(warrior), [], sheetData);
+    const skill = (id: string) => view.skills.find((s) => s.skill.id === id)!;
+    expect(skill('long-blade').proficient).toBe(true);
+    expect(skill('block').proficient).toBe(true);
+    expect(skill('destruction').proficient).toBe(false);
+  });
+
+  it('works out Passive Perception and Bargaining without the fatigue band', () => {
+    // The Mage: Lck 12 (+1), Per 12 (+1), neither skill proficient, Fresh (+1 not added).
+    const mage = testCharacter();
+    const view = deriveSheet(mage, stateOf(mage), [], sheetData);
+    expect(view.passives.map((p) => [p.name, p.total])).toEqual([
+      ['Passive Perception', 11],
+      ['Bargaining', 11],
+    ]);
+  });
+
+  it('adds attribute score improvements to the score and the modifier', () => {
+    const mage = testCharacter(
+      {},
+      { level: 4, attributeScoreImprovements: [{ level: 4, kind: 'single', attribute: 'luck' }] },
+    );
+    const view = deriveSheet(mage, stateOf(mage), [], sheetData);
+    const luck = view.attributes.find((a) => a.id === 'luck')!;
+    expect([luck.current, luck.mod]).toEqual([14, 2]);
+  });
+
+  it("ignores equipped gear the class can't use: a Mage's iron cuirass gives no AC", () => {
+    const mage = testCharacter();
+    const items = [
+      item('iron:cuirass', { equipped: true }),
+      item('iron-war-axe', { equipped: true }),
+    ];
+    const view = deriveSheet(mage, stateOf(mage), items, sheetData);
+    expect(view.ac.total).toBe(10);
+    expect(view.attacks).toEqual([]);
+  });
+
+  it('lists conditions and blocks acting while Stunned; Str and Agi saves fail', () => {
+    const mage = testCharacter();
+    const view = deriveSheet(mage, { ...stateOf(mage), conditions: ['stunned'] }, [], sheetData);
+    expect(view.conditions).toEqual([
+      expect.objectContaining({ id: 'stunned', name: 'Stunned', source: 'player' }),
+    ]);
+    expect(view.actProblem).toBe("Stunned: you can't act");
+    expect(view.spells[0].castProblem).toBe("Stunned: you can't act");
+    const save = (id: string) => view.attributes.find((a) => a.id === id)!.saveAutoFail;
+    expect(save('strength')).toBe('Stunned: Strength saving throws fail automatically');
+    expect(save('willpower')).toBeNull();
+  });
+
+  it('Silenced stops casting but not acting', () => {
+    const mage = testCharacter();
+    const view = deriveSheet(mage, { ...stateOf(mage), conditions: ['silenced'] }, [], sheetData);
+    expect(view.actProblem).toBeNull();
+    expect(view.spells[0].castProblem).toBe("Silenced: you can't cast spells");
+  });
+
+  it('adds Unconscious, Paralyzed and Prone at Health 0, and reminds of disadvantage', () => {
+    const mage = testCharacter();
+    const resources = { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
+    const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
+    expect(view.conditions.map((c) => [c.id, c.source])).toEqual([
+      ['paralyzed', 'health'],
+      ['prone', 'health'],
+      ['unconscious', 'health'],
+    ]);
+    expect(view.actProblem).toBe("Unconscious: you can't act");
+    expect(view.attackNotes).toEqual(['Prone: your attack rolls have disadvantage']);
+  });
+});

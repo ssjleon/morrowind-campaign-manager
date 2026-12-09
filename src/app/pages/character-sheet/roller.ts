@@ -48,6 +48,8 @@ export interface D20Request {
   critMin?: number;
   /** Damage to offer after the roll (not after an automatic miss). */
   damage?: DamageOption[];
+  /** A reminder shown with the result, e.g. "Prone: your attack rolls have disadvantage". */
+  note?: string | null;
 }
 
 /** A refusal shown in the popover instead of a roll. */
@@ -97,7 +99,7 @@ export class SheetRoller {
       detail: roll.detail,
       critical: roll.critical,
       autoMiss: roll.autoMiss,
-      note: null,
+      note: request.note ?? null,
       followUps: damage.map((option) => {
         const critical = roll.critical && option.onHit;
         return {
@@ -105,6 +107,28 @@ export class SheetRoller {
           run: () => this.rollDamage(baseTitle, option, critical),
         };
       }),
+    };
+  }
+
+  /**
+   * A roll that fails without rolling (a Strength save while Paralyzed): logged like a roll,
+   * with the reason.
+   */
+  autoFail(title: string, reason: string): RollOutcome {
+    void this.store.writeLog({
+      kind: 'roll',
+      text: `${title}: automatic failure`,
+      detail: reason,
+      flag: null,
+    });
+    return {
+      title,
+      total: null,
+      detail: `Automatic failure. ${reason}.`,
+      critical: false,
+      autoMiss: false,
+      note: null,
+      followUps: [],
     };
   }
 
@@ -206,6 +230,11 @@ export class SheetRoller {
   /** The follow-up to roll a hit with its bonus in the label: "Roll to hit (+6)". */
   hitFollowUp(request: D20Request): FollowUp {
     const bonus = request.parts.reduce((sum, p) => sum + p.value, 0);
-    return { label: `Roll to hit (${formatBonus(bonus)})`, run: () => this.rollD20(request) };
+    // Spell hits get the same condition reminders as weapon attacks.
+    const note = request.note ?? (this.store.view()?.attackNotes.join('. ') || null);
+    return {
+      label: `Roll to hit (${formatBonus(bonus)})`,
+      run: () => this.rollD20({ ...request, note }),
+    };
   }
 }

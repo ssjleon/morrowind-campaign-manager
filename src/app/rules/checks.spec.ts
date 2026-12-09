@@ -4,6 +4,7 @@ import { AttributeId, RacesData, SkillsData } from '../models';
 import {
   attributeCheckParts,
   initiativeParts,
+  passiveParts,
   RollContext,
   savingThrowParts,
   skillCheckParts,
@@ -129,5 +130,38 @@ describe('attributeCheckParts', () => {
 describe('initiativeParts', () => {
   it('is d20 + Agility mod only: no fatigue, no encumbrance', () => {
     expect(initiativeParts(2)).toEqual([{ label: 'Agi', value: 2 }]);
+  });
+});
+
+describe('passiveParts (Basic Rules: Passive Perception and Bargaining)', () => {
+  it('Passive Perception = 10 + Luck mod + Prof if proficient, with no fatigue', () => {
+    const ctx = context({ mods: mods({ luck: 1 }), fatigueMod: 1 });
+    expect(passiveParts(skill('perception'), ctx, { proficient: true, expertise: false })).toEqual([
+      { label: 'Base', value: 10 },
+      { label: 'Lck', value: 1 },
+      { label: 'Prof', value: 2 },
+    ]);
+  });
+
+  it('Bargaining = 10 + Personality mod + other modifiers (Imperial Mercantile +2)', () => {
+    const ctx = context({
+      mods: mods({ personality: -1 }),
+      modifiers: raceModifiers(race('imperial'), 'male'),
+    });
+    expect(passiveParts(skill('mercantile'), ctx, { proficient: false, expertise: false })).toEqual(
+      [
+        { label: 'Base', value: 10 },
+        { label: 'Per', value: -1 },
+        { label: 'Racial', value: 2 },
+      ],
+    );
+  });
+
+  it('doubles proficiency with expertise', () => {
+    const parts = passiveParts(skill('perception'), context(), {
+      proficient: true,
+      expertise: true,
+    });
+    expect(parts).toContainEqual({ label: 'Expertise', value: 4 });
   });
 });

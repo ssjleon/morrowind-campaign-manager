@@ -62,8 +62,9 @@ export function testWarrior(overrides: Partial<Character> = {}): WithId<Characte
 
 /** The play state saved on a character. */
 export function stateOf(character: Character): SheetState {
-  const { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes } = character;
-  return { resources, gold, knownSpells, attributeDamage, effects, powerUses, notes };
+  const { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes } =
+    character;
+  return { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes };
 }
 
 /** The whole Armory catalog, items.json included. */

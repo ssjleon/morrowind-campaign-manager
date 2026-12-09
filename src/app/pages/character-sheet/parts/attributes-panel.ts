@@ -19,16 +19,18 @@ import { RollButton } from './roll-button';
   imports: [Panel, RollButton, AmountControl],
   template: `
     <app-panel heading="Attributes">
+      <div class="row head" aria-hidden="true">
+        <span></span><span>Score</span><span>Mod</span><span>Check</span><span></span>
+      </div>
       <ul class="list">
         @for (a of view().attributes; track a.id) {
           <li class="attribute">
             <div class="row">
               <span class="name">{{ a.name }}</span>
-              <span class="score">
-                {{ a.current }}
-                @if (a.current !== a.normal) {
-                  <span class="normal">(normal {{ a.normal }})</span>
-                }
+              <span class="score">{{ a.current }}</span>
+              <span class="mod">
+                <span class="visually-hidden">modifier</span>
+                {{ signed(a.mod) }}
               </span>
               <app-roll-button
                 [text]="bonus(a.check)"
@@ -48,6 +50,7 @@ import { RollButton } from './roll-button';
             </div>
             @if (a.damage || a.fortify) {
               <p class="changes">
+                <span>normal {{ a.normal }}</span>
                 @if (a.damage) {
                   <span>−{{ a.damage }} damage</span>
                 }
@@ -67,6 +70,12 @@ import { RollButton } from './roll-button';
           </li>
         }
       </ul>
+      @if (view().fatigueMod) {
+        <p class="hint">
+          Checks and saves include your fatigue band ({{ view().fatigueBand }}
+          {{ signed(view().fatigueMod!) }}).
+        </p>
+      }
     </app-panel>
   `,
   styles: `
@@ -81,10 +90,24 @@ import { RollButton } from './roll-button';
     }
     .row {
       display: grid;
-      grid-template-columns: 1fr auto auto auto;
+      grid-template-columns: 1fr 2.5rem 2.5rem 3.25rem 4.5rem;
       align-items: center;
       gap: $space-2;
       padding: $space-1 0;
+    }
+    .head {
+      @include muted-small;
+      padding: 0;
+      text-align: center;
+    }
+    .mod {
+      color: $color-text-muted;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .hint {
+      @include muted-small;
+      margin: $space-2 0 0;
     }
     .score {
       font-family: $font-heading;
@@ -92,7 +115,6 @@ import { RollButton } from './roll-button';
       color: $color-heading;
       text-align: right;
     }
-    .normal,
     .changes {
       @include muted-small;
     }
@@ -124,6 +146,8 @@ export class AttributesPanel {
   protected bonus(parts: RollPart[]): string {
     return formatBonus(sumParts(parts));
   }
+
+  protected readonly signed = formatBonus;
 
   protected toggle(id: AttributeId): void {
     this.open.update((current) => (current === id ? null : id));

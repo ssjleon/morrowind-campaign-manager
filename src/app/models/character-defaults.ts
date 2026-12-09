@@ -9,9 +9,9 @@
  */
 import { KnownSpell, PlayState } from './character.model';
 
-/** A new character's play state: no damage, no effects, no powers used, no notes. */
+/** A new character's play state: no damage, no effects or conditions, no powers used, no notes. */
 export function defaultPlayState(): PlayState {
-  return { attributeDamage: {}, effects: [], powerUses: {}, notes: '' };
+  return { attributeDamage: {}, effects: [], conditions: [], powerUses: {}, notes: '' };
 }
 
 /**
@@ -32,6 +32,7 @@ export function normalizeCharacter<T extends Record<string, unknown>>(data: T): 
     knownSpells,
     attributeDamage: rest['attributeDamage'] ?? defaults.attributeDamage,
     effects: rest['effects'] ?? defaults.effects,
+    conditions: rest['conditions'] ?? defaults.conditions,
     powerUses: rest['powerUses'] ?? defaults.powerUses,
     notes: rest['notes'] ?? defaults.notes,
   } as unknown as T;

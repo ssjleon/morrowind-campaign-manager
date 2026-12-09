@@ -84,4 +84,67 @@ describe('CharacterSheetPage', () => {
     const { el } = await render();
     expect(el.querySelector('app-attacks-panel')!.textContent).toContain('Iron Dagger');
   });
+
+  it('shows each attribute modifier apart from its check bonus', async () => {
+    setup();
+    const { el } = await render();
+    const first = el.querySelector('app-attributes-panel li')!;
+    // Strength 11: modifier +0; the check adds Fresh +1.
+    expect(first.querySelector('.mod')!.textContent).toContain('+0');
+    expect(first.querySelector('app-roll-button')!.textContent).toContain('+1');
+    expect(el.querySelector('app-attributes-panel .hint')!.textContent).toContain('Fresh +1');
+  });
+
+  it('puts Attacks right under Defense in the combat column', async () => {
+    setup();
+    const { el } = await render();
+    const order = [
+      ...el.querySelectorAll(
+        'app-defense-panel, app-attacks-panel, app-effects-panel, app-conditions-panel',
+      ),
+    ].map((e) => e.tagName.toLowerCase());
+    expect(order).toEqual([
+      'app-defense-panel',
+      'app-attacks-panel',
+      'app-effects-panel',
+      'app-conditions-panel',
+    ]);
+  });
+
+  it('groups skills like the rules and shows the passives', async () => {
+    setup();
+    const { el } = await render();
+    const skills = el.querySelector('app-skills-panel')!;
+    expect([...skills.querySelectorAll('h3')].map((h) => h.textContent!.trim())).toEqual([
+      'Combat skills',
+      'Magic skills',
+      'Additional skills',
+    ]);
+    expect(skills.textContent).toContain('Passive Perception');
+    expect(skills.textContent).toContain('Bargaining');
+  });
+
+  it('adds and removes a condition, logged, and blocks acting while Stunned', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const panel = el.querySelector('app-conditions-panel')!;
+    const select = panel.querySelector('select')!;
+    select.value = 'stunned';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    button(panel, 'Add condition').click();
+    await fixture.whenStable();
+    expect(panel.querySelector('.badges')!.textContent).toContain('Stunned');
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'condition', text: 'Gained a condition: Stunned' }),
+    );
+
+    el.querySelector<HTMLButtonElement>('app-skills-panel app-roll-button button')!.click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain("Stunned: you can't act");
+
+    panel.querySelector<HTMLButtonElement>('.remove')!.click();
+    await fixture.whenStable();
+    expect(panel.textContent).toContain('No conditions.');
+  });
 });

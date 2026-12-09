@@ -110,4 +110,30 @@ export interface RulesData extends SourcedFile {
   rests: { short: string; long: string };
   classLevels: { classFeatures: number[]; subclassFeatures: number[]; asiOnly: number[] };
   levelling: string;
+  conditionsRule: string;
+  /** Basic Rules, Conditions: in the book's order and wording. */
+  conditions: ConditionRule[];
+}
+
+export const CONDITION_IDS = [
+  'blinded',
+  'calmed',
+  'charmed',
+  'collapsed',
+  'commanded',
+  'frenzied',
+  'frightened',
+  'invisible',
+  'paralyzed',
+  'prone',
+  'silenced',
+  'stunned',
+  'unconscious',
+] as const;
+export type ConditionId = (typeof CONDITION_IDS)[number];
+
+export interface ConditionRule {
+  id: ConditionId;
+  name: string;
+  text: string;
 }

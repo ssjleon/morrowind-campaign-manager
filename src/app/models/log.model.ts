@@ -19,6 +19,7 @@ export type LogKind =
   | 'power'
   | 'gold'
   | 'item'
+  | 'condition'
   | 'initiative';
 
 /** One labelled number in a roll's breakdown, e.g. { label: 'Str', value: 3 }. */

@@ -90,6 +90,15 @@
           "skill": "Hand-to-hand"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light",
+          "Medium",
+          "Heavy"
+        ],
+        "unarmored": false,
+        "block": true
+      },
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "fightingStyle",
@@ -179,6 +188,15 @@
           "name": "Knight",
           "description": "Knights are noble warriors sworn to a lord, an order or the Emperor. They carry enchanted gear and potions into battle, and know how to make both.",
           "grants": "Proficiency in Enchant and Alchemy; expertise in Block.",
+          "proficiencyGrants": {
+            "skills": [
+              "enchant",
+              "alchemy"
+            ],
+            "expertise": [
+              "block"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -222,6 +240,14 @@
           "name": "Crusader",
           "description": "Crusaders are holy warriors of the Tribunal Temple or the Imperial Cult. They fight on the front line and use Restoration to keep themselves and their companions standing.",
           "grants": "Proficiency in Restoration (Minor caster track) and Willpower saving throws.",
+          "proficiencyGrants": {
+            "schools": [
+              "Restoration"
+            ],
+            "saves": [
+              "willpower"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -265,6 +291,7 @@
           "name": "Blademaster",
           "description": "Redguard sword-singers, Hlaalu duelists and arena champions of the Imperial cities spend their lives mastering one weapon. A Blademaster fights with a single one-handed long blade or short blade and turns every opening, and every mistake an enemy makes, into a cut.",
           "grants": "Mastery of a single one-handed long blade or short blade: precise strikes, parries and ripostes.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -341,6 +368,11 @@
           "skill": "Short Blade"
         }
       ],
+      "armorProficiencies": {
+        "types": [],
+        "unarmored": true,
+        "block": false
+      },
       "magicSchools": [
         "Alteration",
         "Conjuration",
@@ -408,6 +440,23 @@
           "name": "Battlemage",
           "description": "Battlemages are war wizards of the Imperial Legion and the Mages Guild. They wear heavy armor, carry an axe or mace, and add fire, frost and summoned Daedra to every fight.",
           "grants": "Proficiency in Heavy Armor, Axe and Blunt Weapon; expertise in Destruction and Conjuration.",
+          "proficiencyGrants": {
+            "armor": [
+              "Heavy"
+            ],
+            "weapons": [
+              {
+                "skill": "Axe"
+              },
+              {
+                "skill": "Blunt Weapon"
+              }
+            ],
+            "expertise": [
+              "destruction",
+              "conjuration"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -451,6 +500,16 @@
           "name": "Healer",
           "description": "Healers swear oaths to cure the sick and mend the wounded. Temple healers and Mages Guild restorers travel with mace and staff, and few bandits want to fight someone who can undo their best blows.",
           "grants": "Proficiency in Blunt Weapon; expertise in Restoration.",
+          "proficiencyGrants": {
+            "weapons": [
+              {
+                "skill": "Blunt Weapon"
+              }
+            ],
+            "expertise": [
+              "restoration"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -494,6 +553,7 @@
           "name": "Wizard",
           "description": "Wizards want nothing to do with armor, blades or bandages. In Telvanni towers and the inner halls of the Mages Guild they give their lives to one or two schools of magic, until a spell from their hands can level a hall, fool a city or hold back a Daedra.",
           "grants": "Expertise in two schools of your choice, and stronger spells instead of armor or weapons.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -577,6 +637,13 @@
           "skill": "Hand-to-hand"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light"
+        ],
+        "unarmored": false,
+        "block": false
+      },
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "expertise",
@@ -641,6 +708,21 @@
           "name": "Acrobat",
           "description": "Acrobat is a polite word for a second-story burglar. Acrobats climb, leap and float past guards with the help of Alteration magic.",
           "grants": "Expertise in Acrobatics and Athletics; proficiency in Spear, Unarmored and Alteration (Minor caster track).",
+          "proficiencyGrants": {
+            "expertise": [
+              "acrobatics",
+              "athletics"
+            ],
+            "weapons": [
+              {
+                "skill": "Spear"
+              }
+            ],
+            "schools": [
+              "Alteration"
+            ],
+            "unarmored": true
+          },
           "features": [
             {
               "level": 3,
@@ -684,6 +766,17 @@
           "name": "Rogue",
           "description": "Rogues are thieves who do not run. They stand their ground with an axe or a long blade, and count on a quick tongue and a quicker sword arm.",
           "grants": "Proficiency in Axe, Long Blade and Block.",
+          "proficiencyGrants": {
+            "weapons": [
+              {
+                "skill": "Axe"
+              },
+              {
+                "skill": "Long Blade"
+              }
+            ],
+            "block": true
+          },
           "features": [
             {
               "level": 3,
@@ -778,6 +871,14 @@
           "only": "thrown"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light",
+          "Medium"
+        ],
+        "unarmored": false,
+        "block": true
+      },
       "magicSchools": [],
       "unarmoredDefense": {
         "attribute": "endurance",
@@ -842,6 +943,7 @@
           "name": "Berserker",
           "description": "Berserkers charge into battle with a weapon in each hand and do not stop swinging until nothing is left standing.",
           "grants": "Better dual wielding.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -885,6 +987,14 @@
           "name": "Ironclad",
           "description": "The Orc strongholds of Orsinium and the Velothi mountains raise warriors who rage in full iron. Ironclads march into battle in heavy armor of their own forging and let the blows of their enemies ring off it.",
           "grants": "Proficiency in Heavy Armor and Armorer; Battle Fury works in heavy armor.",
+          "proficiencyGrants": {
+            "armor": [
+              "Heavy"
+            ],
+            "skills": [
+              "armorer"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -928,6 +1038,7 @@
           "name": "Tongue",
           "description": "Prerequisite: Nord. Tongues are warriors of the Voice, heirs of Ysgramor and the Tongues of old Skyrim. They shout fire, frost and storm on the battlefield instead of casting spells.",
           "grants": "Dragon shouts from the Tongue list (see Dragon Shouts at the end of this document).",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -1005,6 +1116,14 @@
           "skill": "Marksman"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Medium",
+          "Heavy"
+        ],
+        "unarmored": false,
+        "block": false
+      },
       "magicSchools": [
         "Conjuration",
         "Mysticism",
@@ -1070,6 +1189,24 @@
           "name": "Spellsword",
           "description": "Spellswords support the Imperial Legion in skirmish and battle, then sell their skills as mercenaries. They fight with a blade in one hand and Destruction magic in the other.",
           "grants": "Proficiency in Long Blade, Axe, Blunt Weapon and Block; expertise in Destruction and Mysticism.",
+          "proficiencyGrants": {
+            "weapons": [
+              {
+                "skill": "Long Blade"
+              },
+              {
+                "skill": "Axe"
+              },
+              {
+                "skill": "Blunt Weapon"
+              }
+            ],
+            "block": true,
+            "expertise": [
+              "destruction",
+              "mysticism"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -1113,6 +1250,7 @@
           "name": "Necromancer",
           "description": "Necromancy is outlawed across most of Morrowind, where the Dunmer honour their ancestors. Only House Telvanni turns a blind eye. Necromancers raise skeletons and bonewalkers, trap souls and cheat death.",
           "grants": "Better undead summons and soul trapping.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -1156,6 +1294,11 @@
           "name": "Enchanter",
           "description": "Telvanni artificers and Mages Guild enchanters bind spells into rings, robes and blades for a living. An Enchanter fights with what they have made: a ring for every danger, a scroll for every need, and armor that hums with power.",
           "grants": "Expertise in Enchant; faster, safer and stronger enchanting.",
+          "proficiencyGrants": {
+            "expertise": [
+              "enchant"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -1237,6 +1380,14 @@
           "skill": "Short Blade"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light",
+          "Medium"
+        ],
+        "unarmored": false,
+        "block": true
+      },
       "magicSchools": [
         "Illusion"
       ],
@@ -1415,6 +1566,13 @@
           "skill": "Long Blade"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light"
+        ],
+        "unarmored": false,
+        "block": false
+      },
       "magicSchools": [],
       "savingThrows": [
         "speed",
@@ -1475,6 +1633,12 @@
           "name": "Agent",
           "description": "Agents are spies and operatives, such as the Blades who serve the Emperor in secret. They talk their way out of trouble and only fight when talk fails.",
           "grants": "Proficiency in Speechcraft and Mercantile.",
+          "proficiencyGrants": {
+            "skills": [
+              "speechcraft",
+              "mercantile"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -1518,6 +1682,16 @@
           "name": "Nightblade",
           "description": "Nightblades are assassins who cast. Illusion hides them, Alteration and Mysticism move them, and their reputation is as dark as their work.",
           "grants": "Proficiency in Illusion, Mysticism and Alteration (Minor caster track) and Willpower saving throws.",
+          "proficiencyGrants": {
+            "schools": [
+              "Illusion",
+              "Mysticism",
+              "Alteration"
+            ],
+            "saves": [
+              "willpower"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -1601,6 +1775,11 @@
           "only": "thrown"
         }
       ],
+      "armorProficiencies": {
+        "types": [],
+        "unarmored": true,
+        "block": false
+      },
       "magicSchools": [],
       "unarmoredDefense": {
         "attribute": "agility",
@@ -1665,6 +1844,7 @@
           "name": "Drunken Fist",
           "description": "Drunken masters sway, stumble and fall, and somehow every stumble lands a blow. Their style runs on Morrowind's mazte, sujamma, flin, greef, shein and Cyrodiilic brandy.",
           "grants": "Benefits from alcohol items.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -1708,6 +1888,14 @@
           "name": "Psijic Mystic",
           "description": "The Psijic Order of Artaeum teaches that body and mind are one weapon. Its wandering monks carry the Old Way into the world, striking with fists that unravel spells, pull and push at a distance, and step through space.",
           "grants": "Proficiency in Mysticism (Minor caster track) and Intelligence saving throws.",
+          "proficiencyGrants": {
+            "schools": [
+              "Mysticism"
+            ],
+            "saves": [
+              "intelligence"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -1751,6 +1939,7 @@
           "name": "Clawdancer",
           "description": "In the temples of Elsweyr, Khajiiti masters teach a fighting dance of leaps, spins and raking claws, timed to the turning of the moons. Any race can learn it, but few move like a Khajiit.",
           "grants": "Clawed strikes and acrobatic movement.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -1794,6 +1983,7 @@
           "name": "Graybeard",
           "description": "Prerequisite: Nord. The Greybeards of High Hrothgar teach the Way of the Voice for peace and wisdom, not war. A Graybeard uses the Thu'um to move, calm, reveal and protect, and only rarely to harm.",
           "grants": "Dragon shouts from the Graybeard list (see Dragon Shouts at the end of this document).",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -1877,6 +2067,14 @@
           "skill": "Spear"
         }
       ],
+      "armorProficiencies": {
+        "types": [
+          "Light",
+          "Medium"
+        ],
+        "unarmored": false,
+        "block": true
+      },
       "magicSchools": [],
       "levelOneChoice": {
         "kind": "fightingStyle",
@@ -1962,6 +2160,20 @@
           "name": "Witchhunter",
           "description": "Witchhunters root out dark cults, vampires, necromancers and warlocks. They fight with crossbow and silver, and turn their enemies' own magic against them.",
           "grants": "Proficiency in Conjuration and Mysticism (Minor caster track), Enchant, Alchemy, Sneak and Intelligence saving throws.",
+          "proficiencyGrants": {
+            "schools": [
+              "Conjuration",
+              "Mysticism"
+            ],
+            "skills": [
+              "enchant",
+              "alchemy",
+              "sneak"
+            ],
+            "saves": [
+              "intelligence"
+            ]
+          },
           "features": [
             {
               "level": 3,
@@ -2005,6 +2217,7 @@
           "name": "Scout",
           "description": "Scouts survey routes and enemy camps ahead of an army. They rely on stealth first and only fight when forced to.",
           "grants": "Better sneaking and ranged ambushes.",
+          "proficiencyGrants": {},
           "features": [
             {
               "level": 3,
@@ -2048,6 +2261,14 @@
           "name": "Beastmaster",
           "description": "Bosmer hunters of the Green Pact, Ashlander herders and wandering trappers know that the wild can be won over. A Beastmaster wears a beast down in battle, then breaks its will and makes it a companion for life.",
           "grants": "Proficiency in Survival and Willpower saving throws; tame beasts and fight beside them.",
+          "proficiencyGrants": {
+            "skills": [
+              "survival"
+            ],
+            "saves": [
+              "willpower"
+            ]
+          },
           "features": [
             {
               "level": 3,

@@ -40,6 +40,9 @@ let nextId = 0;
       <span class="muted"
         >{{ row().detail }}{{ row().detail ? ' · ' : '' }}{{ row().weight }} lb</span
       >
+      @if (row().unusable; as reason) {
+        <p class="unusable">{{ row().equipped ? 'Not in use' : 'Carry only' }}: {{ reason }}</p>
+      }
       @if (row().equipped && enchantment(); as e) {
         <p class="enchant">
           <span class="kind">{{ kindLabel(e.kind) }}:</span> {{ e.text }}
@@ -137,6 +140,11 @@ let nextId = 0;
       border: 1px solid $color-brass;
       border-radius: $radius;
       font-size: $font-size-small;
+    }
+    .unusable {
+      margin: 0;
+      font-size: $font-size-small;
+      color: $color-error-text;
     }
     .enchant {
       margin: 0;

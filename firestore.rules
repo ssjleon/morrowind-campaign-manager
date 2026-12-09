@@ -40,10 +40,11 @@ rules_version = '2';
 //   - knownSpells: list <= 200 of { spellId, source, pricePaid? }, knownShoutIds: list <= 60
 //   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
 //   - attributeDamage: map with attribute ids as keys, ints 0-30
-//   - effects: list <= 50 (Fortify effects), powerUses: map <= 40 keys, notes: string <= 10000
+//   - effects: list <= 50 (Fortify effects), conditions: list <= 13 (condition ids),
+//     powerUses: map <= 40 keys, notes: string <= 10000
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
-//   powerUses, notes, knownSpells) changes; the creation choices stay as they are.
+//   conditions, powerUses, notes, knownSpells) changes; the creation choices stay as they are.
 //   Older active documents may still hold knownSpellIds and no play state; the app
 //   converts them on their next save.
 //
@@ -267,16 +268,18 @@ service cloud.firestore {
     }
 
     // A character just finished in creation: every field, with the play state of a new
-    // character (full resources, no damage, no effects, no power uses).
+    // character (full resources, no damage, effects, conditions or power uses).
     function isNewActive(data) {
       return data.keys().hasOnly([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
-          'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
+          'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
           'createdAt', 'updatedAt'])
-        && data.keys().size() == 28
+        // conditions came later: an app loaded before it finishes without the field.
+        && (data.keys().size() == 29 && data.conditions == []
+            || data.keys().size() == 28 && !('conditions' in data))
         && isValidCommon(data)
         && data.name.size() >= 1
         && isId(data.raceId)
@@ -305,8 +308,9 @@ service cloud.firestore {
     // only the fields that changed are checked.
     function isValidPlay(before, after) {
       let changed = after.diff(before).affectedKeys();
-      return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'powerUses',
-                              'notes', 'knownSpells', 'knownSpellIds', 'updatedAt'])
+      return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
+                              'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
+                              'updatedAt'])
         && !('knownSpellIds' in after)
         && after.keys().hasAll(['gold', 'resources', 'attributeDamage', 'effects',
                                 'powerUses', 'notes', 'knownSpells'])
@@ -315,6 +319,7 @@ service cloud.firestore {
         && (!('resources' in changed) || isValidResources(after.resources))
         && (!('attributeDamage' in changed) || isValidAttributeDamage(after.attributeDamage))
         && (!('effects' in changed) || isListUpTo(after.effects, 50))
+        && (!('conditions' in changed) || isListUpTo(after.conditions, 13))
         && (!('powerUses' in changed) || (after.powerUses is map && after.powerUses.size() <= 40))
         && (!('notes' in changed) || isShortString(after.notes, 10000))
         && (!('knownSpells' in changed) || isListUpTo(after.knownSpells, 200));
@@ -348,7 +353,7 @@ service cloud.firestore {
         && data.characterId == characterId
         && isShortString(data.characterName, 60)
         && data.kind in ['roll', 'damage', 'restore', 'cast', 'fortify', 'rest', 'power',
-                         'gold', 'item', 'initiative']
+                         'gold', 'item', 'condition', 'initiative']
         && isShortString(data.text, 300) && data.text.size() >= 1
         && (data.detail == null || isShortString(data.detail, 500))
         && (data.flag == null || data.flag in ['critical', 'autoMiss'])

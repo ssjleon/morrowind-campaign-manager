@@ -97,7 +97,8 @@ export class FeaturesTab {
   protected use(power: PowerView): void {
     const state = this.store.state();
     if (!state) return;
-    const problem = this.store.apply(usePower(state, power));
+    const cantAct = this.view().actProblem;
+    const problem = cantAct ?? this.store.apply(usePower(state, power));
     this.problems.update((all) => ({ ...all, [power.key]: problem }));
   }
 }

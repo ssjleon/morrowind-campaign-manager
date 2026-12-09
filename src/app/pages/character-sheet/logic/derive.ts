@@ -9,6 +9,8 @@ import {
   Birthsign,
   Character,
   CharacterClass,
+  ConditionId,
+  ConditionRule,
   CurrentResources,
   EncumbranceTierName,
   FatigueBandName,
@@ -36,6 +38,7 @@ import { attributeModifier } from '../../../rules/attribute-modifier';
 import {
   attributeCheckParts,
   initiativeParts,
+  passiveParts,
   RollContext,
   savingThrowParts,
   skillCheckParts,
@@ -43,12 +46,22 @@ import {
 import { DamageFormula, formatDamage } from '../../../rules/dice-expression';
 import { carryingCapacity, encumbranceTier } from '../../../rules/encumbrance';
 import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
-import { carriedWeight, heldShield, wornPieces } from '../../../rules/equipment';
+import {
+  actProblem,
+  activeConditions,
+  attackNotes,
+  castBlock,
+  checkNotes,
+  ConditionSource,
+  saveAutoFail,
+} from '../../../rules/conditions';
+import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { finalAttributes } from '../../../rules/final-attributes';
 import { baseMagicka, maxMagicka } from '../../../rules/magicka';
 import { maxHealth } from '../../../rules/max-health';
 import { movementWithLoad } from '../../../rules/movement';
+import { proficiencies, Proficiencies } from '../../../rules/proficiencies';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { raceModifiers } from '../../../rules/race-modifiers';
 import {
@@ -83,7 +96,14 @@ export interface SheetData {
 /** What the player changes while playing (saved on the character). */
 export type SheetState = Pick<
   Character,
-  'resources' | 'gold' | 'knownSpells' | 'attributeDamage' | 'effects' | 'powerUses' | 'notes'
+  | 'resources'
+  | 'gold'
+  | 'knownSpells'
+  | 'attributeDamage'
+  | 'effects'
+  | 'conditions'
+  | 'powerUses'
+  | 'notes'
 >;
 
 export const COLLAPSED_PROBLEM = "Collapsed: you can't act";
@@ -102,6 +122,23 @@ export interface AttributeView {
   check: RollPart[];
   save: RollPart[];
   saveProficient: boolean;
+  /** Why this save fails without a roll (Paralyzed, Stunned, Unconscious), or null. */
+  saveAutoFail: string | null;
+}
+
+/** A passive score: Passive Perception or Bargaining (Basic Rules, Skills). */
+export interface PassiveView {
+  name: string;
+  parts: RollPart[];
+  total: number;
+}
+
+export interface ConditionView {
+  id: ConditionId;
+  name: string;
+  text: string;
+  /** 'player' when added by the player (removable); otherwise what causes it. */
+  source: ConditionSource;
 }
 
 export interface SkillView {
@@ -194,13 +231,25 @@ export interface SheetView {
   ac: { total: number; parts: RollPart[] };
   initiative: { parts: RollPart[]; bonus: number };
   skills: SkillView[];
+  passives: PassiveView[];
+  /** What the character is proficient in (class, subclass from level 3, racial Block). */
+  proficiencies: Proficiencies;
   attacks: AttackView[];
   spells: SpellView[];
   powers: PowerView[];
   features: FeatureView[];
   hitDice: { die: string; available: number; total: number };
-  /** Why attacks, casting and checks can't be rolled (Collapsed); null when they can. */
+  /**
+   * Why attacks, casting, checks, powers and items can't be used (Collapsed, Stunned,
+   * Paralyzed, Unconscious); null when they can.
+   */
   actProblem: string | null;
+  conditions: ConditionView[];
+  /** Every condition of the rules (Basic Rules p. 11), for adding one. */
+  conditionRules: ConditionRule[];
+  /** Reminders shown with attack rolls and checks (disadvantage, advantage). */
+  attackNotes: string[];
+  checkNotes: string[];
 }
 
 /** The current pools: saved values, or the maximums when `resources` is null (full). */
@@ -239,7 +288,13 @@ export function deriveSheet(
   const base = Object.fromEntries(
     Object.entries(character.baseAttributes).map(([id, roll]) => [id, roll.value]),
   ) as Record<AttributeId, number>;
-  const normal = finalAttributes(base, modifiers, cls.favoredAttributes);
+  const normal = finalAttributes(
+    base,
+    modifiers,
+    cls.favoredAttributes,
+    character.attributeScoreImprovements,
+    character.level,
+  );
   const current = effectiveAttributes(normal, state.attributeDamage, state.effects);
   const mods = Object.fromEntries(
     (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
@@ -247,6 +302,14 @@ export function deriveSheet(
 
   const level = character.level;
   const prof = proficiencyBonus(level);
+  const profs = proficiencies({
+    cls,
+    subclass,
+    level,
+    chosenSkills: character.chosenSkillProficiencies,
+    expertiseSkills: character.expertiseSkillIds,
+    modifiers,
+  });
 
   // Pools: base maximums from the rules, then Fortify effects on top.
   const baseMax: Pools = {
@@ -275,6 +338,12 @@ export function deriveSheet(
   const band = fatigueBand(now.fatigue, max.fatigue);
   const fatigueMod = fatigueBandModifier(band);
 
+  const active = activeConditions(state.conditions, now);
+  const conditionIds = active.map((c) => c.id);
+  const conditionRules = data.rules.conditions;
+  const cantAct = actProblem(conditionIds, conditionRules);
+  const silenced = castBlock(conditionIds, conditionRules);
+
   const weight = carriedWeight(items, catalog);
   const capacity = carryingCapacity(current.strength);
   const tier = encumbranceTier(weight, capacity);
@@ -288,7 +357,7 @@ export function deriveSheet(
   };
 
   const attributes = data.skills.attributes.map((info): AttributeView => {
-    const saveProficient = cls.savingThrows.includes(info.id);
+    const saveProficient = profs.saves.includes(info.id);
     return {
       id: info.id,
       name: info.name,
@@ -301,29 +370,40 @@ export function deriveSheet(
       check: attributeCheckParts(info.id, ctx),
       save: savingThrowParts(info.id, ctx, saveProficient),
       saveProficient,
+      saveAutoFail: saveAutoFail(conditionIds, info.id, conditionRules),
     };
   });
 
-  const proficientSkills = new Set([
-    ...cls.skillProficiencies.fixed,
-    ...character.chosenSkillProficiencies,
-  ]);
+  const trainingOf = (skill: Skill) => {
+    const expertise = profs.expertise.has(skill.id);
+    return { proficient: expertise || profs.skills.has(skill.id), expertise };
+  };
   const skills = data.skills.skills.map((skill): SkillView => {
-    const training = {
-      proficient: proficientSkills.has(skill.id),
-      expertise: character.expertiseSkillIds.includes(skill.id),
-    };
+    const training = trainingOf(skill);
     const parts = skillCheckParts(skill, ctx, training);
     return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts) };
+  });
+
+  const passives = (
+    [
+      ['Passive Perception', 'perception'],
+      ['Bargaining', 'mercantile'],
+    ] as const
+  ).flatMap(([name, id]): PassiveView[] => {
+    const skill = data.skills.skills.find((s) => s.id === id);
+    if (!skill) return [];
+    const parts = passiveParts(skill, ctx, trainingOf(skill));
+    return [{ name, parts, total: sumParts(parts) }];
   });
 
   const fightingStyle: FightingStyle | undefined =
     cls.levelOneChoice?.kind === 'fightingStyle'
       ? cls.levelOneChoice.options.find((s) => s.name === character.fightingStyle)
       : undefined;
-  const shield = heldShield(items, catalog);
+  // Gear the character can't use (class proficiencies) is ignored, even if equipped.
+  const shield = heldShield(items, catalog, profs);
   const acParts = armorClassParts({
-    pieces: wornPieces(items, catalog),
+    pieces: wornPieces(items, catalog, profs),
     attributeMods: mods,
     shieldAc: shield?.shield?.ac ?? 0,
     modifiers,
@@ -339,36 +419,36 @@ export function deriveSheet(
       : null;
   const attackCtx: AttackContext = {
     ...ctx,
-    weaponProficiencies: cls.weaponProficiencies,
+    weaponProficiencies: profs.weapons,
     warwyrd,
   };
   // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
-  const attacks = items.flatMap((item): AttackView[] => {
-    if (!item.equipped) return [];
-    const entry = catalog.get(item.catalogId);
-    const weapon = entry?.weapon;
-    if (!weapon) return [];
-    const hitParts = weaponHitParts(weapon, attackCtx);
-    const damage = weaponDamage(weapon, mods);
-    return [
-      {
-        itemId: item.id,
-        weapon,
-        enchantment: entry.enchantment?.text ?? null,
-        hitParts,
-        hitBonus: sumParts(hitParts),
-        damage,
-        damageText: formatDamage(damage),
-        critMin: critMin(weapon),
-      },
-    ];
-  });
+  const attacks = equippedEntries(items, catalog, profs).flatMap(
+    ({ item, entry }): AttackView[] => {
+      const weapon = entry.weapon;
+      if (!weapon) return [];
+      const hitParts = weaponHitParts(weapon, attackCtx);
+      const damage = weaponDamage(weapon, mods);
+      return [
+        {
+          itemId: item.id,
+          weapon,
+          enchantment: entry.enchantment?.text ?? null,
+          hitParts,
+          hitBonus: sumParts(hitParts),
+          damage,
+          damageText: formatDamage(damage),
+          critMin: critMin(weapon),
+        },
+      ];
+    },
+  );
 
   const spells = state.knownSpells.flatMap((known): SpellView[] => {
     const spell = data.spells.spells.find((s) => s.id === known.spellId);
     if (!spell) return [];
     const attribute = schoolAttribute(spell, data.spells.schools);
-    const proficient = cls.magicSchools.includes(spell.school);
+    const proficient = profs.schools.includes(spell.school);
     const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient) : null;
     const dcParts = spell.save
       ? spellSaveDCParts(attribute, mods[attribute], prof, proficient)
@@ -386,7 +466,11 @@ export function deriveSheet(
           const formula = spellDamage(d);
           return { damage: d, formula, text: formatDamage(formula) };
         }),
-        castProblem: castProblem(now.magicka, spell.magicka, band),
+        // Collapsed keeps its own message; then other conditions; then the magicka cost.
+        castProblem:
+          band === 'Collapsed'
+            ? castProblem(now.magicka, spell.magicka, band)
+            : (cantAct ?? silenced ?? castProblem(now.magicka, spell.magicka, band)),
       },
     ];
   });
@@ -447,6 +531,8 @@ export function deriveSheet(
     ac: { total: sumParts(acParts), parts: acParts },
     initiative: { parts: initiative, bonus: sumParts(initiative) },
     skills,
+    passives,
+    proficiencies: profs,
     attacks,
     spells,
     powers,
@@ -456,6 +542,13 @@ export function deriveSheet(
       available: hitDiceAvailable(level, state.resources?.hitDiceSpent ?? 0),
       total: level,
     },
-    actProblem: band === 'Collapsed' ? COLLAPSED_PROBLEM : null,
+    actProblem: cantAct,
+    conditions: active.map((c) => {
+      const rule = conditionRules.find((r) => r.id === c.id);
+      return { id: c.id, name: rule?.name ?? c.id, text: rule?.text ?? '', source: c.source };
+    }),
+    conditionRules,
+    attackNotes: attackNotes(conditionIds),
+    checkNotes: checkNotes(conditionIds),
   };
 }
