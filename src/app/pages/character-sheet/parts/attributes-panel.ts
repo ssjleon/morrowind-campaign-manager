@@ -9,73 +9,95 @@ import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { AmountAction, AmountControl } from './amount-control';
 import { RollButton } from './roll-button';
+import { SavesList } from './saves-skills';
+import { TabBlock } from './tab-block';
+import { TabDef } from './tab-list';
+import { tabMemoryKey } from './tab-memory';
+
+const TABS: TabDef[] = [
+  { id: 'core', label: 'Core Attributes' },
+  { id: 'saves', label: 'Saving Throws' },
+];
 
 /**
- * The eight attributes: current score, the modifier as a roll button (an attribute check),
- * and an "Adjust" section per attribute for Damage, Restore and Fortify.
+ * The eight attributes and the saving throws, as two tabs. Core Attributes: current score,
+ * the modifier, the check as a roll button, and an "Adjust" section per attribute for
+ * Damage, Restore and Fortify. The last tab chosen is remembered per character.
  */
 @Component({
   selector: 'app-attributes-panel',
-  imports: [Panel, RollButton, AmountControl],
+  imports: [Panel, RollButton, AmountControl, SavesList, TabBlock],
   template: `
     <app-panel heading="Attributes">
-      <div class="row head" aria-hidden="true">
-        <span></span><span>Score</span><span>Mod</span><span>Check</span><span></span>
-      </div>
-      <ul class="list">
-        @for (a of view().attributes; track a.id) {
-          <li class="attribute">
-            <div class="row">
-              <span class="name">{{ a.name }}</span>
-              <span class="score">{{ a.current }}</span>
-              <span class="mod">
-                <span class="visually-hidden">modifier</span>
-                {{ signed(a.mod) }}
-              </span>
-              <app-roll-button
-                [text]="bonus(a.check)"
-                [label]="a.name + ' check'"
-                [blocked]="view().actProblem"
-                [run]="checkRoll(a)"
-              />
-              <button
-                type="button"
-                class="adjust"
-                [attr.aria-expanded]="open() === a.id"
-                [attr.aria-controls]="'adjust-' + a.id"
-                (click)="toggle(a.id)"
-              >
-                Adjust<span class="visually-hidden"> {{ a.name }}</span>
-              </button>
-            </div>
-            @if (a.damage || a.fortify) {
-              <p class="changes">
-                <span>normal {{ a.normal }}</span>
-                @if (a.damage) {
-                  <span>−{{ a.damage }} damage</span>
+      <app-tab-block
+        #block
+        prefix="attributes"
+        label="Attributes and saving throws"
+        [tabs]="tabs"
+        [memoryKey]="memoryKey()"
+      >
+        @if (block.selected() === 'saves') {
+          <app-saves-list />
+        } @else {
+          <div class="row head" aria-hidden="true">
+            <span></span><span>Score</span><span>Mod</span><span>Check</span><span></span>
+          </div>
+          <ul class="list">
+            @for (a of view().attributes; track a.id) {
+              <li class="attribute">
+                <div class="row">
+                  <span class="name">{{ a.name }}</span>
+                  <span class="score">{{ a.current }}</span>
+                  <span class="mod">
+                    <span class="visually-hidden">modifier</span>
+                    {{ signed(a.mod) }}
+                  </span>
+                  <app-roll-button
+                    [text]="bonus(a.check)"
+                    [label]="a.name + ' check'"
+                    [blocked]="view().actProblem"
+                    [run]="checkRoll(a)"
+                  />
+                  <button
+                    type="button"
+                    class="adjust"
+                    [attr.aria-expanded]="open() === a.id"
+                    [attr.aria-controls]="'adjust-' + a.id"
+                    (click)="toggle(a.id)"
+                  >
+                    Adjust<span class="visually-hidden"> {{ a.name }}</span>
+                  </button>
+                </div>
+                @if (a.damage || a.fortify) {
+                  <p class="changes">
+                    <span>normal {{ a.normal }}</span>
+                    @if (a.damage) {
+                      <span>−{{ a.damage }} damage</span>
+                    }
+                    @if (a.fortify) {
+                      <span>+{{ a.fortify }} fortified</span>
+                    }
+                  </p>
                 }
-                @if (a.fortify) {
-                  <span>+{{ a.fortify }} fortified</span>
+                @if (open() === a.id) {
+                  <div class="controls" [id]="'adjust-' + a.id">
+                    <app-amount-control [label]="a.name" [actions]="actions(a.id)" />
+                    <button type="button" class="small" (click)="ui.openFortify(a.id)">
+                      Fortify<span class="visually-hidden"> {{ a.name }}</span>
+                    </button>
+                  </div>
                 }
-              </p>
+              </li>
             }
-            @if (open() === a.id) {
-              <div class="controls" [id]="'adjust-' + a.id">
-                <app-amount-control [label]="a.name" [actions]="actions(a.id)" />
-                <button type="button" class="small" (click)="ui.openFortify(a.id)">
-                  Fortify<span class="visually-hidden"> {{ a.name }}</span>
-                </button>
-              </div>
-            }
-          </li>
+          </ul>
+          @if (view().fatigueMod) {
+            <p class="hint">
+              Checks and saves include your fatigue band ({{ view().fatigueBand }}
+              {{ signed(view().fatigueMod!) }}).
+            </p>
+          }
         }
-      </ul>
-      @if (view().fatigueMod) {
-        <p class="hint">
-          Checks and saves include your fatigue band ({{ view().fatigueBand }}
-          {{ signed(view().fatigueMod!) }}).
-        </p>
-      }
+      </app-tab-block>
     </app-panel>
   `,
   styles: `
@@ -142,6 +164,10 @@ export class AttributesPanel {
   protected readonly ui = inject(SheetUi);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly open = signal<AttributeId | null>(null);
+  protected readonly tabs = TABS;
+  protected readonly memoryKey = computed(() =>
+    tabMemoryKey(this.store.character()!.id, 'attributes'),
+  );
 
   protected bonus(parts: RollPart[]): string {
     return formatBonus(sumParts(parts));

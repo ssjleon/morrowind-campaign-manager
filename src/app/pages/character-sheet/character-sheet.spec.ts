@@ -10,6 +10,7 @@ describe('CharacterSheetPage', () => {
   let log: FakeCombatLog;
 
   function setup() {
+    localStorage.clear();
     const fakes = sheetProviders();
     backend = fakes.backend;
     log = fakes.log;
@@ -95,33 +96,115 @@ describe('CharacterSheetPage', () => {
     expect(el.querySelector('app-attributes-panel .hint')!.textContent).toContain('Fresh +1');
   });
 
-  it('puts Attacks right under Defense in the combat column', async () => {
+  it('opens the combat column with Resources, then Attacks, effects and conditions', async () => {
     setup();
     const { el } = await render();
     const order = [
       ...el.querySelectorAll(
-        'app-defense-panel, app-attacks-panel, app-effects-panel, app-conditions-panel',
+        'app-resources-panel, app-attacks-panel, app-effects-panel, app-conditions-panel',
       ),
     ].map((e) => e.tagName.toLowerCase());
     expect(order).toEqual([
-      'app-defense-panel',
+      'app-resources-panel',
       'app-attacks-panel',
       'app-effects-panel',
       'app-conditions-panel',
     ]);
+    expect(el.querySelector('app-defense-panel')).toBeNull();
   });
 
-  it('groups skills like the rules and shows the passives', async () => {
+  it('shows the AC, initiative and Fortify AC in the header, between name and proficiency', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const header = el.querySelector('app-sheet-header')!;
+    const parts = [...header.querySelectorAll('.identity, .defense, .stats')].map(
+      (e) => e.className,
+    );
+    expect(parts).toEqual(['identity', 'defense', 'stats']);
+    expect(header.querySelector('app-ac-shield')!.textContent).toContain('Armor class');
+    expect(header.textContent).toContain('Fortify AC');
+    // The fatigue band moved next to the Fatigue buttons.
+    expect(header.querySelector('.stats')!.textContent).not.toContain('Fatigue');
+
+    header.querySelector<HTMLButtonElement>('app-roll-button button')!.click();
+    await fixture.whenStable();
+    expect(log.append).toHaveBeenCalledWith(expect.objectContaining({ kind: 'initiative' }));
+  });
+
+  it("shows the fatigue band, coloured, on the Fatigue buttons' row", async () => {
     setup();
     const { el } = await render();
+    const fatigue = el.querySelectorAll('app-resources-panel section.pool')[2];
+    const band = fatigue.querySelector('.controls .band')!;
+    expect(band.textContent!.replace(/\s+/g, ' ')).toContain('Fresh (+1)');
+    expect(band.classList).toContain('band-fresh');
+    // Right after Fortify.
+    expect(band.previousElementSibling!.textContent).toContain('Fortify');
+  });
+
+  it('shows one skill group at a time as tabs, with the passives above', async () => {
+    setup();
+    const { fixture, el } = await render();
     const skills = el.querySelector('app-skills-panel')!;
-    expect([...skills.querySelectorAll('h3')].map((h) => h.textContent!.trim())).toEqual([
-      'Combat skills',
-      'Magic skills',
-      'Additional skills',
-    ]);
+    const tabs = [...skills.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs.map((t) => t.textContent!.trim())).toEqual(['Combat', 'Magic', 'Additional']);
+    expect(tabs[0].getAttribute('aria-selected')).toBe('true');
     expect(skills.textContent).toContain('Passive Perception');
     expect(skills.textContent).toContain('Bargaining');
+    expect(skills.textContent).toContain('Long Blade');
+    expect(skills.textContent).not.toContain('Destruction');
+    const passives = skills.querySelector('.passives')!;
+    const tablist = skills.querySelector('[role="tablist"]')!;
+    expect(
+      passives.compareDocumentPosition(tablist) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    // Arrow keys move to the next tab and show it.
+    tabs[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight' }));
+    await fixture.whenStable();
+    expect(tabs[1].getAttribute('aria-selected')).toBe('true');
+    expect(skills.textContent).toContain('Destruction');
+    expect(skills.textContent).not.toContain('Long Blade');
+    expect(skills.querySelector('[role="tabpanel"]')!.getAttribute('aria-labelledby')).toBe(
+      tabs[1].id,
+    );
+  });
+
+  it('remembers the last skill and attribute tab per character', async () => {
+    setup();
+    const first = await render();
+    const skillTab = [
+      ...first.el.querySelectorAll<HTMLButtonElement>('app-skills-panel [role="tab"]'),
+    ][2];
+    skillTab.click();
+    const savesTab = [
+      ...first.el.querySelectorAll<HTMLButtonElement>('app-attributes-panel [role="tab"]'),
+    ][1];
+    savesTab.click();
+    await first.fixture.whenStable();
+    first.fixture.destroy();
+
+    const again = await render();
+    const selected = (selector: string) =>
+      again.el.querySelector(`${selector} [role="tab"][aria-selected="true"]`)!.textContent!.trim();
+    expect(selected('app-skills-panel')).toBe('Additional');
+    expect(selected('app-attributes-panel')).toBe('Saving Throws');
+    expect(again.el.querySelector('app-attributes-panel')!.textContent).toContain('Proficient');
+  });
+
+  it('shows the attributes and the saving throws as two tabs', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const panel = el.querySelector('app-attributes-panel')!;
+    const tabs = [...panel.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
+    expect(tabs.map((t) => t.textContent!.trim())).toEqual(['Core Attributes', 'Saving Throws']);
+    expect(panel.textContent).toContain('Score');
+    expect(panel.querySelector('app-saves-list')).toBeNull();
+    tabs[1].click();
+    await fixture.whenStable();
+    expect(panel.querySelector('app-saves-list')).not.toBeNull();
+    expect(panel.textContent).not.toContain('Score');
+    expect(panel.querySelector('app-saves-list app-roll-button')).not.toBeNull();
   });
 
   it('adds and removes a condition, logged, and blocks acting while Stunned', async () => {

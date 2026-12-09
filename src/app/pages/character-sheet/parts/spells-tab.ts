@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { formatBonus, formatParts } from '../../../rules/roll-parts';
 import { castSpell } from '../logic/actions';
 import { SpellView } from '../logic/derive';
@@ -15,8 +16,14 @@ export { damageLabel };
  */
 @Component({
   selector: 'app-spells-tab',
-  imports: [RollButton],
+  imports: [RollButton, RouterLink],
   template: `
+    <p class="spellbook">
+      <a class="small" routerLink="/spellbook" [queryParams]="{ character: store.character()!.id }"
+        >Spellbook</a
+      >
+      <span class="hint">Buy or add spells</span>
+    </p>
     @if (groups().length) {
       @for (group of groups(); track group.school) {
         <h3 class="school">{{ group.school }}</h3>
@@ -57,6 +64,8 @@ export { damageLabel };
                 <p>{{ s.spell.description }}</p>
                 @if (s.known.source === 'bought') {
                   <p class="facts">Bought for {{ s.known.pricePaid ?? '?' }} gold</p>
+                } @else if (s.known.source === 'added') {
+                  <p class="facts">Added (free)</p>
                 }
               </details>
             </li>
@@ -64,12 +73,28 @@ export { damageLabel };
         </ul>
       }
     } @else {
-      <p class="empty">You don't know any spells.</p>
+      <p class="empty">You don't know any spells yet. Learn them in the Spellbook.</p>
     }
   `,
   styles: `
     @use 'tokens' as *;
     @use 'sheet' as *;
+    .spellbook {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+      margin: 0 0 $space-2;
+    }
+    .small {
+      @include small-button;
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+    }
+    .hint {
+      @include muted-small;
+    }
     .school {
       @include group-heading;
       &:first-child {
@@ -118,7 +143,7 @@ export { damageLabel };
   `,
 })
 export class SpellsTab {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly bonus = formatBonus;
   protected readonly label = damageLabel;

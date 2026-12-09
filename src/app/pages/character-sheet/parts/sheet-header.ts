@@ -1,10 +1,19 @@
 import { Component, computed, inject } from '@angular/core';
 import { formatBonus } from '../../../rules/roll-parts';
+import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
+import { SheetUi } from '../sheet-ui';
+import { AcShield } from './ac-shield';
+import { RollButton } from './roll-button';
 
-/** The header bar: who the character is, and the numbers used everywhere. */
+/**
+ * The header bar: who the character is, the defense (AC shield, initiative, Fortify AC),
+ * and the numbers used everywhere. It wraps on phones: the name on its own line, then the
+ * defense and the stats in one row.
+ */
 @Component({
   selector: 'app-sheet-header',
+  imports: [AcShield, RollButton],
   template: `
     @let v = view();
     <header class="bar">
@@ -18,6 +27,22 @@ import { SheetStore } from '../sheet-store';
           · Level {{ v.level }} · {{ v.birthsign.name }}
         </p>
       </div>
+      <section class="defense" aria-label="Defense">
+        <app-ac-shield />
+        <div class="defense-side">
+          <div class="initiative">
+            <span class="label">Initiative</span>
+            <app-roll-button
+              [text]="bonus(v.initiative.bonus)"
+              label="Initiative"
+              [run]="initiative"
+            />
+          </div>
+          <button type="button" class="small" (click)="ui.openFortify('armorClass')">
+            Fortify AC
+          </button>
+        </div>
+      </section>
       <dl class="stats">
         <div>
           <dt>Proficiency</dt>
@@ -26,15 +51,6 @@ import { SheetStore } from '../sheet-store';
         <div>
           <dt>Movement</dt>
           <dd>{{ v.movement }} ft</dd>
-        </div>
-        <div>
-          <dt>Fatigue</dt>
-          <dd>
-            {{ v.fatigueBand }}
-            @if (v.fatigueMod !== null) {
-              <span class="muted">({{ bonus(v.fatigueMod) }})</span>
-            }
-          </dd>
         </div>
       </dl>
       <p class="save" role="status">
@@ -58,6 +74,7 @@ import { SheetStore } from '../sheet-store';
   styles: `
     @use 'tokens' as *;
     @use 'mixins' as *;
+    @use 'sheet' as *;
     .bar {
       @include bevel-border;
       @include panel-surface;
@@ -78,6 +95,28 @@ import { SheetStore } from '../sheet-store';
       margin: 0;
       color: $color-text-muted;
     }
+    .defense {
+      display: flex;
+      align-items: center;
+      gap: $space-3;
+    }
+    .defense-side {
+      display: grid;
+      gap: $space-1;
+      justify-items: start;
+    }
+    .initiative {
+      display: flex;
+      gap: $space-2;
+      align-items: center;
+    }
+    .label {
+      font-size: $font-size-small;
+      color: $color-text-muted;
+    }
+    .small {
+      @include small-button;
+    }
     .stats {
       display: flex;
       flex-wrap: wrap;
@@ -96,10 +135,6 @@ import { SheetStore } from '../sheet-store';
       font-family: $font-heading;
       font-size: 1.25rem;
       color: $color-heading;
-    }
-    .muted {
-      font-size: $font-size-small;
-      color: $color-text-muted;
     }
     .save {
       min-width: 9rem;
@@ -123,6 +158,10 @@ import { SheetStore } from '../sheet-store';
 })
 export class SheetHeader {
   protected readonly store = inject(SheetStore);
+  private readonly roller = inject(SheetRoller);
+  protected readonly ui = inject(SheetUi);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
+
+  protected readonly initiative = () => this.roller.rollInitiative(this.view().initiative.parts);
 }

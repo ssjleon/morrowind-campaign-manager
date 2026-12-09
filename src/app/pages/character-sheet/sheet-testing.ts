@@ -87,6 +87,22 @@ export class FakeSheetBackend {
     },
   );
 
+  /** When set, the next learnSpell fails with this error. */
+  failLearn: unknown = null;
+  /** Writes the play state into the stored document, then the log entry. */
+  readonly learnSpell = vi.fn(
+    async (id: string, state: PlayStateToSave, log: { path: string[]; entry: NewLogEntry }) => {
+      if (this.failLearn) {
+        const error = this.failLearn;
+        this.failLearn = null;
+        throw error;
+      }
+      const doc = this.docs.get(id);
+      if (doc) this.docs.set(id, { ...doc, ...state } as WithId<CharacterDoc>);
+      await this.log?.append(log.entry);
+    },
+  );
+
   setItems(items: WithId<InventoryItem>[]): void {
     this.items = items;
     this.itemListener?.(items);

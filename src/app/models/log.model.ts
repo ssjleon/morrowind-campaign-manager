@@ -19,6 +19,7 @@ export type LogKind =
   | 'power'
   | 'gold'
   | 'item'
+  | 'spell'
   | 'condition'
   | 'initiative';
 

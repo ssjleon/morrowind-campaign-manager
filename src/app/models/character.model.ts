@@ -51,12 +51,12 @@ export interface CurrentResources {
 }
 
 /**
- * A spell the character knows. Starting spells are free at creation; 'bought' spells will
- * come from the DM's spell shop in a campaign (not built yet), with the gold paid.
+ * A spell the character knows: 'starting' (free at creation), 'bought' on the Spellbook
+ * page (with the gold paid), or 'added' there for free (a gift, a quest, a scroll learned).
  */
 export interface KnownSpell {
   spellId: string;
-  source: 'starting' | 'bought';
+  source: 'starting' | 'bought' | 'added';
   /** Only for bought spells. Left out (not undefined) otherwise: Firestore has no undefined. */
   pricePaid?: number;
 }

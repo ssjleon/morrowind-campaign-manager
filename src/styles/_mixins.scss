@@ -87,11 +87,15 @@
   border: $border-width solid $color-brass-dark;
   cursor: pointer;
 
+  // The selected tab: brighter text, highlighted background and a brass bar underneath,
+  // so it stands out by more than colour alone.
   &[aria-selected='true'] {
-    color: $color-text;
+    color: $color-heading;
     background: $color-highlight;
-    border-color: $color-brass;
-    box-shadow: $bevel-raised;
+    border-color: $color-brass-light;
+    box-shadow:
+      $bevel-raised,
+      inset 0 (-$tab-selected-bar) 0 $color-brass-light;
   }
 
   &:hover {

@@ -226,6 +226,18 @@ export class CharacterBackend {
     await batch.commit();
   }
 
+  /**
+   * Learning a spell on the Spellbook page, as one batch: the play state with the new
+   * known spells and gold, and the log entry (all or nothing).
+   */
+  learnSpell(
+    characterId: string,
+    playState: PlayStateToSave,
+    log: { path: [string, ...string[]]; entry: NewLogEntry },
+  ): Promise<void> {
+    return this.commitInventory(characterId, { playState }, log);
+  }
+
   /** Equips or unequips an inventory item. */
   async setEquipped(characterId: string, itemId: string, equipped: boolean): Promise<void> {
     const db = await firestore();

@@ -516,7 +516,8 @@ export const SELECT_FILTERS = [
 export type SelectFilter = (typeof SELECT_FILTERS)[number];
 
 /** Lower case without accents, so "dwemer" finds "Dwemer" and "dunmer" finds "Dúnmer". */
-function fold(text: string): string {
+/** Lower case without accents, so "dres" finds "Drés" (search). */
+export function fold(text: string): string {
   return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 }
 
@@ -561,14 +562,14 @@ export function sortCatalog(entries: readonly CatalogEntry[], by: CatalogSort): 
 
 export const PAGE_SIZE = 50;
 
-export interface CatalogPage {
-  items: CatalogEntry[];
+export interface CatalogPage<T = CatalogEntry> {
+  items: T[];
   /** 0-based, clamped to the last page. */
   page: number;
   pages: number;
 }
 
-export function pageOf(list: readonly CatalogEntry[], page: number, size = PAGE_SIZE): CatalogPage {
+export function pageOf<T>(list: readonly T[], page: number, size = PAGE_SIZE): CatalogPage<T> {
   const pages = Math.max(1, Math.ceil(list.length / size));
   const current = Math.min(Math.max(0, page), pages - 1);
   return { items: list.slice(current * size, (current + 1) * size), page: current, pages };

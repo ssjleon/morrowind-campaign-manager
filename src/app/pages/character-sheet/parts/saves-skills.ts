@@ -6,6 +6,9 @@ import { AttributeView, SkillView } from '../logic/derive';
 import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { RollButton } from './roll-button';
+import { TabBlock } from './tab-block';
+import { TabDef } from './tab-list';
+import { tabMemoryKey } from './tab-memory';
 
 const SHARED_STYLES = `
   @use 'tokens' as *;
@@ -33,13 +36,6 @@ const SHARED_STYLES = `
   .legend {
     @include muted-small;
     margin: 0 0 $space-2;
-  }
-  .group {
-    margin: $space-3 0 $space-1;
-    font-size: $font-size-small;
-    color: $color-heading;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .passives {
     display: flex;
@@ -87,33 +83,31 @@ const SHARED_STYLES = `
 `;
 
 /**
- * Saving throws: proficient in the class's two favored attributes (and subclass grants).
- * Saves can be rolled while collapsed; Strength and Agility saves fail automatically while
- * Paralyzed, Stunned or Unconscious.
+ * Saving throws (the Attributes panel's second tab): proficient in the class's two favored
+ * attributes (and subclass grants). Saves can be rolled while collapsed; Strength and
+ * Agility saves fail automatically while Paralyzed, Stunned or Unconscious.
  */
 @Component({
-  selector: 'app-saves-panel',
-  imports: [Panel, RollButton],
+  selector: 'app-saves-list',
+  imports: [RollButton],
   template: `
-    <app-panel heading="Saving throws">
-      <ul class="list">
-        @for (a of view().attributes; track a.id) {
-          <li class="row">
-            <span class="name">{{ a.name }}</span>
-            <span class="mark">{{ a.saveProficient ? 'Proficient' : '' }}</span>
-            <app-roll-button
-              [text]="bonus(a.save)"
-              [label]="a.name + ' saving throw'"
-              [run]="roll(a)"
-            />
-          </li>
-        }
-      </ul>
-    </app-panel>
+    <ul class="list">
+      @for (a of view().attributes; track a.id) {
+        <li class="row">
+          <span class="name">{{ a.name }}</span>
+          <span class="mark">{{ a.saveProficient ? 'Proficient' : '' }}</span>
+          <app-roll-button
+            [text]="bonus(a.save)"
+            [label]="a.name + ' saving throw'"
+            [run]="roll(a)"
+          />
+        </li>
+      }
+    </ul>
   `,
   styles: SHARED_STYLES,
 })
-export class SavesPanel {
+export class SavesList {
   private readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly view = computed(() => this.store.view()!);
@@ -131,20 +125,22 @@ export class SavesPanel {
   }
 }
 
-/** The Basic Rules' three skill groups (skills.json categories). */
-const SKILL_GROUPS: { heading: string; categories: string[] }[] = [
-  { heading: 'Combat skills', categories: ['combat', 'armor'] },
-  { heading: 'Magic skills', categories: ['magic'] },
-  { heading: 'Additional skills', categories: ['additional'] },
+/** The Basic Rules' three skill groups (skills.json categories), one tab each. */
+const SKILL_GROUPS: { id: string; label: string; categories: string[] }[] = [
+  { id: 'combat', label: 'Combat', categories: ['combat', 'armor'] },
+  { id: 'magic', label: 'Magic', categories: ['magic'] },
+  { id: 'additional', label: 'Additional', categories: ['additional'] },
 ];
+const SKILL_TABS: TabDef[] = SKILL_GROUPS.map(({ id, label }) => ({ id, label }));
 
 /**
- * Skill checks, each with its attribute and proficiency (Expertise doubles it), in the
- * Basic Rules' groups, with Passive Perception and Bargaining at the top.
+ * Skill checks, each with its attribute and proficiency (Expertise doubles it): Passive
+ * Perception and Bargaining at the top, then the Basic Rules' groups as tabs, one shown at
+ * a time. The last tab chosen is remembered per character.
  */
 @Component({
   selector: 'app-skills-panel',
-  imports: [Panel, RollButton],
+  imports: [Panel, RollButton, TabBlock],
   template: `
     <app-panel heading="Skills">
       <div class="passives">
@@ -172,10 +168,15 @@ const SKILL_GROUPS: { heading: string; categories: string[] }[] = [
         }
       </div>
       <p class="legend">P: proficient · E: expertise</p>
-      @for (g of groups(); track g.heading) {
-        <h3 class="group">{{ g.heading }}</h3>
+      <app-tab-block
+        #block
+        prefix="skills"
+        label="Skill groups"
+        [tabs]="tabs"
+        [memoryKey]="memoryKey()"
+      >
         <ul class="list">
-          @for (s of g.skills; track s.skill.id) {
+          @for (s of skillsIn(block.selected()); track s.skill.id) {
             <li class="row">
               <span class="name">{{ s.skill.name }}</span>
               <span class="meta">{{ s.abbr }}</span>
@@ -191,7 +192,7 @@ const SKILL_GROUPS: { heading: string; categories: string[] }[] = [
             </li>
           }
         </ul>
-      }
+      </app-tab-block>
     </app-panel>
   `,
   styles: SHARED_STYLES,
@@ -215,13 +216,14 @@ export class SkillsPanel {
       });
   }
 
-  protected readonly groups = computed(() => {
-    const skills = this.view().skills;
-    return SKILL_GROUPS.map((g) => ({
-      heading: g.heading,
-      skills: skills.filter((s) => g.categories.includes(s.skill.category)),
-    }));
-  });
+  protected readonly tabs = SKILL_TABS;
+  protected readonly memoryKey = computed(() => tabMemoryKey(this.store.character()!.id, 'skills'));
+
+  /** The skills of one group (tab), in the order of skills.json. */
+  protected skillsIn(groupId: string): SkillView[] {
+    const group = SKILL_GROUPS.find((g) => g.id === groupId) ?? SKILL_GROUPS[0];
+    return this.view().skills.filter((s) => group.categories.includes(s.skill.category));
+  }
 
   protected readonly openPassive = signal<string | null>(null);
 

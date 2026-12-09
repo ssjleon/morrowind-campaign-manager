@@ -17,7 +17,6 @@ import { Panel } from '../../shared/panel/panel';
 import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
-import { DefensePanel } from './parts/defense-panel';
 import { ConditionsPanel } from './parts/conditions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab } from './parts/features-notes';
@@ -25,7 +24,7 @@ import { InventoryActions } from './inventory-actions';
 import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
 import { ResourcesPanel } from './parts/resources-panel';
-import { SavesPanel, SkillsPanel } from './parts/saves-skills';
+import { SkillsPanel } from './parts/saves-skills';
 import { SheetDrawers } from './parts/sheet-drawers';
 import { SheetHeader } from './parts/sheet-header';
 import { SpellsTab } from './parts/spells-tab';
@@ -61,7 +60,7 @@ const PHONE_TABS: TabDef[] = [
 ];
 
 /**
- * The character sheet at /characters/:id: the header bar, then three columns on desktop
+ * The character sheet at /characters/:id: the header bar (with the AC), then three columns on desktop
  * (stats; resources and combat; spells, inventory, features and notes as tabs), two on
  * tablets, and section tabs with the resource bars pinned at the top on phones. The combat
  * log and initiative drawers sit at the right edge (bottom on phones).
@@ -78,10 +77,8 @@ const PHONE_TABS: TabDef[] = [
     TabList,
     SheetHeader,
     AttributesPanel,
-    SavesPanel,
     SkillsPanel,
     ResourcesPanel,
-    DefensePanel,
     EffectsPanel,
     ConditionsPanel,
     AttacksPanel,

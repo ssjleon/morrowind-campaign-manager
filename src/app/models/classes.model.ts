@@ -44,6 +44,8 @@ export interface ProficiencyGrants {
   block?: boolean;
   weapons?: WeaponProficiency[];
   schools?: SpellSchool[];
+  /** The caster track for `schools` (the grants text's "(Minor caster track)"). */
+  schoolTrack?: CasterTrackName;
   skills?: string[];
   expertise?: string[];
   saves?: AttributeId[];

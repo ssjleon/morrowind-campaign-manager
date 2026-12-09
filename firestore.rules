@@ -37,7 +37,9 @@ rules_version = '2';
 //   - level: int 1-20, gold: int >= 0
 //   - subclassId: string <= 40 or null, bardTales: list <= 7
 //   - attributeScoreImprovements: list <= 5, healthRolls: list <= 19
-//   - knownSpells: list <= 200 of { spellId, source, pricePaid? }, knownShoutIds: list <= 60
+//   - knownSpells: list <= 200 of { spellId, source: 'starting' | 'bought' | 'added',
+//     pricePaid? (bought only) }, knownShoutIds: list <= 60. Only the size is checked: rules
+//     can't look inside list items.
 //   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
 //   - attributeDamage: map with attribute ids as keys, ints 0-30
 //   - effects: list <= 50 (Fortify effects), conditions: list <= 13 (condition ids),
@@ -46,7 +48,8 @@ rules_version = '2';
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
 //   conditions, powerUses, notes, knownSpells) changes; the creation choices stay as they are.
 //   Older active documents may still hold knownSpellIds and no play state; the app
-//   converts them on their next save.
+//   converts them on their next save. Learning a spell on the Spellbook page is one batch:
+//   the play state (knownSpells and gold) and a 'spell' log entry.
 //
 // Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts):
 //   { catalogId: string 1-80, quantity: int 1-999, equipped: bool,
@@ -353,7 +356,7 @@ service cloud.firestore {
         && data.characterId == characterId
         && isShortString(data.characterName, 60)
         && data.kind in ['roll', 'damage', 'restore', 'cast', 'fortify', 'rest', 'power',
-                         'gold', 'item', 'condition', 'initiative']
+                         'gold', 'item', 'spell', 'condition', 'initiative']
         && isShortString(data.text, 300) && data.text.size() >= 1
         && (data.detail == null || isShortString(data.detail, 500))
         && (data.flag == null || data.flag in ['critical', 'autoMiss'])

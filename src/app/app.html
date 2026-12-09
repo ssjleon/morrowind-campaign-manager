@@ -8,7 +8,8 @@
     <span>Unofficial Morrowind Campaign Manager</span>
   </a>
 
-  <nav aria-label="Account">
+  <nav aria-label="Main">
+    <a class="button" routerLink="/spellbook">Spellbook</a>
     @let user = auth.user();
     @if (user) {
       <span class="user-name">{{ user.displayName || user.email }}</span>

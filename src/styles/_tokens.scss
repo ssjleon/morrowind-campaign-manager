@@ -118,7 +118,15 @@ $breakpoint-desktop: 75rem; // three columns from here (1200px)
 $touch-target-compact: 2rem; // small buttons in dense lists (skills); above WCAG's 24px minimum
 $drawer-width: 24rem; // the combat log / initiative drawers on desktop
 $drawer-height: 60dvh; // the same drawers on phones (from the bottom)
-$ac-shield-size: 7.5rem;
+$ac-shield-size: 4.5rem; // the AC shield in the sheet's header bar
+$ac-shield-size-phone: 3.75rem;
+$tab-selected-bar: 3px; // the brass bar under the selected tab
+// Fatigue bands (Basic Rules), next to the Fatigue buttons. Contrast on $color-panel.
+$color-band-fresh: $color-success-text; // 11.7:1
+$color-band-steady: $color-text-muted; // 8.9:1
+$color-band-winded: #e8c15a; // 10.9:1
+$color-band-weary: #f0955a; // 8.2:1
+$color-band-collapsed: #ff6b5a; // 6.7:1
 $color-critical: $color-success-text; // natural 20
 $color-auto-miss: $color-error-text; // natural 1
 $shadow-popover: 0 0.5rem 1.5rem rgba(7, 6, 5, 0.8);

@@ -1,0 +1,175 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+  container-type: inline-size;
+}
+.page {
+  @include bevel-border;
+  @include panel-surface;
+  padding: $space-4;
+}
+h1 {
+  margin: 0 0 $space-1;
+}
+.intro,
+.hint,
+.count,
+.facts,
+.note,
+.group-text {
+  @include muted-small;
+}
+.intro {
+  margin: 0 0 $space-3;
+}
+.learner {
+  margin-bottom: $space-4;
+  padding: $space-3;
+  border: 1px solid $color-brass;
+  background: $color-panel-raised;
+}
+.learner-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2 $space-4;
+  align-items: center;
+  margin: 0 0 $space-2;
+}
+.gold {
+  font-family: $font-heading;
+  color: $color-heading;
+}
+.hint {
+  margin: 0 0 $space-3;
+}
+.filters {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+  gap: $space-2 $space-3;
+  margin-bottom: $space-3;
+}
+.field {
+  display: grid;
+  gap: 0.125rem;
+  font-size: $font-size-small;
+}
+.search {
+  grid-column: 1 / -1;
+}
+.range {
+  display: flex;
+  gap: $space-1;
+  align-items: center;
+}
+.range input {
+  width: 100%;
+  min-width: 0;
+}
+.summary,
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  align-items: center;
+  justify-content: space-between;
+}
+.pager {
+  justify-content: center;
+  margin-top: $space-3;
+}
+.count {
+  margin: 0;
+}
+.results {
+  @include plain-list;
+  margin-top: $space-2;
+}
+.results > li + li {
+  border-top: 1px solid $color-brass-dark;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr) minmax(0, 1fr) 4.5rem;
+  gap: $space-2;
+  align-items: baseline;
+  width: 100%;
+  min-height: $touch-target;
+  padding: $space-1 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  &:hover .name,
+  &[aria-expanded='true'] .name {
+    color: $color-heading;
+  }
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+.meta {
+  @include muted-small;
+}
+.num {
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.badge {
+  margin-left: $space-1;
+  padding: 0 $space-1;
+  border: 1px solid $color-brass;
+  font-size: $font-size-small;
+  color: $color-success-text;
+}
+.details {
+  padding: 0 0 $space-3;
+  p {
+    margin: $space-1 0;
+  }
+}
+.learn {
+  margin-top: $space-2;
+}
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+[aria-disabled='true'] {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+.why {
+  font-size: $font-size-small;
+  color: $color-error-text;
+}
+.known,
+.success {
+  color: $color-success-text;
+}
+.small {
+  @include small-button;
+}
+// Narrow screens: name and price on the first line, school and level under them.
+@container (max-width: 34rem) {
+  .row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .num {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .meta {
+    grid-row: 2;
+  }
+  .meta + .meta {
+    grid-column: 2;
+    text-align: right;
+  }
+}

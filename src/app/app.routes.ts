@@ -69,6 +69,13 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/character-sheet/character-sheet').then((m) => m.CharacterSheetPage),
   },
+  // The Spellbook: public (signed out too), plain. With ?character=:id the owner of that
+  // character can buy and add spells; the page checks the owner itself.
+  {
+    path: 'spellbook',
+    title: `Spellbook · ${APP_NAME}`,
+    loadComponent: () => import('./pages/spellbook/spellbook').then((m) => m.SpellbookPage),
+  },
   // Placeholders until these features are built. They need a verified email.
   ...[
     { path: 'campaigns/new', heading: 'Run a campaign' },

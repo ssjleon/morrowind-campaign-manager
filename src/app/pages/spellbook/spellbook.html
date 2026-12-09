@@ -1,0 +1,277 @@
+<div class="page">
+  <h1>Spellbook</h1>
+  <p class="intro">
+    All {{ spells().length || 201 }} spells of the Spellbook. Open a spell for its details.
+  </p>
+
+  @switch (mode()) {
+    @case ('ready') {
+      @let c = learning()!.character;
+      <section class="learner" aria-label="Learning spells">
+        <p class="learner-line">
+          Learning for <strong>{{ c.name }}</strong>
+          <span class="gold">{{ state()!.gold }} gold</span>
+          <a class="button" [routerLink]="['/characters', c.id]">Back to the sheet</a>
+        </p>
+        <p class="hint">
+          Buy takes the price from your gold; Add is free (a gift, a quest, a scroll learned). When
+          you may learn spells is up to your DM: each one appears in the combat log.
+        </p>
+      </section>
+    }
+    @case ('loading') {
+      <p class="hint" role="status">Loading your character…</p>
+    }
+    @case ('signedOut') {
+      <p class="hint">
+        <a routerLink="/login" [queryParams]="{ returnUrl: '/spellbook?character=' + character() }"
+          >Sign in</a
+        >
+        to learn spells for your character.
+      </p>
+    }
+    @case ('unverified') {
+      <p class="hint">Verify your email to learn spells for your character.</p>
+    }
+    @case ('unavailable') {
+      <p class="hint" role="alert">
+        This character doesn't exist or isn't yours, so you can only browse the spells.
+      </p>
+    }
+    @case ('error') {
+      <p class="field-error" role="alert">
+        Couldn't load your character.
+        <button type="button" class="small" (click)="retry()">Try again</button>
+      </p>
+    }
+  }
+
+  @if (spellsData.error()) {
+    <p class="field-error" role="alert">
+      Couldn't load the spells.
+      <button type="button" class="small" (click)="spellsData.reload()">Try again</button>
+    </p>
+  } @else if (spellsData.isLoading()) {
+    <p class="hint" role="status">Loading the spells…</p>
+  } @else {
+    <form class="filters" role="search" (submit)="$event.preventDefault()">
+      <div class="field search">
+        <label for="spell-search">Search by name</label>
+        <input
+          id="spell-search"
+          type="search"
+          placeholder="e.g. fire"
+          [value]="filters().search"
+          (input)="setText('search', $any($event.target).value)"
+        />
+      </div>
+      <div class="field">
+        <label for="spell-school">School</label>
+        <select id="spell-school" (change)="setSchool($any($event.target).value)">
+          <option value="" [selected]="!filters().school">Any</option>
+          @for (s of schools(); track s) {
+            <option [value]="s" [selected]="filters().school === s">{{ s }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="spell-level">Level</label>
+        <select id="spell-level" (change)="setText('level', $any($event.target).value)">
+          <option value="" [selected]="!filters().level">Any</option>
+          @for (l of levels(); track l) {
+            <option [value]="l" [selected]="filters().level === l">{{ l }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <label for="spell-group">Spell group</label>
+        <select id="spell-group" (change)="setText('group', $any($event.target).value)">
+          <option value="" [selected]="!filters().group">Any</option>
+          @for (g of groups(); track g) {
+            <option [value]="g" [selected]="filters().group === g">{{ g }}</option>
+          }
+        </select>
+      </div>
+      <div class="field">
+        <span class="legend" id="spell-price">Price (gold)</span>
+        <div class="range" role="group" aria-labelledby="spell-price">
+          <label class="visually-hidden" for="spell-min">Minimum price</label>
+          <input
+            id="spell-min"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            placeholder="min"
+            [value]="filters().minPrice ?? ''"
+            (input)="setPrice('minPrice', $any($event.target).value)"
+          />
+          <span aria-hidden="true">–</span>
+          <label class="visually-hidden" for="spell-max">Maximum price</label>
+          <input
+            id="spell-max"
+            type="number"
+            inputmode="numeric"
+            min="0"
+            placeholder="max"
+            [value]="filters().maxPrice ?? ''"
+            (input)="setPrice('maxPrice', $any($event.target).value)"
+          />
+        </div>
+      </div>
+      <div class="field">
+        <label for="spell-sort">Sort by</label>
+        <select id="spell-sort" (change)="setSort($any($event.target).value)">
+          <option value="name" [selected]="sort() === 'name'">Name</option>
+          <option value="level" [selected]="sort() === 'level'">Level</option>
+          <option value="price" [selected]="sort() === 'price'">Price</option>
+        </select>
+      </div>
+    </form>
+
+    <div class="summary">
+      <p class="count" role="status">
+        {{ results().length }} spell{{ results().length === 1 ? '' : 's' }}
+      </p>
+      <button type="button" class="small" (click)="clear()">Clear filters</button>
+    </div>
+
+    @if (page().items.length) {
+      <ul class="results">
+        @for (s of page().items; track s.id) {
+          <li>
+            <button
+              type="button"
+              class="row"
+              [attr.aria-expanded]="open() === s.id"
+              [attr.aria-controls]="'spell-' + s.id"
+              (click)="toggle(s)"
+            >
+              <span class="name">
+                {{ s.name }}
+                @if (knownIds().has(s.id)) {
+                  <span class="badge">Known</span>
+                }
+              </span>
+              <span class="meta">{{ s.school }}</span>
+              <span class="meta">{{ s.level }}</span>
+              <span class="num">{{ s.price }} g</span>
+            </button>
+            @if (open() === s.id) {
+              <div class="details" [id]="'spell-' + s.id">
+                <p class="facts">
+                  {{ s.school }} · {{ s.level }} · {{ s.group }} · {{ s.magicka }} magicka ·
+                  {{ s.castTime }} · {{ s.price }} gold
+                </p>
+                <p class="facts">
+                  @if (s.attack) {
+                    {{ s.attack === 'melee' ? 'Melee' : 'Ranged' }} spell attack
+                  }
+                  @if (s.save) {
+                    @if (s.attack) {
+                      ·
+                    }
+                    {{ s.save }} save
+                  }
+                  @for (d of damageText(s); track $index) {
+                    · {{ d }}
+                  }
+                  @if (s.durationTurns) {
+                    · {{ s.durationTurns }} rounds
+                  }
+                </p>
+                <p>{{ s.description }}</p>
+                @if (s.groupDescription) {
+                  <p class="group-text">{{ s.group }}: {{ s.groupDescription }}</p>
+                }
+
+                @if (learning()) {
+                  @let k = known(s);
+                  <div class="learn">
+                    @if (k) {
+                      <p class="known">
+                        Known
+                        @if (k.source === 'bought') {
+                          (bought for {{ k.pricePaid ?? '?' }} gold)
+                        } @else if (k.source === 'added') {
+                          (added)
+                        } @else {
+                          (starting spell)
+                        }
+                      </p>
+                    } @else {
+                      @let buyProblem = problem(s, 'buy');
+                      @let addProblem = problem(s, 'add');
+                      <div class="buttons">
+                        <button
+                          type="button"
+                          class="button-primary"
+                          [attr.aria-disabled]="!!buyProblem || busy() !== null"
+                          [attr.aria-describedby]="
+                            buyProblem ? whyId(s, 'buy', buyProblem, addProblem) : null
+                          "
+                          (click)="!buyProblem && learn(s, 'buy')"
+                        >
+                          {{ busy() === s.id ? 'Saving…' : 'Buy (' + s.price + ' gold)' }}
+                        </button>
+                        <button
+                          type="button"
+                          class="button"
+                          [attr.aria-disabled]="!!addProblem || busy() !== null"
+                          [attr.aria-describedby]="
+                            addProblem ? whyId(s, 'add', buyProblem, addProblem) : null
+                          "
+                          (click)="!addProblem && learn(s, 'add')"
+                        >
+                          Add (free)
+                        </button>
+                      </div>
+                      @if (buyProblem && buyProblem === addProblem) {
+                        <p class="why" [id]="'why-' + s.id">{{ buyProblem }}</p>
+                      } @else {
+                        @if (buyProblem) {
+                          <p class="why" [id]="'buy-why-' + s.id">Buy: {{ buyProblem }}</p>
+                        }
+                        @if (addProblem) {
+                          <p class="why" [id]="'add-why-' + s.id">Add: {{ addProblem }}</p>
+                        }
+                      }
+                      @if (learnNote(s); as note) {
+                        <p class="note">{{ note }}</p>
+                      }
+                    }
+                    @if (message()?.spellId === s.id) {
+                      <p
+                        [class]="message()!.problem ? 'field-error' : 'success'"
+                        [attr.role]="message()!.problem ? 'alert' : 'status'"
+                      >
+                        {{ message()!.text }}
+                      </p>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+      @if (page().pages > 1) {
+        <nav class="pager" aria-label="Result pages">
+          <button type="button" class="small" [disabled]="page().page === 0" (click)="go(-1)">
+            Previous
+          </button>
+          <span>Page {{ page().page + 1 }} of {{ page().pages }}</span>
+          <button
+            type="button"
+            class="small"
+            [disabled]="page().page >= page().pages - 1"
+            (click)="go(1)"
+          >
+            Next
+          </button>
+        </nav>
+      }
+    } @else {
+      <p class="hint">No spells match. Try fewer filters.</p>
+    }
+  }
+</div>

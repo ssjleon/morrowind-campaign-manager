@@ -223,4 +223,12 @@ describe('classes.json armor proficiencies and subclass grants', () => {
     expect([...proficiency].sort()).toEqual([...text.proficiency].sort());
     expect([...expertise].sort()).toEqual([...text.expertise].sort());
   });
+
+  it.each(subclasses)('%s: schoolTrack matches the grants text', (_, sub) => {
+    const g = sub.proficiencyGrants;
+    const track = sub.grants.match(/\((\w+) caster track\)/)?.[1];
+    expect(g.schoolTrack).toBe(track);
+    // A track exactly when schools are granted.
+    expect(Boolean(g.schools?.length)).toBe(Boolean(track));
+  });
 });

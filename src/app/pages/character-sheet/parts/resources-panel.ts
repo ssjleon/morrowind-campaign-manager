@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { POOLS, PoolName } from '../../../rules/resources';
+import { formatBonus } from '../../../rules/roll-parts';
 import { rollDie } from '../../../rules/dice';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../../shared/dice-random';
@@ -39,9 +40,19 @@ import { AmountAction, AmountControl } from './amount-control';
           <app-resource-bar [kind]="pool" [current]="p.current" [max]="p.max" />
           <div class="controls">
             <app-amount-control [label]="label[pool]" [actions]="actions[pool]" />
-            <button type="button" class="small" (click)="ui.openFortify(pool)">
-              Fortify<span class="visually-hidden"> {{ label[pool] }}</span>
-            </button>
+            <span class="fortify-group">
+              <button type="button" class="small" (click)="ui.openFortify(pool)">
+                Fortify<span class="visually-hidden"> {{ label[pool] }}</span>
+              </button>
+              @if (pool === 'fatigue') {
+                <span class="band" [class]="'band band-' + view().fatigueBand.toLowerCase()">
+                  <span class="visually-hidden">Fatigue band: </span>{{ view().fatigueBand }}
+                  @if (view().fatigueMod !== null) {
+                    ({{ bonus(view().fatigueMod!) }})
+                  }
+                </span>
+              }
+            </span>
           </div>
         </section>
       }
@@ -99,6 +110,35 @@ import { AmountAction, AmountControl } from './amount-control';
       align-items: flex-start;
       margin-top: $space-2;
     }
+    // Fortify and the fatigue band wrap together, so the band always sits right of Fortify
+    // (in the free space when Fortify drops to its own line).
+    .fortify-group {
+      display: flex;
+      flex: 1 0 auto;
+      gap: $space-2;
+      align-items: center;
+    }
+    // The band's name is always written, so the colour is only a second signal.
+    .band {
+      margin-left: auto;
+      font-family: $font-heading;
+      white-space: nowrap;
+    }
+    .band-fresh {
+      color: $color-band-fresh;
+    }
+    .band-steady {
+      color: $color-band-steady;
+    }
+    .band-winded {
+      color: $color-band-winded;
+    }
+    .band-weary {
+      color: $color-band-weary;
+    }
+    .band-collapsed {
+      color: $color-band-collapsed;
+    }
     .rests .controls {
       align-items: center;
     }
@@ -121,6 +161,7 @@ export class ResourcesPanel {
 
   protected readonly view = computed(() => this.store.view()!);
   protected readonly pools = POOLS;
+  protected readonly bonus = formatBonus;
   protected readonly label = POOL_LABEL;
   protected readonly actions = Object.fromEntries(
     POOLS.map((pool) => [pool, this.poolActions(pool)]),

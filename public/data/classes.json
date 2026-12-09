@@ -244,6 +244,7 @@
             "schools": [
               "Restoration"
             ],
+            "schoolTrack": "Minor",
             "saves": [
               "willpower"
             ]
@@ -721,6 +722,7 @@
             "schools": [
               "Alteration"
             ],
+            "schoolTrack": "Minor",
             "unarmored": true
           },
           "features": [
@@ -1688,6 +1690,7 @@
               "Mysticism",
               "Alteration"
             ],
+            "schoolTrack": "Minor",
             "saves": [
               "willpower"
             ]
@@ -1892,6 +1895,7 @@
             "schools": [
               "Mysticism"
             ],
+            "schoolTrack": "Minor",
             "saves": [
               "intelligence"
             ]
@@ -2165,6 +2169,7 @@
               "Conjuration",
               "Mysticism"
             ],
+            "schoolTrack": "Minor",
             "skills": [
               "enchant",
               "alchemy",
