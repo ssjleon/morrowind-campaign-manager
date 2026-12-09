@@ -130,3 +130,49 @@ $color-band-collapsed: #ff6b5a; // 6.7:1
 $color-critical: $color-success-text; // natural 20
 $color-auto-miss: $color-error-text; // natural 1
 $shadow-popover: 0 0.5rem 1.5rem rgba(7, 6, 5, 0.8);
+
+// Spell schools, the colours of the Spellbook book. The exact colours are for accents only
+// (the bar left of a spell, the underline of a school heading). Text in a school's colour
+// uses the -text version: the same hue, lightened where needed to at least 4.8:1 on
+// $color-panel (4.5:1 on $color-panel-raised). The school is always written too.
+$color-school-alteration: #7030a0;
+$color-school-conjuration: #bf8f00;
+$color-school-destruction: #ee0000;
+$color-school-illusion: #92d050;
+$color-school-mysticism: #f75fda;
+$color-school-restoration: #0070c0;
+$color-school-alteration-text: #a86cd4; // 5.2:1
+$color-school-conjuration-text: #bf8f00; // 6.4:1
+$color-school-destruction-text: #ff3a3a; // 5.3:1
+$color-school-illusion-text: #92d050; // 10.2:1
+$color-school-mysticism-text: #f75fda; // 6.8:1
+$color-school-restoration-text: #0a8aea; // 5.2:1
+// Lower-case school name → (accent, text colour), for the `.school-<name>` classes.
+$school-colors: (
+  alteration: (
+    $color-school-alteration,
+    $color-school-alteration-text,
+  ),
+  conjuration: (
+    $color-school-conjuration,
+    $color-school-conjuration-text,
+  ),
+  destruction: (
+    $color-school-destruction,
+    $color-school-destruction-text,
+  ),
+  illusion: (
+    $color-school-illusion,
+    $color-school-illusion-text,
+  ),
+  mysticism: (
+    $color-school-mysticism,
+    $color-school-mysticism-text,
+  ),
+  restoration: (
+    $color-school-restoration,
+    $color-school-restoration-text,
+  ),
+);
+$spell-school-bar: 4px; // the coloured bar left of each spell
+$school-heading-underline: 3px;

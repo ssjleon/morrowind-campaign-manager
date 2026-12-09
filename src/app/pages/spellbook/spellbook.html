@@ -1,7 +1,8 @@
 <div class="page">
   <h1>Spellbook</h1>
   <p class="intro">
-    All {{ spells().length || 201 }} spells of the Spellbook. Open a spell for its details.
+    All {{ spells().length || 201 }} spells of the Spellbook, by school. Open a spell's Description
+    for the full text.
   </p>
 
   @switch (mode()) {
@@ -136,124 +137,113 @@
     </div>
 
     @if (page().items.length) {
-      <ul class="results">
-        @for (s of page().items; track s.id) {
-          <li>
-            <button
-              type="button"
-              class="row"
-              [attr.aria-expanded]="open() === s.id"
-              [attr.aria-controls]="'spell-' + s.id"
-              (click)="toggle(s)"
+      @for (section of sections(); track section.school) {
+        @if (section.school) {
+          <h2 class="school" [class]="schoolClass(section.school)">
+            {{ section.school }}
+            @if (section.continued) {
+              <span class="continued">(continued)</span>
+            }
+          </h2>
+        }
+        <ul class="results">
+          @for (s of section.spells; track s.id) {
+            <li
+              app-spell-row
+              [spell]="s"
+              [facts]="facts().get(s.id) ?? []"
+              [actions]="learning() ? 'learn' : 'price'"
+              [expanded]="openIds().has(s.id)"
+              (expandedChange)="setOpen(s, $event)"
             >
-              <span class="name">
-                {{ s.name }}
-                @if (knownIds().has(s.id)) {
-                  <span class="badge">Known</span>
-                }
-              </span>
-              <span class="meta">{{ s.school }}</span>
-              <span class="meta">{{ s.level }}</span>
-              <span class="num">{{ s.price }} g</span>
-            </button>
-            @if (open() === s.id) {
-              <div class="details" [id]="'spell-' + s.id">
-                <p class="facts">
-                  {{ s.school }} · {{ s.level }} · {{ s.group }} · {{ s.magicka }} magicka ·
-                  {{ s.castTime }} · {{ s.price }} gold
-                </p>
-                <p class="facts">
-                  @if (s.attack) {
-                    {{ s.attack === 'melee' ? 'Melee' : 'Ranged' }} spell attack
-                  }
-                  @if (s.save) {
-                    @if (s.attack) {
-                      ·
-                    }
-                    {{ s.save }} save
-                  }
-                  @for (d of damageText(s); track $index) {
-                    · {{ d }}
-                  }
-                  @if (s.durationTurns) {
-                    · {{ s.durationTurns }} rounds
-                  }
-                </p>
-                <p>{{ s.description }}</p>
-                @if (s.groupDescription) {
-                  <p class="group-text">{{ s.group }}: {{ s.groupDescription }}</p>
-                }
-
+              <span actions class="row-actions">
                 @if (learning()) {
                   @let k = known(s);
-                  <div class="learn">
-                    @if (k) {
-                      <p class="known">
-                        Known
-                        @if (k.source === 'bought') {
-                          (bought for {{ k.pricePaid ?? '?' }} gold)
-                        } @else if (k.source === 'added') {
-                          (added)
-                        } @else {
-                          (starting spell)
-                        }
-                      </p>
-                    } @else {
-                      @let buyProblem = problem(s, 'buy');
-                      @let addProblem = problem(s, 'add');
-                      <div class="buttons">
-                        <button
-                          type="button"
-                          class="button-primary"
-                          [attr.aria-disabled]="!!buyProblem || busy() !== null"
-                          [attr.aria-describedby]="
-                            buyProblem ? whyId(s, 'buy', buyProblem, addProblem) : null
-                          "
-                          (click)="!buyProblem && learn(s, 'buy')"
-                        >
-                          {{ busy() === s.id ? 'Saving…' : 'Buy (' + s.price + ' gold)' }}
-                        </button>
-                        <button
-                          type="button"
-                          class="button"
-                          [attr.aria-disabled]="!!addProblem || busy() !== null"
-                          [attr.aria-describedby]="
-                            addProblem ? whyId(s, 'add', buyProblem, addProblem) : null
-                          "
-                          (click)="!addProblem && learn(s, 'add')"
-                        >
-                          Add (free)
-                        </button>
-                      </div>
-                      @if (buyProblem && buyProblem === addProblem) {
-                        <p class="why" [id]="'why-' + s.id">{{ buyProblem }}</p>
-                      } @else {
-                        @if (buyProblem) {
-                          <p class="why" [id]="'buy-why-' + s.id">Buy: {{ buyProblem }}</p>
-                        }
-                        @if (addProblem) {
-                          <p class="why" [id]="'add-why-' + s.id">Add: {{ addProblem }}</p>
-                        }
-                      }
-                      @if (learnNote(s); as note) {
-                        <p class="note">{{ note }}</p>
-                      }
-                    }
-                    @if (message()?.spellId === s.id) {
-                      <p
-                        [class]="message()!.problem ? 'field-error' : 'success'"
-                        [attr.role]="message()!.problem ? 'alert' : 'status'"
+                  @if (k) {
+                    <span class="badge">Known</span>
+                  } @else {
+                    @let buyProblem = problem(s, 'buy');
+                    @let addProblem = problem(s, 'add');
+                    <span class="buttons">
+                      <button
+                        type="button"
+                        class="small primary"
+                        [attr.aria-disabled]="!!buyProblem || busy() !== null"
+                        [attr.aria-describedby]="
+                          buyProblem ? whyId(s, 'buy', buyProblem, addProblem) : null
+                        "
+                        (click)="press(s, 'buy', buyProblem)"
                       >
-                        {{ message()!.text }}
-                      </p>
-                    }
-                  </div>
+                        {{ busy() === s.id ? 'Saving…' : 'Buy (' + s.price + ' gold)' }}
+                      </button>
+                      <button
+                        type="button"
+                        class="small"
+                        [attr.aria-disabled]="!!addProblem || busy() !== null"
+                        [attr.aria-describedby]="
+                          addProblem ? whyId(s, 'add', buyProblem, addProblem) : null
+                        "
+                        (click)="press(s, 'add', addProblem)"
+                      >
+                        Add (free)
+                      </button>
+                    </span>
+                  }
+                } @else {
+                  <span class="price">{{ s.price }} gold</span>
                 }
-              </div>
-            }
-          </li>
-        }
-      </ul>
+              </span>
+              @if (message()?.spellId === s.id) {
+                <p
+                  status
+                  [class]="message()!.problem ? 'field-error' : 'success'"
+                  [attr.role]="message()!.problem ? 'alert' : 'status'"
+                >
+                  {{ message()!.text }}
+                </p>
+              }
+
+              <p class="facts">{{ s.group }} · {{ s.price }} gold</p>
+              @if (s.groupDescription) {
+                <p class="group-text">{{ s.group }}: {{ s.groupDescription }}</p>
+              }
+              @if (learning()) {
+                @let k = known(s);
+                <div class="learn">
+                  @if (k) {
+                    <p class="known">
+                      Known
+                      @if (k.source === 'bought') {
+                        (bought for {{ k.pricePaid ?? '?' }} gold)
+                      } @else if (k.source === 'added') {
+                        (added)
+                      } @else {
+                        (starting spell)
+                      }
+                    </p>
+                  } @else {
+                    @let buyProblem = problem(s, 'buy');
+                    @let addProblem = problem(s, 'add');
+                    @if (buyProblem && buyProblem === addProblem) {
+                      <p class="why" [id]="'why-' + s.id">{{ buyProblem }}</p>
+                    } @else {
+                      @if (buyProblem) {
+                        <p class="why" [id]="'buy-why-' + s.id">Buy: {{ buyProblem }}</p>
+                      }
+                      @if (addProblem) {
+                        <p class="why" [id]="'add-why-' + s.id">Add: {{ addProblem }}</p>
+                      }
+                    }
+                    @if (learnNote(s); as note) {
+                      <p class="note">{{ note }}</p>
+                    }
+                  }
+                </div>
+              }
+            </li>
+          }
+        </ul>
+      }
       @if (page().pages > 1) {
         <nav class="pager" aria-label="Result pages">
           <button type="button" class="small" [disabled]="page().page === 0" (click)="go(-1)">

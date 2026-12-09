@@ -1,6 +1,13 @@
 import spellsJson from '../../../../../public/data/spells.json';
 import { SpellsData } from '../../../models';
-import { emptySpellFilters, filterSpells, groupOptions, sortSpells } from './spell-filter';
+import {
+  emptySpellFilters,
+  filterSpells,
+  groupOptions,
+  orderBySchool,
+  sortSpells,
+  spellSections,
+} from './spell-filter';
 
 const spells = (spellsJson as SpellsData).spells;
 const filter = (change: Partial<ReturnType<typeof emptySpellFilters>>) =>
@@ -44,5 +51,38 @@ describe('spell filters', () => {
     expect(
       destruction.every((g) => spells.some((s) => s.group === g && s.school === 'Destruction')),
     ).toBe(true);
+  });
+
+  describe('school sections', () => {
+    const order = (spellsJson as SpellsData).schools.map((s) => s.name);
+    const byName = orderBySchool(sortSpells(spells, 'name'), order);
+
+    it('orders by school in the Spellbook order, by name inside each school', () => {
+      const schools = [...new Set(byName.map((s) => s.school))];
+      expect(schools).toEqual(order);
+      const destruction = byName.filter((s) => s.school === 'Destruction').map((s) => s.name);
+      expect(destruction).toEqual([...destruction].sort((a, b) => a.localeCompare(b)));
+    });
+
+    it('makes one section per school on a page, marking a school that started earlier', () => {
+      const page = byName.slice(50, 100);
+      const sections = spellSections(page, true, byName[49]);
+      expect(sections.map((s) => s.spells.length).reduce((a, b) => a + b)).toBe(50);
+      expect(new Set(sections.map((s) => s.school)).size).toBe(sections.length);
+      expect(sections[0].continued).toBe(byName[49].school === byName[50].school);
+      expect(sections.slice(1).every((s) => !s.continued)).toBe(true);
+      expect(spellSections(byName.slice(0, 50), true)[0]).toMatchObject({
+        school: 'Alteration',
+        continued: false,
+      });
+    });
+
+    it('puts everything in one section without a heading when not grouped', () => {
+      const page = sortSpells(spells, 'price').slice(0, 50);
+      expect(spellSections(page, false)).toEqual([
+        { school: null, continued: false, spells: page },
+      ]);
+      expect(spellSections([], false)).toEqual([]);
+    });
   });
 });

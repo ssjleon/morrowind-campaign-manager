@@ -3,17 +3,20 @@ import { formatBonus } from '../../../rules/roll-parts';
 import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
+import { DrawerId, DrawerState, drawerToggleId } from '../drawer-state';
 import { AcShield } from './ac-shield';
+import { RestsControl } from './rests-control';
 import { RollButton } from './roll-button';
 
 /**
- * The header bar: who the character is, the defense (AC shield, initiative, Fortify AC),
- * and the numbers used everywhere. It wraps on phones: the name on its own line, then the
- * defense and the stats in one row.
+ * The header bar: who the character is, the hit dice and rests, the defense (AC shield,
+ * initiative, Fortify AC), Proficiency and Movement, the Combat log and Initiative drawer
+ * buttons (with unread badges) and the save status. It wraps: on phones the name takes
+ * its own line, then rests and defense, then the stats and the drawer buttons.
  */
 @Component({
   selector: 'app-sheet-header',
-  imports: [AcShield, RollButton],
+  imports: [AcShield, RestsControl, RollButton],
   template: `
     @let v = view();
     <header class="bar">
@@ -27,6 +30,7 @@ import { RollButton } from './roll-button';
           · Level {{ v.level }} · {{ v.birthsign.name }}
         </p>
       </div>
+      <app-rests-control class="rests" />
       <section class="defense" aria-label="Defense">
         <app-ac-shield />
         <div class="defense-side">
@@ -53,6 +57,23 @@ import { RollButton } from './roll-button';
           <dd>{{ v.movement }} ft</dd>
         </div>
       </dl>
+      <div class="session" role="group" aria-label="Session">
+        @for (d of drawerButtons; track d.id) {
+          <button
+            type="button"
+            class="small"
+            [id]="toggleId(d.id)"
+            [attr.aria-controls]="'drawer-' + d.id"
+            [attr.aria-expanded]="drawers.open() === d.id"
+            (click)="drawers.toggle(d.id)"
+          >
+            {{ d.label }}<span class="visually-hidden">{{ d.hidden }}</span>
+            @if (drawers.unread()[d.id]; as n) {
+              <span class="badge">{{ n }}<span class="visually-hidden"> new</span></span>
+            }
+          </button>
+        }
+      </div>
       <p class="save" role="status">
         @switch (store.saveState()) {
           @case ('saving') {
@@ -117,6 +138,22 @@ import { RollButton } from './roll-button';
     .small {
       @include small-button;
     }
+    .session {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      .small {
+        gap: $space-2;
+      }
+    }
+    .badge {
+      min-width: 1.25rem;
+      padding: 0 $space-1;
+      border-radius: 999px;
+      background: $color-brass;
+      color: $color-page;
+      text-align: center;
+    }
     .stats {
       display: flex;
       flex-wrap: wrap;
@@ -160,6 +197,13 @@ export class SheetHeader {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
+  protected readonly drawers = inject(DrawerState);
+  protected readonly toggleId = drawerToggleId;
+  /** `hidden` tells the Initiative drawer apart from the Initiative roll for screen readers. */
+  protected readonly drawerButtons: { id: DrawerId; label: string; hidden: string }[] = [
+    { id: 'log', label: 'Combat log', hidden: '' },
+    { id: 'initiative', label: 'Initiative', hidden: ' order' },
+  ];
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
 

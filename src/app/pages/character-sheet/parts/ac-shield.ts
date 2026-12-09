@@ -1,10 +1,12 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { formatParts } from '../../../rules/roll-parts';
 import { SheetStore } from '../sheet-store';
+import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geometry';
 
 /**
- * The armor class on a small brass shield (an original drawing) in the header bar. Its
- * breakdown shows on hover, focus or tap; Escape closes it.
+ * The armor class on a small brass shield (an original drawing) in the header bar. The
+ * number and "AC" are SVG text placed from the viewBox (`ac-shield-geometry.ts`), so they
+ * stay centred at every size. The breakdown shows on hover, focus or tap; Escape closes it.
  */
 @Component({
   selector: 'app-ac-shield',
@@ -18,13 +20,29 @@ import { SheetStore } from '../sheet-store';
         (click)="open.set(!open())"
         (keydown.escape)="open.set(false)"
       >
-        <svg viewBox="0 0 120 140" aria-hidden="true" focusable="false">
-          <path class="sh-body" d="M60 4 L112 18 Q114 82 60 136 Q6 82 8 18 Z" />
-          <path class="sh-inner" d="M60 14 L103 25 Q104 79 60 124 Q16 79 17 25 Z" />
-          <path class="sh-rivet" d="M60 9 m-2.5 0 a2.5 2.5 0 1 0 5 0 a2.5 2.5 0 1 0 -5 0" />
+        <svg [attr.viewBox]="viewBox" aria-hidden="true" focusable="false">
+          <path class="sh-body" [attr.d]="paths.body" />
+          <path class="sh-inner" [attr.d]="paths.inner" />
+          <path class="sh-rivet" [attr.d]="paths.rivet" />
+          <text
+            class="number"
+            text-anchor="middle"
+            [attr.x]="text.number.x"
+            [attr.y]="text.number.y"
+            [attr.font-size]="text.number.size"
+          >
+            {{ ac().total }}
+          </text>
+          <text
+            class="caption"
+            text-anchor="middle"
+            [attr.x]="text.caption.x"
+            [attr.y]="text.caption.y"
+            [attr.font-size]="text.caption.size"
+          >
+            AC
+          </text>
         </svg>
-        <span class="number" aria-hidden="true">{{ ac().total }}</span>
-        <span class="caption" aria-hidden="true">AC</span>
         <span class="visually-hidden">Armor class {{ ac().total }}</span>
       </button>
       <p id="ac-breakdown" class="breakdown" role="tooltip">{{ breakdown() }}</p>
@@ -38,8 +56,7 @@ import { SheetStore } from '../sheet-store';
     }
     .shield {
       position: relative;
-      display: grid;
-      place-items: center;
+      display: block;
       width: $ac-shield-size;
       aspect-ratio: 6 / 7;
       padding: 0;
@@ -55,10 +72,10 @@ import { SheetStore } from '../sheet-store';
       }
     }
     svg {
-      position: absolute;
-      inset: 0;
+      display: block;
       width: 100%;
       height: 100%;
+      overflow: visible;
     }
     .sh-body {
       fill: $color-brass-dark;
@@ -73,22 +90,16 @@ import { SheetStore } from '../sheet-store';
     .sh-rivet {
       fill: $color-brass-light;
     }
+    // Placed from the viewBox (ac-shield-geometry.ts), so they scale with the shield.
     .number,
     .caption {
-      position: relative;
-      grid-area: 1 / 1;
       font-family: $font-heading;
-      line-height: 1;
     }
     .number {
-      font-size: 1.6rem;
-      transform: translateY(-0.3rem);
+      fill: $color-heading;
     }
     .caption {
-      align-self: end;
-      margin-bottom: 22%;
-      font-size: 0.7rem;
-      color: $color-text-muted;
+      fill: $color-text-muted;
     }
     .breakdown {
       display: none;
@@ -115,6 +126,9 @@ export class AcShield {
   private readonly store = inject(SheetStore);
   protected readonly ac = computed(() => this.store.view()!.ac);
   protected readonly open = signal(false);
+  protected readonly viewBox = `0 0 ${SHIELD_VIEWBOX.width} ${SHIELD_VIEWBOX.height}`;
+  protected readonly paths = SHIELD_PATHS;
+  protected readonly text = shieldTextLayout();
 
   /** "Base 10 + Spd 2 + Light armor 3 = 15". */
   protected readonly breakdown = computed(

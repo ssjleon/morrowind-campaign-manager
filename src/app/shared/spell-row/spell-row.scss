@@ -1,0 +1,92 @@
+@use 'sass:list';
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+  padding: $space-2 0 $space-2 $space-3;
+  border-left: $spell-school-bar solid $color-brass-dark;
+  container-type: inline-size;
+}
+
+// The exact book colour for the bar, the lightened one for the school's name.
+@each $name, $pair in $school-colors {
+  :host(.school-#{$name}) {
+    border-left-color: list.nth($pair, 1);
+    .school-label {
+      color: list.nth($pair, 2);
+    }
+  }
+}
+
+// Row 1: name · cost · actions, the same columns in every row of a list.
+.line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 5.75rem 4.5rem;
+  gap: $space-2;
+  align-items: center;
+  min-height: $touch-target-compact;
+}
+:host(.actions-learn) .line {
+  grid-template-columns: minmax(0, 1fr) 5.75rem 15rem;
+}
+:host(.actions-price) .line {
+  grid-template-columns: minmax(0, 1fr) 5.75rem 5.5rem;
+}
+.name {
+  font-weight: $font-weight-bold;
+  color: $color-heading;
+  overflow-wrap: anywhere;
+}
+.cost {
+  @include muted-small;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-1;
+  justify-content: flex-end;
+  align-items: center;
+  @include muted-small;
+}
+
+// Row 2: one quiet line.
+.facts {
+  margin: 0;
+  @include muted-small;
+}
+.school-label {
+  font-family: $font-heading;
+}
+
+summary {
+  width: fit-content;
+  margin-top: $space-1;
+  cursor: pointer;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+  &:hover {
+    color: $color-heading;
+  }
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+.description {
+  margin: $space-1 0;
+}
+
+// Narrow lists (phones): Buy and Add move under the name and cost.
+@container (max-width: 30rem) {
+  :host(.actions-learn) .line {
+    grid-template-columns: minmax(0, 1fr) 5.75rem;
+  }
+  :host(.actions-learn) .actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+  }
+}

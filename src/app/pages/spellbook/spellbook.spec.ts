@@ -50,18 +50,21 @@ describe('SpellbookPage', () => {
     await fixture.whenStable();
   }
 
+  /** Finds the spell's row and opens its Description. */
   async function openSpell(
     fixture: { whenStable(): Promise<void> },
     el: HTMLElement,
     name: string,
   ) {
     await search(fixture, el, name);
-    const row = [...el.querySelectorAll<HTMLButtonElement>('.row')].find((r) =>
-      r.textContent!.includes(name),
+    const row = [...el.querySelectorAll<HTMLElement>('li[app-spell-row]')].find(
+      (r) => r.querySelector('.name')!.textContent!.trim() === name,
     )!;
-    row.click();
+    const details = row.querySelector('details')!;
+    details.open = true;
+    details.dispatchEvent(new Event('toggle'));
     await fixture.whenStable();
-    return row.parentElement!.querySelector('.details')!;
+    return row;
   }
 
   const buttonIn = (root: ParentNode, text: string) =>
@@ -78,8 +81,10 @@ describe('SpellbookPage', () => {
     expect(el.textContent).toContain('Page 2 of 5');
     // No Buy or Add without a character.
     const details = await openSpell(fixture, el, 'Firebite');
-    expect(details.textContent).toContain('Destruction');
+    expect(details.querySelector('.school-label')!.textContent).toContain('Destruction');
+    expect(details.classList).toContain('school-destruction');
     expect(details.querySelector('.learn')).toBeNull();
+    expect(details.querySelector('.price')!.textContent).toContain('gold');
   });
 
   it('filters by school and level, and sorts by price', async () => {
@@ -93,14 +98,18 @@ describe('SpellbookPage', () => {
     select('#spell-school', 'Destruction');
     select('#spell-level', 'Master');
     await fixture.whenStable();
-    expect([...el.querySelectorAll('.row .name')].map((n) => n.textContent!.trim())).toEqual([
+    expect([...el.querySelectorAll('.line .name')].map((n) => n.textContent!.trim())).toEqual([
       'God’s Frost',
     ]);
     buttonIn(el, 'Clear filters').click();
     select('#spell-sort', 'price');
     await fixture.whenStable();
-    const prices = [...el.querySelectorAll('.row .num')].map((n) => parseInt(n.textContent!));
+    const prices = [...el.querySelectorAll('.line .price')].map((n) => parseInt(n.textContent!));
     expect(prices).toEqual([...prices].sort((a, b) => a - b));
+    // By price: one list, no school headings, each row still names its school.
+    expect(el.querySelector('h2.school')).toBeNull();
+    expect(el.querySelectorAll('.results')).toHaveLength(1);
+    expect(el.querySelectorAll('.results .school-label')).toHaveLength(50);
   });
 
   it('asks signed-out visitors to sign in to learn for a character', async () => {
@@ -126,6 +135,7 @@ describe('SpellbookPage', () => {
     const details = await openSpell(fixture, el, 'Firebite');
     expect(details.querySelector('.known')!.textContent).toContain('starting spell');
     expect(details.textContent).not.toContain('Buy (');
+    expect(details.querySelector('.line .badge')!.textContent).toContain('Known');
   });
 
   it('buys a spell in one batch: known spells, gold and the log', async () => {
@@ -216,5 +226,42 @@ describe('SpellbookPage', () => {
     );
     expect(el.querySelector('.learner')!.textContent).toContain('100 gold');
     expect(details.querySelector('.known')).toBeNull();
+  });
+
+  it('groups by school under headings when sorted by name', async () => {
+    setup(null);
+    const { el } = await render();
+    const headings = [...el.querySelectorAll('h2.school')];
+    expect(headings[0].textContent).toContain('Alteration');
+    expect(headings[0].classList).toContain('school-alteration');
+    const rows = [...el.querySelectorAll('li[app-spell-row]')];
+    expect(
+      rows.every((r) =>
+        r.classList.contains(
+          'school-' + r.querySelector('.school-label')!.textContent!.trim().toLowerCase(),
+        ),
+      ),
+    ).toBe(true);
+    // Row 1: name, cost and the price column; row 2: the facts.
+    const first = rows[0];
+    expect([...first.querySelector('.line')!.children].map((c) => c.className)).toEqual([
+      'name',
+      'cost',
+      'actions',
+    ]);
+    expect(first.querySelector('.facts')!.textContent).toMatch(/Novice|Apprentice|Journeyman/);
+  });
+
+  it('opens the description when a disabled Buy is pressed, to show why', async () => {
+    setup();
+    backend.docs.set('char-1', testCharacter({ name: 'Manami' }, { gold: 10 }));
+    const { fixture, el } = await render('char-1');
+    await search(fixture, el, 'Fleabite');
+    const row = el.querySelector<HTMLElement>('li[app-spell-row]')!;
+    expect(row.querySelector('details')!.open).toBe(false);
+    buttonIn(row, 'Buy (40 gold)').click();
+    await fixture.whenStable();
+    expect(row.querySelector('details')!.open).toBe(true);
+    expect(backend.learnSpell).not.toHaveBeenCalled();
   });
 });

@@ -4,20 +4,24 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { firestoreErrorCode, reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { Character, KnownSpell, Spell, WithId } from '../../models';
-import { pageOf } from '../../rules/catalog';
+import { PAGE_SIZE, pageOf } from '../../rules/catalog';
 import { canLearn } from '../../rules/spell-learning';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { logCollectionPath } from '../../services/session-channels';
+import { schoolClass, spellFacts } from '../../shared/spell-row/spell-facts';
+import { SpellRow } from '../../shared/spell-row/spell-row';
 import { damageLabel, spellDamageViews } from '../character-sheet/logic/spell-text';
 import { LearnHow, Learner, learnProblem, learnSpell, LearnState } from './logic/spell-actions';
 import {
   emptySpellFilters,
   filterSpells,
   groupOptions,
+  orderBySchool,
   SpellFilters,
   SpellSort,
   sortSpells,
+  spellSections,
 } from './logic/spell-filter';
 
 /** Why the page can't learn for the character in ?character=, or 'ready'. */
@@ -33,8 +37,10 @@ interface LearnMessage {
 
 /**
  * The Spellbook at /spellbook: all 201 spells, public (signed out too). Search, filters
- * (school, level, group, price), sorting and 50 per page, like the Armory; each spell
- * expands to its details.
+ * (school, level, group, price), sorting and 50 per page, like the Armory. Sorted by name,
+ * the spells are grouped under school headings; by level or price they are one list. Each
+ * spell is an `app-spell-row` (school colour bar, name, cost, price or Buy / Add, facts,
+ * expandable description).
  *
  * Opened from a character (/spellbook?character=:id, the owner only), each spell also
  * shows Known, or Buy (its price comes off the gold) and Add (free), checked with
@@ -43,7 +49,7 @@ interface LearnMessage {
  */
 @Component({
   selector: 'app-spellbook',
-  imports: [RouterLink],
+  imports: [RouterLink, SpellRow],
   templateUrl: './spellbook.html',
   styleUrl: './spellbook.scss',
 })
@@ -55,8 +61,7 @@ export class SpellbookPage {
   /** ?character=:id, via withComponentInputBinding(). */
   readonly character = input<string | undefined>();
 
-  protected readonly damageText = (spell: Spell) =>
-    spellDamageViews(spell).map((d) => damageLabel(d));
+  protected readonly schoolClass = schoolClass;
 
   protected readonly spellsData = resource({
     loader: () => firstValueFrom(this.rulesData.load('spells')),
@@ -71,13 +76,36 @@ export class SpellbookPage {
   protected readonly filters = signal<SpellFilters>(emptySpellFilters());
   protected readonly sort = signal<SpellSort>('name');
   private readonly pageIndex = signal(0);
-  protected readonly open = signal<string | null>(null);
+  /** Spells whose description is open. */
+  protected readonly openIds = signal<ReadonlySet<string>>(new Set());
 
   protected readonly groups = computed(() => groupOptions(this.spells(), this.filters().school));
-  protected readonly results = computed(() =>
-    sortSpells(filterSpells(this.spells(), this.filters()), this.sort()),
-  );
+  /** Sorting by name groups the spells by school; by level or price is one list. */
+  protected readonly grouped = computed(() => this.sort() === 'name');
+  protected readonly results = computed(() => {
+    const sorted = sortSpells(filterSpells(this.spells(), this.filters()), this.sort());
+    return this.grouped() ? orderBySchool(sorted, this.schools()) : sorted;
+  });
   protected readonly page = computed(() => pageOf(this.results(), this.pageIndex()));
+  protected readonly sections = computed(() => {
+    const { items, page } = this.page();
+    const before = page > 0 ? this.results()[page * PAGE_SIZE - 1] : null;
+    return spellSections(items, this.grouped(), before);
+  });
+
+  /** Row 2 of every spell: level, cast time, duration, attack/save, damage. */
+  protected readonly facts = computed(
+    () =>
+      new Map(
+        this.spells().map((s) => [
+          s.id,
+          spellFacts(
+            s,
+            spellDamageViews(s).map((d) => damageLabel(d)),
+          ),
+        ]),
+      ),
+  );
 
   // ---- Learning for a character ----
 
@@ -226,7 +254,7 @@ export class SpellbookPage {
   private update(change: Partial<SpellFilters>): void {
     this.filters.update((f) => ({ ...f, ...change }));
     this.pageIndex.set(0);
-    this.open.set(null);
+    this.openIds.set(new Set());
   }
 
   protected setText(key: 'search' | 'level' | 'group', value: string): void {
@@ -257,11 +285,23 @@ export class SpellbookPage {
 
   protected go(step: number): void {
     this.pageIndex.set(this.page().page + step);
-    this.open.set(null);
+    this.openIds.set(new Set());
   }
 
-  protected toggle(spell: Spell): void {
-    this.open.update((id) => (id === spell.id ? null : spell.id));
+  protected setOpen(spell: Spell, open: boolean): void {
+    this.openIds.update((ids) => {
+      if (ids.has(spell.id) === open) return ids;
+      const next = new Set(ids);
+      if (open) next.add(spell.id);
+      else next.delete(spell.id);
+      return next;
+    });
+  }
+
+  /** Buy or Add: learns, or (when disabled) opens the description, where the reason is. */
+  protected press(spell: Spell, how: LearnHow, problem: string | null): void {
+    if (problem) this.setOpen(spell, true);
+    else void this.learn(spell, how);
   }
 
   protected retry(): void {

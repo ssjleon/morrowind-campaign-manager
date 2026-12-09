@@ -32,6 +32,7 @@ import { panelId, TabDef, tabId, TabList } from './parts/tab-list';
 import { SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { SheetUi } from './sheet-ui';
+import { DrawerState } from './drawer-state';
 
 export type SheetLayout = 'phone' | 'tablet' | 'desktop';
 
@@ -89,7 +90,7 @@ const PHONE_TABS: TabDef[] = [
     NotesTab,
     SheetDrawers,
   ],
-  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions],
+  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

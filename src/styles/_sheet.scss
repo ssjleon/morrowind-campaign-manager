@@ -1,4 +1,5 @@
 // Small pieces shared by the character sheet's components. Use with `@use 'sheet' as *;`.
+@use 'sass:list';
 @use 'tokens' as *;
 @use 'mixins' as *;
 
@@ -31,4 +32,26 @@
 @mixin muted-small {
   font-size: $font-size-small;
   color: $color-text-muted;
+}
+
+// A spell school heading (Spells tab, Spellbook): the name in the heading colour, underlined
+// in the school's book colour. Add the `school-<name>` class (schoolClass()).
+@mixin school-heading {
+  @include group-heading;
+  width: fit-content;
+  padding-bottom: 0.125rem;
+  border-bottom: $school-heading-underline solid $color-brass;
+  @each $name, $pair in $school-colors {
+    &.school-#{$name} {
+      border-bottom-color: list.nth($pair, 1);
+    }
+  }
+}
+
+// The list a spell row sits in: one divider between spells, none inside one.
+@mixin spell-list {
+  @include plain-list;
+  > li + li {
+    border-top: 1px solid $color-brass-dark;
+  }
 }

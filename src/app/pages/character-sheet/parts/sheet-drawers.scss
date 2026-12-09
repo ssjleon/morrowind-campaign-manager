@@ -2,37 +2,12 @@
 @use 'mixins' as *;
 @use 'sheet' as *;
 
-// Phones: a bar of toggles at the bottom, the open drawer above it.
-.toggles {
-  position: fixed;
-  z-index: 20;
-  right: 0;
-  bottom: 0;
-  left: 0;
-  display: flex;
-  gap: $space-2;
-  padding: $space-2;
-  @include panel-surface;
-}
-.toggle {
-  @include small-button;
-  flex: 1;
-  gap: $space-2;
-}
-.badge {
-  min-width: 1.25rem;
-  padding: 0 $space-1;
-  border-radius: 999px;
-  background: $color-brass;
-  color: $color-page;
-  font-size: $font-size-small;
-  text-align: center;
-}
+// Phones: the open drawer comes up from the bottom.
 .drawer {
   position: fixed;
   z-index: 19;
   right: 0;
-  bottom: calc($touch-target-compact + 2 * $space-2);
+  bottom: 0;
   left: 0;
   height: $drawer-height;
   overflow-y: auto;
@@ -44,21 +19,10 @@
   }
 }
 
-// Wider screens: toggles on the right edge, the drawer full height beside them.
+// Wider screens: full height at the right edge.
 @media (min-width: $breakpoint-tablet) {
-  .toggles {
-    top: 50%;
-    bottom: auto;
-    left: auto;
-    flex-direction: column;
-    transform: translateY(-50%);
-    &.shifted {
-      right: $drawer-width;
-    }
-  }
   .drawer {
     top: 0;
-    bottom: 0;
     left: auto;
     width: $drawer-width;
     height: auto;

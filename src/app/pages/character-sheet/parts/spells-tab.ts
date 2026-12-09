@@ -1,6 +1,8 @@
 import { Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatBonus, formatParts } from '../../../rules/roll-parts';
+import { formatParts } from '../../../rules/roll-parts';
+import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
+import { SpellRow } from '../../../shared/spell-row/spell-row';
 import { castSpell } from '../logic/actions';
 import { SpellView } from '../logic/derive';
 import { damageLabel } from '../logic/spell-text';
@@ -11,12 +13,13 @@ import { RollButton } from './roll-button';
 export { damageLabel };
 
 /**
- * The known spells grouped by school, with cost, hit bonus, save DC and damage. Cast pays
- * the magicka, then offers the hit roll or the damage.
+ * The known spells grouped by school (a heading underlined in the school's colour), one
+ * `app-spell-row` each: name, cost and Cast, then level, cast time, duration, hit bonus or
+ * save DC and damage. Cast pays the magicka, then offers the hit roll or the damage.
  */
 @Component({
   selector: 'app-spells-tab',
-  imports: [RollButton, RouterLink],
+  imports: [RollButton, RouterLink, SpellRow],
   template: `
     <p class="spellbook">
       <a class="small" routerLink="/spellbook" [queryParams]="{ character: store.character()!.id }"
@@ -26,48 +29,26 @@ export { damageLabel };
     </p>
     @if (groups().length) {
       @for (group of groups(); track group.school) {
-        <h3 class="school">{{ group.school }}</h3>
+        <h3 class="school" [class]="schoolClass(group.school)">{{ group.school }}</h3>
         <ul class="list">
           @for (s of group.spells; track s.spell.id) {
-            <li class="spell">
-              <div class="row">
-                <span class="name">{{ s.spell.name }}</span>
-                <span class="cost">{{ s.spell.magicka }} magicka</span>
-                <app-roll-button
-                  variant="action"
-                  text="Cast"
-                  [label]="'Cast ' + s.spell.name"
-                  [blocked]="s.castProblem"
-                  [run]="cast(s)"
-                />
-              </div>
-              <p class="facts">
-                {{ s.spell.level }} · {{ s.spell.castTime }}
-                @if (s.hitBonus !== null) {
-                  · Hit {{ bonus(s.hitBonus) }}
-                }
-                @if (s.saveDC !== null) {
-                  · {{ s.spell.save }} save DC {{ s.saveDC }}
-                }
-                @for (d of s.damage; track $index) {
-                  · {{ label(d) }}
-                }
-                @if (s.spell.durationTurns) {
-                  · {{ s.spell.durationTurns }} rounds
-                }
-              </p>
+            <li app-spell-row [spell]="s.spell" [facts]="s.facts">
+              <app-roll-button
+                actions
+                variant="action"
+                text="Cast"
+                [label]="'Cast ' + s.spell.name"
+                [blocked]="s.castProblem"
+                [run]="cast(s)"
+              />
               @if (s.castProblem) {
-                <p class="problem">{{ s.castProblem }}</p>
+                <p status class="problem">{{ s.castProblem }}</p>
               }
-              <details>
-                <summary>Description</summary>
-                <p>{{ s.spell.description }}</p>
-                @if (s.known.source === 'bought') {
-                  <p class="facts">Bought for {{ s.known.pricePaid ?? '?' }} gold</p>
-                } @else if (s.known.source === 'added') {
-                  <p class="facts">Added (free)</p>
-                }
-              </details>
+              @if (s.known.source === 'bought') {
+                <p class="note">Bought for {{ s.known.pricePaid ?? '?' }} gold</p>
+              } @else if (s.known.source === 'added') {
+                <p class="note">Added (free)</p>
+              }
             </li>
           }
         </ul>
@@ -96,57 +77,40 @@ export { damageLabel };
       @include muted-small;
     }
     .school {
-      @include group-heading;
-      &:first-child {
+      @include school-heading;
+      &:first-of-type {
         margin-top: 0;
       }
     }
     .list {
-      @include plain-list;
+      @include spell-list;
     }
-    .spell {
-      padding: $space-2 0;
-    }
-    .spell + .spell {
-      border-top: 1px solid $color-brass-dark;
-    }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: $space-2;
-    }
-    .name {
-      flex: 1;
-      color: $color-heading;
-    }
-    .cost,
-    .facts,
+    .note,
     .empty {
       @include muted-small;
     }
-    .facts,
-    .problem {
+    .note {
       margin: $space-1 0;
     }
     .problem {
+      margin: $space-1 0 0;
       font-size: $font-size-small;
       color: $color-error-text;
-    }
-    summary {
-      cursor: pointer;
-      font-size: $font-size-small;
-    }
-    details p {
-      margin: $space-1 0;
     }
   `,
 })
 export class SpellsTab {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
-  protected readonly bonus = formatBonus;
-  protected readonly label = damageLabel;
+  protected readonly schoolClass = schoolClass;
+
+  /** Level, cast time, duration, the caster's hit bonus or save DC, damage. */
+  private facts(s: SpellView): string[] {
+    return spellFacts(s.spell, s.damage.map(damageLabel), {
+      hitBonus: s.hitBonus,
+      saveDC: s.saveDC,
+    });
+  }
 
   /** Schools in the Spellbook's order, spells by level then name. */
   protected readonly groups = computed(() => {
@@ -160,7 +124,8 @@ export class SpellsTab {
           .sort(
             (a, b) =>
               a.spell.levelRank - b.spell.levelRank || a.spell.name.localeCompare(b.spell.name),
-          ),
+          )
+          .map((s) => ({ ...s, facts: this.facts(s) })),
       }))
       .filter((g) => g.spells.length);
   });

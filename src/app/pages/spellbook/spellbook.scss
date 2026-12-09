@@ -83,61 +83,34 @@ h1 {
 .count {
   margin: 0;
 }
-.results {
-  @include plain-list;
-  margin-top: $space-2;
+.school {
+  @include school-heading;
+  font-size: $font-size-h2;
 }
-.results > li + li {
-  border-top: 1px solid $color-brass-dark;
-}
-.row {
-  display: grid;
-  grid-template-columns: minmax(0, 2.5fr) minmax(0, 1fr) minmax(0, 1fr) 4.5rem;
-  gap: $space-2;
-  align-items: baseline;
-  width: 100%;
-  min-height: $touch-target;
-  padding: $space-1 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  &:hover .name,
-  &[aria-expanded='true'] .name {
-    color: $color-heading;
-  }
-  &:focus-visible {
-    @include focus-ring;
-  }
-}
-.meta {
+.continued {
   @include muted-small;
 }
-.num {
-  font-size: $font-size-small;
-  font-variant-numeric: tabular-nums;
-  text-align: right;
-}
-.badge {
-  margin-left: $space-1;
-  padding: 0 $space-1;
-  border: 1px solid $color-brass;
-  font-size: $font-size-small;
-  color: $color-success-text;
-}
-.details {
-  padding: 0 0 $space-3;
-  p {
-    margin: $space-1 0;
-  }
-}
-.learn {
+.results {
+  @include spell-list;
   margin-top: $space-2;
 }
+.price {
+  font-variant-numeric: tabular-nums;
+}
+.badge {
+  padding: 0 $space-1;
+  border: 1px solid $color-brass;
+  color: $color-success-text;
+}
+.learn p,
+.facts,
+.group-text {
+  margin: $space-1 0;
+}
+.row-actions,
 .buttons {
   display: flex;
+  justify-content: flex-end;
   flex-wrap: wrap;
   gap: $space-2;
 }
@@ -156,20 +129,12 @@ h1 {
 .small {
   @include small-button;
 }
-// Narrow screens: name and price on the first line, school and level under them.
-@container (max-width: 34rem) {
-  .row {
-    grid-template-columns: minmax(0, 1fr) auto;
-  }
-  .num {
-    grid-column: 2;
-    grid-row: 1;
-  }
-  .meta {
-    grid-row: 2;
-  }
-  .meta + .meta {
-    grid-column: 2;
-    text-align: right;
-  }
+.small.primary {
+  @include button($primary: true);
+  min-height: $touch-target-compact;
+  padding: 0 $space-2;
+  font-family: $font-body;
+}
+.success {
+  margin: $space-1 0 0;
 }

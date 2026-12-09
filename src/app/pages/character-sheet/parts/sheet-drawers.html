@@ -1,34 +1,3 @@
-<div class="toggles" [class.shifted]="open()" role="group" aria-label="Session">
-  <button
-    #toggleButton
-    type="button"
-    class="toggle"
-    data-drawer="log"
-    aria-controls="drawer-log"
-    [attr.aria-expanded]="open() === 'log'"
-    (click)="toggle('log')"
-  >
-    Combat log
-    @if (unread().log) {
-      <span class="badge">{{ unread().log }}<span class="visually-hidden"> new</span></span>
-    }
-  </button>
-  <button
-    #toggleButton
-    type="button"
-    class="toggle"
-    data-drawer="initiative"
-    aria-controls="drawer-initiative"
-    [attr.aria-expanded]="open() === 'initiative'"
-    (click)="toggle('initiative')"
-  >
-    Initiative
-    @if (unread().initiative) {
-      <span class="badge">{{ unread().initiative }}<span class="visually-hidden"> new</span></span>
-    }
-  </button>
-</div>
-
 <section
   id="drawer-log"
   class="drawer"

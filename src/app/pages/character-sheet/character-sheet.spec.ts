@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
+import { shieldTextLayout } from './parts/ac-shield-geometry';
 import { item, testCharacter } from './logic/testing';
 import { FakeCombatLog, FakeSheetBackend, sheetProviders } from './sheet-testing';
 
@@ -113,22 +114,99 @@ describe('CharacterSheetPage', () => {
     expect(el.querySelector('app-defense-panel')).toBeNull();
   });
 
-  it('shows the AC, initiative and Fortify AC in the header, between name and proficiency', async () => {
+  it('shows rests, AC, initiative, stats and the drawer buttons in the header, in that order', async () => {
     setup();
     const { fixture, el } = await render();
     const header = el.querySelector('app-sheet-header')!;
-    const parts = [...header.querySelectorAll('.identity, .defense, .stats')].map(
-      (e) => e.className,
-    );
-    expect(parts).toEqual(['identity', 'defense', 'stats']);
+    const parts = [...header.querySelector('header')!.children].map((e) => e.classList[0]);
+    expect(parts).toEqual(['identity', 'rests', 'defense', 'stats', 'session', 'save']);
     expect(header.querySelector('app-ac-shield')!.textContent).toContain('Armor class');
     expect(header.textContent).toContain('Fortify AC');
     // The fatigue band moved next to the Fatigue buttons.
     expect(header.querySelector('.stats')!.textContent).not.toContain('Fatigue');
+    // The rests left the Resources panel.
+    expect(el.querySelector('app-resources-panel')!.textContent).not.toContain('Short rest');
 
     header.querySelector<HTMLButtonElement>('app-roll-button button')!.click();
     await fixture.whenStable();
     expect(log.append).toHaveBeenCalledWith(expect.objectContaining({ kind: 'initiative' }));
+  });
+
+  it('places the AC number and label from the shield geometry', async () => {
+    setup();
+    const { el } = await render();
+    const texts = el.querySelectorAll('app-ac-shield svg text');
+    expect([...texts].map((t) => t.textContent!.trim())).toEqual([expect.any(String), 'AC']);
+    const layout = shieldTextLayout();
+    expect(Number(texts[0].getAttribute('y'))).toBeCloseTo(layout.number.y, 5);
+    expect(Number(texts[1].getAttribute('y'))).toBeCloseTo(layout.caption.y, 5);
+    expect(el.querySelector('app-ac-shield svg')!.getAttribute('viewBox')).toBe('0 0 120 140');
+  });
+
+  it('takes a short rest from the header, spending the chosen hit dice', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const rests = el.querySelector('app-rests-control')!;
+    expect(rests.textContent).toContain('Hit dice');
+    const select = rests.querySelector('select')!;
+    select.value = '1';
+    select.dispatchEvent(new Event('change'));
+    button(rests, 'Short rest').click();
+    await fixture.whenStable();
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('Short rest: spent 1 hit die') }),
+    );
+  });
+
+  it('opens the drawers from the header, one at a time; Escape closes and refocuses', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const session = el.querySelector('app-sheet-header .session')!;
+    const logButton = button(session, 'Combat log');
+    const initButton = button(session, 'Initiative');
+    const logDrawer = el.querySelector<HTMLElement>('#drawer-log')!;
+    const initDrawer = el.querySelector<HTMLElement>('#drawer-initiative')!;
+    expect(logButton.getAttribute('aria-controls')).toBe('drawer-log');
+    expect(logButton.getAttribute('aria-expanded')).toBe('false');
+    expect(logDrawer.hidden).toBe(true);
+    // No buttons docked to the screen edge any more.
+    expect(
+      el.querySelector('app-sheet-drawers button.toggle, app-sheet-drawers .toggles'),
+    ).toBeNull();
+
+    logButton.click();
+    await fixture.whenStable();
+    expect(logButton.getAttribute('aria-expanded')).toBe('true');
+    expect(logDrawer.hidden).toBe(false);
+
+    initButton.click();
+    await fixture.whenStable();
+    expect(logDrawer.hidden).toBe(true);
+    expect(initDrawer.hidden).toBe(false);
+
+    initButton.click();
+    await fixture.whenStable();
+    expect(initDrawer.hidden).toBe(true);
+
+    logButton.click();
+    await fixture.whenStable();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+    await fixture.whenStable();
+    expect(logDrawer.hidden).toBe(true);
+    expect(document.activeElement).toBe(logButton);
+  });
+
+  it('counts new log entries on the Combat log button', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const logButton = button(el.querySelector('app-sheet-header .session')!, 'Combat log');
+    expect(logButton.querySelector('.badge')).toBeNull();
+    el.querySelector<HTMLButtonElement>('app-skills-panel app-roll-button button')!.click();
+    await fixture.whenStable();
+    expect(logButton.querySelector('.badge')!.textContent).toContain('1 new');
+    logButton.click();
+    await fixture.whenStable();
+    expect(logButton.querySelector('.badge')).toBeNull();
   });
 
   it("shows the fatigue band, coloured, on the Fatigue buttons' row", async () => {
