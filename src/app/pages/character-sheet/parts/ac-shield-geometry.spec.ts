@@ -6,6 +6,7 @@ import {
   innerOutline,
   Point,
   pointInside,
+  SHIELD_TEXT,
   SHIELD_VIEWBOX,
   shieldTextLayout,
   textBox,
@@ -26,17 +27,26 @@ const overlaps = (a: Box, b: Box) =>
   a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 
 describe('AC shield geometry', () => {
-  it('puts the number at the centre of the inner face, AC right under it', () => {
+  it("puts the number a little above the inner face's centre, AC right under it", () => {
     const [cx, cy] = innerCentroid();
     const { number, caption } = shieldTextLayout();
     expect(cx).toBeCloseTo(60, 5);
-    // The middle of the number's digits is the centroid.
+    // The middle of the number's digits is numberLift above the centroid.
     const digits = textBox(number, 2);
-    expect((digits.top + digits.bottom) / 2).toBeCloseTo(cy, 5);
+    expect((digits.top + digits.bottom) / 2).toBeCloseTo(cy - SHIELD_TEXT.numberLift, 5);
+    expect(SHIELD_TEXT.numberLift).toBeGreaterThan(0);
     expect(caption.x).toBeCloseTo(cx, 5);
     const ac = textBox(caption, 2);
     expect(ac.top).toBeGreaterThan(digits.bottom);
     expect(ac.top - digits.bottom).toBeLessThan(number.size * 0.25);
+  });
+
+  it('leaves "AC" where it was: below where a centred number would end', () => {
+    const [, cy] = innerCentroid();
+    const { number, caption } = shieldTextLayout();
+    const { capHeight, gap, captionSize } = SHIELD_TEXT;
+    const centredBaseline = cy + (number.size * capHeight) / 2;
+    expect(caption.y).toBeCloseTo(centredBaseline + gap + captionSize * capHeight, 5);
   });
 
   it('knows inside from outside', () => {

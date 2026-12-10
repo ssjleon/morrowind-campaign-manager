@@ -30,7 +30,10 @@ const inv = (catalogId: string, equipped = true, quantity = 1): InventoryItem =>
   acquiredBy: 'added',
   pricePaid: null,
   usesSpent: 0,
+  charge: null,
   soul: null,
+  customName: null,
+  customEnchantment: null,
   addedAt: null,
 });
 const piece = (slot: string, equipped = true) => inv(`iron:${slot}`, equipped);

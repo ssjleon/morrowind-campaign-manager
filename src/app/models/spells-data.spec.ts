@@ -138,3 +138,80 @@ describe('spells.json structured fields', () => {
     ]);
   });
 });
+
+describe('spells.json enchanting fields (magnitude, effectDuration, target, constant)', () => {
+  it('gives every spell all four', () => {
+    for (const spell of spells) {
+      expect(spell).toHaveProperty('magnitude');
+      expect(spell).toHaveProperty('effectDuration');
+      expect(['self', 'self-or-other', 'other', 'area']).toContain(spell.target);
+      expect(typeof spell.constant).toBe('boolean');
+    }
+  });
+
+  it('only uses dice and amounts that appear in the text', () => {
+    for (const spell of spells) {
+      const m = spell.magnitude;
+      if (m && 'dice' in m) expect(spell.description).toContain(m.dice);
+      if (m && 'amount' in m) expect(spell.description).toMatch(new RegExp(`\\b${m.amount}\\b`));
+    }
+  });
+
+  it('uses the first damage roll as the magnitude of damage spells', () => {
+    for (const spell of spells.filter((s) => s.damage.length)) {
+      expect(spell.magnitude).toEqual({ dice: spell.damage[0].dice });
+    }
+  });
+
+  it('takes durations from the text: "N rounds" or rolled "XdY rounds"', () => {
+    for (const spell of spells) {
+      const d = spell.effectDuration;
+      if (d && 'dice' in d)
+        expect(spell.description).toMatch(
+          new RegExp(`${d.dice}\\s*(\\(minimum 1\\)\\s*)?rounds`, 'i'),
+        );
+      if (d && 'rounds' in d) expect(spell.description).toMatch(new RegExp(`\\b${d.rounds}\\b`));
+      if (spell.durationTurns) expect(d).toEqual({ rounds: spell.durationTurns });
+    }
+  });
+
+  it('marks as Constant only spells on yourself that last a duration', () => {
+    for (const spell of spells.filter((s) => s.constant)) {
+      expect(['self', 'self-or-other']).toContain(spell.target);
+      expect(spell.effectDuration).not.toBeNull();
+      expect(spell.description).toMatch(/self|yourself|you|caster/i);
+    }
+  });
+
+  it('follows the Armory: Fortify, Resist, shields, Night-Eye, Water Breathing, Feather yes; healing, summons, Invisibility no', () => {
+    for (const id of [
+      'feather',
+      'fire-shield',
+      'night-eye',
+      'water-breathing',
+      'resist-fire',
+      'vitality',
+    ]) {
+      expect(byId(id).constant).toBe(true);
+    }
+    for (const id of [
+      'mothers-kiss',
+      'summon-scamp',
+      'bound-dagger',
+      'invisibility',
+      'regenerate',
+      'firebite',
+    ]) {
+      expect(byId(id).constant).toBe(false);
+    }
+  });
+
+  it('reads examples right', () => {
+    expect(byId('mothers-kiss').magnitude).toEqual({ dice: '3d6' });
+    expect(byId('mothers-kiss').target).toBe('self');
+    expect(byId('feather').magnitude).toEqual({ amount: 20 });
+    expect(byId('feather').effectDuration).toEqual({ rounds: 10 });
+    expect(byId('resist-fire').effectDuration).toEqual({ dice: '1d6' });
+    expect(byId('second-barrier').magnitude).toEqual({ amount: 2 });
+  });
+});

@@ -73,7 +73,27 @@ export interface Spell {
   damage: SpellDamage[];
   /** A fixed duration in rounds (turns); null for none, instant or rolled durations. */
   durationTurns: number | null;
+  /**
+   * The spell's main strength, for scaling an enchantment down: dice ("3d6", the first
+   * damage roll for damage spells) or a fixed amount (Feather 20 points, +2 AC); null when
+   * there is nothing to scale.
+   */
+  magnitude: SpellMagnitude | null;
+  /** How long it lasts in combat, fixed or rolled; null for instant or open-ended effects. */
+  effectDuration: SpellDuration | null;
+  /** Who it is cast on. */
+  target: SpellTarget;
+  /**
+   * Can be a Constant enchantment (Armory): cast on yourself and lasting a duration
+   * (Fortify, Resist, elemental shields, Night-Eye, Water Breathing, Feather...); not
+   * healing, summoning, bound items, Invisibility or other one-off effects.
+   */
+  constant: boolean;
 }
+
+export type SpellMagnitude = { dice: string } | { amount: number };
+export type SpellDuration = { rounds: number } | { dice: string };
+export type SpellTarget = 'self' | 'self-or-other' | 'other' | 'area';
 
 export interface SpellsData extends SourcedFile {
   levels: SpellLevel[];

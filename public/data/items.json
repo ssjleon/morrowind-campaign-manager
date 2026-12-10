@@ -17920,6 +17920,15 @@
       "description": "Empty. Holds a soul worth up to 600. A filled gem costs its empty price + the soul's value × 5."
     },
     {
+      "id": "blank-parchment",
+      "name": "Blank Parchment",
+      "category": "tool",
+      "toolType": "parchment",
+      "weight": null,
+      "price": 5,
+      "description": "A blank sheet for enchanting a scroll (Cast Once). Can hold a spell of any level. Becomes the scroll on a success; on a failure only the soul gem breaks and the parchment is kept."
+    },
+    {
       "id": "azuras-star",
       "name": "Azura's Star",
       "category": "tool",

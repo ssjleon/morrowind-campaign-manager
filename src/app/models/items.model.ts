@@ -173,7 +173,14 @@ export interface IngredientItem extends ItemBase {
   where: string;
 }
 
-export type ToolType = 'alchemy apparatus' | 'lockpick' | 'probe' | 'repair tool' | 'soul gem';
+export type ToolType =
+  | 'alchemy apparatus'
+  | 'lockpick'
+  | 'probe'
+  | 'repair tool'
+  | 'soul gem'
+  /** Blank Parchment: enchanted into a scroll (Cast Once). */
+  | 'parchment';
 
 export interface ToolItem extends ItemBase {
   category: 'tool';

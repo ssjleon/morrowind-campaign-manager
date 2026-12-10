@@ -39,6 +39,12 @@ export interface Shield {
   name: string;
   type: ArmorType;
   ac: number;
+  /**
+   * The material rating R (Armory: "A shield uses its material's rating"), from the armor
+   * set of the same material; decided for shields without one (Nordic Leather, Riekling,
+   * Goblin 1; Guard 3 like Bonemold; Dragonscale 3; Imperial 4 like Imperial Steel).
+   */
+  rating: number;
   tower: boolean;
   weight: number;
   durability: number;

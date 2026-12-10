@@ -54,11 +54,20 @@ rules_version = '2';
 // Subcollection: characters/{id}/inventory, one document per item (inventory.model.ts):
 //   { catalogId: string 1-80, quantity: int 1-999, equipped: bool,
 //     acquiredBy: 'bought' | 'added', pricePaid: int >= 0 (bought) or null (added),
-//     usesSpent: int 0-1000, soul: null or int 1-1000 (filled soul gems), addedAt: timestamp }
-//   The owner of an active character creates items (unequipped, nothing spent, addedAt =
-//   server time; a soul only on a gem split off a stack to be filled), changes only equipped, a lower quantity, usesSpent and soul,
-//   and deletes them. Buying is one batch: the item, the gold on the character and the
-//   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
+//     usesSpent: int 0-1000 (enchantments counted in uses),
+//     charge: null (full) or int 0-100000 (current charge of a charged enchantment),
+//     soul: null or int 1-1000 (filled soul gems),
+//     customName: null or string 1-40, customEnchantment: null or map (a player-made
+//     enchanted item or scroll: kind, spells (1-2: spellId, magnitude, duration),
+//     fullCharge, costPerUse, saveDC, spellAttack), both null or both set,
+//     addedAt: timestamp }
+//   Older documents have no charge / customName / customEnchantment (read as null).
+//   The owner of an active character creates items (unequipped, nothing spent, full
+//   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
+//   custom name and enchantment only on a newly made item), changes only equipped, a lower
+//   quantity, usesSpent, charge and soul (never the name or the enchantment), and deletes
+//   them. Buying and enchanting are one batch each: the items, the gold on the character
+//   and the log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
 //
 // Subcollection: characters/{id}/log, the solo combat log (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
@@ -363,25 +372,62 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
+    // A spell's chosen strength or duration: a whole number, dice text ("2d6"), or null.
+    function isChoicePart(value) {
+      return value == null || isIntBetween(value, 1, 1000)
+        || (value is string && value.size() >= 3 && value.size() <= 12);
+    }
+
+    function isEnchantedSpell(spell) {
+      return spell is map
+        && spell.keys().hasOnly(['spellId', 'magnitude', 'duration'])
+        && spell.keys().size() == 3
+        && spell.spellId is string && spell.spellId.size() >= 1 && spell.spellId.size() <= 80
+        && isChoicePart(spell.magnitude) && isChoicePart(spell.duration);
+    }
+
+    // A player-made enchantment (inventory.model.ts CustomEnchantment).
+    function isCustomEnchantment(e) {
+      return e is map
+        && e.keys().hasOnly(['kind', 'spells', 'fullCharge', 'costPerUse', 'saveDC',
+                             'spellAttack'])
+        && e.keys().size() == 6
+        && e.kind in ['strikes', 'used', 'constant', 'scroll']
+        && e.spells is list && e.spells.size() >= 1 && e.spells.size() <= 2
+        && isEnchantedSpell(e.spells[0])
+        && (e.spells.size() == 1 || isEnchantedSpell(e.spells[1]))
+        && isIntBetween(e.fullCharge, 1, 2000)
+        && isIntBetween(e.costPerUse, 1, 2000)
+        && isIntBetween(e.saveDC, 0, 40)
+        && isIntBetween(e.spellAttack, -10, 30);
+    }
+
     function isNewInventoryItem(data) {
       return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
-                                  'pricePaid', 'usesSpent', 'soul', 'addedAt'])
-        && data.keys().size() == 8
+                                  'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
+                                  'customEnchantment', 'addedAt'])
+        && data.keys().size() == 11
         && data.catalogId is string && data.catalogId.size() >= 1 && data.catalogId.size() <= 80
         && isIntBetween(data.quantity, 1, 999)
         && data.equipped == false
         && ((data.acquiredBy == 'bought' && data.pricePaid is int && data.pricePaid >= 0)
             || (data.acquiredBy == 'added' && data.pricePaid == null))
         && data.usesSpent == 0
+        && data.charge == null
         && (data.soul == null || isIntBetween(data.soul, 1, 1000))
+        && ((data.customName == null && data.customEnchantment == null)
+            || (isShortString(data.customName, 40) && data.customName.size() >= 1
+                && isCustomEnchantment(data.customEnchantment)))
         && data.addedAt == request.time;
     }
 
     function isValidInventoryUpdate(before, after) {
-      return after.diff(before).affectedKeys().hasOnly(['equipped', 'quantity', 'usesSpent', 'soul'])
+      return after.diff(before).affectedKeys()
+          .hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul'])
         && after.equipped is bool
         && after.quantity is int && after.quantity >= 1 && after.quantity <= before.quantity
         && isIntBetween(after.usesSpent, 0, 1000)
+        && (after.get('charge', null) == null || isIntBetween(after.charge, 0, 100000))
         && (after.soul == null || isIntBetween(after.soul, 1, 1000));
     }
 

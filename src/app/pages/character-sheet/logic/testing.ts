@@ -3,12 +3,14 @@
  * Only specs import this file, so the JSON never reaches the app bundle.
  */
 import armorJson from '../../../../../public/data/armor.json';
+import classesJson from '../../../../../public/data/classes.json';
 import itemsJson from '../../../../../public/data/items.json';
 import rulesJson from '../../../../../public/data/rules.json';
 import weaponsJson from '../../../../../public/data/weapons.json';
 import {
   ArmorData,
   Character,
+  ClassesData,
   CreationChoices,
   InventoryItem,
   ItemsData,
@@ -26,6 +28,7 @@ export const sheetData: SheetData = {
   weapons: weaponsJson as WeaponsData,
   armor: armorJson as ArmorData,
   rules: rulesJson as unknown as RulesData,
+  casterTracks: (classesJson as unknown as ClassesData).casterTracks,
 };
 
 /**
@@ -86,7 +89,10 @@ export function item(
     acquiredBy: 'added',
     pricePaid: null,
     usesSpent: 0,
+    charge: null,
     soul: null,
+    customName: null,
+    customEnchantment: null,
     addedAt: null,
     ...overrides,
     id: `item-${++nextItem}`,

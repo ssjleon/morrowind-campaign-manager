@@ -1,5 +1,5 @@
-import spellsJson from '../../../../../public/data/spells.json';
-import { SpellsData } from '../../../models';
+import spellsJson from '../../../../public/data/spells.json';
+import { SpellsData } from '../../models';
 import {
   emptySpellFilters,
   filterSpells,

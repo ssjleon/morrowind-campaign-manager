@@ -24,12 +24,52 @@ export interface InventoryItem {
   acquiredBy: AcquiredBy;
   /** Gold paid for the whole stack; null when added. */
   pricePaid: number | null;
-  /** Enchantment uses spent (strikes / used); 0 when full. */
+  /**
+   * Uses spent, only for enchantments counted in uses ("3 per day", artifacts without a
+   * charge); 0 when full. Older documents used it for charged items too: rules/enchantment.ts
+   * turns that into charge (currentCharge), and the next write sets `charge` and 0 here.
+   */
   usesSpent: number;
+  /**
+   * Current charge of an enchantment measured in charge (a charge and a cost per use);
+   * null when full (or not charged). Uses left = floor(charge ÷ cost per use).
+   */
+  charge: number | null;
   /** A filled soul gem: the trapped soul's value; null when empty (or not a gem). */
   soul: number | null;
+  /** A player-made enchanted item or scroll: its name (1-40 characters); null otherwise. */
+  customName: string | null;
+  /** The enchantment the player made (rules/enchanting.ts); never changes once made. */
+  customEnchantment: CustomEnchantment | null;
   /** When it was added (server time). */
   addedAt: Date | null;
+}
+
+export type CustomEnchantmentKind = 'strikes' | 'used' | 'constant' | 'scroll';
+
+/** A spell bound into an item, at the strength and duration the maker chose. */
+export interface EnchantedSpell {
+  spellId: string;
+  /**
+   * The chosen strength: dice text ("2d6", "1d4") for a spell rolled in dice, a number for a
+   * fixed amount (Feather 20 points), null when the spell has no strength to scale.
+   */
+  magnitude: string | number | null;
+  /** The chosen duration: rounds, dice text for a rolled duration, null for none/Constant. */
+  duration: string | number | null;
+}
+
+/** An enchantment made by the player (Armory, "Making an enchanted item"). */
+export interface CustomEnchantment {
+  kind: CustomEnchantmentKind;
+  /** One or two spells; both go off together. */
+  spells: EnchantedSpell[];
+  /** Charge when full: the soul's value (+ cost per use with Master Enchanter). */
+  fullCharge: number;
+  costPerUse: number;
+  /** The maker's save DC and spell attack, fixed when it was made. */
+  saveDC: number;
+  spellAttack: number;
 }
 
 /** What the app sends to create an item: addedAt is the server's time. */
@@ -37,5 +77,5 @@ export type NewInventoryItem = Omit<InventoryItem, 'addedAt'>;
 
 /** The fields the player may change on an item they own (firestore.rules). */
 export type InventoryItemChange = Partial<
-  Pick<InventoryItem, 'equipped' | 'quantity' | 'usesSpent' | 'soul'>
+  Pick<InventoryItem, 'equipped' | 'quantity' | 'usesSpent' | 'charge' | 'soul'>
 >;

@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
+import { ItemUses } from '../../../rules/enchantment';
 import { InventoryActions } from '../inventory-actions';
 import { InventoryRow, useVerb } from '../logic/items';
 import { SheetStore } from '../sheet-store';
@@ -37,6 +38,9 @@ let nextId = 0;
           <span class="tag">Soul {{ row().soul }}</span>
         }
       </span>
+      @if (row().baseName; as base) {
+        <span class="muted base">{{ base }}</span>
+      }
       <span class="muted"
         >{{ row().detail }}{{ row().detail ? ' · ' : '' }}{{ row().weight }} lb</span
       >
@@ -47,7 +51,7 @@ let nextId = 0;
         <p class="enchant">
           <span class="kind">{{ kindLabel(e.kind) }}:</span> {{ e.text }}
           @if (row().uses; as u) {
-            <span class="uses">Uses {{ u.left }}/{{ u.max }}</span>
+            <span class="uses">{{ usesText(u) }}</span>
           }
         </p>
       }
@@ -83,6 +87,12 @@ let nextId = 0;
             text="Recharge"
             [label]="'Recharge with ' + row().name"
             [run]="recharge"
+          />
+          <app-roll-button
+            variant="action"
+            text="Enchant…"
+            [label]="'Enchant an item or write a scroll with ' + row().name"
+            [run]="enchant"
           />
         }
       }
@@ -200,6 +210,13 @@ export class InventoryItemRow {
     return entry ? useVerb(entry) : null;
   });
 
+  /** "Charge 280/400 · 7 of 10 uses", or "Uses 2/3" for a counted enchantment. */
+  protected usesText(u: ItemUses): string {
+    return u.kind === 'charge'
+      ? `Charge ${u.charge}/${u.full} · ${u.left} of ${u.max} uses`
+      : `Uses ${u.left}/${u.max}`;
+  }
+
   protected kindLabel(kind: string): string {
     return KIND_LABEL[kind] ?? kind;
   }
@@ -208,6 +225,7 @@ export class InventoryItemRow {
   protected readonly use = () => this.actions.use(this.row());
   protected readonly read = () => this.actions.readScroll(this.row());
   protected readonly recharge = () => this.actions.recharge(this.row());
+  protected readonly enchant = () => this.actions.enchant(this.row());
 
   protected async run(action: () => Promise<string | null>): Promise<void> {
     if (this.busy()) return;

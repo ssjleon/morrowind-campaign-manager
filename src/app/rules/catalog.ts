@@ -17,6 +17,7 @@ import {
   ArmorSlot,
   ArmorType,
   ClothingSlot,
+  EnchantedSpell,
   EnchantmentKind,
   Item,
   ItemArmorSlot,
@@ -29,6 +30,12 @@ import {
   WeaponSkill,
   WeaponsData,
 } from '../models';
+import {
+  capacityFromMaterial,
+  capacityFromQuality,
+  capacityFromRating,
+  PARCHMENT_CAPACITY,
+} from './enchant-capacity';
 
 export type CatalogCategory = ItemCategory;
 export type CatalogRarity = ItemRarity;
@@ -100,6 +107,8 @@ export interface CatalogScroll {
   readDC: number;
   saveDC: number;
   spellAttack: number;
+  /** A homemade scroll: its spells at the strength and duration the maker chose. */
+  spells?: EnchantedSpell[];
 }
 
 export interface CatalogEntry {
@@ -128,6 +137,13 @@ export interface CatalogEntry {
   soulCapacity: number | null;
   /** Azura's Star: emptied instead of used up. */
   reusableGem: boolean;
+  /** Armor and shields: the material rating R (an enchanted one: its base item's). */
+  armorRating: number | null;
+  /**
+   * The highest spell level rank (1 Novice ... 5 Master) the item can be enchanted with;
+   * null when it can't be (already enchanted, or not an item that takes enchantments).
+   */
+  enchantCapacity: number | null;
   // Filter fields (null when they don't apply).
   skill: WeaponSkill | null;
   armorType: ArmorType | null;
@@ -162,6 +178,8 @@ function blank(
     scroll: null,
     soulCapacity: null,
     reusableGem: false,
+    armorRating: null,
+    enchantCapacity: null,
     skill: null,
     armorType: null,
     slot: null,
@@ -235,6 +253,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
       weapon: w,
       skill: w.skill,
       material: w.material,
+      enchantCapacity: capacityFromMaterial(w.material, weapons.materials),
       slot: w.hands === 2 ? 'two-handed' : 'one-handed',
     });
   }
@@ -248,6 +267,10 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
       skill: 'Marksman',
       slot: a.kind,
       material: a.name.replace(/ (Arrow|Bolt)$/, ''),
+      enchantCapacity: capacityFromMaterial(
+        a.name.replace(/ (Arrow|Bolt)$/, ''),
+        weapons.materials,
+      ),
     });
   }
   for (const set of armor.armorSets) {
@@ -262,6 +285,8 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
         armorType: set.type,
         slot: SLOT_LABEL[piece.slot],
         material: set.name,
+        armorRating: set.rating,
+        enchantCapacity: capacityFromRating(set.rating),
       });
     }
   }
@@ -276,6 +301,8 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
       armorType: s.type,
       slot: s.tower ? 'Tower shield' : 'Shield',
       material: s.name.replace(/ (Tower )?Shield$/, ''),
+      armorRating: s.rating,
+      enchantCapacity: capacityFromRating(s.rating),
     });
   }
   return out;
@@ -371,6 +398,8 @@ function itemEntry(
         armorType: item.armorType,
         slot: pieces === 2 ? 'Gauntlets (pair)' : SLOT_LABEL[slot],
         material: from?.material ?? null,
+        armorRating: from?.armorRating ?? null,
+        enchantCapacity: item.enchantment ? null : (from?.enchantCapacity ?? null),
       };
     }
     case 'shield': {
@@ -384,6 +413,8 @@ function itemEntry(
         armorType: item.armorType,
         slot: from?.slot ?? 'Shield',
         material: from?.material ?? null,
+        armorRating: from?.armorRating ?? null,
+        enchantCapacity: item.enchantment ? null : (from?.enchantCapacity ?? null),
       };
     }
     case 'clothing':
@@ -394,6 +425,7 @@ function itemEntry(
         clothingSlot: item.slot,
         slot: item.slot,
         quality: item.quality ?? null,
+        enchantCapacity: item.enchantment ? null : capacityFromQuality(item.quality),
       };
     case 'potion':
     case 'poison':
@@ -428,6 +460,7 @@ function itemEntry(
         quality: item.grade ?? null,
         soulCapacity: capacity,
         reusableGem: gem && item.rarity === 'artifact',
+        enchantCapacity: item.toolType === 'parchment' ? PARCHMENT_CAPACITY : null,
       };
     }
     case 'scroll':

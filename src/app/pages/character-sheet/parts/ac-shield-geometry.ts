@@ -110,8 +110,10 @@ export function boxInside(box: Box, outline = innerOutline()): boolean {
 export const SHIELD_TEXT = {
   numberSize: 46,
   captionSize: 17,
-  /** Gap between the number and "AC". */
+  /** Gap between the number and "AC" (before the number is lifted). */
   gap: 5,
+  /** How far the number sits above the centre of the inner face; "AC" doesn't move. */
+  numberLift: 4,
   /** Height of digits and capitals, as a share of the font size. */
   capHeight: 0.7,
   /** Width of one digit or capital, as a share of the font size (generous). */
@@ -132,16 +134,17 @@ export interface ShieldTextLayout {
 }
 
 /**
- * The number centred on the inner face's centre, "AC" just below it. Baselines, so the
- * position doesn't depend on the browser's support for dominant-baseline.
+ * The number a little above the inner face's centre (`numberLift`), "AC" below where a
+ * centred number would end. Baselines, so the position doesn't depend on the browser's
+ * support for dominant-baseline.
  */
 export function shieldTextLayout(): ShieldTextLayout {
-  const { numberSize, captionSize, gap, capHeight } = SHIELD_TEXT;
+  const { numberSize, captionSize, gap, capHeight, numberLift } = SHIELD_TEXT;
   const [cx, cy] = innerCentroid();
-  const numberBaseline = cy + (numberSize * capHeight) / 2;
-  const captionBaseline = numberBaseline + gap + captionSize * capHeight;
+  const centredBaseline = cy + (numberSize * capHeight) / 2;
+  const captionBaseline = centredBaseline + gap + captionSize * capHeight;
   return {
-    number: { x: cx, y: numberBaseline, size: numberSize },
+    number: { x: cx, y: centredBaseline - numberLift, size: numberSize },
     caption: { x: cx, y: captionBaseline, size: captionSize },
   };
 }

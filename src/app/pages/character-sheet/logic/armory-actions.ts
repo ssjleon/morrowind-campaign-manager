@@ -7,10 +7,12 @@
 import { InventoryItem, InventoryItemChange, NewInventoryItem, WithId } from '../../../models';
 import { CatalogEntry } from '../../../rules/catalog';
 import {
-  maxUses,
-  rechargeRegain,
+  chargeAfterLongRest,
+  chargeAfterRecharge,
+  chargeChange,
+  isSpent,
+  itemUses,
   soulProblem,
-  usesLeft,
   usesSpentAfterLongRest,
 } from '../../../rules/enchantment';
 import { LogLine } from './actions';
@@ -71,7 +73,10 @@ function newItem(
     acquiredBy,
     pricePaid,
     usesSpent: 0,
+    charge: null,
     soul: null,
+    customName: null,
+    customEnchantment: null,
   };
 }
 
@@ -166,22 +171,31 @@ export function useItem(
   };
 }
 
-/** Spend one use of an equipped item's Strikes or Used enchantment. */
+/**
+ * Spend one use of an equipped item's Strikes or Used enchantment: its cost per use in
+ * charge (refused when the charge is short), or one use of a counted enchantment.
+ */
 export function useCharge(
   entry: CatalogEntry,
   item: WithId<InventoryItem>,
   characterName: string,
 ): InventoryResult {
-  const max = maxUses(entry);
-  if (max === null) return { problem: `${entry.name} has no uses to count` };
-  const left = usesLeft(max, item.usesSpent);
-  if (left < 1) return { problem: `${entry.name} has no uses left: recharge it or rest` };
+  const uses = itemUses(entry, item);
+  if (!uses) return { problem: `${entry.name} has no uses to count` };
+  if (uses.left < 1) {
+    const short = uses.kind === 'charge' ? ` (charge ${uses.charge}, needs ${uses.cost})` : '';
+    return { problem: `${entry.name} has no uses left${short}: recharge it or rest` };
+  }
+  const change =
+    uses.kind === 'charge'
+      ? chargeChange(uses.charge - uses.cost, uses.full)
+      : { usesSpent: item.usesSpent + 1 };
   const kind = entry.enchantment!.kind === 'strikes' ? 'struck with' : 'used';
   return {
     commit: {
-      update: [{ id: item.id, change: { usesSpent: item.usesSpent + 1 } }],
+      update: [{ id: item.id, change }],
       log: itemLine(
-        `${characterName} ${kind} ${entry.name}'s enchantment (${left - 1}/${max} uses left)`,
+        `${characterName} ${kind} ${entry.name}'s enchantment (${uses.left - 1}/${uses.max} uses left)`,
         entry.enchantment!.text,
       ),
     },
@@ -198,13 +212,16 @@ export function longRestCharges(
   proficientInEnchant: boolean,
 ): InventoryResult | null {
   const update = items.flatMap((item) => {
-    if (item.usesSpent < 1 || maxUses(entryOf(item)) === null) return [];
-    return [
-      {
-        id: item.id,
-        change: { usesSpent: usesSpentAfterLongRest(item.usesSpent, proficientInEnchant) },
-      },
-    ];
+    const uses = itemUses(entryOf(item), item);
+    if (!uses || !isSpent(uses)) return [];
+    const change =
+      uses.kind === 'charge'
+        ? chargeChange(
+            chargeAfterLongRest(uses.charge, uses.full, uses.cost, proficientInEnchant),
+            uses.full,
+          )
+        : { usesSpent: usesSpentAfterLongRest(item.usesSpent, proficientInEnchant) };
+    return [{ id: item.id, change }];
   });
   if (!update.length) return null;
   const regain = proficientInEnchant ? 2 : 1;
@@ -244,9 +261,25 @@ export function fillGem(
 }
 
 /**
+ * What happens to a soul gem whose soul was used (or lost): used up, except Azura's Star,
+ * which is emptied. With `kept` (Soul Saver after a failure) nothing happens to it.
+ */
+export function gemSpent(
+  gem: CatalogEntry,
+  gemDoc: WithId<InventoryItem>,
+  kept = false,
+): Pick<InventoryCommit, 'update' | 'remove'> {
+  if (kept) return { update: [], remove: [] };
+  return gem.reusableGem
+    ? { update: [{ id: gemDoc.id, change: { soul: null } }], remove: [] }
+    : takeFrom([gemDoc], 1);
+}
+
+/**
  * Recharging with a soul gem (an action and a DC 10 Enchant check, rolled by the caller).
- * Success: the item regains floor(soul ÷ cost per use) uses, never above full. Either
- * way the gem is used up, except Azura's Star, which is emptied.
+ * Success: the item regains charge equal to the soul's value, never above full. Either
+ * way the gem is used up, except Azura's Star, which is emptied; after a failure Soul
+ * Saver (`soulSaved`) keeps the soul in the gem.
  */
 export function recharge(
   gem: CatalogEntry,
@@ -255,24 +288,23 @@ export function recharge(
   targetDoc: WithId<InventoryItem>,
   success: boolean,
   characterName: string,
+  soulSaved = false,
 ): InventoryResult {
   if (gemDoc.soul === null) return { problem: `This ${gem.name} is empty` };
-  const max = maxUses(target);
-  if (max === null || !target.enchantment?.costPerUse) {
-    return { problem: `${target.name} can't be recharged` };
-  }
-  if (targetDoc.usesSpent < 1) return { problem: `${target.name} is fully charged` };
+  const uses = itemUses(target, targetDoc);
+  if (!uses || uses.kind !== 'charge') return { problem: `${target.name} can't be recharged` };
+  if (uses.charge >= uses.full) return { problem: `${target.name} is fully charged` };
 
-  const gemChange: Pick<InventoryCommit, 'update' | 'remove'> = gem.reusableGem
-    ? { update: [{ id: gemDoc.id, change: { soul: null } }], remove: [] }
-    : takeFrom([gemDoc], 1);
+  const gemChange = gemSpent(gem, gemDoc, !success && soulSaved);
   const update = [...(gemChange.update ?? [])];
   let text: string;
   if (success) {
-    const regain = rechargeRegain(target, targetDoc.usesSpent, gemDoc.soul);
-    const spent = targetDoc.usesSpent - regain;
-    update.push({ id: targetDoc.id, change: { usesSpent: spent } });
-    text = `${characterName} recharged ${target.name} with a soul of ${gemDoc.soul}: +${regain} use${regain === 1 ? '' : 's'} (${usesLeft(max, spent)}/${max})`;
+    const charge = chargeAfterRecharge(uses.charge, uses.full, gemDoc.soul);
+    update.push({ id: targetDoc.id, change: chargeChange(charge, uses.full) });
+    const left = Math.floor(charge / uses.cost);
+    text = `${characterName} recharged ${target.name} with a soul of ${gemDoc.soul}: charge ${charge}/${uses.full}, ${left} of ${uses.max} uses`;
+  } else if (soulSaved) {
+    text = `${characterName} failed to recharge ${target.name}: Soul Saver keeps the soul of ${gemDoc.soul} in the gem`;
   } else {
     text = `${characterName} failed to recharge ${target.name}: the soul of ${gemDoc.soul} is lost`;
   }

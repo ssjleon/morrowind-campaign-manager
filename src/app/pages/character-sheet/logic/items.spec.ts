@@ -20,7 +20,7 @@ describe('inventoryRows', () => {
       [
         item('firebite-club'),
         item('firebite-club', { equipped: true }),
-        item('firebite-club', { usesSpent: 2 }),
+        item('firebite-club', { charge: 8 }),
         item('petty-soul-gem'),
         item('petty-soul-gem', { soul: 20 }),
       ],
@@ -29,7 +29,14 @@ describe('inventoryRows', () => {
     expect(rows.length).toBe(5);
     expect(rows[0].equipped).toBe(true);
     expect(rows.find((r) => r.soul === 20)).toBeTruthy();
-    expect(rows.find((r) => r.uses?.left === 8)?.uses).toEqual({ left: 8, max: 10 });
+    expect(rows.find((r) => r.uses?.left === 8)?.uses).toEqual({
+      kind: 'charge',
+      charge: 8,
+      full: 10,
+      cost: 1,
+      left: 8,
+      max: 10,
+    });
   });
 
   it('weighs the whole row, with items without a weight as 0', () => {

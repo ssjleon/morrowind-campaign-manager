@@ -4,7 +4,8 @@ import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Character, InventoryItem, WithId } from '../../models';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
-import { equipProblem } from '../../rules/equipment';
+import { withCustomEntries } from '../../rules/enchanting';
+import { entryOf, equipProblem } from '../../rules/equipment';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
@@ -59,7 +60,13 @@ export class SheetStore {
   readonly inventoryState = signal<ChannelState>('loading');
   /** The Armory catalog: weapons and armor at first, items.json once it is needed. */
   readonly catalogEntries = signal<CatalogEntry[]>([]);
-  readonly catalog = computed(() => indexCatalog(this.catalogEntries()));
+  private readonly spellsById = computed(
+    () => new Map((this.data()?.spells.spells ?? []).map((s) => [s.id, s])),
+  );
+  /** The catalog index, plus one entry per player-made item (its custom name and enchantment). */
+  readonly catalog = computed(() =>
+    withCustomEntries(indexCatalog(this.catalogEntries()), this.items(), this.spellsById()),
+  );
   readonly catalogState = signal<CatalogState>('base');
   /** One-off messages for the page's live region (e.g. a failed log write). */
   readonly notice = signal<string | null>(null);
@@ -163,6 +170,7 @@ export class SheetStore {
       ...files,
       races: files.races.races,
       classes: files.classes.classes,
+      casterTracks: files.classes.casterTracks,
       birthsigns: files.birthsigns.birthsigns,
     }));
   }
@@ -310,7 +318,7 @@ export class SheetStore {
     if (!view) return null;
     const proficient = view.skills.find((s) => s.skill.id === 'enchant')?.proficient ?? false;
     const catalog = this.catalog();
-    const result = longRestCharges(this.items(), (i) => catalog.get(i.catalogId), proficient);
+    const result = longRestCharges(this.items(), (i) => entryOf(i, catalog), proficient);
     return result ? this.commitInventory(result) : null;
   }
 

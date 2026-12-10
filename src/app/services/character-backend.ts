@@ -28,6 +28,7 @@ import {
 import { firestore } from '../core/firebase';
 import {
   Character,
+  CustomEnchantment,
   CharacterDoc,
   DraftToSave,
   InventoryItem,
@@ -67,6 +68,30 @@ function toCharacter(snapshot: DocumentSnapshot<DocumentData>): WithId<Character
   } as WithId<CharacterDoc>;
 }
 
+/** A stored custom enchantment, or null when it is missing or unreadable. */
+function toCustomEnchantment(value: unknown): CustomEnchantment | null {
+  if (!value || typeof value !== 'object') return null;
+  const e = value as Record<string, unknown>;
+  const kinds = ['strikes', 'used', 'constant', 'scroll'];
+  if (!kinds.includes(e['kind'] as string) || !Array.isArray(e['spells'])) return null;
+  const num = (v: unknown) => (typeof v === 'number' ? v : 0);
+  const part = (v: unknown) => (typeof v === 'number' || typeof v === 'string' ? v : null);
+  return {
+    kind: e['kind'] as CustomEnchantment['kind'],
+    spells: (e['spells'] as Record<string, unknown>[])
+      .filter((s) => s && typeof s['spellId'] === 'string')
+      .map((s) => ({
+        spellId: s['spellId'] as string,
+        magnitude: part(s['magnitude']),
+        duration: part(s['duration']),
+      })),
+    fullCharge: num(e['fullCharge']),
+    costPerUse: num(e['costPerUse']),
+    saveDC: num(e['saveDC']),
+    spellAttack: num(e['spellAttack']),
+  };
+}
+
 /**
  * An inventory document as the app uses it, or null for a document it can't read (e.g.
  * one written before items pointed at the catalog). Missing counters default to 0 / null.
@@ -81,7 +106,10 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     acquiredBy: data['acquiredBy'] === 'bought' ? 'bought' : 'added',
     pricePaid: typeof data['pricePaid'] === 'number' ? data['pricePaid'] : null,
     usesSpent: typeof data['usesSpent'] === 'number' ? data['usesSpent'] : 0,
+    charge: typeof data['charge'] === 'number' ? data['charge'] : null,
     soul: typeof data['soul'] === 'number' ? data['soul'] : null,
+    customName: typeof data['customName'] === 'string' ? data['customName'] : null,
+    customEnchantment: toCustomEnchantment(data['customEnchantment']),
     addedAt: added instanceof Timestamp ? added.toDate() : null,
   };
 }

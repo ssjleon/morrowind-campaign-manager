@@ -45,3 +45,33 @@ describe('items.json', () => {
     }
   });
 });
+
+describe('Blank Parchment', () => {
+  it('is a 5 gold tool of type parchment (Armory: holds a spell of any level)', () => {
+    const parchment = items.find((i) => i.id === 'blank-parchment');
+    expect(parchment).toMatchObject({ category: 'tool', toolType: 'parchment', price: 5 });
+  });
+});
+
+describe('armor.json shield ratings', () => {
+  const setRating = new Map(armor.armorSets.map((s) => [s.name, s.rating]));
+
+  it('gives every shield its material set rating (Armory: "a shield uses its material\'s rating")', () => {
+    for (const shield of armor.shields) {
+      expect(shield.rating).toBeGreaterThanOrEqual(1);
+      expect(shield.rating).toBeLessThanOrEqual(8);
+      const material = shield.name.replace(/ (Tower )?Shield$/, '');
+      if (setRating.has(material)) expect(shield.rating).toBe(setRating.get(material));
+    }
+  });
+
+  it('uses the decided ratings for shields without an armor set', () => {
+    const rating = (name: string) => armor.shields.find((s) => s.name === name)!.rating;
+    expect(rating('Nordic Leather Shield')).toBe(1);
+    expect(rating('Riekling Shield')).toBe(1);
+    expect(rating('Goblin Buckler')).toBe(1);
+    expect(rating('Hlaalu / Redoran / Telvanni Guard Shield')).toBe(3);
+    expect(rating('Dragonscale Tower Shield')).toBe(3);
+    expect(rating('Imperial Shield')).toBe(4);
+  });
+});

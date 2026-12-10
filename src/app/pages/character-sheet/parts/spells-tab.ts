@@ -1,10 +1,16 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { formatParts } from '../../../rules/roll-parts';
 import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
 import { castSpell } from '../logic/actions';
 import { SpellView } from '../logic/derive';
+import {
+  emptySpellListFilters,
+  SpellListFilters,
+  spellListOptions,
+  spellListPage,
+} from '../logic/spell-list';
 import { damageLabel } from '../logic/spell-text';
 import { refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
@@ -13,7 +19,8 @@ import { RollButton } from './roll-button';
 export { damageLabel };
 
 /**
- * The known spells grouped by school (a heading underlined in the school's colour), one
+ * The known spells, searchable and filtered by school, level and "Castable now", 10 per
+ * page, grouped by school (a heading underlined in the school's colour), one
  * `app-spell-row` each: name, cost and Cast, then level, cast time, duration, hit bonus or
  * save DC and damage. Cast pays the magicka, then offers the hit roll or the damage.
  */
@@ -27,12 +34,69 @@ export { damageLabel };
       >
       <span class="hint">Buy or add spells</span>
     </p>
-    @if (groups().length) {
-      @for (group of groups(); track group.school) {
-        <h3 class="school" [class]="schoolClass(group.school)">{{ group.school }}</h3>
+    @if (store.view()!.spells.length) {
+      <form class="filters" role="search" (submit)="$event.preventDefault()">
+        <div class="field search">
+          <label for="known-spell-search">Search</label>
+          <input
+            id="known-spell-search"
+            type="search"
+            placeholder="Spell name"
+            [value]="filters().search"
+            (input)="update({ search: $any($event.target).value })"
+          />
+        </div>
+        <div class="field">
+          <label for="known-spell-school">School</label>
+          <select
+            id="known-spell-school"
+            [value]="filters().school"
+            (change)="update({ school: $any($event.target).value })"
+          >
+            <option value="">All</option>
+            @for (school of options().schools; track school) {
+              <option [value]="school">{{ school }}</option>
+            }
+          </select>
+        </div>
+        <div class="field">
+          <label for="known-spell-level">Level</label>
+          <select
+            id="known-spell-level"
+            [value]="filters().level"
+            (change)="update({ level: $any($event.target).value })"
+          >
+            <option value="">All</option>
+            @for (level of options().levels; track level) {
+              <option [value]="level">{{ level }}</option>
+            }
+          </select>
+        </div>
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="filters().castable"
+            (change)="update({ castable: $any($event.target).checked })"
+          />
+          Castable now
+        </label>
+      </form>
+      <div class="summary">
+        <p class="count" role="status">
+          {{ list().total }} spell{{ list().total === 1 ? '' : 's' }}
+        </p>
+        <button type="button" class="small" (click)="clear()">Clear filters</button>
+      </div>
+      @for (section of list().sections; track section.school) {
+        <h3 class="school" [class]="schoolClass(section.school!)">
+          {{ section.school }}
+          @if (section.continued) {
+            <span class="continued">(continued)</span>
+          }
+        </h3>
         <ul class="list">
-          @for (s of group.spells; track s.spell.id) {
-            <li app-spell-row [spell]="s.spell" [facts]="s.facts">
+          @for (s of section.spells; track s.spell.id) {
+            <li app-spell-row [spell]="s.spell" [facts]="facts(s)">
               <app-roll-button
                 actions
                 variant="action"
@@ -52,6 +116,24 @@ export { damageLabel };
             </li>
           }
         </ul>
+      } @empty {
+        <p class="empty">No spells match. Try fewer filters.</p>
+      }
+      @if (list().page.pages > 1) {
+        <nav class="pager" aria-label="Spell pages">
+          <button type="button" class="small" [disabled]="list().page.page === 0" (click)="go(-1)">
+            Prev
+          </button>
+          <span>Page {{ list().page.page + 1 }} of {{ list().page.pages }}</span>
+          <button
+            type="button"
+            class="small"
+            [disabled]="list().page.page >= list().page.pages - 1"
+            (click)="go(1)"
+          >
+            Next
+          </button>
+        </nav>
       }
     } @else {
       <p class="empty">You don't know any spells yet. Learn them in the Spellbook.</p>
@@ -69,6 +151,9 @@ export { damageLabel };
     }
     .small {
       @include small-button;
+      &:disabled {
+        opacity: 0.5;
+      }
       display: inline-flex;
       align-items: center;
       text-decoration: none;
@@ -76,11 +161,44 @@ export { damageLabel };
     .hint {
       @include muted-small;
     }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: flex-end;
+    }
+    .field {
+      display: grid;
+      gap: 0.125rem;
+      font-size: $font-size-small;
+    }
+    .search {
+      flex: 1 1 10rem;
+    }
+    .check {
+      display: flex;
+      gap: $space-1;
+      align-items: center;
+      min-height: 2.25rem;
+      font-size: $font-size-small;
+    }
+    .summary,
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+      margin: $space-2 0;
+    }
+    .count {
+      @include muted-small;
+      margin: 0;
+    }
+    .continued {
+      @include muted-small;
+    }
     .school {
       @include school-heading;
-      &:first-of-type {
-        margin-top: 0;
-      }
     }
     .list {
       @include spell-list;
@@ -105,30 +223,39 @@ export class SpellsTab {
   protected readonly schoolClass = schoolClass;
 
   /** Level, cast time, duration, the caster's hit bonus or save DC, damage. */
-  private facts(s: SpellView): string[] {
+  protected facts(s: SpellView): string[] {
     return spellFacts(s.spell, s.damage.map(damageLabel), {
       hitBonus: s.hitBonus,
       saveDC: s.saveDC,
     });
   }
 
-  /** Schools in the Spellbook's order, spells by level then name. */
-  protected readonly groups = computed(() => {
-    const view = this.store.view()!;
-    const schools = this.store.data()!.spells.schools.map((s) => s.name);
-    return schools
-      .map((school) => ({
-        school,
-        spells: view.spells
-          .filter((s) => s.spell.school === school)
-          .sort(
-            (a, b) =>
-              a.spell.levelRank - b.spell.levelRank || a.spell.name.localeCompare(b.spell.name),
-          )
-          .map((s) => ({ ...s, facts: this.facts(s) })),
-      }))
-      .filter((g) => g.spells.length);
-  });
+  private readonly schoolOrder = computed(() =>
+    this.store.data()!.spells.schools.map((s) => s.name),
+  );
+  protected readonly filters = signal<SpellListFilters>(emptySpellListFilters());
+  private readonly pageIndex = signal(0);
+
+  protected readonly options = computed(() =>
+    spellListOptions(this.store.view()!.spells, this.schoolOrder()),
+  );
+  /** Schools in the Spellbook's order, spells by level then name, 10 per page. */
+  protected readonly list = computed(() =>
+    spellListPage(this.store.view()!.spells, this.filters(), this.schoolOrder(), this.pageIndex()),
+  );
+
+  protected update(change: Partial<SpellListFilters>): void {
+    this.filters.update((f) => ({ ...f, ...change }));
+    this.pageIndex.set(0);
+  }
+
+  protected clear(): void {
+    this.update(emptySpellListFilters());
+  }
+
+  protected go(step: number): void {
+    this.pageIndex.set(this.list().page.page + step);
+  }
 
   protected cast(s: SpellView) {
     return () => this.castNow(s);

@@ -1,7 +1,7 @@
 /** How inventory entries are shown: grouped rows with names and details. Pure. */
 import { InventoryItem, WithId } from '../../../models';
 import { CatalogEntry, CatalogIndex, CATEGORY_LABEL } from '../../../rules/catalog';
-import { maxUses, usesLeft } from '../../../rules/enchantment';
+import { itemUses, ItemUses } from '../../../rules/enchantment';
 import { canEquip, entryOf, usableProblem } from '../../../rules/equipment';
 import { Proficiencies } from '../../../rules/proficiencies';
 
@@ -11,6 +11,8 @@ export interface InventoryRow {
   key: string;
   entry: CatalogEntry | undefined;
   name: string;
+  /** A player-made item: the base item it was made from ("Expensive Ring"); else null. */
+  baseName: string | null;
   detail: string;
   /** The documents in this row, largest quantity first (taken from in that order). */
   docs: WithId<InventoryItem>[];
@@ -21,18 +23,25 @@ export interface InventoryRow {
   equipped: boolean;
   /** Why the class can't use it (it can still be carried); null when it can. */
   unusable: string | null;
-  /** Counted uses: null when the enchantment isn't counted. */
-  uses: { left: number; max: number } | null;
+  /** Charge and uses, or a uses counter; null when the enchantment isn't counted. */
+  uses: ItemUses | null;
   /** A filled soul gem's soul. */
   soul: number | null;
 }
 
 /**
  * A document joins its catalog id's group when nothing about it is its own: unequipped,
- * no uses spent and no soul in it. Anything else stays a row of its own.
+ * full (no uses spent, no charge spent), no soul in it and not player-made. Anything else
+ * stays a row of its own.
  */
 function isPlain(item: InventoryItem): boolean {
-  return !item.equipped && item.usesSpent === 0 && item.soul === null;
+  return (
+    !item.equipped &&
+    item.usesSpent === 0 &&
+    item.charge === null &&
+    item.soul === null &&
+    item.customEnchantment === null
+  );
 }
 
 /** The item's display name; a clear placeholder when the catalog doesn't have it (yet). */
@@ -81,11 +90,12 @@ export function inventoryRows(
       const first = sorted[0];
       const entry = entryOf(first, catalog);
       const quantity = sorted.reduce((sum, d) => sum + d.quantity, 0);
-      const max = maxUses(entry);
       return {
         key: sorted.length === 1 ? first.id : key,
         entry,
         name: entryName(entry),
+        baseName:
+          first.customEnchantment && entry?.id.startsWith('custom:') ? entry.baseName : null,
         detail: entryDetail(entry),
         docs: sorted,
         quantity,
@@ -93,7 +103,7 @@ export function inventoryRows(
         equippable: canEquip(entry),
         equipped: first.equipped,
         unusable: entry && profs && canEquip(entry) ? usableProblem(entry, profs) : null,
-        uses: max === null ? null : { left: usesLeft(max, first.usesSpent), max },
+        uses: itemUses(entry, first),
         soul: first.soul,
       };
     })

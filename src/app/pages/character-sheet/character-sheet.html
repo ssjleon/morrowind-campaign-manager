@@ -105,6 +105,7 @@
 <ng-template #stats>
   <app-attributes-panel />
   <app-skills-panel />
+  <app-proficiencies-panel [compact]="layout() === 'phone'" />
 </ng-template>
 
 <ng-template #combat>

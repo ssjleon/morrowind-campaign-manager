@@ -1,9 +1,9 @@
 /**
- * Search, filters and sorting for the Spellbook page. Pure (tested without Angular).
+ * Search, filters and sorting for spell lists (the Spellbook, the sheet's Spells tab, creation). Pure (tested without Angular).
  * Search works like the Armory's: every word must appear in the name, accents ignored.
  */
-import { Spell, SpellLevel, SpellSchool } from '../../../models';
-import { fold } from '../../../rules/catalog';
+import { Spell, SpellLevel, SpellSchool } from '../../models';
+import { fold } from '../../rules/catalog';
 
 export interface SpellFilters {
   search: string;

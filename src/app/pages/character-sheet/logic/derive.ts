@@ -6,6 +6,8 @@
 import {
   ArmorData,
   AttributeId,
+  CasterTrackName,
+  CasterTracks,
   Birthsign,
   Character,
   CharacterClass,
@@ -26,6 +28,8 @@ import {
   SkillsData,
   Spell,
   SpellDamage,
+  SpellLevel,
+  SpellSchool,
   SpellsData,
   Subclass,
   Weapon,
@@ -61,7 +65,13 @@ import { finalAttributes } from '../../../rules/final-attributes';
 import { baseMagicka, maxMagicka } from '../../../rules/magicka';
 import { maxHealth } from '../../../rules/max-health';
 import { movementWithLoad } from '../../../rules/movement';
-import { proficiencies, Proficiencies } from '../../../rules/proficiencies';
+import {
+  proficiencies,
+  Proficiencies,
+  ProficiencySources,
+  proficiencySources,
+} from '../../../rules/proficiencies';
+import { schoolAccess } from '../../../rules/spell-learning';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { raceModifiers } from '../../../rules/race-modifiers';
 import {
@@ -91,6 +101,17 @@ export interface SheetData {
   weapons: WeaponsData;
   armor: ArmorData;
   rules: RulesData;
+  /** classes.json's caster tracks: the highest spell level per class level. */
+  casterTracks: CasterTracks;
+}
+
+/** A school the character is proficient in, and the highest spell level learnable now. */
+export interface MagicAccessView {
+  school: SpellSchool;
+  track: CasterTrackName;
+  /** null while the track allows no level yet (e.g. a Minor track before level 3). */
+  maxLevel: SpellLevel | null;
+  source: string;
 }
 
 /** What the player changes while playing (saved on the character). */
@@ -234,6 +255,10 @@ export interface SheetView {
   passives: PassiveView[];
   /** What the character is proficient in (class, subclass from level 3, racial Block). */
   proficiencies: Proficiencies;
+  /** The same, with where each one comes from (the Proficiencies block). */
+  proficiencySources: ProficiencySources;
+  /** Proficient schools with their caster track; any other school is Novice only. */
+  magicAccess: MagicAccessView[];
   attacks: AttackView[];
   spells: SpellView[];
   powers: PowerView[];
@@ -302,14 +327,34 @@ export function deriveSheet(
 
   const level = character.level;
   const prof = proficiencyBonus(level);
-  const profs = proficiencies({
+  const profInput = {
     cls,
     subclass,
     level,
     chosenSkills: character.chosenSkillProficiencies,
     expertiseSkills: character.expertiseSkillIds,
     modifiers,
-  });
+    raceName: race.name,
+  };
+  const profs = proficiencies(profInput);
+  const profSources = proficiencySources(profInput);
+  const levelNames = data.spells.levels;
+  const magicAccess: MagicAccessView[] = [
+    ...schoolAccess({
+      cls,
+      subclass,
+      level,
+      knownSpellIds: [],
+      learnedSchools: [],
+      casterTracks: data.casterTracks,
+    }).entries(),
+  ].map(([school, access]) => ({
+    school,
+    track: access.track,
+    maxLevel: access.maxRank > 0 ? (levelNames[access.maxRank - 1] ?? null) : null,
+    source:
+      access.via === 'subclass' && subclass ? `${subclass.name} (subclass)` : `${cls.name} (class)`,
+  }));
 
   // Pools: base maximums from the rules, then Fortify effects on top.
   const baseMax: Pools = {
@@ -533,6 +578,8 @@ export function deriveSheet(
     skills,
     passives,
     proficiencies: profs,
+    proficiencySources: profSources,
+    magicAccess,
     attacks,
     spells,
     powers,

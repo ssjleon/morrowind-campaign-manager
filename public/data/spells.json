@@ -101,7 +101,15 @@
       "attack": null,
       "save": "strength",
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 20
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "heavy-burden-touch",
@@ -119,7 +127,15 @@
       "attack": null,
       "save": "strength",
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 40
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "crushing-burden-touch",
@@ -137,7 +153,15 @@
       "attack": null,
       "save": "strength",
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 60
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "heavy-burden",
@@ -155,7 +179,15 @@
       "attack": null,
       "save": "strength",
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 40
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "cruel-weary",
@@ -173,7 +205,13 @@
       "attack": null,
       "save": "strength",
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "feather",
@@ -191,7 +229,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "amount": 20
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "strong-feather",
@@ -209,7 +255,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "amount": 50
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "great-feather",
@@ -227,7 +281,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "amount": 100
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "fire-shield",
@@ -252,7 +314,15 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "frost-shield",
@@ -277,7 +347,15 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "lightning-shield",
@@ -302,7 +380,15 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "jump",
@@ -320,7 +406,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "tinurs-hoptoad",
@@ -338,7 +430,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "levitate",
@@ -356,7 +454,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "lock",
@@ -374,7 +478,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "ondusis-open-door",
@@ -392,7 +500,11 @@
       "attack": "melee",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "brittle-shield",
@@ -410,7 +522,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "amount": 1
+      },
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "first-barrier",
@@ -428,7 +548,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 1
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "second-barrier",
@@ -446,7 +574,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 2
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "third-barrier",
@@ -464,7 +600,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 3
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "fourth-barrier",
@@ -482,7 +626,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 4
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "fifth-barrier",
@@ -500,7 +652,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 5
+      "durationTurns": 5,
+      "magnitude": {
+        "amount": 5
+      },
+      "effectDuration": {
+        "rounds": 5
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "sixth-barrier",
@@ -518,7 +678,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": {
+        "amount": 6
+      },
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "stendarrs-shield",
@@ -536,7 +704,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "slowfall",
@@ -554,7 +728,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "swift-swim",
@@ -572,7 +752,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "water-breathing",
@@ -590,7 +776,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "vivecs-kiss",
@@ -608,7 +800,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 60
+      "durationTurns": 60,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 60
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "water-walking",
@@ -626,7 +824,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "bound-armor",
@@ -644,7 +848,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-shield",
@@ -662,7 +872,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-battle-axe",
@@ -680,7 +896,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-dagger",
@@ -698,7 +920,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-longbow",
@@ -716,7 +944,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-longsword",
@@ -734,7 +968,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-mace",
@@ -752,7 +992,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "bound-spear",
@@ -770,7 +1016,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "command-creature",
@@ -788,7 +1040,13 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "command-humanoid",
@@ -806,7 +1064,13 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-ancestral-ghost",
@@ -824,7 +1088,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-bonelord",
@@ -842,7 +1112,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-least-bonewalker",
@@ -860,7 +1136,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-greater-bonewalker",
@@ -878,7 +1160,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-centurion-sphere",
@@ -896,7 +1184,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": 12
+      "durationTurns": 12,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 12
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-clannfear",
@@ -914,7 +1208,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-daedroth",
@@ -932,7 +1232,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-dremora",
@@ -950,7 +1256,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-flame-atronach",
@@ -968,7 +1280,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-frost-atronach",
@@ -986,7 +1304,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-storm-atronach",
@@ -1004,7 +1328,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-golden-saint",
@@ -1022,7 +1352,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-hunger",
@@ -1040,7 +1376,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-scamp",
@@ -1058,7 +1400,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-skeletal-minion",
@@ -1076,7 +1424,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "summon-winged-twilight",
@@ -1094,7 +1448,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "blessed-touch",
@@ -1112,7 +1472,11 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "turn-undead",
@@ -1130,7 +1494,11 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "evil-eye",
@@ -1157,7 +1525,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "clench",
@@ -1184,7 +1558,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "emasculate",
@@ -1211,7 +1591,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "fuddle",
@@ -1238,7 +1624,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "hex",
@@ -1265,7 +1657,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "stumble",
@@ -1292,7 +1690,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "woe",
@@ -1319,7 +1723,13 @@
           "minimum": 1
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "fleabite",
@@ -1344,7 +1754,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "doze",
@@ -1369,7 +1785,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "hornhand",
@@ -1394,7 +1816,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d8"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "spirit-knife",
@@ -1419,7 +1847,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "black-hand",
@@ -1444,7 +1878,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "heartbite",
@@ -1469,7 +1909,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d8"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "soulpinch",
@@ -1494,7 +1940,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "brainleech",
@@ -1519,7 +1971,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d8"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "armor-eater",
@@ -1537,7 +1995,13 @@
       "attack": "melee",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "amount": 100
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weapon-eater",
@@ -1555,7 +2019,13 @@
       "attack": "melee",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "amount": 100
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "clumsy-touch",
@@ -1582,7 +2052,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "distraction",
@@ -1609,7 +2087,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "enervate",
@@ -1636,7 +2122,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "spite",
@@ -1663,7 +2157,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "temptation",
@@ -1690,7 +2192,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "torpor",
@@ -1717,7 +2227,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "strength-leech",
@@ -1744,7 +2262,15 @@
           "minimum": 1
         }
       ],
-      "durationTurns": 6
+      "durationTurns": 6,
+      "magnitude": {
+        "dice": "1d4-1"
+      },
+      "effectDuration": {
+        "rounds": 6
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "firebite",
@@ -1769,7 +2295,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "fireball",
@@ -1794,7 +2326,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d10"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "cruel-firebloom",
@@ -1819,7 +2357,15 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": 4
+      "durationTurns": 4,
+      "magnitude": {
+        "dice": "2d8"
+      },
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "greater-fireball",
@@ -1844,7 +2390,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "fire-storm",
@@ -1869,7 +2421,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "4d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "gods-fire",
@@ -1894,7 +2452,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "10d6"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "frostbite",
@@ -1919,7 +2483,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "frostball",
@@ -1944,7 +2514,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d10"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "greater-frostball",
@@ -1969,7 +2545,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d10"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "frost-storm",
@@ -1994,7 +2576,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "4d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "gods-frost",
@@ -2019,7 +2607,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "10d6"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "venomous-hand",
@@ -2050,7 +2644,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "poison-spray",
@@ -2082,7 +2682,15 @@
           "note": "puddle"
         }
       ],
-      "durationTurns": 2
+      "durationTurns": 2,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": {
+        "rounds": 2
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "poison-bloom",
@@ -2107,7 +2715,15 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": 3
+      "durationTurns": 3,
+      "magnitude": {
+        "dice": "2d10"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "viperbolt",
@@ -2140,7 +2756,15 @@
           "note": "second round"
         }
       ],
-      "durationTurns": 2
+      "durationTurns": 2,
+      "magnitude": {
+        "dice": "1d10"
+      },
+      "effectDuration": {
+        "rounds": 2
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "deadly-poison",
@@ -2171,7 +2795,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d12"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "toxic-cloud",
@@ -2196,7 +2826,15 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": 3
+      "durationTurns": 3,
+      "magnitude": {
+        "dice": "5d10"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "shocking-grasp",
@@ -2221,7 +2859,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d8"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "stormhand",
@@ -2252,7 +2896,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d8"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "sparks",
@@ -2277,7 +2927,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "4d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "shockball",
@@ -2302,7 +2958,13 @@
           "halfOnSave": false
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d10"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "greater-shockball",
@@ -2327,7 +2989,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d10"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "shockbloom",
@@ -2352,7 +3020,15 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": 4
+      "durationTurns": 4,
+      "magnitude": {
+        "dice": "2d8"
+      },
+      "effectDuration": {
+        "rounds": 4
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "lightning-bolt",
@@ -2377,7 +3053,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "8d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "weakness-to-common-disease",
@@ -2395,7 +3077,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weakness-to-fire",
@@ -2413,7 +3101,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weakness-to-frost",
@@ -2431,7 +3125,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weakness-to-shock",
@@ -2449,7 +3149,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weakness-to-poison",
@@ -2467,7 +3173,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weakness-to-magicka",
@@ -2485,7 +3197,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": 10
+      "durationTurns": 10,
+      "magnitude": null,
+      "effectDuration": {
+        "rounds": 10
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "crying-eye",
@@ -2503,7 +3221,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "erelvams-wild-sty",
@@ -2521,7 +3245,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "alads-caliginy",
@@ -2539,7 +3269,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "calm-creature",
@@ -2557,7 +3293,13 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "calm-humanoid",
@@ -2575,7 +3317,13 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "chameleon",
@@ -2593,7 +3341,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "golanars-eye-maze",
@@ -2611,7 +3365,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "shadow-form",
@@ -2629,7 +3389,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d8"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "shadow-weave",
@@ -2647,7 +3413,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d10"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "shadowmask",
@@ -2665,7 +3437,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "mephalas-skill",
@@ -2683,7 +3461,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "charming-touch",
@@ -2701,7 +3485,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "charm-mortal",
@@ -2719,7 +3507,13 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "demoralize-creature",
@@ -2737,7 +3531,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "demoralize-humanoid",
@@ -2755,7 +3553,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "frenzy-creature",
@@ -2773,7 +3575,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "frenzy-humanoid",
@@ -2791,7 +3597,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "rally-beast",
@@ -2809,7 +3619,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "rallying-touch",
@@ -2827,7 +3643,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "brevusas-averted-eyes",
@@ -2845,7 +3667,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "hide",
@@ -2863,7 +3691,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "invisibility",
@@ -2881,7 +3715,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "concealment",
@@ -2899,7 +3739,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d12"
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "magelight",
@@ -2917,7 +3763,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "night-eye",
@@ -2935,7 +3787,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "earwig",
@@ -2953,7 +3811,11 @@
       "attack": null,
       "save": "personality",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "sanctuary",
@@ -2971,7 +3833,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4-1"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "sothas-grace",
@@ -2989,7 +3857,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6-1"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "fathers-hand",
@@ -3007,7 +3881,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8-1"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "paralysis",
@@ -3025,7 +3905,13 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "medusas-gaze",
@@ -3043,7 +3929,13 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "area",
+      "constant": false
     },
     {
       "id": "silence",
@@ -3061,7 +3953,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "far-silence",
@@ -3079,7 +3977,13 @@
       "attack": "ranged",
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "almsivi-intervention",
@@ -3097,7 +4001,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "divine-intervention",
@@ -3115,7 +4023,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "detect-creature",
@@ -3133,7 +4045,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "detect-enchantment",
@@ -3151,7 +4067,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "detect-key",
@@ -3169,7 +4089,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "purge-magic",
@@ -3187,7 +4111,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "almalexias-grace",
@@ -3205,7 +4133,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "self",
+      "constant": false
     },
     {
       "id": "dispel",
@@ -3223,7 +4157,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "sothas-mirror",
@@ -3241,7 +4179,11 @@
       "attack": null,
       "save": "agility",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "shalidors-mirror",
@@ -3266,7 +4208,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "llivams-reversal",
@@ -3291,7 +4239,13 @@
           "halfOnSave": true
         }
       ],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d10"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "weak-spelldrinker",
@@ -3309,7 +4263,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d4"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "vivecs-feast",
@@ -3327,7 +4287,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d6"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "tranasas-spelltrap",
@@ -3345,7 +4311,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "4d8"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "mark",
@@ -3363,7 +4335,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "recall",
@@ -3381,7 +4357,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "soul-trap",
@@ -3399,7 +4379,13 @@
       "attack": null,
       "save": "willpower",
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "other",
+      "constant": false
     },
     {
       "id": "telekinesis",
@@ -3417,7 +4403,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "rilms-gift",
@@ -3435,7 +4425,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "rilms-cure",
@@ -3453,7 +4447,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "vivecs-tears",
@@ -3471,7 +4469,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "panacea",
@@ -3489,7 +4491,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "balynas-antidote",
@@ -3507,7 +4513,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "free-action",
@@ -3525,7 +4535,11 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "vitality",
@@ -3543,7 +4557,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "blood-gift",
@@ -3561,7 +4583,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d8"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "daedric-health",
@@ -3579,7 +4609,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d12"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "enrichment",
@@ -3597,7 +4635,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d6"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "vigor",
@@ -3615,7 +4661,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d8"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "daedric-fatigue",
@@ -3633,7 +4687,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d8"
+      },
+      "effectDuration": {
+        "rounds": 3
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "shield-of-armiger",
@@ -3651,7 +4713,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "seryns-blessing",
@@ -3669,7 +4737,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self",
+      "constant": true
     },
     {
       "id": "resist-fire",
@@ -3687,7 +4761,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "flameguard",
@@ -3705,7 +4785,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "resist-frost",
@@ -3723,7 +4809,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "frostguard",
@@ -3741,7 +4833,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "resist-shock",
@@ -3759,7 +4857,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "shockguard",
@@ -3777,7 +4881,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "resist-poison",
@@ -3795,7 +4905,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "poisonguard",
@@ -3813,7 +4929,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "resist-magicka",
@@ -3831,7 +4953,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d6"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "magickguard",
@@ -3849,7 +4977,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": null,
+      "effectDuration": {
+        "dice": "1d8"
+      },
+      "target": "self-or-other",
+      "constant": true
     },
     {
       "id": "restore-agility",
@@ -3867,7 +5001,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-endurance",
@@ -3885,7 +5025,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-intelligence",
@@ -3903,7 +5049,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-luck",
@@ -3921,7 +5073,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-personality",
@@ -3939,7 +5097,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-speed",
@@ -3957,7 +5121,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-strength",
@@ -3975,7 +5145,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "restore-willpower",
@@ -3993,7 +5169,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "rest-of-st-merris",
@@ -4011,7 +5193,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d4"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "stamina",
@@ -4029,7 +5217,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d6"
+      },
+      "effectDuration": null,
+      "target": "self-or-other",
+      "constant": false
     },
     {
       "id": "heal-companion",
@@ -4047,7 +5241,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d6"
+      },
+      "effectDuration": null,
+      "target": "other",
+      "constant": false
     },
     {
       "id": "balynas-soothing-balm",
@@ -4065,7 +5265,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "1d12"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "mothers-kiss",
@@ -4083,7 +5289,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "3d6"
+      },
+      "effectDuration": null,
+      "target": "self",
+      "constant": false
     },
     {
       "id": "hearth-heal",
@@ -4101,7 +5313,13 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "5d8"
+      },
+      "effectDuration": null,
+      "target": "area",
+      "constant": false
     },
     {
       "id": "regenerate",
@@ -4119,7 +5337,15 @@
       "attack": null,
       "save": null,
       "damage": [],
-      "durationTurns": null
+      "durationTurns": null,
+      "magnitude": {
+        "dice": "2d10"
+      },
+      "effectDuration": {
+        "dice": "1d4"
+      },
+      "target": "self-or-other",
+      "constant": false
     }
   ]
 }

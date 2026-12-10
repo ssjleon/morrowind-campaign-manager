@@ -41,7 +41,10 @@ describe('buy', () => {
         acquiredBy: 'bought',
         pricePaid: price,
         usesSpent: 0,
+        charge: null,
         soul: null,
+        customName: null,
+        customEnchantment: null,
       },
     ]);
     expect(commit.log.text).toBe(`Manami bought Iron Longsword (${price} gold)`);
@@ -132,31 +135,39 @@ describe('takeFrom / drop / useItem', () => {
 });
 
 describe('enchantment uses', () => {
-  it('spends one use of an equipped item', () => {
-    const club = item('firebite-club', { equipped: true, usesSpent: 2 });
+  it('spends one use: the cost per use comes off the charge', () => {
+    const club = item('firebite-club', { equipped: true, charge: 8 });
     const commit = commitOf(useCharge(get('firebite-club'), club, 'Manami'));
-    expect(commit.update).toEqual([{ id: club.id, change: { usesSpent: 3 } }]);
+    expect(commit.update).toEqual([{ id: club.id, change: { charge: 7, usesSpent: 0 } }]);
     expect(commit.log.text).toBe("Manami struck with Firebite Club's enchantment (7/10 uses left)");
   });
 
-  it('refuses when no uses are left', () => {
-    const club = item('firebite-club', { equipped: true, usesSpent: 10 });
-    expect(problemOf(useCharge(get('firebite-club'), club, 'Manami'))).toMatch(/no uses left/);
+  it('converts an older uses-spent count on the first use', () => {
+    const chest = item('chest-of-fire', { equipped: true, usesSpent: 2 }); // 10 charge, 2 per use
+    const commit = commitOf(useCharge(get('chest-of-fire'), chest, 'Manami'));
+    expect(commit.update).toEqual([{ id: chest.id, change: { charge: 4, usesSpent: 0 } }]);
   });
 
-  it('a long rest gives each item 1 use back, or 2 when proficient in Enchant', () => {
-    const club = item('firebite-club', { usesSpent: 3 });
-    const chest = item('chest-of-fire', { usesSpent: 1 });
+  it('refuses when the charge is short of one use', () => {
+    const chest = item('chest-of-fire', { equipped: true, charge: 1 });
+    expect(problemOf(useCharge(get('chest-of-fire'), chest, 'Manami'))).toBe(
+      'Chest of Fire has no uses left (charge 1, needs 2): recharge it or rest',
+    );
+  });
+
+  it('a long rest gives each item 1 use of charge back, or 2 when proficient in Enchant', () => {
+    const club = item('firebite-club', { charge: 7 });
+    const chest = item('chest-of-fire', { charge: 9 });
     const full = item('firebite-dagger');
     const plain = item('iron-longsword');
     const items = [club, chest, full, plain];
     expect(commitOf(longRestCharges(items, entryOf, false)!).update).toEqual([
-      { id: club.id, change: { usesSpent: 2 } },
-      { id: chest.id, change: { usesSpent: 0 } },
+      { id: club.id, change: { charge: 8, usesSpent: 0 } },
+      { id: chest.id, change: { charge: null, usesSpent: 0 } },
     ]);
     expect(commitOf(longRestCharges(items, entryOf, true)!).update![0]).toEqual({
       id: club.id,
-      change: { usesSpent: 1 },
+      change: { charge: 9, usesSpent: 0 },
     });
     expect(longRestCharges([full, plain], entryOf, true)).toBeNull();
   });
@@ -188,17 +199,29 @@ describe('soul gems', () => {
     ).toMatch(/already holds/);
   });
 
-  const chest = () => item('chest-of-fire', { usesSpent: 4 });
+  const chest = () => item('chest-of-fire', { charge: 2 });
 
-  it('on success restores floor(soul ÷ cost) uses and uses the gem up', () => {
+  it('on success adds the soul as charge and uses the gem up', () => {
     const gem = item('petty-soul-gem', { soul: 5 });
     const target = chest();
     const commit = commitOf(
       recharge(get('petty-soul-gem'), gem, get('chest-of-fire'), target, true, 'Manami'),
     );
     expect(commit.remove).toEqual([gem.id]);
-    expect(commit.update).toEqual([{ id: target.id, change: { usesSpent: 2 } }]);
-    expect(commit.log.text).toBe('Manami recharged Chest of Fire with a soul of 5: +2 uses (3/5)');
+    expect(commit.update).toEqual([{ id: target.id, change: { charge: 7, usesSpent: 0 } }]);
+    expect(commit.log.text).toBe(
+      'Manami recharged Chest of Fire with a soul of 5: charge 7/10, 3 of 5 uses',
+    );
+  });
+
+  it('Soul Saver keeps the soul in the gem after a failure', () => {
+    const gem = item('petty-soul-gem', { soul: 5 });
+    const commit = commitOf(
+      recharge(get('petty-soul-gem'), gem, get('chest-of-fire'), chest(), false, 'Manami', true),
+    );
+    expect(commit.remove).toEqual([]);
+    expect(commit.update).toEqual([]);
+    expect(commit.log.text).toMatch(/Soul Saver keeps the soul of 5/);
   });
 
   it('never restores above full', () => {
@@ -212,7 +235,7 @@ describe('soul gems', () => {
         'M',
       ),
     );
-    expect(commit.update![0].change).toEqual({ usesSpent: 0 });
+    expect(commit.update![0].change).toEqual({ charge: null, usesSpent: 0 });
   });
 
   it('on failure changes nothing but still uses the gem up', () => {

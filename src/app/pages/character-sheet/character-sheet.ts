@@ -25,6 +25,7 @@ import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
 import { ResourcesPanel } from './parts/resources-panel';
 import { SkillsPanel } from './parts/saves-skills';
+import { ProficienciesPanel } from './parts/proficiencies-panel';
 import { SheetDrawers } from './parts/sheet-drawers';
 import { SheetHeader } from './parts/sheet-header';
 import { SpellsTab } from './parts/spells-tab';
@@ -79,6 +80,7 @@ const PHONE_TABS: TabDef[] = [
     SheetHeader,
     AttributesPanel,
     SkillsPanel,
+    ProficienciesPanel,
     ResourcesPanel,
     EffectsPanel,
     ConditionsPanel,

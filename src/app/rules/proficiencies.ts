@@ -44,6 +44,8 @@ export interface ProficiencyInput {
   expertiseSkills: readonly string[];
   /** Race and birthsign modifiers: a racial Block bonus gives Block. */
   modifiers: readonly Modifier[];
+  /** For the source labels ("Orc (race)"); "Race" when missing. */
+  raceName?: string;
 }
 
 /** "Blunt Weapon" → "blunt-weapon", "Hand-to-hand" → "hand-to-hand" (skills.json ids). */
@@ -51,35 +53,121 @@ export function skillId(name: string): string {
   return name.toLowerCase().replace(/ /g, '-');
 }
 
-const unique = <T>(list: readonly T[]): T[] => [...new Set(list)];
+/** One proficiency and where it comes from ("Warrior (class)", "Orc (race)"...). */
+export interface Sourced<T> {
+  value: T;
+  sources: string[];
+}
 
-export function proficiencies(input: ProficiencyInput): Proficiencies {
-  const { cls, level } = input;
-  const grants = input.subclass && level >= SUBCLASS_LEVEL ? input.subclass.proficiencyGrants : {};
+/** Every proficiency with its sources; proficiencies() is built from this. */
+export interface ProficiencySources {
+  armor: Sourced<ArmorType>[];
+  /** null when not proficient. */
+  block: Sourced<true> | null;
+  unarmored: Sourced<true> | null;
+  weapons: Sourced<WeaponProficiency>[];
+  schools: Sourced<SpellSchool>[];
+  /** Skill ids, as in Proficiencies.skills. */
+  skills: Sourced<string>[];
+  expertise: Sourced<string>[];
+  saves: Sourced<AttributeId>[];
+}
+
+/** Collects values with their sources, in first-seen order; equal keys share one entry. */
+class Collector<T> {
+  private readonly entries = new Map<string, Sourced<T>>();
+  constructor(private readonly key: (value: T) => string = String) {}
+
+  add(values: readonly T[], source: string): this {
+    for (const value of values) {
+      const k = this.key(value);
+      const entry = this.entries.get(k);
+      if (!entry) this.entries.set(k, { value, sources: [source] });
+      else if (!entry.sources.includes(source)) entry.sources.push(source);
+    }
+    return this;
+  }
+
+  addFrom(entries: readonly Sourced<T>[]): this {
+    for (const e of entries) for (const s of e.sources) this.add([e.value], s);
+    return this;
+  }
+
+  list(): Sourced<T>[] {
+    return [...this.entries.values()];
+  }
+}
+
+function flag(sources: string[]): Sourced<true> | null {
+  return sources.length ? { value: true, sources } : null;
+}
+
+export function proficiencySources(input: ProficiencyInput): ProficiencySources {
+  const { cls, level, subclass } = input;
+  const grants = subclass && level >= SUBCLASS_LEVEL ? subclass.proficiencyGrants : {};
+  const classSource = `${cls.name} (class)`;
+  const subSource = subclass ? `${subclass.name} (subclass)` : '';
+  const raceSource = `${input.raceName ?? 'Race'} (race)`;
   const racialBlock = input.modifiers.some(
     (m) => m.type === 'skill' && m.skill === 'Block' && m.value > 0,
   );
-  const armor = unique([...cls.armorProficiencies.types, ...(grants.armor ?? [])]);
-  const block = cls.armorProficiencies.block || !!grants.block || racialBlock;
-  const unarmored = cls.armorProficiencies.unarmored || !!grants.unarmored;
-  const weapons = [...cls.weaponProficiencies, ...(grants.weapons ?? [])];
-  const schools = unique([...cls.magicSchools, ...(grants.schools ?? [])]);
+
+  const armor = new Collector<ArmorType>()
+    .add(cls.armorProficiencies.types, classSource)
+    .add(grants.armor ?? [], subSource)
+    .list();
+  const block = flag([
+    ...(cls.armorProficiencies.block ? [classSource] : []),
+    ...(grants.block ? [subSource] : []),
+    ...(racialBlock ? [raceSource] : []),
+  ]);
+  const unarmored = flag([
+    ...(cls.armorProficiencies.unarmored ? [classSource] : []),
+    ...(grants.unarmored ? [subSource] : []),
+  ]);
+  const weapons = new Collector<WeaponProficiency>((w) => `${w.skill}|${w.only ?? ''}`)
+    .add(cls.weaponProficiencies, classSource)
+    .add(grants.weapons ?? [], subSource)
+    .list();
+  const schools = new Collector<SpellSchool>()
+    .add(cls.magicSchools, classSource)
+    .add(grants.schools ?? [], subSource)
+    .list();
+
+  const skills = new Collector<string>()
+    .add(cls.skillProficiencies.fixed, classSource)
+    .add(input.chosenSkills, `${cls.name} (class, chosen)`)
+    .add(grants.skills ?? [], subSource);
+  for (const w of weapons) skills.addFrom([{ value: skillId(w.value.skill), sources: w.sources }]);
+  for (const a of armor)
+    skills.addFrom([{ value: `${skillId(a.value)}-armor`, sources: a.sources }]);
+  if (unarmored) skills.addFrom([{ value: 'unarmored', sources: unarmored.sources }]);
+  if (block) skills.addFrom([{ value: 'block', sources: block.sources }]);
+  for (const sc of schools) skills.addFrom([{ value: skillId(sc.value), sources: sc.sources }]);
+
+  const expertise = new Collector<string>()
+    .add(input.expertiseSkills, `${cls.name} (Expertise)`)
+    .add(grants.expertise ?? [], subSource)
+    .list();
+  const saves = new Collector<AttributeId>()
+    .add(cls.savingThrows, classSource)
+    .add(grants.saves ?? [], subSource)
+    .list();
+
+  return { armor, block, unarmored, weapons, schools, skills: skills.list(), expertise, saves };
+}
+
+/** What the character is proficient in, without the sources (see proficiencySources). */
+export function proficiencies(input: ProficiencyInput): Proficiencies {
+  const p = proficiencySources(input);
+  const values = <T>(list: readonly Sourced<T>[]) => list.map((e) => e.value);
   return {
-    armor,
-    block,
-    weapons,
-    schools,
-    skills: new Set([
-      ...cls.skillProficiencies.fixed,
-      ...input.chosenSkills,
-      ...(grants.skills ?? []),
-      ...weapons.map((w) => skillId(w.skill)),
-      ...armor.map((t) => `${skillId(t)}-armor`),
-      ...(unarmored ? ['unarmored'] : []),
-      ...(block ? ['block'] : []),
-      ...schools.map(skillId),
-    ]),
-    expertise: new Set([...input.expertiseSkills, ...(grants.expertise ?? [])]),
-    saves: unique([...cls.savingThrows, ...(grants.saves ?? [])]),
+    armor: values(p.armor),
+    block: p.block !== null,
+    weapons: values(p.weapons),
+    schools: values(p.schools),
+    skills: new Set(values(p.skills)),
+    expertise: new Set(values(p.expertise)),
+    saves: values(p.saves),
   };
 }

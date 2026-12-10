@@ -7,6 +7,7 @@ import { ArmorSlot, ClothingSlot, InventoryItem } from '../models';
 import { WornArmorPiece } from './armor-class';
 import { isProficientWith } from './attacks';
 import { CatalogEntry, CatalogIndex } from './catalog';
+import { customKey } from './enchanting';
 import { Proficiencies } from './proficiencies';
 
 /** How many pieces a slot takes: pauldrons and gauntlets come in pairs (armor.json slots). */
@@ -50,7 +51,19 @@ const PLACE_TAKEN: Record<string, string> = {
 /** Both hands, shared by weapons and a shield. */
 export const HANDS = 2;
 
-export function entryOf(item: InventoryItem, catalog: CatalogIndex): CatalogEntry | undefined {
+/**
+ * The catalog entry an inventory item shows and works as. A player-made item (custom name
+ * and enchantment) has its own entry (rules/enchanting.ts withCustomEntries), keyed by its
+ * document id; without one (spells not loaded yet) it falls back to the base item.
+ */
+export function entryOf(
+  item: InventoryItem & { id?: string },
+  catalog: CatalogIndex,
+): CatalogEntry | undefined {
+  if (item.customEnchantment && item.id) {
+    const custom = catalog.get(customKey(item.id));
+    if (custom) return custom;
+  }
   return catalog.get(item.catalogId);
 }
 

@@ -1,7 +1,7 @@
 import classesJson from '../../../public/data/classes.json';
 import racesJson from '../../../public/data/races.json';
 import { ClassesData, RacesData } from '../models';
-import { proficiencies, ProficiencyInput, skillId } from './proficiencies';
+import { proficiencies, proficiencySources, ProficiencyInput, skillId } from './proficiencies';
 import { raceModifiers } from './race-modifiers';
 
 const classes = (classesJson as unknown as ClassesData).classes;
@@ -69,5 +69,55 @@ describe('proficiencies', () => {
     expect(p.block).toBe(true);
     expect(p.armor).toEqual(['Light']);
     expect(proficiencies(input({ cls: cls('thief') })).block).toBe(false);
+  });
+});
+
+describe('proficiencySources', () => {
+  it('names the class, subclass and race behind each proficiency', () => {
+    const orc = races.find((r) => r.id === 'orc')!;
+    const p = proficiencySources(
+      input({
+        cls: cls('warrior'),
+        subclass: sub('warrior', 'crusader'),
+        level: 3,
+        chosenSkills: ['lore'],
+        modifiers: raceModifiers(orc, 'male'),
+        raceName: 'Orc',
+      }),
+    );
+    expect(p.armor.find((a) => a.value === 'Heavy')?.sources).toEqual(['Warrior (class)']);
+    expect(p.block?.sources).toEqual(['Warrior (class)', 'Orc (race)']);
+    expect(p.schools.find((s) => s.value === 'Restoration')?.sources).toEqual([
+      'Crusader (subclass)',
+    ]);
+    expect(p.saves.find((s) => s.value === 'willpower')?.sources).toEqual(['Crusader (subclass)']);
+    expect(p.skills.find((s) => s.value === 'lore')?.sources).toEqual(['Warrior (class, chosen)']);
+  });
+
+  it('marks Thief Expertise as coming from the class', () => {
+    const p = proficiencySources(
+      input({ cls: cls('thief'), expertiseSkills: ['sneak', 'security'] }),
+    );
+    expect(p.expertise.map((e) => e.sources[0])).toEqual([
+      'Thief (Expertise)',
+      'Thief (Expertise)',
+    ]);
+  });
+
+  it('agrees with proficiencies() for every class and subclass', () => {
+    for (const c of classes) {
+      for (const s of [null, ...c.subclasses]) {
+        const i = input({ cls: c, subclass: s, level: 5 });
+        const sources = proficiencySources(i);
+        const plain = proficiencies(i);
+        expect(sources.armor.map((a) => a.value)).toEqual(plain.armor);
+        expect(sources.block !== null).toBe(plain.block);
+        expect(new Set(sources.skills.map((e) => e.value))).toEqual(plain.skills);
+        expect(sources.saves.map((e) => e.value)).toEqual(plain.saves);
+        for (const e of [...sources.skills, ...sources.armor, ...sources.saves]) {
+          expect(e.sources.length).toBeGreaterThan(0);
+        }
+      }
+    }
   });
 });

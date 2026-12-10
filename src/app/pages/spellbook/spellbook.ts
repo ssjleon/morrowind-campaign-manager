@@ -22,7 +22,7 @@ import {
   SpellSort,
   sortSpells,
   spellSections,
-} from './logic/spell-filter';
+} from '../../shared/spell-row/spell-filter';
 
 /** Why the page can't learn for the character in ?character=, or 'ready'. */
 type LearnMode =

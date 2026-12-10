@@ -134,7 +134,7 @@ export function sheetProviders() {
     ...sheetData,
     items: itemsJson,
     races: { races: sheetData.races },
-    classes: { classes: sheetData.classes },
+    classes: { classes: sheetData.classes, casterTracks: sheetData.casterTracks },
     birthsigns: { birthsigns: sheetData.birthsigns },
   };
   const providers: Provider[] = [
