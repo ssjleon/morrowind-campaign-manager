@@ -16,6 +16,11 @@ export interface DamageOption {
   formula: DamageFormula;
   /** Damage dealt on a hit: doubled dice when the hit was a critical. */
   onHit: boolean;
+  /**
+   * Rolls it another way (a weapon with a Strikes enchantment or a poison spends them as
+   * it rolls); `critical` doubles the dice.
+   */
+  run?: (critical: boolean) => RollOutcome | Promise<RollOutcome>;
 }
 
 /** A button offered in the result popover, e.g. "Roll damage: 1d8 + 2". */
@@ -104,7 +109,8 @@ export class SheetRoller {
         const critical = roll.critical && option.onHit;
         return {
           label: `Roll damage: ${option.label}${critical ? ' (critical, dice doubled)' : ''}`,
-          run: () => this.rollDamage(baseTitle, option, critical),
+          run: () =>
+            option.run ? option.run(critical) : this.rollDamage(baseTitle, option, critical),
         };
       }),
     };
@@ -148,6 +154,36 @@ export class SheetRoller {
       critical,
       autoMiss: false,
       note: null,
+      followUps: [],
+    };
+  }
+
+  /**
+   * Rolls several damage rolls as one (a weapon and its Strikes enchantment): each is rolled
+   * (dice doubled on a critical), the total is their sum, and it is logged once.
+   */
+  rollDamageGroup(
+    title: string,
+    options: readonly DamageOption[],
+    critical: boolean,
+    notes: readonly string[] = [],
+  ): RollOutcome {
+    const rolls = options.map((o) => ({ o, roll: rollDamage(o.formula, this.random, critical) }));
+    const total = rolls.reduce((sum, r) => sum + r.roll.total, 0);
+    const detail = rolls.map((r) => `${r.o.label}: ${r.roll.detail}`).join(' · ');
+    void this.store.writeLog({
+      kind: 'roll',
+      text: `${title} damage: ${total}${critical ? ' (critical)' : ''}`,
+      detail: [detail, ...notes].join(' ').slice(0, 500),
+      flag: critical ? 'critical' : null,
+    });
+    return {
+      title: `${title} damage`,
+      total,
+      detail: rolls.length > 1 ? `${detail} = ${total}` : detail,
+      critical,
+      autoMiss: false,
+      note: notes.length ? notes.join(' ') : null,
       followUps: [],
     };
   }

@@ -24,7 +24,12 @@ import {
   ItemCategory,
   ItemRarity,
   ItemsData,
+  PoisonItem,
+  PotionEffect,
+  PotionItem,
+  PotionQuality,
   SpellLevel,
+  StrikeDamage,
   SpellSchool,
   Weapon,
   WeaponSkill,
@@ -36,6 +41,7 @@ import {
   capacityFromRating,
   PARCHMENT_CAPACITY,
 } from './enchant-capacity';
+import { isHarmful, isInstant } from './alchemy';
 
 export type CatalogCategory = ItemCategory;
 export type CatalogRarity = ItemRarity;
@@ -100,6 +106,18 @@ export interface CatalogEnchantment {
   usesText: string | null;
   saveDC: number | null;
   spellAttack: number | null;
+  /** Strikes: the dice rolled on the target on each hit (empty: nothing rolled). */
+  strikeDamage: StrikeDamage[] | null;
+}
+
+/** A potion or poison: what drinking or applying it does. */
+export interface CatalogPotion {
+  /** null for potions that come in a single quality (cures) or none (drinks). */
+  quality: PotionQuality | null;
+  /** Every effect harmful: it can coat a melee weapon (Armory, Poisons). */
+  poison: boolean;
+  /** Empty for drinks and special potions: the description says what they do. */
+  effects: PotionEffect[];
 }
 
 export interface CatalogScroll {
@@ -133,6 +151,13 @@ export interface CatalogEntry {
   clothingSlot: ClothingSlot | null;
   enchantment: CatalogEnchantment | null;
   scroll: CatalogScroll | null;
+  /** Potions, poisons and brewed potions. */
+  potion: CatalogPotion | null;
+  /**
+   * Ingredients: every effect, in order. Which ones a character knows depends on its
+   * training and what it learned (rules/alchemy.ts): never show this list as it is.
+   */
+  ingredientEffects: string[] | null;
   /** Soul gems: the largest soul it holds; null for anything else. */
   soulCapacity: number | null;
   /** Azura's Star: emptied instead of used up. */
@@ -176,6 +201,8 @@ function blank(
     clothingSlot: null,
     enchantment: null,
     scroll: null,
+    potion: null,
+    ingredientEffects: null,
     soulCapacity: null,
     reusableGem: false,
     armorRating: null,
@@ -221,6 +248,28 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     usesText: 'usesText' in e ? e.usesText : null,
     saveDC: e.saveDC ?? null,
     spellAttack: e.spellAttack ?? null,
+    strikeDamage: e.kind === 'strikes' ? (e.strikeDamage ?? []) : null,
+  };
+}
+
+/** A bought potion or poison's single effect (none for drinks and special potions). */
+function potionOf(item: PotionItem | PoisonItem): CatalogPotion {
+  const poison = item.category === 'poison';
+  const quality = item.quality ?? null;
+  if (!item.effect) return { quality, poison, effects: [] };
+  const instant = isInstant(item.effect);
+  return {
+    quality,
+    poison,
+    effects: [
+      {
+        effect: item.effect,
+        quality: quality ?? 'Standard',
+        strength: item.strength ?? null,
+        durationRounds: instant ? null : (item.durationRounds ?? null),
+        harmful: poison || isHarmful(item.effect),
+      },
+    ],
   };
 }
 
@@ -389,12 +438,14 @@ function itemEntry(
       const from = item.baseItem ? plain.get(item.baseItem) : undefined;
       const { slot, pieces } = armorSlotOf(item.slot);
       const each = pieces === 2 ? ' each' : '';
+      // An enchanted piece has its base piece's armor points; artifacts their own.
+      const points = from?.armor?.armorPoints ?? item.armorPoints;
       return {
         ...common,
         weight: item.weight ?? (from?.weight != null ? from.weight * pieces : null),
-        keyStat: `${item.armorPoints} armor points${each}`,
+        keyStat: `${points} armor points${each}`,
         baseName: from?.name ?? item.baseNote ?? null,
-        armor: { slot, pieces, type: item.armorType, armorPoints: item.armorPoints },
+        armor: { slot, pieces, type: item.armorType, armorPoints: points },
         armorType: item.armorType,
         slot: pieces === 2 ? 'Gauntlets (pair)' : SLOT_LABEL[slot],
         material: from?.material ?? null,
@@ -435,12 +486,14 @@ function itemEntry(
         quality: item.quality ?? null,
         description: item.description,
         slot: item.group,
+        potion: potionOf(item),
       };
     case 'ingredient':
       return {
         ...common,
-        keyStat: item.effects.slice(0, 2).join(', '),
-        description: `Effects: ${item.effects.join(', ')}.`,
+        // The effects depend on what the character knows: see ingredientEffects.
+        keyStat: '',
+        ingredientEffects: item.effects,
         where: item.where,
       };
     case 'tool': {

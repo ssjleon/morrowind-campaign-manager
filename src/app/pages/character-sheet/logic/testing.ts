@@ -67,7 +67,18 @@ export function testWarrior(overrides: Partial<Character> = {}): WithId<Characte
 export function stateOf(character: Character): SheetState {
   const { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes } =
     character;
-  return { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes };
+  return {
+    resources,
+    gold,
+    knownSpells,
+    attributeDamage,
+    effects,
+    conditions,
+    powerUses,
+    notes,
+    learnedIngredientEffects: character.learnedIngredientEffects ?? {},
+    weaponPoisons: character.weaponPoisons ?? {},
+  };
 }
 
 /** The whole Armory catalog, items.json included. */
@@ -93,6 +104,7 @@ export function item(
     soul: null,
     customName: null,
     customEnchantment: null,
+    brew: null,
     addedAt: null,
     ...overrides,
     id: `item-${++nextItem}`,

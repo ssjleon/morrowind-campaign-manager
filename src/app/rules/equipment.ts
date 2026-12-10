@@ -60,7 +60,7 @@ export function entryOf(
   item: InventoryItem & { id?: string },
   catalog: CatalogIndex,
 ): CatalogEntry | undefined {
-  if (item.customEnchantment && item.id) {
+  if ((item.customEnchantment || item.brew) && item.id) {
     const custom = catalog.get(customKey(item.id));
     if (custom) return custom;
   }
@@ -133,6 +133,7 @@ export function wornPieces(
       slot: a.slot,
       type: a.type!,
       armorPoints: a.armorPoints,
+      name: entry.name,
     }));
   });
 }

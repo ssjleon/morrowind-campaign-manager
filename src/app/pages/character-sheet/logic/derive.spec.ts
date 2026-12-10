@@ -19,6 +19,11 @@ describe('deriveSheet', () => {
     const mage = testCharacter();
     const view = deriveSheet(mage, stateOf(mage), [], sheetData);
 
+    it('shows the first effect of each ingredient to a Mage not proficient in Alchemy', () => {
+      expect(view.alchemy.knownCount).toBe(view.alchemy.proficient ? 2 : 1);
+      expect(view.alchemy.checkParts[0].label).toBe('Int');
+    });
+
     it('works out the maximums from the rules', () => {
       // Health: d8 max 8 + End 1 + Str 0. Magicka: (Int 14 + 2) × (100 + 150 + 50)%.
       // Fatigue: 8 + Str 0 + End 1 + Agi 1 + Wil 1.
@@ -128,6 +133,31 @@ describe('deriveSheet', () => {
       expect(club.weapon).toMatchObject({ name: 'Firebite Club', damageDie: '1d4', hands: 1 });
       expect(club.damageText).toBe('1d4 + 2');
       expect(club.enchantment).toBe('+1d4 fire damage.');
+    });
+
+    it('lists the worn pieces, their armor points and the armor bonus for the AC breakdown', () => {
+      expect(view.ac.pieces).toEqual([
+        { name: 'Iron Cuirass', points: 9 },
+        { name: 'Iron Pauldron', points: 3 },
+        { name: 'Iron Pauldron', points: 3 },
+      ]);
+      expect([view.ac.armorPoints, view.ac.armorBonus]).toEqual([15, 1]);
+    });
+
+    it('gives a Strikes weapon its strike and a melee weapon its poison', () => {
+      const doc = item('firebite-club', { equipped: true });
+      const poison = { name: 'Standard Paralyze', effects: [], dc: 12 };
+      const club = deriveSheet(
+        warrior,
+        { ...stateOf(warrior), weaponPoisons: { [doc.id]: poison } },
+        [doc],
+        sheetData,
+        fullCatalog,
+      ).attacks[0];
+      expect(club.strike?.rolls.map((r) => r.label)).toEqual(['1d4 fire']);
+      expect(club.coatable).toBe(true);
+      expect(club.poison).toEqual(poison);
+      expect(club.ammoKind).toBeNull();
     });
 
     it('carries everything, worn or not', () => {

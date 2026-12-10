@@ -6,6 +6,96 @@
     "bought": "Bought and found scrolls use DC 13 / +5 for saves and spell attacks, and cost the spell's magicka cost x 5 gold."
   },
   "note": "Everything that is not a plain weapon, armor piece, shield or ammunition (those are in weapons.json and armor.json). baseItem refers to an id in weapons.json, or armorSetId:slot / shield id in armor.json. weight is null where the book gives none.",
+  "brewedEffects": [
+    {
+      "effect": "Poison, Damage Health",
+      "description": "Poison damage, once.",
+      "strengths": {
+        "Bargain": "1d6",
+        "Cheap": "2d6",
+        "Standard": "3d6",
+        "Quality": "4d6",
+        "Exclusive": "5d6"
+      }
+    },
+    {
+      "effect": "Drain Health",
+      "description": "Poison damage, regained when the effect ends.",
+      "strengths": {
+        "Bargain": "1d6",
+        "Cheap": "2d6",
+        "Standard": "3d6",
+        "Quality": "4d6",
+        "Exclusive": "5d6"
+      }
+    },
+    {
+      "effect": "Drain an attribute",
+      "description": "Lowered for the duration.",
+      "strengths": {
+        "Bargain": "-1",
+        "Cheap": "-1",
+        "Standard": "-2",
+        "Quality": "-3",
+        "Exclusive": "-4"
+      }
+    },
+    {
+      "effect": "Damage Intelligence",
+      "description": "Lost until restored.",
+      "strengths": {
+        "Bargain": "1",
+        "Cheap": "1d2",
+        "Standard": "1d4",
+        "Quality": "2d4",
+        "Exclusive": "3d4"
+      }
+    },
+    {
+      "effect": "Drain or Damage Fatigue",
+      "description": "Fatigue lost (Drain: regained when it ends).",
+      "strengths": {
+        "Bargain": "1d4",
+        "Cheap": "1d6",
+        "Standard": "1d8",
+        "Quality": "2d8",
+        "Exclusive": "3d8"
+      }
+    },
+    {
+      "effect": "Drain Magicka",
+      "description": "Magicka lost, regained when it ends.",
+      "strengths": {
+        "Bargain": "5",
+        "Cheap": "8",
+        "Standard": "10",
+        "Quality": "15",
+        "Exclusive": "20"
+      }
+    },
+    {
+      "effect": "Weakness to Poison",
+      "description": "Extra damage from each poison damage roll.",
+      "strengths": {
+        "Bargain": "+1",
+        "Cheap": "+1",
+        "Standard": "+2",
+        "Quality": "+2",
+        "Exclusive": "+3"
+      }
+    },
+    {
+      "effect": "Fortify Attack",
+      "description": "Bonus to attack rolls (Ghoul Heart).",
+      "strengths": {
+        "Bargain": "+1",
+        "Cheap": "+1",
+        "Standard": "+1",
+        "Quality": "+2",
+        "Exclusive": "+2"
+      }
+    }
+  ],
   "categories": [
     "weapon",
     "ammunition",
@@ -33,7 +123,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -54,7 +150,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -75,7 +177,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -96,7 +204,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -117,7 +231,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -138,7 +258,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -159,7 +285,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -180,7 +312,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -201,7 +339,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -222,7 +366,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -243,7 +393,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -264,7 +420,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -285,7 +447,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -306,7 +474,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -327,7 +501,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -348,7 +528,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -369,7 +555,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -390,7 +582,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -411,7 +609,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -432,7 +636,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -453,7 +663,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": "In the game it deals shock by mistake; here it deals frost like its family.",
       "silverGrade": true,
@@ -474,7 +690,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -495,7 +717,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -516,7 +744,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -537,7 +771,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -558,7 +798,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -579,7 +825,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -600,7 +852,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -621,7 +879,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -642,7 +906,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -663,7 +933,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -684,7 +960,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -705,7 +987,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -726,7 +1014,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -747,7 +1041,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -768,7 +1068,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -789,7 +1095,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -810,7 +1122,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -831,7 +1149,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -852,7 +1176,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -873,7 +1203,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -894,7 +1230,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -915,7 +1257,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -936,7 +1284,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -957,7 +1311,13 @@
         "costPerUse": 16,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -978,7 +1338,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -999,7 +1365,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1020,7 +1392,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1041,7 +1419,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1062,7 +1446,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1083,7 +1473,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1104,7 +1500,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1125,7 +1527,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1146,7 +1554,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1167,7 +1581,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1188,7 +1608,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1209,7 +1635,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1230,7 +1662,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1251,7 +1689,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1272,7 +1716,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1293,7 +1743,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1314,7 +1770,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1335,7 +1797,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1356,7 +1824,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1377,7 +1851,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1398,7 +1878,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1419,7 +1905,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1440,7 +1932,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1461,7 +1959,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1482,7 +1986,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1503,7 +2013,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1524,7 +2040,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1545,7 +2067,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1566,7 +2094,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1587,7 +2121,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1608,7 +2148,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1629,7 +2175,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1650,7 +2202,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1671,7 +2229,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1692,7 +2256,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1713,7 +2283,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1734,7 +2310,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1755,7 +2337,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1776,7 +2364,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1797,7 +2391,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1818,7 +2418,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1839,7 +2445,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1860,7 +2472,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1881,7 +2499,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1902,7 +2526,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1923,7 +2553,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1944,7 +2580,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1965,7 +2607,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -1986,7 +2634,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2007,7 +2661,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2028,7 +2688,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2049,7 +2715,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2070,7 +2742,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2091,7 +2769,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2112,7 +2796,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2133,7 +2823,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2154,7 +2850,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2175,7 +2877,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2196,7 +2904,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2217,7 +2931,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2238,7 +2958,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2259,7 +2985,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2280,7 +3012,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2301,7 +3039,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2322,7 +3066,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2343,7 +3093,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2364,7 +3120,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2385,7 +3147,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2406,7 +3174,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2427,7 +3201,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2448,7 +3228,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2469,7 +3255,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2490,7 +3282,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2511,7 +3309,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2532,7 +3336,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2553,7 +3363,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2574,7 +3390,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2595,7 +3417,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2616,7 +3444,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2637,7 +3471,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2658,7 +3498,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2679,7 +3525,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2700,7 +3552,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2721,7 +3579,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2742,7 +3606,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2763,7 +3633,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2784,7 +3660,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2805,7 +3687,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2826,7 +3714,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": "In the game it deals shock by mistake; here it deals poison like its name.",
       "silverGrade": true,
@@ -2847,7 +3741,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2868,7 +3768,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": "Also gives +1 to its own attack roll (Fortify Marksman).",
       "silverGrade": true,
@@ -2889,7 +3795,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2910,7 +3822,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2931,7 +3849,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2952,7 +3876,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2973,7 +3903,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -2994,7 +3930,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3015,7 +3957,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3036,7 +3984,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3057,7 +4011,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3078,7 +4038,13 @@
         "costPerUse": 2,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3099,7 +4065,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3120,7 +4092,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "frost"
+          }
+        ]
       },
       "note": "Frost instead of fire.",
       "silverGrade": true,
@@ -3141,7 +4119,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3162,7 +4146,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3183,7 +4173,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3204,7 +4200,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3225,7 +4227,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3246,7 +4254,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3267,7 +4281,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3288,7 +4308,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3309,7 +4335,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3330,7 +4362,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3351,7 +4389,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3372,7 +4416,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3393,7 +4443,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3414,7 +4470,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3435,7 +4497,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3456,7 +4524,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3477,7 +4551,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3498,7 +4578,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3519,7 +4605,17 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          },
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3540,7 +4636,21 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          },
+          {
+            "dice": "1d4",
+            "type": "frost"
+          },
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": "Charge 70, cost 7.",
       "silverGrade": true,
@@ -3561,7 +4671,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": null
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3582,7 +4698,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": null
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3603,7 +4725,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": null
+          }
+        ]
       },
       "note": "Charge 90, cost 9.",
       "silverGrade": true,
@@ -3624,7 +4752,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": null
+          }
+        ]
       },
       "note": "Charge 90, cost 9.",
       "silverGrade": true,
@@ -3645,7 +4779,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3666,7 +4806,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "frost"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3687,7 +4833,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3708,7 +4860,13 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -3855,7 +5013,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3876,7 +5035,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3897,7 +5057,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3918,7 +5079,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3939,7 +5101,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3960,7 +5123,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -3981,7 +5145,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4002,7 +5167,8 @@
         "costPerUse": 20,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4023,7 +5189,8 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4044,7 +5211,8 @@
         "costPerUse": 44,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4065,7 +5233,8 @@
         "costPerUse": 24,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4086,7 +5255,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4107,7 +5277,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4128,7 +5299,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4149,7 +5321,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4170,7 +5343,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4191,7 +5365,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4212,7 +5387,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4233,7 +5409,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4254,7 +5431,8 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4275,7 +5453,8 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4296,7 +5475,8 @@
         "costPerUse": null,
         "uses": 1,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -4317,7 +5497,13 @@
         "costPerUse": 50,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": null
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4338,7 +5524,13 @@
         "costPerUse": 50,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": null
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4359,7 +5551,13 @@
         "costPerUse": 50,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": null
+          }
+        ]
       },
       "note": "Carried by Ordinator officers.",
       "silverGrade": true,
@@ -4380,7 +5578,13 @@
         "costPerUse": 50,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": null
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4401,7 +5605,13 @@
         "costPerUse": 50,
         "uses": 10,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": null
+          }
+        ]
       },
       "note": "+1d6 instead, regained at the end of the target's next turn. Charge 10, cost 2.",
       "silverGrade": true,
@@ -4422,7 +5632,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "strikeDamage": []
       },
       "note": null,
       "silverGrade": true,
@@ -5008,7 +6219,8 @@
         "costPerUse": 12,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 12,
@@ -5048,7 +6260,8 @@
         "costPerUse": 8,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 12,
@@ -5068,7 +6281,13 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "2d8",
+            "type": "shock"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 30,
@@ -5088,7 +6307,8 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 30,
@@ -5148,7 +6368,8 @@
         "costPerUse": 7,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 15,
@@ -5168,7 +6389,13 @@
         "costPerUse": 5,
         "uses": 100,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 15,
@@ -5208,7 +6435,13 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 32,
@@ -5228,7 +6461,13 @@
         "costPerUse": 16,
         "uses": 12,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 16,
@@ -5248,7 +6487,21 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d4",
+            "type": "fire"
+          },
+          {
+            "dice": "1d4",
+            "type": "frost"
+          },
+          {
+            "dice": "1d4",
+            "type": "shock"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 16,
@@ -5268,7 +6521,8 @@
         "costPerUse": 25,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 6.4,
@@ -5288,7 +6542,8 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 6.4,
@@ -5308,7 +6563,17 @@
         "costPerUse": 65,
         "uses": 100,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "fire"
+          },
+          {
+            "dice": "1d10",
+            "type": "shock"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 16,
@@ -5328,7 +6593,13 @@
         "costPerUse": 40,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 96,
@@ -5408,7 +6679,8 @@
         "costPerUse": 1,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 30,
@@ -5428,7 +6700,8 @@
         "costPerUse": 21,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 27,
@@ -5488,7 +6761,13 @@
         "costPerUse": 34,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 2.4,
@@ -5508,7 +6787,13 @@
         "costPerUse": 255,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "absorb health"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 9,
@@ -5528,7 +6813,8 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 1.5,
@@ -5548,7 +6834,8 @@
         "costPerUse": 150,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 1.5,
@@ -5568,7 +6855,8 @@
         "costPerUse": 60,
         "uses": 16,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 8,
@@ -5588,7 +6876,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": "poison"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 4,
@@ -5648,7 +6942,8 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 9,
@@ -5688,7 +6983,8 @@
         "costPerUse": 3,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": 24,
@@ -5708,7 +7004,13 @@
         "costPerUse": 14,
         "uses": 30,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d6",
+            "type": null
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 28,
@@ -5728,7 +7030,13 @@
         "costPerUse": 4,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "1d10",
+            "type": "poison"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 7,
@@ -5788,7 +7096,13 @@
         "costPerUse": 45,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "strikeDamage": [
+          {
+            "dice": "3d6",
+            "type": "shock"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 24,
@@ -5808,7 +7122,8 @@
         "usesText": "10 (40/4)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": null,
@@ -5828,7 +7143,8 @@
         "usesText": "10 (1,500/150)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": null,
@@ -5928,7 +7244,8 @@
         "usesText": "10 (370/37)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": null,
@@ -6048,7 +7365,13 @@
         "usesText": "10 (50/5)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": [
+          {
+            "dice": "3d8",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -6068,7 +7391,13 @@
         "usesText": "100 (500/5)",
         "uses": 100,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": [
+          {
+            "dice": "3d8",
+            "type": "fire"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -6108,7 +7437,8 @@
         "usesText": "10 (250/25)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": []
       },
       "silverGrade": true,
       "weight": null,
@@ -6128,7 +7458,13 @@
         "usesText": "10 (60/6)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": [
+          {
+            "dice": "3d10",
+            "type": "frost"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -6168,7 +7504,13 @@
         "usesText": "10 (110/11)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": [
+          {
+            "dice": "4d8",
+            "type": "shock"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -6208,7 +7550,13 @@
         "usesText": "10 (210/21)",
         "uses": 10,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "strikeDamage": [
+          {
+            "dice": "2d6",
+            "type": "poison"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -15156,17 +16504,17 @@
       "effect": "Fire Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Exclusive",
-      "strength": "+2 AC ",
+      "strength": "+2 AC",
       "durationRounds": 10,
       "price": 175,
       "weight": null
     },
     {
       "id": "bargain-fire-frost-shield",
-      "name": "Bargain Fire Frost Shield",
+      "name": "Bargain Frost Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Frost Shield",
+      "effect": "Frost Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Bargain",
       "strength": "+1 AC",
@@ -15176,10 +16524,10 @@
     },
     {
       "id": "cheap-fire-frost-shield",
-      "name": "Cheap Fire Frost Shield",
+      "name": "Cheap Frost Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Frost Shield",
+      "effect": "Frost Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Cheap",
       "strength": "+1 AC",
@@ -15189,10 +16537,10 @@
     },
     {
       "id": "standard-fire-frost-shield",
-      "name": "Standard Fire Frost Shield",
+      "name": "Standard Frost Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Frost Shield",
+      "effect": "Frost Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Standard",
       "strength": "+1 AC",
@@ -15202,10 +16550,10 @@
     },
     {
       "id": "quality-fire-frost-shield",
-      "name": "Quality Fire Frost Shield",
+      "name": "Quality Frost Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Frost Shield",
+      "effect": "Frost Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Quality",
       "strength": "+1 AC",
@@ -15215,23 +16563,23 @@
     },
     {
       "id": "exclusive-fire-frost-shield",
-      "name": "Exclusive Fire Frost Shield",
+      "name": "Exclusive Frost Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Frost Shield",
+      "effect": "Frost Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Exclusive",
-      "strength": "+2 AC ",
+      "strength": "+2 AC",
       "durationRounds": 10,
       "price": 175,
       "weight": null
     },
     {
       "id": "bargain-fire-lightning-shield",
-      "name": "Bargain Fire Lightning Shield",
+      "name": "Bargain Lightning Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Lightning Shield",
+      "effect": "Lightning Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Bargain",
       "strength": "+1 AC",
@@ -15241,10 +16589,10 @@
     },
     {
       "id": "cheap-fire-lightning-shield",
-      "name": "Cheap Fire Lightning Shield",
+      "name": "Cheap Lightning Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Lightning Shield",
+      "effect": "Lightning Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Cheap",
       "strength": "+1 AC",
@@ -15254,10 +16602,10 @@
     },
     {
       "id": "standard-fire-lightning-shield",
-      "name": "Standard Fire Lightning Shield",
+      "name": "Standard Lightning Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Lightning Shield",
+      "effect": "Lightning Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Standard",
       "strength": "+1 AC",
@@ -15267,10 +16615,10 @@
     },
     {
       "id": "quality-fire-lightning-shield",
-      "name": "Quality Fire Lightning Shield",
+      "name": "Quality Lightning Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Lightning Shield",
+      "effect": "Lightning Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Quality",
       "strength": "+1 AC",
@@ -15280,13 +16628,13 @@
     },
     {
       "id": "exclusive-fire-lightning-shield",
-      "name": "Exclusive Fire Lightning Shield",
+      "name": "Exclusive Lightning Shield",
       "category": "potion",
       "group": "Shields and warding",
-      "effect": "Fire Lightning Shield",
+      "effect": "Lightning Shield",
       "description": "AC bonus and resistance to the shield's element. At Quality and Exclusive, a creature that ends its turn within 5 ft of you also takes 1d4 damage of that element.",
       "quality": "Exclusive",
-      "strength": "+2 AC ",
+      "strength": "+2 AC",
       "durationRounds": 10,
       "price": 175,
       "weight": null

@@ -2,7 +2,9 @@ import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Character, InventoryItem, WithId } from '../../models';
+import { Character, InventoryItem, ItemsData, WithId } from '../../models';
+import { potionTable } from '../../rules/alchemy';
+import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
 import { withCustomEntries } from '../../rules/enchanting';
 import { entryOf, equipProblem } from '../../rules/equipment';
@@ -68,6 +70,12 @@ export class SheetStore {
     withCustomEntries(indexCatalog(this.catalogEntries()), this.items(), this.spellsById()),
   );
   readonly catalogState = signal<CatalogState>('base');
+  /** items.json itself, once the full catalog is loaded (the potion tables for alchemy). */
+  readonly itemsData = signal<ItemsData | null>(null);
+  readonly potionTable = computed(() => {
+    const items = this.itemsData();
+    return items ? potionTable(items) : null;
+  });
   /** One-off messages for the page's live region (e.g. a failed log write). */
   readonly notice = signal<string | null>(null);
 
@@ -118,8 +126,18 @@ export class SheetStore {
     if (found.status === 'draft') return this.status.set('draft');
 
     const character = found as WithId<Character>;
-    const { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes } =
-      character;
+    const {
+      resources,
+      gold,
+      knownSpells,
+      attributeDamage,
+      effects,
+      conditions,
+      powerUses,
+      notes,
+      learnedIngredientEffects,
+      weaponPoisons,
+    } = character;
     this.data.set(data);
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
     this.character.set(character);
@@ -132,6 +150,8 @@ export class SheetStore {
       conditions,
       powerUses,
       notes,
+      learnedIngredientEffects,
+      weaponPoisons,
     });
     if (!this.view()) return this.status.set('error');
 
@@ -185,7 +205,9 @@ export class SheetStore {
     // A pending task, so the app (and whenStable() in specs) counts the load as work.
     const done = this.pendingTasks.add();
     try {
-      this.catalogEntries.set(await this.armory.load());
+      const [entries, items] = await Promise.all([this.armory.load(), this.armory.items()]);
+      this.catalogEntries.set(entries);
+      this.itemsData.set(items);
       this.catalogState.set('full');
     } catch (error) {
       console.error('[armory] Loading items.json failed', error);
@@ -252,6 +274,23 @@ export class SheetStore {
       const problem = this.equipProblem(item);
       if (problem) return problem;
     }
+    // Sheathing a coated weapon wipes the poison: one batch with the play state.
+    const poison = this.state()?.weaponPoisons[item.id];
+    if (!equipped && poison) {
+      const name = entryOf(item, this.catalog())?.name ?? 'the weapon';
+      return this.commitInventory({
+        commit: {
+          update: [{ id: item.id, change: { equipped: false } }],
+          poisons: withoutPoison(this.state()!.weaponPoisons, item.id),
+          log: {
+            kind: 'item',
+            text: `${character.name} sheathed ${name}: the ${poison.name} on it is wiped off`,
+            detail: null,
+            flag: null,
+          },
+        },
+      });
+    }
     try {
       await withTimeout(this.backend.setEquipped(character.id, item.id, equipped));
       return null;
@@ -267,7 +306,8 @@ export class SheetStore {
    *
    * Buying changes gold, which the autosaver also saves: pending sheet changes are sent
    * first, and the new gold is set here before the batch, so no later autosave can write
-   * the old amount back. If the batch fails, the gold goes back.
+   * the old amount back. If the batch fails, the gold goes back. Learned ingredient
+   * effects and weapon poisons are play state too, and are handled the same way.
    */
   async commitInventory(result: InventoryResult): Promise<string | null> {
     if ('problem' in result) return result.problem;
@@ -277,10 +317,14 @@ export class SheetStore {
     if (!character || !uid || !state) return 'The sheet is still loading';
     const { commit } = result;
 
+    const patch: Partial<SheetState> = {};
+    if (commit.gold !== undefined) patch.gold = commit.gold;
+    if (commit.learned !== undefined) patch.learnedIngredientEffects = commit.learned;
+    if (commit.poisons !== undefined) patch.weaponPoisons = commit.poisons;
     let playState: SheetState | undefined;
-    if (commit.gold !== undefined) {
+    if (Object.keys(patch).length) {
       await withTimeout(this.autosaver.flush()).catch(() => undefined);
-      playState = { ...this.state()!, gold: commit.gold };
+      playState = { ...this.state()!, ...patch };
       this.state.set(playState);
     }
     try {
@@ -304,8 +348,10 @@ export class SheetStore {
       return null;
     } catch (error) {
       if (playState) {
-        const now = this.state()!;
-        this.state.set({ ...now, gold: state.gold });
+        const before = Object.fromEntries(
+          Object.keys(patch).map((k) => [k, state[k as keyof SheetState]]),
+        ) as Partial<SheetState>;
+        this.state.set({ ...this.state()!, ...before });
         this.autosaver.touch();
       }
       return reportWriteError('Changing the inventory', error);

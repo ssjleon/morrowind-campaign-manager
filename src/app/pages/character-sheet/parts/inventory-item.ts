@@ -2,9 +2,11 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
 import { ItemUses } from '../../../rules/enchantment';
 import { InventoryActions } from '../inventory-actions';
-import { InventoryRow, useVerb } from '../logic/items';
+import { InventoryRow } from '../logic/items';
 import { SheetStore } from '../sheet-store';
+import { IngredientEffects } from './ingredient-effects';
 import { RollButton } from './roll-button';
+import { ScrollDetails } from './scroll-details';
 
 const KIND_LABEL: Record<string, string> = {
   strikes: 'Strikes',
@@ -23,7 +25,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-inventory-item',
-  imports: [RollButton],
+  imports: [RollButton, IngredientEffects, ScrollDetails],
   template: `
     <div class="main">
       <span class="name">
@@ -44,6 +46,15 @@ let nextId = 0;
       <span class="muted"
         >{{ row().detail }}{{ row().detail ? ' · ' : '' }}{{ row().weight }} lb</span
       >
+      @if (row().entry?.ingredientEffects) {
+        <app-ingredient-effects [entry]="row().entry!" />
+      }
+      @if (row().entry?.potion?.effects?.length && row().docs[0].brew) {
+        <p class="enchant">{{ row().entry?.description }}</p>
+      }
+      @if (row().entry?.scroll) {
+        <app-scroll-details [entry]="row().entry!" />
+      }
       @if (row().unusable; as reason) {
         <p class="unusable">{{ row().equipped ? 'Not in use' : 'Carry only' }}: {{ reason }}</p>
       }
@@ -68,9 +79,29 @@ let nextId = 0;
           Use charge<span class="visually-hidden"> of {{ row().name }}</span>
         </button>
       }
-      @if (verb()) {
-        <button type="button" class="small" [disabled]="busy()" (click)="run(use)">
-          {{ verb()!.button }}<span class="visually-hidden"> {{ row().name }}</span>
+      @if (canDrink()) {
+        <app-roll-button
+          variant="action"
+          text="Drink"
+          [label]="'Drink ' + row().name"
+          [run]="drink"
+        />
+      }
+      @if (canApply()) {
+        <app-roll-button
+          variant="action"
+          text="Apply"
+          [label]="'Apply ' + row().name + ' to a weapon'"
+          [blocked]="applyBlocked()"
+          [run]="coat"
+        />
+      }
+      @if (row().entry?.ingredientEffects) {
+        <app-roll-button variant="action" text="Eat" [label]="'Eat ' + row().name" [run]="eat" />
+      }
+      @if (row().docs[0].brew) {
+        <button type="button" class="small" [disabled]="busy()" (click)="startRename()">
+          Rename<span class="visually-hidden"> {{ row().name }}</span>
         </button>
       }
       @if (row().entry?.scroll) {
@@ -120,6 +151,20 @@ let nextId = 0;
         />
         <button type="submit" class="small" [disabled]="busy()">Trap soul</button>
         <button type="button" class="small" (click)="filling.set(false)">Cancel</button>
+      </form>
+    }
+    @if (renaming()) {
+      <form class="fill" (submit)="$event.preventDefault(); rename()">
+        <label [for]="nameId">New name (1-40 characters)</label>
+        <input
+          [id]="nameId"
+          type="text"
+          maxlength="40"
+          [value]="nameText()"
+          (input)="nameText.set($any($event.target).value)"
+        />
+        <button type="submit" class="small" [disabled]="busy()">Save name</button>
+        <button type="button" class="small" (click)="renaming.set(false)">Cancel</button>
       </form>
     }
     @if (problem(); as p) {
@@ -178,7 +223,7 @@ let nextId = 0;
     .fill {
       flex-basis: 100%;
     }
-    .fill input {
+    .fill input[type='number'] {
       width: 5rem;
       min-height: $touch-target-compact;
     }
@@ -203,12 +248,22 @@ export class InventoryItemRow {
   protected readonly filling = signal(false);
   protected readonly soulText = signal('');
   protected readonly soulId = `soul-${nextId++}`;
+  protected readonly nameId = `brew-name-${nextId++}`;
+  protected readonly renaming = signal(false);
+  protected readonly nameText = signal('');
 
   protected readonly enchantment = computed(() => this.row().entry?.enchantment ?? null);
-  protected readonly verb = computed(() => {
+  /** Potions are drunk (poisons go on a blade instead). */
+  protected readonly canDrink = computed(() => this.row().entry?.category === 'potion');
+  /** Poisons coat a blade; a potion with harmful side effects shows Apply, disabled. */
+  protected readonly canApply = computed(() => {
     const entry = this.row().entry;
-    return entry ? useVerb(entry) : null;
+    return (
+      entry?.category === 'poison' ||
+      (entry?.category === 'potion' && !!entry.potion?.effects.some((e) => e.harmful))
+    );
   });
+  protected readonly applyBlocked = computed(() => this.actions.coatBlocked(this.row()));
 
   /** "Charge 280/400 · 7 of 10 uses", or "Uses 2/3" for a counted enchantment. */
   protected usesText(u: ItemUses): string {
@@ -222,7 +277,9 @@ export class InventoryItemRow {
   }
 
   protected readonly useCharge = () => this.actions.useCharge(this.row());
-  protected readonly use = () => this.actions.use(this.row());
+  protected readonly drink = () => this.actions.drink(this.row());
+  protected readonly eat = () => this.actions.eat(this.row());
+  protected readonly coat = () => this.actions.coat(this.row());
   protected readonly read = () => this.actions.readScroll(this.row());
   protected readonly recharge = () => this.actions.recharge(this.row());
   protected readonly enchant = () => this.actions.enchant(this.row());
@@ -241,6 +298,19 @@ export class InventoryItemRow {
   protected toggleEquip(): Promise<void> {
     const row = this.row();
     return this.run(() => this.store.setEquipped(row.docs[0], !row.equipped));
+  }
+
+  protected startRename(): void {
+    this.nameText.set(this.row().name);
+    this.renaming.set(true);
+  }
+
+  protected rename(): Promise<void> {
+    return this.run(async () => {
+      const problem = await this.actions.rename(this.row(), this.nameText());
+      if (!problem) this.renaming.set(false);
+      return problem;
+    });
   }
 
   protected fill(): Promise<void> {

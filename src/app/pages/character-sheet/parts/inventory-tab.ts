@@ -1,17 +1,31 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { changeGold } from '../logic/actions';
+import {
+  emptyInventoryFilters,
+  INVENTORY_TABS,
+  InventoryFilters,
+  inventoryList,
+  InventorySort,
+  InventoryTabId,
+  rarityOptions,
+} from '../logic/inventory-filter';
 import { inventoryRows } from '../logic/items';
+import { InventoryActions } from '../inventory-actions';
 import { SheetStore } from '../sheet-store';
+import { tabMemoryKey } from './tab-memory';
 import { AmountControl } from './amount-control';
 import { InventoryItemRow } from './inventory-item';
+import { RollButton } from './roll-button';
+import { TabBlock } from './tab-block';
 
 /**
- * Gold, the load, and the inventory. Items come from the Armory tab (bought or added) or,
- * later, from the campaign's DM; each row has its own actions (inventory-item.ts).
+ * Gold, the load and brewing, then the inventory in category tabs (with counts), a search,
+ * filters, a sort and 20 rows per page. Items come from the Armory tab (bought or added)
+ * or, later, from the campaign's DM; each row has its own actions (inventory-item.ts).
  */
 @Component({
   selector: 'app-inventory-tab',
-  imports: [AmountControl, InventoryItemRow],
+  imports: [AmountControl, InventoryItemRow, RollButton, TabBlock],
   template: `
     <section class="block" aria-labelledby="gold-heading">
       <h3 id="gold-heading" class="heading">Gold: {{ gold() }}</h3>
@@ -25,6 +39,18 @@ import { InventoryItemRow } from './inventory-item';
       @if (load().effects) {
         <p class="muted">{{ load().effects }}</p>
       }
+      <div class="brew">
+        <app-roll-button
+          variant="action"
+          text="Brew potion…"
+          label="Brew a potion"
+          [blocked]="brewBlocked()"
+          [run]="brew"
+        />
+        @if (brewBlocked(); as reason) {
+          <span class="muted">{{ reason }}</span>
+        }
+      </div>
     </section>
 
     <section aria-labelledby="items-heading">
@@ -48,11 +74,103 @@ import { InventoryItemRow } from './inventory-item';
             </p>
           }
           @if (rows().length) {
-            <ul class="list">
-              @for (r of rows(); track r.key) {
-                <li><app-inventory-item [row]="r" /></li>
+            <form class="filters" role="search" (submit)="$event.preventDefault()">
+              <div class="field search">
+                <label for="inventory-search">Search</label>
+                <input
+                  id="inventory-search"
+                  type="search"
+                  placeholder="Item name"
+                  [value]="filters().search"
+                  (input)="update({ search: $any($event.target).value })"
+                />
+              </div>
+              <div class="field">
+                <label for="inventory-rarity">Rarity</label>
+                <select
+                  id="inventory-rarity"
+                  [value]="filters().rarity"
+                  (change)="update({ rarity: $any($event.target).value })"
+                >
+                  <option value="">All</option>
+                  @for (r of rarities(); track r) {
+                    <option [value]="r">{{ r }}</option>
+                  }
+                </select>
+              </div>
+              <div class="field">
+                <label for="inventory-sort">Sort</label>
+                <select
+                  id="inventory-sort"
+                  [value]="sort()"
+                  (change)="setSort($any($event.target).value)"
+                >
+                  <option value="name">Name</option>
+                  <option value="value">Value (highest)</option>
+                  <option value="weight">Weight (heaviest)</option>
+                </select>
+              </div>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="filters().equippedOnly"
+                  (change)="update({ equippedOnly: $any($event.target).checked })"
+                />
+                Equipped only
+              </label>
+              <label class="check">
+                <input
+                  type="checkbox"
+                  [checked]="filters().enchantedOnly"
+                  (change)="update({ enchantedOnly: $any($event.target).checked })"
+                />
+                Enchanted only
+              </label>
+            </form>
+            <div class="summary">
+              <p class="muted" role="status">
+                {{ list().total }} item{{ list().total === 1 ? '' : 's' }}
+              </p>
+              <button type="button" class="small" (click)="clear()">Clear filters</button>
+            </div>
+            <app-tab-block
+              label="Item categories"
+              prefix="inventory"
+              [tabs]="tabs()"
+              [memoryKey]="memoryKey()"
+              [(selected)]="tab"
+            >
+              @if (list().page.items.length) {
+                <ul class="list">
+                  @for (r of list().page.items; track r.key) {
+                    <li><app-inventory-item [row]="r" /></li>
+                  }
+                </ul>
+              } @else {
+                <p class="muted">No items match. Try fewer filters.</p>
               }
-            </ul>
+              @if (list().page.pages > 1) {
+                <nav class="pager" aria-label="Inventory pages">
+                  <button
+                    type="button"
+                    class="small"
+                    [disabled]="list().page.page === 0"
+                    (click)="go(-1)"
+                  >
+                    Prev
+                  </button>
+                  <span>Page {{ list().page.page + 1 }} of {{ list().page.pages }}</span>
+                  <button
+                    type="button"
+                    class="small"
+                    [disabled]="list().page.page >= list().page.pages - 1"
+                    (click)="go(1)"
+                  >
+                    Next
+                  </button>
+                </nav>
+              }
+            </app-tab-block>
           } @else {
             <p class="muted">No items yet. Buy or add some in the Armory tab.</p>
           }
@@ -82,6 +200,37 @@ import { InventoryItemRow } from './inventory-item';
     }
     .small {
       @include small-button;
+      &:disabled {
+        opacity: 0.5;
+      }
+    }
+    .brew,
+    .filters,
+    .summary,
+    .pager {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+      margin: $space-2 0;
+    }
+    .filters {
+      align-items: flex-end;
+    }
+    .field {
+      display: grid;
+      gap: 0.125rem;
+      font-size: $font-size-small;
+    }
+    .search {
+      flex: 1 1 10rem;
+    }
+    .check {
+      display: flex;
+      gap: $space-1;
+      align-items: center;
+      min-height: 2.25rem;
+      font-size: $font-size-small;
     }
     .field-error {
       flex-basis: 100%;
@@ -91,6 +240,7 @@ import { InventoryItemRow } from './inventory-item';
 })
 export class InventoryTab {
   protected readonly store = inject(SheetStore);
+  private readonly actions = inject(InventoryActions);
 
   protected readonly gold = computed(() => this.store.state()?.gold ?? 0);
   protected readonly load = computed(() => this.store.view()!.encumbrance);
@@ -100,8 +250,54 @@ export class InventoryTab {
     { label: 'Spend', run: (n: number) => this.store.apply(changeGold(this.store.state()!, -n)) },
   ];
 
-  /** Equipped first, then by name; identical plain items stacked. */
+  /** Why Brew is disabled (it reads the store's signals, so it updates). */
+  protected readonly brewBlocked = computed(() => this.actions.brewProblem());
+  protected readonly brew = () => this.actions.brew();
+
+  protected readonly tab = signal<string>('all');
+  protected readonly filters = signal<InventoryFilters>(emptyInventoryFilters());
+  protected readonly sort = signal<InventorySort>('name');
+  /** The page shown in each tab (a tab opens where it was left; filters reset them). */
+  private readonly pages = signal<Record<string, number>>({});
+  protected readonly memoryKey = computed(() =>
+    tabMemoryKey(this.store.character()?.id ?? '', 'inventory'),
+  );
+
+  /** Every row, identical plain items stacked. */
   protected readonly rows = computed(() =>
     inventoryRows(this.store.items(), this.store.catalog(), this.store.view()?.proficiencies),
   );
+  protected readonly rarities = computed(() => rarityOptions(this.rows()));
+  protected readonly list = computed(() =>
+    inventoryList(
+      this.rows(),
+      this.tab() as InventoryTabId,
+      this.filters(),
+      this.sort(),
+      this.pages()[this.tab()] ?? 0,
+    ),
+  );
+  protected readonly tabs = computed(() =>
+    INVENTORY_TABS.map((t) => ({ id: t.id, label: `${t.label} (${this.list().counts[t.id]})` })),
+  );
+
+  protected update(change: Partial<InventoryFilters>): void {
+    this.filters.update((f) => ({ ...f, ...change }));
+    this.pages.set({});
+  }
+
+  protected setSort(sort: InventorySort): void {
+    this.sort.set(sort);
+    this.pages.set({});
+  }
+
+  protected clear(): void {
+    this.filters.set(emptyInventoryFilters());
+    this.pages.set({});
+  }
+
+  protected go(step: number): void {
+    const page = this.list().page.page + step;
+    this.pages.update((p) => ({ ...p, [this.tab()]: page }));
+  }
 }

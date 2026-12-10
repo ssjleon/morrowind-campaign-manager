@@ -193,6 +193,7 @@ describe('SheetStore', () => {
               soul: null,
               customName: null,
               customEnchantment: null,
+              brew: null,
             },
           ],
           gold: 90,

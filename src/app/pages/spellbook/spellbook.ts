@@ -224,6 +224,8 @@ export class SpellbookPage {
             conditions: character.conditions,
             powerUses: character.powerUses,
             notes: character.notes,
+            learnedIngredientEffects: character.learnedIngredientEffects,
+            weaponPoisons: character.weaponPoisons,
           },
           {
             path: logCollectionPath(character),

@@ -105,6 +105,7 @@ describe('enchantResult', () => {
           saveDC: 13,
           spellAttack: 5,
         },
+        brew: null,
       },
     ]);
     expect(commit.remove).toEqual([input.itemDocs[0].id, input.gemDoc.id]);
@@ -219,6 +220,7 @@ describe('reading a homemade scroll', () => {
     const doc = item('blank-parchment', {
       customName: 'Scroll of Firebite',
       customEnchantment: null,
+      brew: null,
     });
     const result = readScroll(scroll, [doc], true, 'Firebite', 'Manami', false);
     if ('problem' in result) throw new Error(result.problem);

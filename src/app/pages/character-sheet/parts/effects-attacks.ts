@@ -7,6 +7,12 @@ import { AttackView } from '../logic/derive';
 import { DamageOption, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
+import { itemUses } from '../../../rules/enchantment';
+import { entryOf } from '../../../rules/equipment';
+import { POISON_ROUNDS } from '../../../rules/poisons';
+import { isStrikeAmmo } from '../../../rules/strikes';
+import { InventoryActions } from '../inventory-actions';
+import { inventoryRows } from '../logic/items';
 import { RollButton } from './roll-button';
 
 /** Active Fortify effects as removable badges. They stay until the player removes them. */
@@ -102,7 +108,11 @@ export class EffectsPanel {
   }
 }
 
-/** Equipped weapons: the hit roll (then "Roll damage") and a damage roll on its own. */
+/**
+ * Equipped weapons: the hit roll (then "Roll damage") and a damage roll on its own. A
+ * Strikes enchantment (on the weapon or the enchanted arrows or bolts picked) and a poison
+ * on the blade are spent automatically when the damage is rolled.
+ */
 @Component({
   selector: 'app-attacks-panel',
   imports: [Panel, RollButton],
@@ -118,7 +128,12 @@ export class EffectsPanel {
                   <span class="note">crit {{ a.critMin }}-20</span>
                 }
                 @if (a.enchantment) {
-                  <span class="note enchant">{{ a.enchantment }}</span>
+                  <span class="note enchant"
+                    >{{ a.strike ? 'Strikes: ' : '' }}{{ a.enchantment }}
+                    @if (usesText(a); as u) {
+                      <span class="uses">{{ u }}</span>
+                    }
+                  </span>
                 }
               </span>
               <span class="rolls">
@@ -137,9 +152,34 @@ export class EffectsPanel {
                   [run]="damage(a)"
                 />
               </span>
+              @if (a.ammoKind && ammoOptions(a.ammoKind).length) {
+                <label class="ammo">
+                  <span class="note">{{ a.ammoKind }}s</span>
+                  <select [value]="ammoOf(a)" (change)="setAmmo(a, $any($event.target).value)">
+                    <option value="">Plain {{ a.ammoKind.toLowerCase() }}s</option>
+                    @for (o of ammoOptions(a.ammoKind); track o.key) {
+                      <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (a.poison; as p) {
+                <span class="poison">
+                  <span
+                    >Poisoned: {{ p.name }}, DC {{ p.dc }}
+                    <span class="note">· lasts {{ rounds }} rounds</span></span
+                  >
+                  <button type="button" class="small" (click)="wipe(a)">
+                    Wipe<span class="visually-hidden"> {{ p.name }} off {{ a.weapon.name }}</span>
+                  </button>
+                </span>
+              }
             </li>
           }
         </ul>
+        @if (problem(); as p) {
+          <p class="field-error" role="alert">{{ p }}</p>
+        }
       } @else {
         <p class="empty">No weapon equipped. Equip one in your inventory.</p>
       }
@@ -163,10 +203,28 @@ export class EffectsPanel {
     .attack + .attack {
       border-top: 1px solid $color-brass-dark;
     }
-    .rolls {
+    .rolls,
+    .ammo,
+    .poison {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: $space-2;
+    }
+    .ammo,
+    .poison {
+      flex-basis: 100%;
+    }
+    .ammo select {
+      min-height: $touch-target-compact;
+      max-width: 100%;
+    }
+    .poison {
+      justify-content: space-between;
+      padding: 0 0 0 $space-2;
+      border: 1px solid $color-brass;
+      border-radius: $radius;
+      font-size: $font-size-small;
     }
     .note,
     .empty {
@@ -178,16 +236,66 @@ export class EffectsPanel {
     .enchant {
       display: block;
     }
+    .uses {
+      margin-left: $space-1;
+      white-space: nowrap;
+    }
+    .small {
+      @include small-button;
+    }
   `,
 })
 export class AttacksPanel {
   private readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
+  private readonly actions = inject(InventoryActions);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
+  protected readonly rounds = POISON_ROUNDS;
+  protected readonly problem = signal<string | null>(null);
+  /** The ammunition picked per bow or crossbow (inventory row key; '' = plain). */
+  private readonly ammo = signal<Record<string, string>>({});
+
+  private readonly rows = computed(() => inventoryRows(this.store.items(), this.store.catalog()));
+
+  /** Carried enchanted arrows or bolts with a Strikes enchantment. */
+  protected ammoOptions(kind: 'Arrow' | 'Bolt'): { key: string; label: string }[] {
+    return this.rows()
+      .filter((r) => isStrikeAmmo(r.entry, kind) && r.quantity > 0)
+      .map((r) => ({ key: r.key, label: `${r.name} (${r.quantity})` }));
+  }
+
+  /** The picked ammunition, if it is still carried. */
+  protected ammoOf(a: AttackView): string {
+    const key = this.ammo()[a.itemId] ?? '';
+    return a.ammoKind && this.ammoOptions(a.ammoKind).some((o) => o.key === key) ? key : '';
+  }
+
+  protected setAmmo(a: AttackView, key: string): void {
+    this.ammo.update((m) => ({ ...m, [a.itemId]: key }));
+  }
+
+  /** "Charge 9/10 · 9 of 10 uses" for a weapon with a Strikes enchantment. */
+  protected usesText(a: AttackView): string | null {
+    if (!a.strike) return null;
+    const doc = this.store.items().find((i) => i.id === a.itemId);
+    if (!doc) return null;
+    const entry = entryOf(doc, this.store.catalog());
+    if (a.strike.consumesPiece) return `${doc.quantity} left`;
+    const u = itemUses(entry, doc);
+    if (!u) return null;
+    return u.kind === 'charge'
+      ? `Charge ${u.charge}/${u.full} · ${u.left} of ${u.max} uses`
+      : `Uses ${u.left}/${u.max}`;
+  }
 
   private option(a: AttackView): DamageOption {
-    return { label: a.damageText, formula: a.damage, onHit: true };
+    return {
+      label: a.damageText,
+      formula: a.damage,
+      onHit: true,
+      run: (critical) => this.actions.weaponDamage(a, this.ammoOf(a) || null, critical),
+    };
   }
 
   protected hit(a: AttackView) {
@@ -203,6 +311,10 @@ export class AttacksPanel {
   }
 
   protected damage(a: AttackView) {
-    return () => this.roller.rollDamage(a.weapon.name, this.option(a));
+    return () => this.actions.weaponDamage(a, this.ammoOf(a) || null, false);
+  }
+
+  protected async wipe(a: AttackView): Promise<void> {
+    this.problem.set(await this.actions.wipe(a));
   }
 }

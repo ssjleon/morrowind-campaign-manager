@@ -16,7 +16,8 @@
  *   spell, -2 a scroll.
  */
 import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell, InventoryItem } from '../models';
-import { Spell, SpellLevel } from '../models';
+import { BrewedPotion, Spell, SpellLevel, StrikeDamage } from '../models';
+import { potionEffectsText } from './alchemy';
 import { CatalogEntry, CatalogIndex } from './catalog';
 import { DiceExpression, parseDice } from './dice-expression';
 
@@ -566,7 +567,69 @@ export function customEntry(
       usesText: null,
       saveDC: enchantment.saveDC,
       spellAttack: enchantment.spellAttack,
+      strikeDamage: enchantment.kind === 'strikes' ? strikeDamageOf(spells) : null,
     },
+  };
+}
+
+/**
+ * The dice a custom Strikes enchantment rolls on a hit: each bound spell's damage at the
+ * chosen strength ("on a failed save" when the target saves against it).
+ */
+export function strikeDamageOf(spells: readonly BoundSpell[]): StrikeDamage[] {
+  return spells.flatMap(({ spell, choice }) =>
+    scaledSpell(spell, choice).damage.map((d) => ({
+      dice: d.dice,
+      type: [
+        d.attribute
+          ? `${d.attribute} ${d.type === 'damageAttribute' ? 'damage' : 'drain'}`
+          : d.type,
+        d.when === 'failedSave' ? `on a failed ${spell.save ?? ''} save`.replace('  ', ' ') : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    })),
+  );
+}
+
+/**
+ * The catalog entry of a brewed potion (catalogId BREWED_POTION_ID): a potion, or a
+ * poison when every effect is harmful, under its custom name. It has no price.
+ */
+export function brewedEntry(itemId: string, name: string, brew: BrewedPotion): CatalogEntry {
+  const text = potionEffectsText(brew.effects);
+  return {
+    id: customKey(itemId),
+    name,
+    category: brew.poison ? 'poison' : 'potion',
+    price: null,
+    weight: null,
+    rarity: 'common',
+    stackable: false,
+    keyStat: `${brew.quality} brew`,
+    baseName: `Brewed ${brew.poison ? 'poison' : 'potion'} (${brew.quality})`,
+    weapon: null,
+    armor: null,
+    shield: null,
+    clothingSlot: null,
+    enchantment: null,
+    scroll: null,
+    potion: { quality: brew.quality, poison: brew.poison, effects: brew.effects },
+    ingredientEffects: null,
+    soulCapacity: null,
+    reusableGem: false,
+    armorRating: null,
+    enchantCapacity: null,
+    skill: null,
+    armorType: null,
+    slot: 'Brewed',
+    material: null,
+    quality: brew.quality,
+    school: null,
+    spellLevel: null,
+    description: text,
+    note: null,
+    where: null,
   };
 }
 
@@ -579,10 +642,14 @@ export function withCustomEntries(
   items: readonly (InventoryItem & { id: string })[],
   spellsById: ReadonlyMap<string, Spell>,
 ): CatalogIndex {
-  const custom = items.filter((i) => i.customEnchantment && i.customName);
+  const custom = items.filter((i) => (i.customEnchantment || i.brew) && i.customName);
   if (!custom.length) return catalog;
   const map = new Map(catalog);
   for (const item of custom) {
+    if (item.brew) {
+      map.set(customKey(item.id), brewedEntry(item.id, item.customName!, item.brew));
+      continue;
+    }
     const base = catalog.get(item.catalogId);
     if (!base) continue;
     map.set(

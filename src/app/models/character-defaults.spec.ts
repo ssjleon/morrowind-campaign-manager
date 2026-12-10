@@ -15,6 +15,8 @@ describe('normalizeCharacter', () => {
       conditions: [],
       powerUses: {},
       notes: '',
+      learnedIngredientEffects: {},
+      weaponPoisons: {},
     });
   });
 
@@ -27,6 +29,8 @@ describe('normalizeCharacter', () => {
       conditions: ['prone'],
       powerUses: { 'race:Adrenaline Rush': 1 },
       notes: 'Owes Caius 20 gold',
+      learnedIngredientEffects: { 'alit-hide': [0, 3] },
+      weaponPoisons: {},
     };
     expect(normalizeCharacter(current)).toEqual(current);
   });

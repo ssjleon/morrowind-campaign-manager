@@ -13,6 +13,7 @@ import {
   SelectFilter,
   sortCatalog,
 } from '../../../rules/catalog';
+import { knownEffects } from '../../../rules/alchemy';
 import { SheetStore } from '../sheet-store';
 import { ArmoryDetails } from './armory-details';
 
@@ -156,7 +157,7 @@ let nextId = 0;
                 >
                   <span class="name">{{ e.name }}</span>
                   <span class="cat">{{ label(e.category) }}</span>
-                  <span class="stat">{{ e.keyStat }}</span>
+                  <span class="stat">{{ stat(e) }}</span>
                   <span class="num">{{ e.price === null ? '—' : e.price + ' g' }}</span>
                   <span class="num">{{ e.weight === null ? '—' : e.weight + ' lb' }}</span>
                 </button>
@@ -238,6 +239,19 @@ export class ArmoryTab implements OnInit {
 
   ngOnInit(): void {
     void this.store.loadFullCatalog();
+  }
+
+  /** The key stat; an ingredient shows only the effects the character knows. */
+  protected stat(e: CatalogEntry): string {
+    if (!e.ingredientEffects) return e.keyStat;
+    return knownEffects(
+      e.id,
+      e.ingredientEffects,
+      this.store.view()?.alchemy.knownCount ?? 1,
+      this.store.state()?.learnedIngredientEffects ?? {},
+    )
+      .map((k) => k.name ?? '???')
+      .join(', ');
   }
 
   protected label(category: CatalogCategory): string {

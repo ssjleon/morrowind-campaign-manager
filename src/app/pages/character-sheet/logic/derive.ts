@@ -35,8 +35,12 @@ import {
   Weapon,
   WeaponsData,
   WithId,
+  WeaponPoison,
 } from '../../../models';
-import { armorClassParts } from '../../../rules/armor-class';
+import { trainingKnownCount } from '../../../rules/alchemy';
+import { armorBonus, armorClassParts, totalArmorPoints } from '../../../rules/armor-class';
+import { canBeCoated } from '../../../rules/poisons';
+import { ammoKind, Strike, strikeOf } from '../../../rules/strikes';
 import { critMin, weaponDamage, weaponHitParts, AttackContext } from '../../../rules/attacks';
 import { attributeModifier } from '../../../rules/attribute-modifier';
 import {
@@ -125,6 +129,8 @@ export type SheetState = Pick<
   | 'conditions'
   | 'powerUses'
   | 'notes'
+  | 'learnedIngredientEffects'
+  | 'weaponPoisons'
 >;
 
 export const COLLAPSED_PROBLEM = "Collapsed: you can't act";
@@ -184,6 +190,14 @@ export interface AttackView {
   weapon: Weapon;
   /** An enchanted weapon's enchantment text (the player applies it). */
   enchantment: string | null;
+  /** A Strikes enchantment: spent and rolled automatically with "Roll damage". */
+  strike: Strike | null;
+  /** Bows shoot Arrows, crossbows Bolts (enchanted ones can be picked); null otherwise. */
+  ammoKind: 'Arrow' | 'Bolt' | null;
+  /** Melee weapons can be coated with a poison. */
+  coatable: boolean;
+  /** The poison on it, spent on the next hit. */
+  poison: WeaponPoison | null;
   hitParts: RollPart[];
   hitBonus: number;
   damage: DamageFormula;
@@ -249,7 +263,16 @@ export interface SheetView {
     tier: EncumbranceTierName;
     effects: string;
   };
-  ac: { total: number; parts: RollPart[] };
+  ac: {
+    total: number;
+    parts: RollPart[];
+    /** Each worn piece (pairs listed per piece), its armor points, the total and the bonus. */
+    pieces: { name: string; points: number }[];
+    armorPoints: number;
+    armorBonus: number;
+  };
+  /** Alchemy: proficiency, how many effects of each ingredient training shows, the check. */
+  alchemy: { proficient: boolean; knownCount: number; checkParts: RollPart[] };
   initiative: { parts: RollPart[]; bonus: number };
   skills: SkillView[];
   passives: PassiveView[];
@@ -429,6 +452,8 @@ export function deriveSheet(
     return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts) };
   });
 
+  const alchemySkill = skills.find((s) => s.skill.id === 'alchemy');
+
   const passives = (
     [
       ['Passive Perception', 'perception'],
@@ -447,8 +472,10 @@ export function deriveSheet(
       : undefined;
   // Gear the character can't use (class proficiencies) is ignored, even if equipped.
   const shield = heldShield(items, catalog, profs);
+  const worn = wornPieces(items, catalog, profs);
+  const wornPoints = totalArmorPoints(worn);
   const acParts = armorClassParts({
-    pieces: wornPieces(items, catalog, profs),
+    pieces: worn,
     attributeMods: mods,
     shieldAc: shield?.shield?.ac ?? 0,
     modifiers,
@@ -479,6 +506,10 @@ export function deriveSheet(
           itemId: item.id,
           weapon,
           enchantment: entry.enchantment?.text ?? null,
+          strike: strikeOf(entry),
+          ammoKind: ammoKind(weapon),
+          coatable: canBeCoated(weapon, entry.category),
+          poison: state.weaponPoisons[item.id] ?? null,
           hitParts,
           hitBonus: sumParts(hitParts),
           damage,
@@ -573,7 +604,18 @@ export function deriveSheet(
       tier,
       effects: data.rules.encumbrance.find((e) => e.tier === tier)?.effects ?? '',
     },
-    ac: { total: sumParts(acParts), parts: acParts },
+    ac: {
+      total: sumParts(acParts),
+      parts: acParts,
+      pieces: worn.map((p) => ({ name: p.name ?? p.slot, points: p.armorPoints })),
+      armorPoints: wornPoints,
+      armorBonus: armorBonus(wornPoints),
+    },
+    alchemy: {
+      proficient: alchemySkill?.proficient ?? false,
+      knownCount: trainingKnownCount(alchemySkill?.proficient ?? false, level),
+      checkParts: alchemySkill?.parts ?? [],
+    },
     initiative: { parts: initiative, bonus: sumParts(initiative) },
     skills,
     passives,

@@ -40,7 +40,8 @@ function isPlain(item: InventoryItem): boolean {
     item.usesSpent === 0 &&
     item.charge === null &&
     item.soul === null &&
-    item.customEnchantment === null
+    item.customEnchantment === null &&
+    item.brew === null
   );
 }
 
@@ -95,7 +96,9 @@ export function inventoryRows(
         entry,
         name: entryName(entry),
         baseName:
-          first.customEnchantment && entry?.id.startsWith('custom:') ? entry.baseName : null,
+          (first.customEnchantment || first.brew) && entry?.id.startsWith('custom:')
+            ? entry.baseName
+            : null,
         detail: entryDetail(entry),
         docs: sorted,
         quantity,

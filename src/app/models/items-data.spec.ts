@@ -46,6 +46,83 @@ describe('items.json', () => {
   });
 });
 
+describe('potions and alchemy data', () => {
+  const data = itemsJson as unknown as ItemsData;
+
+  it('names the Frost and Lightning Shield potions after their effect', () => {
+    const shields = items.flatMap((i) =>
+      i.category === 'potion' && i.effect?.endsWith('Shield') ? [i.effect] : [],
+    );
+    expect([...new Set(shields)].sort()).toEqual([
+      'Fire Shield',
+      'Frost Shield',
+      'Lightning Shield',
+    ]);
+    expect(
+      items.some((i) => i.name.includes('Fire Frost') || i.name.includes('Fire Lightning')),
+    ).toBe(false);
+  });
+
+  it('has the brewed-only table with a strength for every quality', () => {
+    expect(data.brewedEffects.map((r) => r.effect)).toEqual([
+      'Poison, Damage Health',
+      'Drain Health',
+      'Drain an attribute',
+      'Damage Intelligence',
+      'Drain or Damage Fatigue',
+      'Drain Magicka',
+      'Weakness to Poison',
+      'Fortify Attack',
+    ]);
+    for (const row of data.brewedEffects) {
+      expect(Object.keys(row.strengths)).toEqual([
+        'Bargain',
+        'Cheap',
+        'Standard',
+        'Quality',
+        'Exclusive',
+      ]);
+    }
+  });
+
+  it('gives every ingredient 1 to 4 effects ("up to four")', () => {
+    for (const i of items) {
+      if (i.category !== 'ingredient') continue;
+      expect(i.effects.length, i.id).toBeGreaterThanOrEqual(1);
+      expect(i.effects.length, i.id).toBeLessThanOrEqual(4);
+    }
+  });
+});
+
+describe('Strikes dice', () => {
+  const strikes = items.flatMap((i) =>
+    'enchantment' in i && i.enchantment?.kind === 'strikes'
+      ? [{ id: i.id, enchantment: i.enchantment }]
+      : [],
+  );
+
+  it('lists the dice of every Strikes enchantment', () => {
+    expect(strikes.length).toBeGreaterThan(200);
+    for (const i of strikes) expect(Array.isArray(i.enchantment.strikeDamage), i.id).toBe(true);
+  });
+
+  it('only rolls dice the text names', () => {
+    const wrong = strikes.flatMap((i) =>
+      (i.enchantment.strikeDamage ?? []).flatMap((d) =>
+        i.enchantment.text.includes(d.dice) ? [] : [`${i.id}: ${d.dice}`],
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('reads the element of variant texts from the item (Flame- fire, Viper- poison)', () => {
+    const of = (id: string) => strikes.find((i) => i.id === id)?.enchantment.strikeDamage;
+    expect(of('dire-flameblade')).toEqual([{ dice: '1d10', type: 'fire' }]);
+    expect(of('dire-viperblade')).toEqual([{ dice: '1d10', type: 'poison' }]);
+    expect(of('firebite-club')).toEqual([{ dice: '1d4', type: 'fire' }]);
+  });
+});
+
 describe('Blank Parchment', () => {
   it('is a 5 gold tool of type parchment (Armory: holds a spell of any level)', () => {
     const parchment = items.find((i) => i.id === 'blank-parchment');

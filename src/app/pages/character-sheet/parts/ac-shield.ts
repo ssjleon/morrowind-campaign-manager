@@ -1,5 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { formatParts } from '../../../rules/roll-parts';
+import { formatBonus, formatParts } from '../../../rules/roll-parts';
 import { SheetStore } from '../sheet-store';
 import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geometry';
 
@@ -45,7 +45,28 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
         </svg>
         <span class="visually-hidden">Armor class {{ ac().total }}</span>
       </button>
-      <p id="ac-breakdown" class="breakdown" role="tooltip">{{ breakdown() }}</p>
+      @if (ac().pieces.length) {
+        <span class="points" aria-hidden="true"
+          >Armor points {{ ac().armorPoints }} → {{ bonus(ac().armorBonus) }}</span
+        >
+      }
+      <div id="ac-breakdown" class="breakdown" role="tooltip">
+        @if (ac().pieces.length) {
+          <ul class="pieces">
+            @for (p of ac().pieces; track $index) {
+              <li>
+                <span>{{ p.name }}</span><span class="num">{{ p.points }}</span>
+              </li>
+            }
+          </ul>
+          <p class="total">
+            Armor points {{ ac().armorPoints }} ÷ 10, rounded down = {{ bonus(ac().armorBonus) }}
+          </p>
+        } @else {
+          <p class="total">No armor worn.</p>
+        }
+        <p>{{ breakdown() }}</p>
+      </div>
     </div>
   `,
   styles: `
@@ -53,6 +74,15 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
     @use 'mixins' as *;
     .wrap {
       position: relative;
+      display: flex;
+      align-items: center;
+      gap: $space-2;
+    }
+    .points {
+      max-width: 5.5rem;
+      font-size: $font-size-small;
+      color: $color-text-muted;
+      line-height: 1.2;
     }
     .shield {
       position: relative;
@@ -108,7 +138,7 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
       top: 100%;
       left: 0;
       width: max-content;
-      max-width: 16rem;
+      max-width: min(18rem, calc(100vw - #{$space-8}));
       margin: $space-1 0 0;
       padding: $space-2;
       @include panel-surface;
@@ -120,6 +150,26 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
     .wrap.open .breakdown {
       display: block;
     }
+    .breakdown p {
+      margin: 0;
+    }
+    .pieces {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+    .pieces li {
+      display: flex;
+      justify-content: space-between;
+      gap: $space-3;
+    }
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+    .total {
+      margin-bottom: $space-1;
+      border-top: 1px solid $color-brass-dark;
+    }
   `,
 })
 export class AcShield {
@@ -129,6 +179,8 @@ export class AcShield {
   protected readonly viewBox = `0 0 ${SHIELD_VIEWBOX.width} ${SHIELD_VIEWBOX.height}`;
   protected readonly paths = SHIELD_PATHS;
   protected readonly text = shieldTextLayout();
+
+  protected readonly bonus = formatBonus;
 
   /** "Base 10 + Spd 2 + Light armor 3 = 15". */
   protected readonly breakdown = computed(

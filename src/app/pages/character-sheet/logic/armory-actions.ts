@@ -4,7 +4,14 @@
  * (`InventoryCommit`: all of them succeed, or none) with its log line, or a problem.
  * Tested without Angular.
  */
-import { InventoryItem, InventoryItemChange, NewInventoryItem, WithId } from '../../../models';
+import {
+  InventoryItem,
+  InventoryItemChange,
+  NewInventoryItem,
+  WeaponPoison,
+  WithId,
+} from '../../../models';
+import { LearnedEffects } from '../../../rules/alchemy';
 import { CatalogEntry } from '../../../rules/catalog';
 import {
   chargeAfterLongRest,
@@ -28,6 +35,10 @@ export interface InventoryCommit {
   remove?: string[];
   /** The character's gold after the action (Buy). */
   gold?: number;
+  /** The learned ingredient effects after the action (eating, brewing). */
+  learned?: LearnedEffects;
+  /** The weapon poisons after the action (coating, a hit, wiping, sheathing). */
+  poisons?: Record<string, WeaponPoison>;
   log: LogLine;
 }
 
@@ -77,6 +88,7 @@ function newItem(
     soul: null,
     customName: null,
     customEnchantment: null,
+    brew: null,
   };
 }
 

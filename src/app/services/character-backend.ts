@@ -28,6 +28,7 @@ import {
 import { firestore } from '../core/firebase';
 import {
   Character,
+  BrewedPotion,
   CustomEnchantment,
   CharacterDoc,
   DraftToSave,
@@ -92,6 +93,31 @@ function toCustomEnchantment(value: unknown): CustomEnchantment | null {
   };
 }
 
+const QUALITIES = ['Bargain', 'Cheap', 'Standard', 'Quality', 'Exclusive'];
+
+/** A stored brewed potion, or null when it is missing or unreadable. */
+function toBrew(value: unknown): BrewedPotion | null {
+  if (!value || typeof value !== 'object') return null;
+  const b = value as Record<string, unknown>;
+  if (!QUALITIES.includes(b['quality'] as string) || !Array.isArray(b['effects'])) return null;
+  const text = (v: unknown) => (typeof v === 'string' ? v : null);
+  return {
+    quality: b['quality'] as BrewedPotion['quality'],
+    poison: b['poison'] === true,
+    effects: (b['effects'] as Record<string, unknown>[])
+      .filter((e) => e && typeof e['effect'] === 'string')
+      .map((e) => ({
+        effect: e['effect'] as string,
+        quality: (QUALITIES.includes(e['quality'] as string)
+          ? e['quality']
+          : b['quality']) as BrewedPotion['quality'],
+        strength: text(e['strength']),
+        durationRounds: typeof e['durationRounds'] === 'number' ? e['durationRounds'] : null,
+        harmful: e['harmful'] === true,
+      })),
+  };
+}
+
 /**
  * An inventory document as the app uses it, or null for a document it can't read (e.g.
  * one written before items pointed at the catalog). Missing counters default to 0 / null.
@@ -110,6 +136,7 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     soul: typeof data['soul'] === 'number' ? data['soul'] : null,
     customName: typeof data['customName'] === 'string' ? data['customName'] : null,
     customEnchantment: toCustomEnchantment(data['customEnchantment']),
+    brew: toBrew(data['brew']),
     addedAt: added instanceof Timestamp ? added.toDate() : null,
   };
 }
@@ -129,6 +156,8 @@ export type PlayStateToSave = Pick<
   | 'conditions'
   | 'powerUses'
   | 'notes'
+  | 'learnedIngredientEffects'
+  | 'weaponPoisons'
 >;
 
 @Injectable({ providedIn: 'root' })

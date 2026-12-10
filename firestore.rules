@@ -44,9 +44,12 @@ rules_version = '2';
 //   - attributeDamage: map with attribute ids as keys, ints 0-30
 //   - effects: list <= 50 (Fortify effects), conditions: list <= 13 (condition ids),
 //     powerUses: map <= 40 keys, notes: string <= 10000
+//   - learnedIngredientEffects: map <= 100 keys (ingredient id -> learned effect indices)
+//   - weaponPoisons: map <= 20 keys (weapon inventory id -> { name, effects, dc })
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
-//   conditions, powerUses, notes, knownSpells) changes; the creation choices stay as they are.
+//   conditions, powerUses, notes, knownSpells, learnedIngredientEffects, weaponPoisons)
+//   changes; the creation choices stay as they are.
 //   Older active documents may still hold knownSpellIds and no play state; the app
 //   converts them on their next save. Learning a spell on the Spellbook page is one batch:
 //   the play state (knownSpells and gold) and a 'spell' log entry.
@@ -59,15 +62,19 @@ rules_version = '2';
 //     soul: null or int 1-1000 (filled soul gems),
 //     customName: null or string 1-40, customEnchantment: null or map (a player-made
 //     enchanted item or scroll: kind, spells (1-2: spellId, magnitude, duration),
-//     fullCharge, costPerUse, saveDC, spellAttack), both null or both set,
-//     addedAt: timestamp }
-//   Older documents have no charge / customName / customEnchantment (read as null).
+//     fullCharge, costPerUse, saveDC, spellAttack), brew: null or map (a brewed potion,
+//     catalogId 'brewed-potion': quality, poison, effects 1-8 of { effect, quality,
+//     strength, durationRounds, harmful }); a custom name goes with exactly one of
+//     customEnchantment and brew, addedAt: timestamp }
+//   Older documents have no charge / customName / customEnchantment / brew (read as null).
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
 //   custom name and enchantment only on a newly made item), changes only equipped, a lower
-//   quantity, usesSpent, charge and soul (never the name or the enchantment), and deletes
-//   them. Buying and enchanting are one batch each: the items, the gold on the character
-//   and the log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
+//   quantity, usesSpent, charge and soul (never the enchantment or the brew; the name only
+//   of a brewed potion: Rename), and deletes
+//   them. Buying, enchanting, eating, brewing and coating a weapon are one batch each: the
+//   items, the play state on the character (gold, learned effects, weapon poisons) and the
+//   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
 //
 // Subcollection: characters/{id}/log, the solo combat log (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
@@ -288,10 +295,19 @@ service cloud.firestore {
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
+          'learnedIngredientEffects', 'weaponPoisons', 'createdAt', 'updatedAt'])
+        && data.keys().hasAll([
+          'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
+          'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
+          'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
+          'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
           'createdAt', 'updatedAt'])
-        // conditions came later: an app loaded before it finishes without the field.
-        && (data.keys().size() == 29 && data.conditions == []
-            || data.keys().size() == 28 && !('conditions' in data))
+        // conditions, learnedIngredientEffects and weaponPoisons came later: an app loaded
+        // before them finishes without the fields.
+        && data.get('conditions', []) == []
+        && data.get('learnedIngredientEffects', {}) == {}
+        && data.get('weaponPoisons', {}) == {}
         && isValidCommon(data)
         && data.name.size() >= 1
         && isId(data.raceId)
@@ -322,7 +338,7 @@ service cloud.firestore {
       let changed = after.diff(before).affectedKeys();
       return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
-                              'updatedAt'])
+                              'learnedIngredientEffects', 'weaponPoisons', 'updatedAt'])
         && !('knownSpellIds' in after)
         && after.keys().hasAll(['gold', 'resources', 'attributeDamage', 'effects',
                                 'powerUses', 'notes', 'knownSpells'])
@@ -334,7 +350,14 @@ service cloud.firestore {
         && (!('conditions' in changed) || isListUpTo(after.conditions, 13))
         && (!('powerUses' in changed) || (after.powerUses is map && after.powerUses.size() <= 40))
         && (!('notes' in changed) || isShortString(after.notes, 10000))
-        && (!('knownSpells' in changed) || isListUpTo(after.knownSpells, 200));
+        && (!('knownSpells' in changed) || isListUpTo(after.knownSpells, 200))
+        // ingredient id -> learned effect indices (lists can only be size-checked).
+        && (!('learnedIngredientEffects' in changed)
+            || (after.learnedIngredientEffects is map
+                && after.learnedIngredientEffects.size() <= 100))
+        // weapon inventory id -> { name, effects, dc }.
+        && (!('weaponPoisons' in changed)
+            || (after.weaponPoisons is map && after.weaponPoisons.size() <= 20));
     }
 
     // Every allowed change of a character, by status (checked first, so the wrong branch
@@ -402,11 +425,42 @@ service cloud.firestore {
         && isIntBetween(e.spellAttack, -10, 30);
     }
 
+    // One effect of a brewed potion (potion.model.ts PotionEffect).
+    function isPotionEffect(e) {
+      return e is map
+        && e.keys().hasOnly(['effect', 'quality', 'strength', 'durationRounds', 'harmful'])
+        && e.keys().size() == 5
+        && isShortString(e.effect, 60) && e.effect.size() >= 1
+        && e.quality in ['Bargain', 'Cheap', 'Standard', 'Quality', 'Exclusive']
+        && (e.strength == null || isShortString(e.strength, 30))
+        && (e.durationRounds == null || isIntBetween(e.durationRounds, 1, 100))
+        && e.harmful is bool;
+    }
+
+    // A brewed potion (potion.model.ts BrewedPotion): 1-8 effects (only the first is
+    // looked into: rules can't loop over lists).
+    function isBrew(b) {
+      return b is map
+        && b.keys().hasOnly(['quality', 'poison', 'effects'])
+        && b.keys().size() == 3
+        && b.quality in ['Bargain', 'Cheap', 'Standard', 'Quality', 'Exclusive']
+        && b.poison is bool
+        && b.effects is list && b.effects.size() >= 1 && b.effects.size() <= 8
+        && isPotionEffect(b.effects[0]);
+    }
+
+    function isCustomName(name) {
+      return isShortString(name, 40) && name.size() >= 1;
+    }
+
     function isNewInventoryItem(data) {
       return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                   'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
-                                  'customEnchantment', 'addedAt'])
-        && data.keys().size() == 11
+                                  'customEnchantment', 'brew', 'addedAt'])
+        // brew came later: an app loaded before it writes 11 fields.
+        && data.keys().hasAll(['catalogId', 'quantity', 'equipped', 'acquiredBy',
+                               'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
+                               'customEnchantment', 'addedAt'])
         && data.catalogId is string && data.catalogId.size() >= 1 && data.catalogId.size() <= 80
         && isIntBetween(data.quantity, 1, 999)
         && data.equipped == false
@@ -415,15 +469,22 @@ service cloud.firestore {
         && data.usesSpent == 0
         && data.charge == null
         && (data.soul == null || isIntBetween(data.soul, 1, 1000))
-        && ((data.customName == null && data.customEnchantment == null)
-            || (isShortString(data.customName, 40) && data.customName.size() >= 1
-                && isCustomEnchantment(data.customEnchantment)))
+        // A custom name goes with exactly one of: a custom enchantment, a brewed potion.
+        && ((data.customName == null && data.customEnchantment == null
+                && data.get('brew', null) == null)
+            || (isCustomName(data.customName) && data.get('brew', null) == null
+                && isCustomEnchantment(data.customEnchantment))
+            || (isCustomName(data.customName) && data.customEnchantment == null
+                && data.catalogId == 'brewed-potion' && isBrew(data.brew)))
         && data.addedAt == request.time;
     }
 
     function isValidInventoryUpdate(before, after) {
-      return after.diff(before).affectedKeys()
-          .hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul'])
+      let changed = after.diff(before).affectedKeys();
+      return changed.hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul', 'customName'])
+        // Only a brewed potion may be renamed.
+        && (!('customName' in changed)
+            || (before.get('brew', null) != null && isCustomName(after.customName)))
         && after.equipped is bool
         && after.quantity is int && after.quantity >= 1 && after.quantity <= before.quantity
         && isIntBetween(after.usesSpent, 0, 1000)

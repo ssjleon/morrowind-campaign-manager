@@ -1,3 +1,5 @@
+import { BrewedPotion } from './potion.model';
+
 /**
  * A character's inventory, stored in the Firestore subcollection
  * characters/{characterId}/inventory, one document per entry.
@@ -10,6 +12,9 @@
  * enchantment...) come from the Armory catalog (rules/catalog.ts) by `catalogId`.
  * The document id identifies the entry: read entries back as WithId<InventoryItem>.
  */
+/** The catalogId of every brewed potion; its entry comes from `brew` (custom:<docId>). */
+export const BREWED_POTION_ID = 'brewed-potion';
+
 export type AcquiredBy = 'bought' | 'added';
 
 export interface InventoryItem {
@@ -37,10 +42,15 @@ export interface InventoryItem {
   charge: number | null;
   /** A filled soul gem: the trapped soul's value; null when empty (or not a gem). */
   soul: number | null;
-  /** A player-made enchanted item or scroll: its name (1-40 characters); null otherwise. */
+  /**
+   * A player-made enchanted item, scroll or brewed potion: its name (1-40 characters);
+   * null otherwise.
+   */
   customName: string | null;
   /** The enchantment the player made (rules/enchanting.ts); never changes once made. */
   customEnchantment: CustomEnchantment | null;
+  /** A brewed potion (catalogId BREWED_POTION_ID): its effects; null otherwise. */
+  brew: BrewedPotion | null;
   /** When it was added (server time). */
   addedAt: Date | null;
 }
@@ -75,7 +85,10 @@ export interface CustomEnchantment {
 /** What the app sends to create an item: addedAt is the server's time. */
 export type NewInventoryItem = Omit<InventoryItem, 'addedAt'>;
 
-/** The fields the player may change on an item they own (firestore.rules). */
+/**
+ * The fields the player may change on an item they own (firestore.rules); customName only
+ * on a brewed potion (Rename).
+ */
 export type InventoryItemChange = Partial<
-  Pick<InventoryItem, 'equipped' | 'quantity' | 'usesSpent' | 'charge' | 'soul'>
+  Pick<InventoryItem, 'equipped' | 'quantity' | 'usesSpent' | 'charge' | 'soul' | 'customName'>
 >;

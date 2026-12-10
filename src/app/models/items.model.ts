@@ -27,9 +27,21 @@ export type ItemRarity = 'common' | 'generic' | 'unique' | 'artifact';
  */
 export type EnchantmentKind = 'strikes' | 'used' | 'constant' | 'special';
 
+/** A die rolled on the target when a Strikes enchantment hits; type null = untyped. */
+export interface StrikeDamage {
+  dice: string;
+  type: string | null;
+}
+
 interface EnchantmentBase {
   kind: EnchantmentKind;
   text: string;
+  /**
+   * Strikes only: the dice rolled on the target on each hit, read from `text` (the
+   * variant this item is, e.g. a Viper- blade's poison). Empty when nothing is rolled
+   * (a save, a curse on the wielder...): the text says what happens.
+   */
+  strikeDamage?: StrikeDamage[];
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;
@@ -223,9 +235,18 @@ export type Item =
   | ToolItem
   | ScrollItem;
 
+/** A row of the brewed-only table (Armory, "Effects not in the potion tables"). */
+export interface BrewedEffectRow {
+  /** The book's row name: "Poison, Damage Health", "Drain an attribute"... */
+  effect: string;
+  description: string;
+  strengths: Record<PotionQuality, string>;
+}
+
 export interface ItemsData extends SourcedFile {
   scrollRules: { reading: string; sorcerer: string; bought: string };
   note: string;
+  brewedEffects: BrewedEffectRow[];
   categories: ItemCategory[];
   items: Item[];
 }

@@ -1,5 +1,42 @@
 import { inject, Injectable } from '@angular/core';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import {
+  APPARATUS_KINDS,
+  APPARATUS_NAME,
+  apparatusOf,
+  apparatusText,
+  bestApparatus,
+  brewPotion,
+  brewQuality,
+  knownEffects,
+  potionEffectsText,
+  potionEffectText,
+  sharedEffects,
+} from '../../rules/alchemy';
 import { CatalogEntry } from '../../rules/catalog';
+import { entryOf } from '../../rules/equipment';
+import {
+  coatAction,
+  coating,
+  coatProblem,
+  POISON_ROUNDS,
+  POISONER,
+  poisonHitText,
+} from '../../rules/poisons';
+import { strikeOf } from '../../rules/strikes';
+import {
+  BrewIngredient,
+  brewResult,
+  coatWeaponResult,
+  eatIngredient,
+  hitSpend,
+  renameBrew,
+  wipePoison,
+} from './logic/alchemy-actions';
+import { AttackView } from './logic/derive';
+import { BrewDialogService } from './parts/brew-dialog';
+import { CoatDialogService } from './parts/coat-dialog';
+import { DamageOption } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
 import {
   add,
@@ -44,6 +81,9 @@ export class InventoryActions {
   private readonly roller = inject(SheetRoller);
   private readonly rechargeDialog = inject(RechargeDialogService);
   private readonly enchantDialog = inject(EnchantDialogService);
+  private readonly brewDialog = inject(BrewDialogService);
+  private readonly coatDialog = inject(CoatDialogService);
+  private readonly confirm = inject(ConfirmService);
 
   private characterName(): string {
     return this.store.character()?.name ?? 'Someone';
@@ -346,5 +386,333 @@ export class InventoryActions {
         .join(' '),
       followUps: [],
     };
+  }
+
+  // ---------------------------------------------------------------- potions and ingredients
+
+  /** Drinks a potion (a bonus action): one goes; the result lists its effects to apply. */
+  async drink(row: InventoryRow): Promise<RollOutcome> {
+    const entry = row.entry;
+    const title = `Drink ${row.name}`;
+    if (!entry) return refusal(title, 'This item is still loading');
+    const problem = await this.store.commitInventory(
+      useItem(entry, row.docs, this.characterName()),
+    );
+    if (problem) return refusal(title, problem);
+    const effects = entry.potion?.effects.length
+      ? potionEffectsText(entry.potion.effects)
+      : (entry.description ?? '');
+    return {
+      title,
+      total: null,
+      detail: effects || 'Drunk.',
+      critical: false,
+      autoMiss: false,
+      note: 'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
+      followUps: [],
+    };
+  }
+
+  /**
+   * Eats an ingredient (a bonus action): one goes, its first effect works at Bargain
+   * strength and is learned.
+   */
+  async eat(row: InventoryRow): Promise<RollOutcome> {
+    const entry = row.entry;
+    const title = `Eat ${row.name}`;
+    const table = this.store.potionTable();
+    const learned = this.store.state()?.learnedIngredientEffects ?? {};
+    if (!entry || !table) return refusal(title, 'The item details are still loading');
+    const { result, effect } = eatIngredient(entry, row.docs, learned, table, this.characterName());
+    const problem = await this.store.commitInventory(result);
+    if (problem || !effect) return refusal(title, problem ?? 'Nothing to eat');
+    return {
+      title,
+      total: null,
+      detail: `${potionEffectText(effect)}${effect.harmful ? ' (harmful)' : ''}.`,
+      critical: false,
+      autoMiss: false,
+      note: `A bonus action. You now know ${row.name}'s first effect: ${effect.effect}. Apply it yourself.`,
+      followUps: [],
+    };
+  }
+
+  /** Why the Brew button is disabled, or null. */
+  brewProblem(): string | null {
+    if (this.store.catalogState() !== 'full' || !this.store.potionTable()) {
+      return 'The item details are still loading';
+    }
+    if (!this.apparatus().mortar) return 'You need a Mortar and Pestle to brew';
+    return null;
+  }
+
+  /** The best grade owned of each apparatus. */
+  private apparatus() {
+    const rows = inventoryRows(this.store.items(), this.store.catalog());
+    return bestApparatus(
+      rows.map((r) =>
+        r.entry?.slot === 'alchemy apparatus' ? apparatusOf(r.entry.name, r.entry.quality) : null,
+      ),
+    );
+  }
+
+  /**
+   * Brews a potion: the dialog picks 2-4 ingredients; with no shared effect the brew fails
+   * without a roll; otherwise the Alchemy check (twice with Steady Hands) sets the quality.
+   * One of each ingredient goes either way. Returns null when the player cancels.
+   */
+  async brew(): Promise<RollOutcome | null> {
+    const title = 'Brew a potion';
+    const view = this.store.view();
+    const table = this.store.potionTable();
+    const learned = this.store.state()?.learnedIngredientEffects ?? {};
+    const blocked = this.brewProblem();
+    if (!view || !table) return refusal(title, 'The sheet is still loading');
+    if (blocked) return refusal(title, blocked);
+    if (view.actProblem) return refusal(title, view.actProblem);
+
+    const rows = inventoryRows(this.store.items(), this.store.catalog()).filter(
+      (r) => r.entry?.ingredientEffects && r.quantity > 0,
+    );
+    if (rows.length < 2) return refusal(title, 'You need at least 2 different ingredients');
+    const apparatus = this.apparatus();
+    const owned = new Map(
+      inventoryRows(this.store.items(), this.store.catalog()).flatMap((r) => {
+        const a =
+          r.entry?.slot === 'alchemy apparatus' ? apparatusOf(r.entry.name, r.entry.quality) : null;
+        return a && apparatus[a.kind]?.rank === a.rank ? [[a.kind, r.name] as const] : [];
+      }),
+    );
+    const mortar = apparatus.mortar!;
+    const parts = [
+      ...view.alchemy.checkParts,
+      ...(mortar.bonus ? [{ label: 'Mortar and Pestle', value: mortar.bonus }] : []),
+    ];
+    const known = (entry: CatalogEntry) =>
+      knownEffects(entry.id, entry.ingredientEffects ?? [], view.alchemy.knownCount, learned);
+
+    const keys = await this.brewDialog.open({
+      options: rows.map((r) => ({
+        key: r.key,
+        name: r.name,
+        quantity: r.quantity,
+        known: known(r.entry!),
+      })),
+      apparatus: APPARATUS_KINDS.map((kind) => {
+        const a = apparatus[kind];
+        return a
+          ? `${owned.get(kind) ?? APPARATUS_NAME[kind]}: ${apparatusText(a)}`
+          : `No ${APPARATUS_NAME[kind]}`;
+      }),
+      checkBonus: parts.reduce((sum, p) => sum + p.value, 0),
+      proficient: view.alchemy.proficient,
+    });
+    if (!keys) return null;
+
+    const now = inventoryRows(this.store.items(), this.store.catalog());
+    const picked: BrewIngredient[] = keys.flatMap((k) => {
+      const r = now.find((x) => x.key === k);
+      return r?.entry ? [{ entry: r.entry, docs: r.docs }] : [];
+    });
+    const shared = sharedEffects(
+      picked.map((p) => ({ id: p.entry.id, effects: p.entry.ingredientEffects ?? [] })),
+    );
+    const base = { picked, learned, characterName: this.characterName() };
+
+    if (!shared.length) {
+      const failure = 'No effect is shared by two of the ingredients: the brew fails.';
+      const result = brewResult({ ...base, potion: null, failure });
+      const problem = await this.store.commitInventory(result);
+      if (problem) return refusal(title, problem);
+      return {
+        title,
+        total: null,
+        detail: `${failure} No roll is made, and the ingredients are lost.`,
+        critical: false,
+        autoMiss: false,
+        note: null,
+        followUps: [],
+      };
+    }
+
+    const request = { title: `${title}: Alchemy check`, parts };
+    let check = this.roller.rollD20(request);
+    const notes: string[] = [];
+    if (this.features().steadyHands) {
+      const second = this.roller.rollD20(request);
+      const first = check;
+      if ((second.total ?? 0) > (first.total ?? 0)) check = second;
+      notes.push(`Steady Hands: rolled ${first.total} and ${second.total}, kept ${check.total}.`);
+    }
+    const quality = brewQuality(check.total ?? 0, view.alchemy.proficient);
+    const potion = quality ? brewPotion({ shared, quality, apparatus, table }) : null;
+    const failure = quality ? null : `Alchemy check ${check.total}: 9 or less fails.`;
+    const result = brewResult({ ...base, potion, failure });
+    const problem = await this.store.commitInventory(result);
+    if (problem) return refusal(title, problem);
+    const made = 'commit' in result ? result.commit.create?.[0] : undefined;
+    const outcome =
+      potion && made
+        ? `'${made.customName}' (${potion.quality}${potion.poison ? ' poison' : ''}): ${potionEffectsText(potion.effects)}.${potion.poison ? ' It can coat a melee weapon.' : potion.effects.some((e) => e.harmful) ? ' It has harmful side effects: it can be drunk, not put on a blade.' : ''} Rename it in your inventory.`
+        : 'The brew fails: the ingredients are lost.';
+    return {
+      ...check,
+      title,
+      detail: `Alchemy check: ${check.detail}`,
+      note: [outcome, ...notes].join(' '),
+      followUps: [],
+    };
+  }
+
+  /** Renames a brewed potion. */
+  rename(row: InventoryRow, name: string): Promise<string | null> {
+    return this.store.commitInventory(
+      renameBrew(row.docs[0], row.name, name, this.characterName()),
+    );
+  }
+
+  // ---------------------------------------------------------------- poisons on weapons
+
+  /** Why Apply is disabled for this row, or null (only poisons coat a blade). */
+  coatBlocked(row: InventoryRow): string | null {
+    const info = row.entry?.potion;
+    if (!info || !row.entry) return 'This item is still loading';
+    return coatProblem({ name: row.entry.name, ...info });
+  }
+
+  private poisoner(): boolean {
+    return this.store.view()?.features.some((f) => f.name === POISONER) ?? false;
+  }
+
+  /**
+   * Coats an equipped melee weapon with a poison (an action, a bonus action with
+   * Poisoner): pick the weapon; coating a weapon that already has a poison asks first.
+   */
+  async coat(row: InventoryRow): Promise<RollOutcome | null> {
+    const entry = row.entry;
+    const title = `Apply ${row.name}`;
+    const view = this.store.view();
+    const state = this.store.state();
+    if (!entry?.potion || !view || !state) return refusal(title, 'The sheet is still loading');
+    const blocked = this.coatBlocked(row);
+    if (blocked) return refusal(title, blocked);
+    if (view.actProblem) return refusal(title, view.actProblem);
+    const weapons = view.attacks.filter((a) => a.coatable);
+    if (!weapons.length) return refusal(title, 'Equip a melee weapon to coat it');
+
+    const poisoner = this.poisoner();
+    const coat = coating({ name: entry.name, ...entry.potion }, poisoner, view.proficiencyBonus);
+    const key = await this.coatDialog.pick({
+      poisonName: row.name,
+      summary: `Endurance save DC ${coat.dc}${poisoner ? ' (Poisoner)' : ''}; coating takes ${coatAction(poisoner)}`,
+      options: weapons.map((w) => ({
+        key: w.itemId,
+        label: w.poison ? `${w.weapon.name} (replaces ${w.poison.name})` : w.weapon.name,
+      })),
+    });
+    if (!key) return null;
+    const weapon = weapons.find((w) => w.itemId === key)!;
+    const old = this.store.state()?.weaponPoisons[key];
+    if (old) {
+      const ok = await this.confirm.ask({
+        title: `Replace ${old.name}?`,
+        message: `${weapon.weapon.name} already carries ${old.name}. Coating it again wipes that poison off.`,
+        confirmLabel: 'Replace',
+      });
+      if (!ok) return null;
+    }
+    const result = coatWeaponResult({
+      potion: entry,
+      potionDocs: row.docs,
+      weaponId: key,
+      weaponName: weapon.weapon.name,
+      coat,
+      poisons: this.store.state()?.weaponPoisons ?? {},
+      poisoner,
+      characterName: this.characterName(),
+    });
+    const problem = await this.store.commitInventory(result);
+    if (problem) return refusal(title, problem);
+    return {
+      title,
+      total: null,
+      detail: `${weapon.weapon.name} is coated with ${coat.name} (DC ${coat.dc}).`,
+      critical: false,
+      autoMiss: false,
+      note: `Took ${coatAction(poisoner)}. On the next hit: ${potionEffectsText(coat.effects)}. It lasts ${POISON_ROUNDS} rounds; wipe it when they pass.`,
+      followUps: [],
+    };
+  }
+
+  /** Wipes the poison off a weapon. */
+  wipe(attack: AttackView): Promise<string | null> {
+    return this.store.commitInventory(
+      wipePoison(
+        attack.itemId,
+        attack.weapon.name,
+        this.store.state()?.weaponPoisons ?? {},
+        this.characterName(),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------- a hit
+
+  /**
+   * Rolls a weapon's damage after a hit: a Strikes enchantment (on the weapon, or on the
+   * enchanted ammunition fired, `ammoKey`) spends one use and rolls its dice with the
+   * weapon's, and a poison on the weapon is spent (the target's save in the note). Both are
+   * written in one batch with the log line. Without a use left the weapon hits normally.
+   */
+  async weaponDamage(
+    attack: AttackView,
+    ammoKey: string | null,
+    critical: boolean,
+  ): Promise<RollOutcome> {
+    const name = attack.weapon.name;
+    const weaponOption: DamageOption = { label: name, formula: attack.damage, onHit: true };
+    const doc = this.store.items().find((i) => i.id === attack.itemId);
+    const catalog = this.store.catalog();
+    let source: Parameters<typeof hitSpend>[0]['strike'] = null;
+    if (ammoKey) {
+      const ammo = inventoryRows(this.store.items(), catalog).find((r) => r.key === ammoKey);
+      const strike = strikeOf(ammo?.entry);
+      if (ammo?.entry && strike) source = { entry: ammo.entry, docs: ammo.docs, strike };
+    } else if (doc && attack.strike) {
+      const entry = entryOf(doc, catalog);
+      if (entry) source = { entry, docs: [doc], strike: attack.strike };
+    }
+    const poison = this.store.state()?.weaponPoisons[attack.itemId] ?? null;
+    if (!source && !poison) return this.roller.rollDamageGroup(name, [weaponOption], critical);
+
+    const spend = hitSpend({
+      characterName: this.characterName(),
+      weaponName: name,
+      weaponId: attack.itemId,
+      strike: source,
+      poisons: this.store.state()?.weaponPoisons ?? {},
+    });
+    const problem = spend.commit
+      ? await this.store.commitInventory({ commit: spend.commit })
+      : null;
+    const options: DamageOption[] = [weaponOption];
+    const notes: string[] = [];
+    if (problem) {
+      notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);
+    } else {
+      if (source && spend.strikeApplies) {
+        options.push(
+          ...source.strike.rolls.map((r) => ({
+            label: `${source!.entry.name} strike ${r.label}`,
+            formula: r.formula,
+            onHit: true,
+          })),
+        );
+        notes.push(`Strike (${source.entry.name}): ${source.strike.text}`);
+      }
+      if (spend.strikeNote) notes.push(`${spend.strikeNote}: the weapon hits normally.`);
+      if (poison) notes.push(poisonHitText(poison));
+    }
+    return this.roller.rollDamageGroup(name, options, critical, notes);
   }
 }

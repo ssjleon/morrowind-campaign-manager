@@ -3,6 +3,7 @@ import { CatalogEntry, CATEGORY_LABEL } from '../../../rules/catalog';
 import { InventoryActions } from '../inventory-actions';
 import { buyProblem, quantityProblem } from '../logic/armory-actions';
 import { SheetStore } from '../sheet-store';
+import { IngredientEffects } from './ingredient-effects';
 
 const KIND_TEXT: Record<string, string> = {
   strikes: 'Strikes (goes off on every hit, one use each)',
@@ -20,6 +21,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-armory-details',
+  imports: [IngredientEffects],
   template: `
     @let e = entry();
     <div class="details">
@@ -82,6 +84,10 @@ let nextId = 0;
             An action and an Enchant check against DC {{ e.scroll!.readDC }}. Cast with DC
             {{ e.scroll!.saveDC }} / +{{ e.scroll!.spellAttack }}; no magicka needed.
           </dd>
+        }
+        @if (e.ingredientEffects) {
+          <dt>Effects</dt>
+          <dd><app-ingredient-effects [entry]="e" /></dd>
         }
         @if (e.description) {
           <dt>Description</dt>

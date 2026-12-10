@@ -45,6 +45,7 @@ describe('buy', () => {
         soul: null,
         customName: null,
         customEnchantment: null,
+        brew: null,
       },
     ]);
     expect(commit.log.text).toBe(`Manami bought Iron Longsword (${price} gold)`);

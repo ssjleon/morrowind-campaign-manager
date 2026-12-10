@@ -1,5 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
+import { ItemsData } from '../models';
 import { buildCatalog, CatalogEntry } from '../rules/catalog';
 import { RulesDataService } from './rules-data.service';
 
@@ -29,5 +30,10 @@ export class ArmoryCatalogService {
       },
     );
     return this.full;
+  }
+
+  /** items.json itself (cached by RulesDataService): the potion tables for alchemy. */
+  items(): Promise<ItemsData> {
+    return firstValueFrom(this.rulesData.load('items'));
   }
 }

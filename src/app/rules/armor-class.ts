@@ -18,6 +18,8 @@ export interface WornArmorPiece {
   slot: ArmorSlot;
   type: ArmorType;
   armorPoints: number;
+  /** The item's name, for the AC breakdown (not used by the rules). */
+  name?: string;
 }
 
 export interface ArmorClassInput {

@@ -17,6 +17,7 @@
  * subcollections characters/{characterId}/inventory (inventory.model.ts) and
  * characters/{characterId}/log (log.model.ts).
  */
+import { PotionEffect } from './potion.model';
 import { AttributeId } from './common';
 import { Sex } from './races.model';
 import { ConditionId } from './rules.model';
@@ -94,6 +95,23 @@ export interface PlayState {
   /** Uses spent of limited powers, by key ("race:<trait name>" / "birthsign:<feature name>"). */
   powerUses: Record<string, number>;
   notes: string;
+  /**
+   * Ingredient effects learned by eating or brewing (Armory, "Knowing an ingredient"):
+   * ingredient id -> indices (0-3) into its effects list. The effects known by training
+   * are worked out from the Alchemy proficiency and level (rules/alchemy.ts), not saved.
+   */
+  learnedIngredientEffects: Record<string, number[]>;
+  /** Poisons on weapons (Armory, "Poisons"): weapon inventory document id -> the coating. */
+  weaponPoisons: Record<string, WeaponPoison>;
+}
+
+/** A poison coating a melee weapon until it hits, is wiped or the weapon is sheathed. */
+export interface WeaponPoison {
+  /** The poison's name: "Standard Paralyze", or a brewed poison's custom name. */
+  name: string;
+  effects: PotionEffect[];
+  /** The Endurance save DC, Poisoner's bonus included, fixed when it was applied. */
+  dc: number;
 }
 
 /**

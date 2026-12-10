@@ -200,6 +200,7 @@ export function enchantResult(
     soul: null,
     customName: name,
     customEnchantment: enchantment,
+    brew: null,
   };
   const gem = gemSpent(input.gem, input.gemDoc);
   const text = scroll

@@ -5,6 +5,7 @@ import weaponsJson from '../../../public/data/weapons.json';
 import { ArmorData, ClassesData, InventoryItem, ItemsData, WeaponsData } from '../models';
 import { armorClass } from './armor-class';
 import { buildCatalog, indexCatalog } from './catalog';
+import { withCustomEntries } from './enchanting';
 import { carryingCapacity, encumbranceTier } from './encumbrance';
 import {
   canEquip,
@@ -34,6 +35,7 @@ const inv = (catalogId: string, equipped = true, quantity = 1): InventoryItem =>
   soul: null,
   customName: null,
   customEnchantment: null,
+  brew: null,
   addedAt: null,
 });
 const piece = (slot: string, equipped = true) => inv(`iron:${slot}`, equipped);
@@ -46,22 +48,60 @@ describe('wornPieces / heldShield', () => {
   it('lists the equipped armor pieces, one entry per pauldron', () => {
     const items = [piece('cuirass'), piece('pauldron'), piece('pauldron'), piece('helm', false)];
     expect(wornPieces(items, catalog)).toEqual([
-      { slot: 'cuirass', type: 'Heavy', armorPoints: 9 },
-      { slot: 'pauldron', type: 'Heavy', armorPoints: 3 },
-      { slot: 'pauldron', type: 'Heavy', armorPoints: 3 },
+      { slot: 'cuirass', type: 'Heavy', armorPoints: 9, name: 'Iron Cuirass' },
+      { slot: 'pauldron', type: 'Heavy', armorPoints: 3, name: 'Iron Pauldron' },
+      { slot: 'pauldron', type: 'Heavy', armorPoints: 3, name: 'Iron Pauldron' },
     ]);
   });
 
   it('counts a pair of gauntlets in one item as two pieces (Fists of Randagulf, 9 each)', () => {
-    expect(wornPieces([inv('fists-of-randagulf-pair')], catalog)).toEqual([
+    expect(wornPieces([inv('fists-of-randagulf-pair')], catalog)).toMatchObject([
       { slot: 'gauntlet', type: 'Heavy', armorPoints: 9 },
       { slot: 'gauntlet', type: 'Heavy', armorPoints: 9 },
     ]);
   });
 
-  it('gives enchanted armor its own armor points (Chest of Fire on a chitin cuirass: 6)', () => {
-    expect(wornPieces([inv('chest-of-fire')], catalog)).toEqual([
+  it("gives enchanted armor its base piece's armor points (Chest of Fire on a chitin cuirass: 6)", () => {
+    expect(catalog.get('chitin:cuirass')?.armor?.armorPoints).toBe(6);
+    expect(wornPieces([inv('chest-of-fire')], catalog)).toMatchObject([
       { slot: 'cuirass', type: 'Light', armorPoints: 6 },
+    ]);
+  });
+
+  it("gives every enchanted piece with a base item the base piece's armor points", () => {
+    const differ = [...catalog.values()].filter((e) => {
+      if (e.category !== 'armor' || !e.baseName || e.rarity === 'common') return false;
+      const base = [...catalog.values()].find(
+        (b) => b.rarity === 'common' && b.name === e.baseName,
+      );
+      return base?.armor && base.armor.armorPoints !== e.armor?.armorPoints;
+    });
+    expect(differ.map((e) => e.id)).toEqual([]);
+  });
+
+  it("gives an artifact without a base item its own armor points (Lord's Mail: 30)", () => {
+    expect(wornPieces([inv('lords-mail')], catalog)).toMatchObject([
+      { slot: 'cuirass', type: 'Heavy', armorPoints: 30 },
+    ]);
+  });
+
+  it("gives a custom-enchanted piece its base piece's armor points", () => {
+    const made = {
+      ...inv('iron:cuirass'),
+      id: 'doc-1',
+      customName: 'Warded Cuirass',
+      customEnchantment: {
+        kind: 'constant' as const,
+        spells: [{ spellId: 'shield', magnitude: null, duration: null }],
+        fullCharge: 400,
+        costPerUse: 10,
+        saveDC: 12,
+        spellAttack: 4,
+      },
+    };
+    const withMade = withCustomEntries(catalog, [made], new Map());
+    expect(wornPieces([made], withMade)).toEqual([
+      { slot: 'cuirass', type: 'Heavy', armorPoints: 9, name: 'Warded Cuirass' },
     ]);
   });
 
