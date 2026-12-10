@@ -39,6 +39,10 @@ export function withTimeout<T>(promise: Promise<T>, ms = WRITE_TIMEOUT_MS): Prom
   });
 }
 
+/** Shown when the browser (Brave Shields, an ad blocker) stopped a database request. */
+export const BLOCKED_DATABASE_MESSAGE =
+  "Your browser's shields or an ad blocker blocked the database. Allow this site and try again.";
+
 /** The Firestore error code ('permission-denied', 'unavailable'...), or 'unknown'. */
 export function firestoreErrorCode(error: unknown): string {
   if (typeof error === 'object' && error !== null && 'code' in error) {
@@ -64,15 +68,24 @@ function rawMessage(error: unknown): string {
 export function writeErrorMessage(error: unknown, online = true): string {
   const code = firestoreErrorCode(error);
   if (!online) return "You're offline. Reconnect and try again.";
+  // A raw fetch failure without a Firestore code: the request was blocked.
+  if (
+    code === 'unknown' &&
+    /failed to fetch|networkerror|load failed|err_blocked_by_client/i.test(rawMessage(error))
+  ) {
+    return BLOCKED_DATABASE_MESSAGE;
+  }
   switch (code) {
     case 'permission-denied':
       return 'The database refused this change (permission denied). Reload the page and try again; if it keeps happening, the details are in the browser console.';
     case 'unauthenticated':
       return 'Your sign-in has expired. Sign in again and try once more.';
+    // Online but unreachable: almost always Brave Shields or an ad / tracker blocker
+    // stopping the requests to firestore.googleapis.com.
     case 'unavailable':
-      return "Couldn't reach the database. If you're online, a browser extension (an ad or tracker blocker) may be blocking firestore.googleapis.com: allow it for this site and try again.";
+      return BLOCKED_DATABASE_MESSAGE;
     case 'timeout':
-      return "The database didn't answer in time. Check your connection (or an ad blocker) and try again.";
+      return "The database didn't answer in time. Check your connection, or allow this site in your browser's shields or ad blocker, and try again.";
     case 'resource-exhausted':
       return 'The database is busy right now. Wait a moment and try again.';
     case 'not-found':
@@ -92,7 +105,7 @@ export function logWriteError(context: string, error: unknown): void {
 
 /** Shown while a write has been waiting longer than the slow-save limit. */
 export const SLOW_WRITE_MESSAGE =
-  "The database hasn't answered yet: you may be offline, or a browser extension (an ad or tracker blocker) may be blocking firestore.googleapis.com.";
+  "The database hasn't answered yet: you may be offline, or your browser's shields or an ad blocker may be blocking it. Allow this site if so.";
 
 /** Logs the error and returns the message to show. */
 export function reportWriteError(context: string, error: unknown): string {

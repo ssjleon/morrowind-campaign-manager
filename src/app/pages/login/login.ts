@@ -1,4 +1,4 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -73,6 +73,26 @@ export class LoginPage {
   });
   protected readonly checks = computed(() => checkPassword(this.password(), this.policy()));
   protected readonly passwordOk = computed(() => this.checks().every((c) => c.met));
+
+  /** Set once the page navigates on, so it only navigates once. */
+  private leaving = false;
+
+  constructor() {
+    // guestGuard keeps signed-in users away from /login, but the session can also finish
+    // restoring (or a sign-in can happen in another tab) while the page is open. An
+    // effect re-runs whenever a signal it reads changes, so this leaves the page as soon
+    // as someone is signed in. While a sign-in or sign-up is still running (busy), run()
+    // goes on itself when it has finished.
+    effect(() => {
+      if (this.auth.user() && !this.busy()) void this.goOn();
+    });
+  }
+
+  private async goOn(): Promise<void> {
+    if (this.leaving) return;
+    this.leaving = true;
+    await this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
+  }
 
   protected setMode(mode: Mode): void {
     const leavingReset = this.mode() === 'reset';
@@ -164,7 +184,7 @@ export class LoginPage {
     this.busy.set(true);
     try {
       await action();
-      await this.router.navigateByUrl(safeReturnUrl(this.returnUrl));
+      await this.goOn();
     } catch (error) {
       this.error.set(await this.errorMessage(error));
     } finally {

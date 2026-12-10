@@ -1,4 +1,5 @@
 import {
+  BLOCKED_DATABASE_MESSAGE,
   firestoreErrorCode,
   reportWriteError,
   withTimeout,
@@ -15,9 +16,13 @@ describe('firestore errors', () => {
 
   it('gives a specific message per code', () => {
     expect(writeErrorMessage({ code: 'permission-denied' })).toContain('permission denied');
-    expect(writeErrorMessage({ code: 'unavailable' })).toContain('extension');
+    expect(writeErrorMessage({ code: 'unavailable' })).toBe(BLOCKED_DATABASE_MESSAGE);
     expect(writeErrorMessage(new WriteTimeoutError(15_000))).toContain("didn't answer");
     expect(writeErrorMessage({ code: 'aborted' })).toContain('(aborted)');
+  });
+
+  it('reports a fetch blocked by the browser as blocked', () => {
+    expect(writeErrorMessage(new TypeError('Failed to fetch'))).toBe(BLOCKED_DATABASE_MESSAGE);
   });
 
   it('says offline first when the browser is offline', () => {

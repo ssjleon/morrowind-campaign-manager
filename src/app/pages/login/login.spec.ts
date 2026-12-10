@@ -1,5 +1,7 @@
+import { signal, WritableSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
+import { AppUser } from '../../models';
 import { AuthService } from '../../core/auth.service';
 import { FALLBACK_POLICY } from '../../core/password-policy';
 import { LoginPage } from './login';
@@ -11,6 +13,7 @@ describe('LoginPage: password requirements', () => {
     passwordPolicy: ReturnType<typeof vi.fn>;
     signUp: ReturnType<typeof vi.fn>;
     signIn: ReturnType<typeof vi.fn>;
+    user: WritableSignal<AppUser | null | undefined>;
   };
 
   async function settle(): Promise<void> {
@@ -34,6 +37,7 @@ describe('LoginPage: password requirements', () => {
       passwordPolicy: vi.fn(async () => FALLBACK_POLICY),
       signUp: vi.fn(async () => {}),
       signIn: vi.fn(async () => {}),
+      user: signal<AppUser | null | undefined>(null),
     };
     TestBed.configureTestingModule({
       imports: [LoginPage],
@@ -126,6 +130,7 @@ describe('LoginPage: Forgot password', () => {
   const auth = {
     sendPasswordReset: vi.fn(async () => {}),
     passwordPolicy: vi.fn(async () => FALLBACK_POLICY),
+    user: signal<AppUser | null | undefined>(null),
   };
 
   /** Lets the async submit handler finish, then renders the result. */
@@ -174,5 +179,42 @@ describe('LoginPage: Forgot password', () => {
     expect(page.querySelector('#tab-signUp')?.getAttribute('aria-selected')).toBe('true');
     expect(page.querySelector<HTMLInputElement>('#login-email')?.value).toBe('nobody@example.com');
     expect(page.querySelector('.form-success')).toBeNull();
+  });
+});
+
+describe('LoginPage: already signed in', () => {
+  const user: AppUser = {
+    uid: 'u1',
+    displayName: 'Nerevar',
+    email: 'n@example.com',
+    emailVerified: true,
+  };
+
+  async function create(current: AppUser | null | undefined) {
+    const auth = {
+      user: signal<AppUser | null | undefined>(current),
+      passwordPolicy: vi.fn(async () => FALLBACK_POLICY),
+    };
+    TestBed.configureTestingModule({
+      imports: [LoginPage],
+      providers: [provideRouter([]), { provide: AuthService, useValue: auth }],
+    });
+    const navigate = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(LoginPage);
+    await fixture.whenStable();
+    return { auth, navigate, fixture };
+  }
+
+  it('goes on to the dashboard when the session restores after the page opened', async () => {
+    const { auth, navigate, fixture } = await create(undefined);
+    expect(navigate).not.toHaveBeenCalled();
+    auth.user.set(user);
+    await fixture.whenStable();
+    expect(navigate).toHaveBeenCalledExactlyOnceWith('/dashboard');
+  });
+
+  it('stays while nobody is signed in', async () => {
+    const { navigate } = await create(null);
+    expect(navigate).not.toHaveBeenCalled();
   });
 });
