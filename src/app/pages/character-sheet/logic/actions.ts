@@ -3,6 +3,7 @@
  * derived view and returns the new state and the journal line, or a problem (shown to
  * the player, nothing changes). Tested without Angular.
  */
+import { VOICE_KEY } from '../../../rules/shouts';
 import { AttributeId, ConditionId, FortifyEffect, FortifyTarget, LogLine } from '../../../models';
 import { addFortify } from '../../../rules/resources';
 import {
@@ -389,6 +390,8 @@ export function takeShortRest(
   const shortRestPowers = [
     ...view.features.filter((f) => f.uses?.reset === 'short').map((f) => f.key),
     SPELL_MASTERY_KEY,
+    // The Voice recovers fully on a short rest (Classes, "Shout rules").
+    VOICE_KEY,
   ];
   const after = shortRest(
     { current: now, hitDiceSpent: state.resources?.hitDiceSpent ?? 0, powerUses: state.powerUses },

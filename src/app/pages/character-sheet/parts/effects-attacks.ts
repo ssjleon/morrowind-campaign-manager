@@ -197,7 +197,7 @@ export class EffectsPanel {
                         [disabled]="!!o.problem && !isPicked(a, o.key)"
                         (change)="pick(a, o.key, $any($event.target).checked)"
                       />
-                      {{ o.label }} +{{ o.dice }}
+                      {{ o.label }}{{ o.dice ? ' +' + o.dice : '' }}
                       @if (o.problem) {
                         <span class="note">({{ o.problem }})</span>
                       } @else if (o.note) {

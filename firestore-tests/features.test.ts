@@ -20,6 +20,7 @@ import { fillDrafts } from './level-drafts';
 import { deriveSheet, SheetState } from '../src/app/pages/character-sheet/logic/derive';
 import {
   endFeature,
+  shout,
   spendDamageOptions,
   spendExertion,
   useFeature,
@@ -28,6 +29,7 @@ import { hitSpend } from '../src/app/pages/character-sheet/logic/alchemy-actions
 import { fullCatalog, sheetData, stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { levelUpResult } from '../src/app/pages/character-sheet/logic/level-wizard';
 import { CharacterBackend } from '../src/app/services/character-backend';
+import { VOICE_KEY } from '../src/app/rules/shouts';
 import { closeAll, resetDatabase, signInAs } from './emulator';
 import { ALICE, classChoices, createActiveCharacter, MALLORY, readCharacter } from './fixtures';
 import { commit, entry, inventoryOf } from './sheet';
@@ -197,5 +199,32 @@ describe('batch 3: Sneak Attack', () => {
     const used = ok(spendDamageOptions(stateOf(c), view, view.attacks[0], [sneak.key]));
     c = await save(c, used.state);
     expect(c.resources!.magicka).toBe(8);
+  });
+});
+
+describe('batch 4: shouts and techniques', () => {
+  it('a Tongue shouts (the Voice in powerUses), then a short rest clears it', async () => {
+    let c = await createActiveCharacter(backend, { raceId: 'nord', ...classChoices('barbarian') });
+    c = await levelUp(c, 3, { 3: { subclassId: 'tongue' } });
+    const view = viewOf(c);
+    const [first] = view.shouts;
+    const shouted = ok(shout(stateOf(c), view, first.shout.id, 1));
+    c = await save(c, shouted.state);
+    expect(c.powerUses).toEqual({ [VOICE_KEY]: 1 });
+    const rest = ok(takeShortRest(stateOf(c), viewOf(c), []));
+    c = await save(c, rest.state);
+    expect(c.powerUses).toEqual({});
+  });
+
+  it("a Monk's Flurry of Blows spends 2 fatigue", async () => {
+    let c = await createActiveCharacter(backend, classChoices('monk'));
+    c = await levelUp(c, 2);
+    const used = ok(
+      useFeature(stateOf(c), viewOf(c), 'feature:disciplined-breath', {
+        choice: 'Flurry of Blows',
+      }),
+    );
+    c = await save(c, used.state);
+    expect(c.resources!.fatigue).toBe(viewOf(c).pools.fatigue.max - 2);
   });
 });

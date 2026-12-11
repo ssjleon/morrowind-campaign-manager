@@ -10,6 +10,7 @@ import {
   Birthsign,
   ByLevel,
   FeatureCost,
+  FeatureDC,
   FeatureEffect,
   FeatureModifier,
   FeatureReset,
@@ -259,14 +260,19 @@ export function spellMatches(
 /** Whether a weapon matches a filter (every given field). Unarmed strikes are not weapons. */
 export function weaponMatches(weapon: Weapon, filter: WeaponFilter | undefined): boolean {
   if (!filter) return true;
-  if (filter.unarmed) return false;
+  const unarmed = weapon.skill === 'Hand-to-hand';
+  if (filter.unarmed && !unarmed) return false;
   const ranged = weapon.skill === 'Marksman';
+  // Strength attacks: Strength weapons, and unarmed strikes made with Strength.
+  const strength =
+    ['Long Blade', 'Axe', 'Blunt Weapon'].includes(weapon.skill) ||
+    (unarmed && weapon.damageAttribute === 'strength');
   return (
     (!filter.skills || filter.skills.includes(weapon.skill)) &&
     (!filter.melee || !ranged) &&
     (!filter.ranged || ranged) &&
     (!filter.hands || weapon.hands === filter.hands) &&
-    (!filter.strength || ['Long Blade', 'Axe', 'Blunt Weapon'].includes(weapon.skill))
+    (!filter.strength || strength)
   );
 }
 
@@ -357,6 +363,23 @@ export function weaponCritWidening(applied: readonly AppliedModifier[], weapon: 
     .reduce((sum, a) => sum + a.modifier.value, 0);
 }
 
+/** Brutal Critical: a critical hit with this weapon rolls one extra weapon die (the feature). */
+export function critExtraDieFor(
+  applied: readonly AppliedModifier[],
+  weapon: Weapon,
+): string | null {
+  return (
+    ofType(applied, 'critExtraDie').find((a) => weaponMatches(weapon, a.modifier.weapons))?.feature
+      .name ?? null
+  );
+}
+
+/** The unarmed strike die from Martial Arts at this level, or null (not a Monk). */
+export function unarmedDie(applied: readonly AppliedModifier[], level: number): string | null {
+  const found = ofType(applied, 'unarmedDie')[0];
+  return found ? (byLevel(found.modifier.dice, level) ?? null) : null;
+}
+
 /** Two-Handed: damage dice of this weapon that roll `max` or less are rerolled once. */
 export function rerollLowFor(
   applied: readonly AppliedModifier[],
@@ -389,9 +412,12 @@ export interface DamageOptionSource {
   key: string;
   feature: ActiveFeature;
   label: string;
+  /** '' for an option without dice (Stunning Strike: an effect with a save). */
   dice: string;
   weapons?: WeaponFilter;
   cost: FeatureCost;
+  /** The save it calls for (Stunning Strike: Endurance save, 8 + Prof + Agi mod). */
+  dc?: FeatureDC;
   /** A power's option: spends one of the feature's uses. */
   spendsUse: boolean;
   /** Ends the feature's toggle when used (Feint). */
@@ -445,8 +471,8 @@ export function damageOptionSources(
     const index = (a.feature.effect.modifiers ?? [])
       .filter((m) => m.type === 'damageOption')
       .indexOf(a.modifier);
-    const dice = optionDice(a.feature, Math.max(0, index), a.modifier.dice, applied, level);
-    if (!dice) return [];
+    // No dice: an effect with a save (Stunning Strike, Mystic Strike, Rending Claws).
+    const dice = optionDice(a.feature, Math.max(0, index), a.modifier.dice, applied, level) ?? '';
     return [
       {
         key: `${a.feature.key}~${i}`,
@@ -455,6 +481,7 @@ export function damageOptionSources(
         dice,
         weapons: a.modifier.weapons,
         cost: a.modifier.cost ?? {},
+        ...(a.modifier.dc ? { dc: a.modifier.dc } : {}),
         spendsUse: false,
         endsToggle: !!a.modifier.endsToggle,
       },
@@ -662,6 +689,12 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'sneakAttackPerDie',
   'sneakAttackSpells',
   'absorbingBlade',
+  'critExtraDie',
+  'unarmedDie',
+  'unarmedAttack',
+  'allowInHeavyArmor',
+  'initiativeFatigue',
+  'initiativeRegain',
 ]);
 
 /** Result types the sheet carries out (later batches add the rest). */
@@ -687,12 +720,14 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'succeed',
   'critical',
   'halveDamage',
+  'techniques',
+  'escalatingSave',
+  'voiceStep',
+  'voiceReady',
 ]);
 
 function modifierSupported(m: FeatureModifier): boolean {
   if (!SUPPORTED_MODIFIERS.has(m.type)) return false;
-  // Unarmed strikes come with batch 4.
-  if ((m.type === 'hit' || m.type === 'damage') && m.weapons?.unarmed) return false;
   if (
     m.when?.some((w) => w === 'dualWielding' || w === 'bladeDiscipline' || w === 'emptyOffHand')
   ) {
@@ -707,7 +742,6 @@ function modifierSupported(m: FeatureModifier): boolean {
  */
 export function automated(effect: FeatureEffect): boolean {
   if (effect.kind === 'inPlay') return false;
-  if (effect.requires?.length || effect.refusedWhen?.length) return false;
   return (
     (effect.modifiers ?? []).every(modifierSupported) &&
     (effect.result ?? []).every((r) => SUPPORTED_RESULTS.has(r.type)) &&

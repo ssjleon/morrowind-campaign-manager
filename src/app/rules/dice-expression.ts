@@ -19,6 +19,8 @@ export function parseDice(text: string): DiceExpression {
 
 /** "1d8", "1d8 + 3", "1d4 - 1". */
 export function formatDice(expr: DiceExpression): string {
+  // No dice (a non-Monk unarmed strike: 1 + mod): only the number.
+  if (expr.count === 0) return String(expr.modifier);
   const dice = `${expr.count}d${expr.sides}`;
   if (expr.modifier === 0) return dice;
   return `${dice} ${expr.modifier > 0 ? '+' : '-'} ${Math.abs(expr.modifier)}`;
@@ -69,7 +71,8 @@ export function rollDamage(
   const raw = dice.reduce((a, b) => a + b, 0) + sumParts(parts);
   const total = Math.max(formula.minimum ?? 0, raw);
   const rolled = `${n}d${sides} (${dice.join(', ')})`;
-  const sum = parts.length ? `${rolled} + ${formatParts(parts)}` : rolled;
+  const sum =
+    n === 0 ? formatParts(parts) : parts.length ? `${rolled} + ${formatParts(parts)}` : rolled;
   const minimumNote = total !== raw ? ` (minimum ${formula.minimum})` : '';
   const rerollNote = rerolled.length ? ` (${reroll!.label}: rerolled ${rerolled.join(', ')})` : '';
   return {

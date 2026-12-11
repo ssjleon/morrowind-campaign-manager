@@ -117,7 +117,8 @@ describe('deriveSheet', () => {
     });
 
     it('lists only equipped weapons as attacks, with the Warwyrd on melee hits', () => {
-      expect(view.attacks).toHaveLength(1);
+      // The sword, then the unarmed strike everyone has.
+      expect(view.attacks.map((a) => a.weapon.skill)).toEqual(['Long Blade', 'Hand-to-hand']);
       const sword = view.attacks[0];
       expect(sword.hitParts).toEqual([
         { label: 'Str', value: 2 },
@@ -297,7 +298,7 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
     ];
     const view = deriveSheet(mage, stateOf(mage), items, sheetData);
     expect(view.ac.total).toBe(10);
-    expect(view.attacks).toEqual([]);
+    expect(view.attacks.map((a) => a.itemId)).toEqual(['unarmed']);
   });
 
   it('lists conditions and blocks acting while Stunned; Str and Agi saves fail', () => {

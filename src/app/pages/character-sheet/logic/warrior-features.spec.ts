@@ -170,7 +170,7 @@ describe('fighting styles', () => {
       item('iron-tanto', { equipped: true }),
     ];
     const plain = viewOf(warrior(1, {}, {}, 'Duelist'), daggers);
-    expect(plain.attacks.map((a) => a.offHand)).toEqual([false, true]);
+    expect(plain.attacks.map((a) => a.offHand)).toEqual([false, true, false]);
     const labels = (v: SheetView, i: number) => v.attacks[i].damage.parts.map((p) => p.label);
     // Short blades use Speed.
     expect(labels(plain, 0)).toContain('Spd');
@@ -187,7 +187,7 @@ describe('fighting styles', () => {
       item('iron-broadsword', { equipped: true }),
       item('iron-mace', { equipped: true }),
     ]);
-    expect(view.attacks.map((a) => a.offHand)).toEqual([false, false]);
+    expect(view.attacks.map((a) => a.offHand)).toEqual([false, false, false]);
   });
 });
 

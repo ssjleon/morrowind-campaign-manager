@@ -1,8 +1,9 @@
 /** public/data/weapons.json: weapons and ammunition from the Armory. */
 import { AttributeId, ContentSource, SourcedFile } from './common';
 
+/** 'Hand-to-hand' is only used by unarmed strikes (rules/unarmed.ts), never in weapons.json. */
 export type WeaponSkill =
-  'Short Blade' | 'Long Blade' | 'Axe' | 'Blunt Weapon' | 'Spear' | 'Marksman';
+  'Short Blade' | 'Long Blade' | 'Axe' | 'Blunt Weapon' | 'Spear' | 'Marksman' | 'Hand-to-hand';
 
 export interface WeaponMaterial {
   name: string;

@@ -22,6 +22,7 @@ import {
   FeatureKind,
   FeatureReset,
   FeatureResult,
+  FeatureWhen,
   FightingStyle,
   InventoryItem,
   KnownSpell,
@@ -83,7 +84,20 @@ import {
   rerollLowFor,
   weaponCritWidening,
   weaponMatches,
+  critExtraDieFor,
+  unarmedDie,
+  whenHolds,
 } from '../../../rules/features';
+import { isUnarmed, unarmedStrikes } from '../../../rules/unarmed';
+import {
+  oncePerLongRest,
+  shoutDice,
+  shoutKey,
+  shoutText,
+  VOICE_TEXT,
+  VoiceState,
+  voiceState,
+} from '../../../rules/shouts';
 import {
   canDualWield,
   EXERTION_BASE_COST,
@@ -257,6 +271,20 @@ export interface PoolView {
   fortify: number;
 }
 
+/** How a `when` reads in a refusal: "Not in heavy armor", "Only while Battle Fury is on". */
+const WHEN_TEXT: Record<string, string> = {
+  wearingArmor: 'while wearing armor',
+  noArmor: 'without armor',
+  heavyArmor: 'in heavy armor',
+  noHeavyArmor: 'without heavy armor',
+  notHeavyLoad: 'without a heavy load',
+  shield: 'with a shield',
+  dualWielding: 'while dual wielding',
+  emptyOffHand: 'with an empty off hand',
+  bladeDiscipline: 'with one blade and an empty off hand',
+  conscious: 'while conscious',
+};
+
 export interface AttackView {
   itemId: string;
   weapon: Weapon;
@@ -277,6 +305,8 @@ export interface AttackView {
   extraDamage: { label: string; formula: DamageFormula }[];
   damageText: string;
   critMin: number;
+  /** Brutal Critical: a critical hit rolls one extra weapon die (the feature's name). */
+  critExtraDie: string | null;
   /** The off-hand weapon when dual wielding: a bonus action, no attribute mod to damage. */
   offHand: boolean;
   /** Power attack: one more weapon damage die, for fatigue (Basic Rules, Fatigue Costs). */
@@ -305,6 +335,8 @@ export interface DamageOptionView {
   note: string | null;
   /** Absorbing Blade: rolling it restores this much magicka (one per die). */
   restoresMagicka: number;
+  /** The save it calls for: "Endurance save (Stunning Strike) DC 13" (options without dice). */
+  dcText: string | null;
   spendsUse: boolean;
   cost: FeatureCost;
   endsToggle: boolean;
@@ -359,6 +391,16 @@ export const SPELL_MASTERY_KEY = 'feature:spell-mastery';
 /** A shout the character knows (Tongue, Graybeard). */
 export interface ShoutView {
   shout: Shout;
+  /** Storm Call, Call of Valor. */
+  oncePerLongRest: boolean;
+  /** A once-per-long-rest shout already used. */
+  used: boolean;
+  /** Voice DC: 8 + Prof + End mod (null when the shout has no save). */
+  dc: FeatureDCView | null;
+  /** What it does with 1, 2 or 3 words, up to the words the character can speak. */
+  options: { words: 1 | 2 | 3; text: string; dice: string | null }[];
+  /** Why it can't be shouted now. */
+  problem: string | null;
 }
 
 /** A DC a feature shows: "Personality save DC 13". */
@@ -441,7 +483,17 @@ export interface SheetView {
   /** Conditions a feature keeps off (Unstoppable while furious...): id -> feature name. */
   conditionImmune: Partial<Record<ConditionId, string>>;
   /** Feature reminders by where they show. */
-  featureNotes: { initiative: string[]; ac: string[]; damage: string[]; attack: string[]; item: string[]; check: string[] };
+  featureNotes: {
+    initiative: string[];
+    ac: string[];
+    damage: string[];
+    attack: string[];
+    item: string[];
+    check: string[];
+    shout: string[];
+  };
+  /** The shouting Voice (rules/shouts.ts): ready, or recovering after a shout. */
+  voice: { state: VoiceState; text: string };
   /** Attacks per Attack action (Extra Attack). */
   attacksPerAction: number;
   /** Sprint, Leap, and with a shield Block and Shield bash (Basic Rules, Fatigue Costs). */
@@ -860,7 +912,11 @@ export function deriveSheet(
           : o.cost.fatigue && now.fatigue < o.cost.fatigue
             ? `Not enough fatigue for ${o.feature.name} (needs ${o.cost.fatigue}, you have ${now.fatigue})`
             : null;
-    const dice = parseDice(o.dice);
+    // Options without dice add nothing to the roll; their effect shows with the result.
+    const dice = o.dice ? parseDice(o.dice) : { count: 0, sides: 1, modifier: 0 };
+    const dcAttribute: AttributeId =
+      o.dc?.attribute && o.dc.attribute !== 'weapon' ? o.dc.attribute : 'strength';
+    const dcText = o.dc ? `${o.dc.label} DC ${8 + prof + mods[dcAttribute]}` : null;
     const absorbing = o.feature.id === SNEAK_ATTACK ? hasModifier(applied, 'absorbingBlade') : null;
     return {
       key: o.key,
@@ -873,6 +929,7 @@ export function deriveSheet(
       },
       note: notes.length ? notes.join(', ') : null,
       restoresMagicka: absorbing ? dice.count : 0,
+      dcText,
       spendsUse: o.spendsUse,
       cost: o.cost,
       endsToggle: o.endsToggle,
@@ -883,11 +940,13 @@ export function deriveSheet(
   const offHandMod = hasModifier(applied, 'offHandMod');
   // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
   const mainWeapons = equipped.filter(({ entry }) => entry.weapon);
-  const attacks = mainWeapons.flatMap(({ item, entry }): AttackView[] => {
-    const weapon = entry.weapon;
-    if (!weapon) return [];
-    // The second of two dual-wielded weapons is the off-hand attack (a bonus action).
-    const offHand = dualWielding && heldWeapons[1]?.item.id === item.id;
+  const attackRow = (
+    itemId: string,
+    weapon: Weapon,
+    offHand: boolean,
+    gear: Pick<AttackView, 'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison'>,
+    withOptions: boolean,
+  ): AttackView => {
     const hitParts = weaponHitParts(weapon, attackCtx, weaponHitBonuses(applied, weapon));
     const full = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
     const attribute = ATTRIBUTE_ABBR[damageAttribute(weapon)];
@@ -902,16 +961,10 @@ export function deriveSheet(
       label: d.label,
       formula: { dice: parseDice(d.dice), parts: [] },
     }));
-    const isAmmoWeapon = entry.category === 'ammunition';
-    return [
-      {
-        itemId: item.id,
+    return {
+        itemId,
         weapon,
-        enchantment: entry.enchantment?.text ?? null,
-        strike: strikeOf(entry),
-        ammoKind: ammoKind(weapon),
-        coatable: canBeCoated(weapon, entry.category),
-        poison: state.weaponPoisons[item.id] ?? null,
+        ...gear,
         hitParts,
         hitBonus: sumParts(hitParts),
         damage,
@@ -920,16 +973,54 @@ export function deriveSheet(
           ' + ',
         ),
         critMin: Math.max(2, critMin(weapon) - weaponCritWidening(applied, weapon)),
+        critExtraDie: full.dice.count ? critExtraDieFor(applied, weapon) : null,
         offHand,
-        powerAttack: dualWielding
-          ? exertion('dualPowerAttack', EXERTION_BASE_COST.dualPowerAttack)
-          : exertion('powerAttack', powerAttackCost(weapon)),
-        damageOptions: isAmmoWeapon
-          ? []
-          : optionSources.filter((o) => weaponMatches(weapon, o.weapons)).map(optionView),
-      },
+        powerAttack:
+          dualWielding && !isUnarmed(weapon)
+            ? exertion('dualPowerAttack', EXERTION_BASE_COST.dualPowerAttack)
+            : exertion('powerAttack', powerAttackCost(weapon)),
+        damageOptions: withOptions
+          ? optionSources.filter((o) => weaponMatches(weapon, o.weapons)).map(optionView)
+          : [],
+      };
+  };
+  const weaponAttacks = mainWeapons.flatMap(({ item, entry }): AttackView[] => {
+    const weapon = entry.weapon;
+    if (!weapon) return [];
+    // The second of two dual-wielded weapons is the off-hand attack (a bonus action).
+    const offHand = dualWielding && heldWeapons[1]?.item.id === item.id;
+    return [
+      attackRow(
+        item.id,
+        weapon,
+        offHand,
+        {
+          enchantment: entry.enchantment?.text ?? null,
+          strike: strikeOf(entry),
+          ammoKind: ammoKind(weapon),
+          coatable: canBeCoated(weapon, entry.category),
+          poison: state.weaponPoisons[item.id] ?? null,
+        },
+        entry.category !== 'ammunition',
+      ),
     ];
   });
+  // Unarmed strikes (anyone; Martial Arts sets the die) and racial ones (Bite, Claws), after
+  // the weapons.
+  const unarmedAttacks = unarmedStrikes(
+    mods,
+    unarmedDie(applied, level),
+    ofType(applied, 'unarmedAttack').map((a) => a.modifier),
+  ).map((weapon) =>
+    attackRow(
+      weapon.id,
+      weapon,
+      false,
+      { enchantment: null, strike: null, ammoKind: null, coatable: false, poison: null },
+      true,
+    ),
+  );
+  const attacks = [...weaponAttacks, ...unarmedAttacks];
   // Rogue Parry: Block with a one-handed melee weapon, rolled with Speed.
   const parry = ofType(applied, 'blockWithWeapon')[0] ?? null;
   const parryWeapon =
@@ -1107,6 +1198,13 @@ export function deriveSheet(
     return { label: dc.label, value: sumParts(parts), parts };
   };
 
+  const whenText = (w: FeatureWhen): string => {
+    if (w.startsWith('toggle:')) {
+      const id = w.slice('toggle:'.length);
+      return `while ${features.find((x) => x.id === id)?.name ?? id} is on`;
+    }
+    return WHEN_TEXT[w] ?? w;
+  };
   const resolveDice = (r: FeatureResult): FeatureResult =>
     r.type === 'roll' ? { ...r, dice: byLevel(r.dice, level) ?? '1d4' } : r;
   const toggledOn = new Set(features.filter((f) => isToggleOn(f, toggles)).map((f) => f.id));
@@ -1144,9 +1242,16 @@ export function deriveSheet(
       if (cost.magicka && now.magicka < cost.magicka) {
         return `Not enough magicka (needs ${cost.magicka}, you have ${now.magicka})`;
       }
-      if (e.requires && !e.requires.every((w) => w.startsWith('toggle:') ? toggledOn.has(w.slice(7)) : true)) {
-        return 'Not now: its condition isn’t met';
+      if (e.requires?.length && !whenHolds(e.requires, conditions, toggledOn)) {
+        return `Only ${e.requires.map(whenText).join(' and ')}`;
       }
+      // Refused while these hold, unless a feature allows it (Iron Hide: Battle Fury in
+      // heavy armor).
+      const allowed = ofType(applied, 'allowInHeavyArmor').some((a) => a.modifier.feature === f.id);
+      const refused = (e.refusedWhen ?? []).find(
+        (w) => !(w === 'heavyArmor' && allowed) && whenHolds([w], conditions, toggledOn),
+      );
+      if (refused) return `Not ${whenText(refused)}`;
       if (freeCast && !freeCastSpells.length) return 'You know no spell it can be used on';
       if (
         e.followUp?.length &&
@@ -1200,9 +1305,38 @@ export function deriveSheet(
     };
   });
 
-  const shouts: ShoutView[] = levels.shouts.flatMap((id) => {
+  const voice = voiceState(state.powerUses);
+  const voiceDC = (save: string): FeatureDCView => {
+    const parts: RollPart[] = [
+      { label: 'Base', value: 8 },
+      { label: 'Prof', value: prof },
+      { label: 'End', value: mods.endurance },
+    ];
+    return { label: `${save} save (Voice DC)`, value: sumParts(parts), parts };
+  };
+  const shouts: ShoutView[] = levels.shouts.flatMap((id): ShoutView[] => {
     const shout = data.shouts.find((s) => s.id === id);
-    return shout ? [{ shout }] : [];
+    if (!shout) return [];
+    const once = oncePerLongRest(shout);
+    const used = once && (state.powerUses[shoutKey(id)] ?? 0) > 0;
+    const words = ([1, 2, 3] as const).filter((w) => w <= levels.shoutWords);
+    return [
+      {
+        shout,
+        oncePerLongRest: once,
+        used,
+        dc: shout.save && shout.save !== '—' ? voiceDC(shout.save) : null,
+        options: words.map((w) => {
+          const text = shoutText(shout, w);
+          return { words: w, text, dice: shoutDice(text) };
+        }),
+        // Not Silence: a shout isn't a spell. Gagged or underwater is for the table.
+        problem:
+          cantAct ??
+          (voice ? `Your Voice is ${VOICE_TEXT[voice].toLowerCase()}` : null) ??
+          (used ? 'Used: again after a long rest' : null),
+      },
+    ];
   });
 
   // Defenses: race and birthsign modifiers, then features.
@@ -1251,7 +1385,9 @@ export function deriveSheet(
       attack: notesFor(applied, 'attack'),
       item: notesFor(applied, 'item'),
       check: notesFor(applied, 'check'),
+      shout: notesFor(applied, 'shout'),
     },
+    voice: { state: voice, text: VOICE_TEXT[voice] },
     attacksPerAction: attacksPerAction(applied),
     exertions,
     block:

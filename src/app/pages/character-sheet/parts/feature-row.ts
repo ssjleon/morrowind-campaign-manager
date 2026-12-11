@@ -2,7 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { FeatureAction } from '../../../models';
 import { FeatureRunner } from '../feature-runner';
 import { FeatureView } from '../logic/derive';
-import { inputNeeded } from '../logic/feature-actions';
+import { inputNeeded, techniquesOf } from '../logic/feature-actions';
 import { RollOutcome } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { RollButton } from './roll-button';
@@ -75,6 +75,19 @@ let nextId = 0;
               <select [id]="id + '-dice'" (change)="dice.set(+$any($event.target).value)">
                 @for (n of diceCounts(); track n) {
                   <option [value]="n" [selected]="n === dice()">{{ n }}</option>
+                }
+              </select>
+            }
+            @case ('technique') {
+              <label [for]="id + '-technique'">Technique</label>
+              <select
+                [id]="id + '-technique'"
+                (change)="technique.set($any($event.target).value)"
+              >
+                @for (t of techniques(); track t.label) {
+                  <option [value]="t.label" [selected]="t.label === techniqueLabel()">
+                    {{ t.label }} ({{ t.fatigue }} fatigue)
+                  </option>
                 }
               </select>
             }
@@ -173,6 +186,11 @@ export class FeatureRow {
   protected readonly dice = signal(1);
   protected readonly spell = signal<string | null>(null);
   protected readonly choice = signal<string | null>(null);
+  protected readonly technique = signal<string | null>(null);
+  protected readonly techniques = computed(() => techniquesOf(this.feature()));
+  protected readonly techniqueLabel = computed(
+    () => this.technique() ?? this.techniques()[0]?.label ?? null,
+  );
   protected readonly problem = signal<string | null>(null);
 
   protected readonly needs = computed(() => inputNeeded(this.feature()));
@@ -208,7 +226,11 @@ export class FeatureRow {
       amount: needs.includes('amount') ? this.amount() : undefined,
       hitDice: needs.includes('hitDice') ? this.runner.rollHitDice(this.dice()) : undefined,
       spellId: needs.includes('spell') ? (this.spellId() ?? undefined) : undefined,
-      choice: f.choiceKind ? (this.choiceId() ?? undefined) : undefined,
+      choice: f.choiceKind
+        ? (this.choiceId() ?? undefined)
+        : needs.includes('technique')
+          ? (this.techniqueLabel() ?? undefined)
+          : undefined,
     });
   };
 

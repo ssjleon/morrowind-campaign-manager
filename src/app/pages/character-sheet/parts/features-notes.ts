@@ -5,6 +5,7 @@ import { FeatureView } from '../logic/derive';
 import { Panel } from '../../../shared/panel/panel';
 import { SheetStore } from '../sheet-store';
 import { FeatureRow } from './feature-row';
+import { ShoutControls, VoiceStatus } from './shout-controls';
 
 const USABLE_GROUPS = [
   { kind: 'power', heading: 'Powers' },
@@ -15,7 +16,7 @@ const USABLE_GROUPS = [
 /** Powers, toggles and reactions with their buttons, then the other features and shouts. */
 @Component({
   selector: 'app-features-tab',
-  imports: [FeatureRow],
+  imports: [FeatureRow, ShoutControls, VoiceStatus],
   template: `
     @for (group of groups(); track group.heading) {
       <h3 class="heading">{{ group.heading }}</h3>
@@ -53,8 +54,13 @@ const USABLE_GROUPS = [
       <h3 class="heading">Shouts</h3>
       <p class="muted">
         You can speak up to {{ view().levels.shoutWords }}
-        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power.
+        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power. A shout is not a spell:
+        no magicka, and Silence can't stop it.
       </p>
+      <app-voice-status />
+      @for (note of view().featureNotes.shout; track note) {
+        <p class="muted">{{ note }}</p>
+      }
       <ul class="list">
         @for (s of view().shouts; track s.shout.id) {
           <li class="entry">
@@ -81,6 +87,7 @@ const USABLE_GROUPS = [
             @if (s.shout.note) {
               <p class="muted">{{ s.shout.note }}</p>
             }
+            <app-shout-controls [shout]="s" />
           </li>
         }
       </ul>
@@ -180,13 +187,23 @@ export class FeaturesTab {
  */
 @Component({
   selector: 'app-powers-panel',
-  imports: [FeatureRow, Panel],
+  imports: [FeatureRow, Panel, ShoutControls, VoiceStatus],
   template: `
-    @if (quick().length) {
+    @let shouts = store.view()?.shouts ?? [];
+    @if (quick().length || shouts.length) {
       <app-panel heading="Powers">
         <ul class="list">
           @for (f of quick(); track f.key) {
             <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>
+          }
+          @if (shouts.length) {
+            <li class="entry"><app-voice-status /></li>
+          }
+          @for (s of shouts; track s.shout.id) {
+            <li class="entry">
+              <span class="name">{{ s.shout.name }}</span>
+              <app-shout-controls [shout]="s" />
+            </li>
           }
         </ul>
         <p class="muted">Every feature, with its text, is in the Features tab.</p>
@@ -205,6 +222,9 @@ export class FeaturesTab {
     .entry + .entry {
       border-top: 1px solid $color-brass-dark;
     }
+    .name {
+      color: $color-heading;
+    }
     .muted {
       @include muted-small;
       margin: $space-1 0 0;
@@ -212,12 +232,17 @@ export class FeaturesTab {
   `,
 })
 export class PowersPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly quick = computed(() =>
     (this.store.view()?.features ?? []).filter(
       (f) =>
         (f.kind === 'power' || f.kind === 'toggle' || f.kind === 'reaction') &&
-        (f.uses !== null || !!f.cost.fatigue || !!f.cost.magicka || f.on) &&
+        (f.uses !== null ||
+          !!f.cost.fatigue ||
+          !!f.cost.magicka ||
+          f.on ||
+          // Monk techniques, Relentless Fury: used often in a fight.
+          f.results.some((r) => r.type === 'techniques' || r.type === 'escalatingSave')) &&
         f.action !== 'shortRest',
     ),
   );

@@ -52,7 +52,7 @@ describe('Thief', () => {
     expect(option(viewOf(of('thief', 7), dagger()), 'Opportunist')!.dice).toBe('2d6');
     expect(option(viewOf(of('thief', 18), dagger()), 'Opportunist')!.dice).toBe('4d6');
     // A Thief can't use a broadsword at all (no Long Blade): no attack, so no Opportunist.
-    expect(viewOf(of('thief', 7), broadsword()).attacks).toEqual([]);
+    expect(viewOf(of('thief', 7), broadsword()).attacks.map((a) => a.itemId)).toEqual(['unarmed']);
   });
 
   it('Uncanny Dodge (5): halves an attack’s damage, rounded down', () => {

@@ -718,6 +718,15 @@ export class InventoryActions {
       formula: d.formula,
       onHit: true,
     }));
+    // Brutal Critical: one extra weapon die on a critical, not doubled itself.
+    if (critical && attack.critExtraDie) {
+      featureOptions.push({
+        label: `${attack.critExtraDie} (+1 die)`,
+        formula: { dice: { ...attack.damage.dice, count: 1, modifier: 0 }, parts: [] },
+        onHit: true,
+        noDouble: true,
+      });
+    }
     // Damage options picked for this hit (Charged Steel, Holy Strike, Feint): uses and costs.
     const state = this.store.state();
     const view = this.store.view();
@@ -730,6 +739,11 @@ export class InventoryActions {
       formula: o.formula,
       onHit: true,
     }));
+    // Picked options without dice (Stunning Strike): their effect and DC go in the notes.
+    const effectNotes = attack.damageOptions
+      .filter((o) => keys.includes(o.key) && !o.dice)
+      .map((o) => (o.dcText ? `${o.label}. ${o.dcText}.` : `${o.label}.`));
+    const damageNotes = [...effectNotes, ...(view?.featureNotes.damage ?? [])];
     const doc = this.store.items().find((i) => i.id === attack.itemId);
     const catalog = this.store.catalog();
     let source: Parameters<typeof hitSpend>[0]['strike'] = null;
@@ -751,7 +765,7 @@ export class InventoryActions {
         name,
         [weaponOption, ...featureOptions, ...pickedOptions],
         critical,
-        view?.featureNotes.damage ?? [],
+        damageNotes,
       );
     }
 
@@ -780,7 +794,7 @@ export class InventoryActions {
       ...featureOptions,
       ...(problem ? [] : pickedOptions),
     ];
-    const notes: string[] = [...(view?.featureNotes.damage ?? [])];
+    const notes: string[] = [...damageNotes];
     const followUps: FollowUp[] = [];
     if (problem) {
       notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);

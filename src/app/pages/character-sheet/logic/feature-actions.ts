@@ -8,6 +8,13 @@ import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
 import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
 import { DamageFormula } from '../../../rules/dice-expression';
 import { formatParts } from '../../../rules/roll-parts';
+import {
+  shoutKey,
+  VOICE_KEY,
+  VOICE_TEXT,
+  voiceState,
+  voiceStepped,
+} from '../../../rules/shouts';
 
 /** What the player gave or the dice gave for one use. */
 export interface FeatureInput {
@@ -33,18 +40,30 @@ export function diceFor(feature: Pick<FeatureView, 'results'>): string[] {
       ? [r.dice]
       : r.type === 'roll' && typeof r.dice === 'string'
         ? [r.dice]
-        : [],
+        : r.type === 'escalatingSave'
+          ? ['1d20']
+          : [],
   );
+}
+
+export type FeatureNeed = 'amount' | 'hitDice' | 'spell' | 'technique';
+
+/** Monk techniques (Disciplined Breath): the options to pick from. */
+export function techniquesOf(
+  feature: Pick<FeatureView, 'results'>,
+): { label: string; fatigue: number; text: string }[] {
+  return feature.results.flatMap((r) => (r.type === 'techniques' ? r.options : []));
 }
 
 /** The input a use needs before it can run: an amount, an attribute, hit dice, a spell. */
 export function inputNeeded(
   feature: Pick<FeatureView, 'results' | 'kind'> & { choiceKind?: 'attribute' | null },
-): ('amount' | 'hitDice' | 'spell')[] {
-  const needs: ('amount' | 'hitDice' | 'spell')[] = [];
+): FeatureNeed[] {
+  const needs: FeatureNeed[] = [];
   if (feature.results.some((r) => r.type === 'amount')) needs.push('amount');
   if (feature.results.some((r) => r.type === 'hitDiceHeal')) needs.push('hitDice');
   if (feature.results.some((r) => r.type === 'freeCast')) needs.push('spell');
+  if (feature.results.some((r) => r.type === 'techniques')) needs.push('technique');
   return needs;
 }
 
@@ -246,6 +265,69 @@ function runResults(
       case 'spellAttack':
         summary.push(`${r.label}: roll the spell attack, then ${r.dice} on a hit`);
         break;
+      case 'techniques': {
+        const technique = r.options.find((o) => o.label === input.choice);
+        if (!technique) return { problem: 'Pick a technique' };
+        if (now.fatigue < technique.fatigue) {
+          return {
+            problem: `Not enough fatigue for ${technique.label} (needs ${technique.fatigue}, you have ${now.fatigue})`,
+          };
+        }
+        const before = now.fatigue;
+        now = { ...now, fatigue: before - technique.fatigue };
+        touchedPools = true;
+        summary.push(
+          `${technique.label}: ${technique.text} (${technique.fatigue} fatigue: ${before} → ${now.fatigue})`,
+        );
+        break;
+      }
+      case 'escalatingSave': {
+        // Relentless Fury: DC 10, +5 for each earlier try since the last long rest (counted
+        // in powerUses even though the feature has no use limit).
+        const tries = next.powerUses[feature.key] ?? 0;
+        const dc = r.dc + r.step * tries;
+        next = { ...next, powerUses: { ...next.powerUses, [feature.key]: tries + 1 } };
+        const save = view.attributes.find((a) => a.id === r.attribute);
+        const bonus = save ? save.save.reduce((sum, p) => sum + p.value, 0) : 0;
+        const rolled = rolls.shift() ?? 0;
+        const total = rolled + bonus;
+        const name = ATTRIBUTE_NAMES[r.attribute];
+        if (total >= dc) {
+          const before = now.health;
+          now = { ...now, health: Math.max(1, Math.min(max('health'), before === 0 ? 1 : before)) };
+          touchedPools = true;
+          summary.push(
+            `${name} save ${total} (d20 ${rolled} + ${bonus}) vs DC ${dc}: success, Health ${before} → ${now.health}`,
+          );
+        } else {
+          summary.push(
+            `${name} save ${total} (d20 ${rolled} + ${bonus}) vs DC ${dc}: failure, you stay at 0 Health`,
+          );
+        }
+        break;
+      }
+      case 'voiceStep': {
+        const voice = voiceState(next.powerUses);
+        const stepped = voiceStepped(voice);
+        if (stepped === null) {
+          return {
+            problem: voice
+              ? 'Your Voice is already ready at the start of your next turn'
+              : 'Your Voice is ready',
+          };
+        }
+        next = { ...next, powerUses: { ...next.powerUses, [VOICE_KEY]: stepped } };
+        summary.push(`Voice: ${VOICE_TEXT[voice].toLowerCase()} → ${VOICE_TEXT[stepped].toLowerCase()}`);
+        break;
+      }
+      case 'voiceReady': {
+        if (!voiceState(next.powerUses)) return { problem: 'Your Voice is ready' };
+        const powerUses = { ...next.powerUses };
+        delete powerUses[VOICE_KEY];
+        next = { ...next, powerUses };
+        summary.push('Your Voice is ready again');
+        break;
+      }
       default:
         // Not carried out yet (later batches): the player applies it by hand.
         break;
@@ -328,8 +410,10 @@ export function useFeature(
   if ('problem' in ran) return ran;
 
   const verb = isToggle ? 'Turned on' : 'Used';
-  const choice =
-    isToggle && input.choice
+  const technique = techniquesOf(feature).find((t) => t.label === input.choice);
+  const choice = technique
+    ? `: ${technique.label}`
+    : isToggle && input.choice
       ? ` (${ATTRIBUTE_NAMES[input.choice as AttributeId] ?? input.choice})`
       : '';
   const paid = spent.length ? `, spent ${spent.join(' and ')}` : '';
@@ -447,12 +531,15 @@ export function spendDamageOptions(
       ...(fatigue ? [`${fatigue} fatigue`] : []),
     ];
     const gained = o.restoresMagicka ? `, +${o.restoresMagicka} magicka` : '';
-    spent.push(`${o.label} +${o.dice}${paid.length ? ` (${paid.join(', ')})` : ''}${gained}`);
+    spent.push(`${o.label}${o.dice ? ` +${o.dice}` : ''}${paid.length ? ` (${paid.join(', ')})` : ''}${gained}`);
   }
   return {
     state: next,
     log: line(`${attack.weapon.name}: ${spent.join('; ')}`),
-    options: picked.map((o) => ({ label: o.label, formula: o.formula })),
+    // Options without dice aren't rolled (their effect is in the log line and the notes).
+    options: picked
+      .filter((o) => o.formula.dice.count > 0)
+      .map((o) => ({ label: o.label, formula: o.formula })),
   };
 }
 
@@ -475,4 +562,82 @@ export function useFollowUp(
     state: feature.uses ? { ...state, powerUses: { ...state.powerUses, [key]: used } } : state,
     log: line(`${feature.name}: ${what}${usesText(feature, used)}`),
   };
+}
+
+/**
+ * Shouts (Classes, "Shout rules"): with 1-3 words, up to what the character can speak. The
+ * Voice then recovers (`shout:voice` = the words); a once-per-long-rest shout is counted.
+ * The summary has the effect for the words and the Voice DC; damage dice are rolled from the
+ * result.
+ */
+export function shout(
+  state: SheetState,
+  view: SheetView,
+  shoutId: string,
+  words: 1 | 2 | 3,
+): FeatureResultAction {
+  const found = view.shouts.find((s) => s.shout.id === shoutId);
+  if (!found) return { problem: 'You don’t know that shout' };
+  if (found.problem) return { problem: found.problem };
+  const option = found.options.find((o) => o.words === words);
+  if (!option) return { problem: `You can speak up to ${view.levels.shoutWords} words` };
+  const powerUses = {
+    ...state.powerUses,
+    [VOICE_KEY]: words,
+    ...(found.oncePerLongRest ? { [shoutKey(shoutId)]: 1 } : {}),
+  };
+  const spoken = found.shout.words.split(' (')[0].split(' ').slice(0, words).join(' ');
+  const summary = [
+    option.text,
+    ...(found.dc ? [`${found.dc.label} ${found.dc.value}`] : []),
+    `Voice: ${VOICE_TEXT[words].toLowerCase()}`,
+  ];
+  return {
+    state: { ...state, powerUses },
+    log: line(
+      `Shouted ${found.shout.name} (${words} ${words === 1 ? 'word' : 'words'}: ${spoken})`,
+      summary.join('; ').slice(0, 500),
+    ),
+    summary,
+  };
+}
+
+/** The player marks the Voice ready again (its turns or rounds have passed). */
+export function markVoiceReady(state: SheetState): ActionResult {
+  if (!voiceState(state.powerUses)) return { problem: 'Your Voice is ready' };
+  const powerUses = { ...state.powerUses };
+  delete powerUses[VOICE_KEY];
+  return { state: { ...state, powerUses }, log: line('Voice ready again') };
+}
+
+/**
+ * What rolling initiative sets off (Monk Second Breath: below 4 fatigue, regain 4; Bard Living
+ * Legend: no Bardic Tale uses left, regain 2). Null when nothing happens.
+ */
+export function initiativeTriggers(
+  state: SheetState,
+  view: SheetView,
+): { state: SheetState; log: LogLine; summary: string[] } | null {
+  let next = state;
+  const summary: string[] = [];
+  for (const a of view.applied) {
+    const m = a.modifier;
+    if (m.type === 'initiativeFatigue') {
+      const now = pools(next, view);
+      if (now.fatigue < m.below) {
+        const after = Math.min(view.pools.fatigue.max, now.fatigue + m.amount);
+        next = withPools(next, view, { ...now, fatigue: after });
+        summary.push(`${a.feature.name}: Fatigue ${now.fatigue} → ${after}`);
+      }
+    } else if (m.type === 'initiativeRegain') {
+      const other = view.features.find((f) => f.id === m.feature);
+      if (other?.uses && other.uses.left === 0) {
+        const used = Math.max(0, (next.powerUses[other.key] ?? 0) - m.count);
+        next = { ...next, powerUses: { ...next.powerUses, [other.key]: used } };
+        summary.push(`${a.feature.name}: ${other.name} ${other.uses.max - used} of ${other.uses.max} left`);
+      }
+    }
+  }
+  if (!summary.length) return null;
+  return { state: next, log: line(summary.join('; ')), summary };
 }

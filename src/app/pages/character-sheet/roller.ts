@@ -3,7 +3,7 @@ import { damageLabel } from './logic/spell-text';
 import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { AttributeId, RollPart } from '../../models';
-import { useFollowUp } from './logic/feature-actions';
+import { initiativeTriggers, useFollowUp } from './logic/feature-actions';
 import { rollD20 } from '../../rules/d20';
 import { DamageFormula, rollDamage } from '../../rules/dice-expression';
 import { formatBonus } from '../../rules/roll-parts';
@@ -17,6 +17,8 @@ export interface DamageOption {
   formula: DamageFormula;
   /** Damage dealt on a hit: doubled dice when the hit was a critical. */
   onHit: boolean;
+  /** Never doubled on a critical (Brutal Critical's extra die). */
+  noDouble?: boolean;
   /**
    * Rolls it another way (a weapon with a Strikes enchantment or a poison spends them as
    * it rolls); `critical` doubles the dice.
@@ -265,7 +267,10 @@ export class SheetRoller {
     notes: readonly string[] = [],
     followUps: FollowUp[] = [],
   ): RollOutcome {
-    const rolls = options.map((o) => ({ o, roll: rollDamage(o.formula, this.random, critical) }));
+    const rolls = options.map((o) => ({
+      o,
+      roll: rollDamage(o.formula, this.random, critical && !o.noDouble),
+    }));
     const total = rolls.reduce((sum, r) => sum + r.roll.total, 0);
     const detail = rolls.map((r) => `${r.o.label}: ${r.roll.detail}`).join(' · ');
     void this.store.writeLog({
@@ -401,7 +406,15 @@ export class SheetRoller {
       }
     }
     const reminders = this.store.view()?.featureNotes.initiative ?? [];
-    if (reminders.length) note = [...reminders, note].filter(Boolean).join('. ');
+    // Second Breath, Living Legend: what rolling initiative gives back.
+    const state = this.store.state();
+    const view = this.store.view();
+    const triggered = state && view ? initiativeTriggers(state, view) : null;
+    if (triggered) this.store.apply({ state: triggered.state, log: triggered.log });
+    const gains = triggered?.summary ?? [];
+    if (reminders.length || gains.length) {
+      note = [...gains, ...reminders, note].filter(Boolean).join('. ');
+    }
     void this.store.writeLog({
       kind: 'initiative',
       text: `Initiative: ${roll.total}`,

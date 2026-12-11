@@ -11,7 +11,19 @@ export const HIT_ATTRIBUTE: Record<WeaponSkill, AttributeId> = {
   'Short Blade': 'speed',
   Spear: 'endurance',
   Marksman: 'agility',
+  // Hand-to-hand uses the higher of Strength and Speed (`hitAttribute`).
+  'Hand-to-hand': 'strength',
 };
+
+/** Hand-to-hand: Strength or Speed, whichever mod is higher (Basic Rules, Skills). */
+export function handToHandAttribute(mods: Record<AttributeId, number>): AttributeId {
+  return mods.speed > mods.strength ? 'speed' : 'strength';
+}
+
+/** The attribute a weapon (or unarmed strike) hits with. */
+export function hitAttribute(weapon: Weapon, mods: Record<AttributeId, number>): AttributeId {
+  return weapon.skill === 'Hand-to-hand' ? handToHandAttribute(mods) : HIT_ATTRIBUTE[weapon.skill];
+}
 
 /** Thrown weapons and bows: everything in the Marksman skill. */
 export function isRanged(weapon: Weapon): boolean {
@@ -53,7 +65,7 @@ export function weaponHitParts(
   ctx: AttackContext,
   extra: readonly RollPart[] = [],
 ): RollPart[] {
-  const attribute = HIT_ATTRIBUTE[weapon.skill];
+  const attribute = hitAttribute(weapon, ctx.mods);
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
     [
@@ -86,7 +98,11 @@ export function weaponDamage(
     dice: parseDice(weapon.damageDie),
     parts: withoutZeros(
       [
-        { label: 'Material', value: weapon.materialBonus },
+        // Unarmed strikes without a die: a flat 1 (decided with the player).
+        {
+          label: weapon.skill === 'Hand-to-hand' ? 'Unarmed' : 'Material',
+          value: weapon.materialBonus,
+        },
         { label: ATTRIBUTE_ABBR[attribute], value: mods[attribute] },
         ...extra,
       ],

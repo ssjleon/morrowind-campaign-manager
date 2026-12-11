@@ -5,7 +5,15 @@ import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { Spell } from '../../models';
 import { FeatureView } from './logic/derive';
-import { asAction, diceFor, endFeature, FeatureInput, useFeature } from './logic/feature-actions';
+import {
+  asAction,
+  diceFor,
+  endFeature,
+  FeatureInput,
+  markVoiceReady,
+  shout,
+  useFeature,
+} from './logic/feature-actions';
 import { refusal, RollOutcome, SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 
@@ -65,6 +73,53 @@ export class FeatureRunner {
       formula: { dice: parseDice(button.dice), parts: [] },
       onHit: false,
     });
+  }
+
+  /**
+   * Shouts with 1-3 words: the Voice starts recovering, the effect and the Voice DC show in
+   * the result, which offers the effect's damage dice when it has any.
+   */
+  shout(shoutId: string, words: 1 | 2 | 3): RollOutcome {
+    const state = this.store.state();
+    const view = this.store.view();
+    const found = view?.shouts.find((s) => s.shout.id === shoutId);
+    const title = found?.shout.name ?? 'Shout';
+    if (!state || !view) return refusal(title, 'The sheet is still loading');
+    const result = shout(state, view, shoutId, words);
+    if ('problem' in result) return refusal(title, result.problem);
+    const problem = this.store.apply(asAction(result));
+    if (problem) return refusal(title, problem);
+    const dice = found?.options.find((o) => o.words === words)?.dice ?? null;
+    const notes = view.featureNotes.shout;
+    return {
+      title,
+      total: null,
+      detail: result.summary.join('. '),
+      critical: false,
+      autoMiss: false,
+      note: notes.length ? notes.join(' · ') : null,
+      followUps: dice
+        ? [
+            {
+              label: `Roll ${dice}`,
+              run: () =>
+                this.roller.rollDamage(title, {
+                  label: dice,
+                  formula: { dice: parseDice(dice), parts: [] },
+                  onHit: false,
+                }),
+            },
+          ]
+        : [],
+      headline: { text: result.log.text, tone: 'success' },
+    };
+  }
+
+  /** The Voice is ready again (the player says its turns or rounds have passed). */
+  voiceReady(): string | null {
+    const state = this.store.state();
+    if (!state) return 'The sheet is still loading';
+    return this.store.apply(markVoiceReady(state));
   }
 
   /** Histskin: the hit dice rolled for `count` dice. */
