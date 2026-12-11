@@ -1,0 +1,39 @@
+<div [attr.aria-live]="announce()" [attr.role]="announce() === 'assertive' ? 'alert' : null">
+  @for (outcome of outcomes(); track $index) {
+    <section class="result" [class.problem]="outcome.problem">
+      <h3 [id]="$first ? titleId() : null">{{ outcome.title }}</h3>
+      @if (outcome.headline; as headline) {
+        <p
+          class="headline"
+          [class.success]="headline.tone === 'success'"
+          [class.failure]="headline.tone === 'failure'"
+        >
+          {{ headline.text }}
+        </p>
+      }
+      @if (outcome.total !== null) {
+        <p class="total">
+          {{ outcome.total }}
+          @if (outcome.critical) {
+            <span class="mark critical">Critical hit</span>
+          }
+          @if (outcome.autoMiss) {
+            <span class="mark miss">Natural 1: automatic miss</span>
+          }
+        </p>
+      }
+      <p class="detail">{{ outcome.detail }}</p>
+      @if (outcome.note) {
+        <p class="note">{{ outcome.note }}</p>
+      }
+    </section>
+  }
+</div>
+<div class="actions">
+  @for (followUp of followUps(); track followUp) {
+    <button type="button" class="action" (click)="follow(followUp)">
+      {{ followUp.label }}
+    </button>
+  }
+  <button type="button" class="action" (click)="closed.emit()">Close</button>
+</div>

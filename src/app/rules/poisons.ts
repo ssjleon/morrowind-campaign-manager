@@ -5,6 +5,7 @@
  */
 import { PotionEffect, PotionQuality, Weapon, WeaponPoison } from '../models';
 import { potionEffectsText } from './alchemy';
+import { DamageFormula, formatDice, parseDice } from './dice-expression';
 
 /** Poison DC by quality: Bargain 10 ... Exclusive 14. */
 export const POISON_DC: Record<PotionQuality, number> = {
@@ -98,4 +99,30 @@ export function poisonHitText(poison: WeaponPoison): string {
     ? '. A paralyzed target repeats the save at the end of each of its turns'
     : '';
   return `Poison (${poison.name}): the target makes an Endurance save DC ${poison.dc}; on a failure: ${potionEffectsText(poison.effects)}${repeat}.`;
+}
+
+/** The effects of a poison that deal poison damage (rolled once, on a failed save). */
+const DAMAGE_EFFECTS = new Set(['Poison', 'Damage Health', 'Drain Health']);
+
+/** A poison's damage roll: "3d6" for a Standard Poison, "3d6 + 2" for a Calcinator brew. */
+export interface PoisonDamage {
+  label: string;
+  formula: DamageFormula;
+}
+
+/**
+ * The damage rolls a coating deals when the target fails its Endurance save: each Poison,
+ * Damage Health or Drain Health effect whose strength is dice. Never doubled on a critical
+ * (it is the poison's damage, not the weapon's dice).
+ */
+export function poisonDamage(poison: WeaponPoison): PoisonDamage[] {
+  return poison.effects.flatMap((e) => {
+    if (!DAMAGE_EFFECTS.has(e.effect) || !e.strength) return [];
+    try {
+      const dice = parseDice(e.strength);
+      return [{ label: `${formatDice(dice)} poison`, formula: { dice, parts: [] } }];
+    } catch {
+      return [];
+    }
+  });
 }

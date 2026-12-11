@@ -3,12 +3,15 @@ import { Component, computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   BREW_TIME_NOTE,
+  effectSuggestions,
+  hasKnownEffect,
   KnownEffect,
   MAX_INGREDIENTS,
   MIN_INGREDIENTS,
   visibleSharedEffects,
 } from '../../../rules/alchemy';
 import { formatBonus } from '../../../rules/roll-parts';
+import { EffectSearch } from './effect-search';
 
 /** An ingredient row of the inventory, with the effects the character knows. */
 export interface BrewOption {
@@ -34,6 +37,7 @@ export interface BrewDialogData {
  */
 @Component({
   selector: 'app-brew-dialog',
+  imports: [EffectSearch],
   template: `
     <form class="dialog" (submit)="$event.preventDefault(); brew()">
       <h2 id="brew-title">Brew a potion</h2>
@@ -42,10 +46,26 @@ export interface BrewDialogData {
         even if the brew fails.
       </p>
 
+      <app-effect-search
+        id="brew-effect"
+        [suggestions]="suggestions"
+        [value]="effect()"
+        (valueChange)="effect.set($event)"
+      />
+      @if (effect().trim() && picked().length) {
+        <p class="hint" aria-live="polite">
+          @if (pickedWith().length) {
+            Picked with {{ effect().trim() }}: {{ pickedWith().join(', ') }}.
+          } @else {
+            None of the picked ingredients has {{ effect().trim() }} (that you know of).
+          }
+        </p>
+      }
+
       <fieldset>
         <legend>Ingredients ({{ picked().length }} of {{ max }} picked)</legend>
-        @for (o of data.options; track o.key; let first = $first) {
-          <label class="option">
+        @for (o of shown(); track o.key; let first = $first) {
+          <label class="option" [class.match]="isPicked(o.key) && hasEffect(o)">
             <input
               type="checkbox"
               [checked]="isPicked(o.key)"
@@ -59,14 +79,21 @@ export interface BrewDialogData {
                 @if (o.quantity > 1) {
                   <span class="muted">× {{ o.quantity }}</span>
                 }
+                @if (isPicked(o.key) && hasEffect(o)) {
+                  <span class="visually-hidden">, has {{ effect().trim() }}</span>
+                }
               </span>
               <span class="effects">
                 @for (e of o.known; track e.index) {
-                  <span [class.muted]="!e.name">{{ e.index + 1 }}. {{ e.name ?? '???' }}</span>
+                  <span [class.muted]="!e.name" [class.hit]="isMatch(e)"
+                    >{{ e.index + 1 }}. {{ e.name ?? '???' }}</span
+                  >
                 }
               </span>
             </span>
           </label>
+        } @empty {
+          <p class="muted">No ingredient has a known effect matching "{{ effect().trim() }}".</p>
         }
       </fieldset>
 
@@ -183,6 +210,17 @@ export interface BrewDialogData {
     [aria-disabled='true'] {
       opacity: 0.6;
     }
+    .match {
+      box-shadow: inset 3px 0 0 $color-brass;
+      padding-left: $space-2;
+    }
+    .hit {
+      color: $color-heading;
+      font-weight: $font-weight-bold;
+    }
+    app-effect-search {
+      margin-bottom: $space-3;
+    }
   `,
 })
 export class BrewDialog {
@@ -193,6 +231,29 @@ export class BrewDialog {
   protected readonly timeNote = BREW_TIME_NOTE;
   protected readonly bonus = formatBonus(this.data.checkBonus).replace(/^([+-])/, '$1 ');
   protected readonly picked = signal<string[]>([]);
+  /** The effect searched for: known effects only, so it never reveals a "???". */
+  protected readonly effect = signal('');
+  protected readonly suggestions = effectSuggestions(this.data.options.map((o) => o.known));
+
+  /** The options with the effect (picked ones always stay, so they can be unticked). */
+  protected readonly shown = computed(() => {
+    if (!this.effect().trim()) return this.data.options;
+    return this.data.options.filter((o) => this.isPicked(o.key) || this.hasEffect(o));
+  });
+
+  /** The picked ingredients that have the effect searched for (known effects only). */
+  protected readonly pickedWith = computed(() =>
+    this.data.options.filter((o) => this.isPicked(o.key) && this.hasEffect(o)).map((o) => o.name),
+  );
+
+  protected hasEffect(option: BrewOption): boolean {
+    return !!this.effect().trim() && hasKnownEffect(option.known, this.effect());
+  }
+
+  /** A known effect matching the search, to highlight it. */
+  protected isMatch(e: KnownEffect): boolean {
+    return !!e.name && !!this.effect().trim() && hasKnownEffect([e], this.effect());
+  }
 
   protected readonly visible = computed(() =>
     visibleSharedEffects(

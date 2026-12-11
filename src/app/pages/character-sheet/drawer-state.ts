@@ -7,7 +7,7 @@ export type DrawerId = 'log' | 'initiative';
 export const drawerToggleId = (id: DrawerId) => `drawer-toggle-${id}`;
 
 /**
- * Which drawer (combat log or initiative) is open, and how many entries each has that the
+ * Which drawer (journal or initiative) is open, and how many entries each has that the
  * player hasn't seen. Provided by the page: the header has the buttons, `app-sheet-drawers`
  * the drawers. Only one drawer is open at a time.
  */

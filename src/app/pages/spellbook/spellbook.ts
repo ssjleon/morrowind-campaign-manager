@@ -45,7 +45,7 @@ interface LearnMessage {
  * Opened from a character (/spellbook?character=:id, the owner only), each spell also
  * shows Known, or Buy (its price comes off the gold) and Add (free), checked with
  * canLearn(). There is no shop and no DM switch: when spells may be learned is the table's
- * rule, and the DM sees every one in the combat log.
+ * rule, and the DM sees every one in the journal.
  */
 @Component({
   selector: 'app-spellbook',

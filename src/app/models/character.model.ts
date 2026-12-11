@@ -13,7 +13,7 @@
  *   (append-only otherwise) may be deleted only in this state, so the app marks the
  *   character first, then deletes the inventory, the log and the document.
  *
- * The inventory and the solo combat log are not in this document: they are the
+ * The inventory and the solo journal are not in this document: they are the
  * subcollections characters/{characterId}/inventory (inventory.model.ts) and
  * characters/{characterId}/log (log.model.ts).
  */

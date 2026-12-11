@@ -13,9 +13,10 @@ import {
   SelectFilter,
   sortCatalog,
 } from '../../../rules/catalog';
-import { knownEffects } from '../../../rules/alchemy';
+import { effectSuggestions, hasKnownEffect } from '../../../rules/alchemy';
 import { SheetStore } from '../sheet-store';
 import { ArmoryDetails } from './armory-details';
+import { EffectSearch } from './effect-search';
 
 const FILTER_LABEL: Record<SelectFilter, string> = {
   skill: 'Weapon skill',
@@ -66,7 +67,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-armory-tab',
-  imports: [ArmoryDetails],
+  imports: [ArmoryDetails, EffectSearch],
   template: `
     @switch (store.catalogState()) {
       @case ('full') {
@@ -100,6 +101,15 @@ let nextId = 0;
                 }
               </select>
             </div>
+          }
+          @if (!filters().category || filters().category === 'ingredient' || effect()) {
+            <app-effect-search
+              class="search"
+              [id]="id + '-effect'"
+              [suggestions]="effectOptions()"
+              [value]="effect()"
+              (valueChange)="setEffect($event)"
+            />
           }
           <div class="field price">
             <span class="legend" [id]="id + '-price'">Price (gold)</span>
@@ -209,6 +219,8 @@ export class ArmoryTab implements OnInit {
   protected readonly sort = signal<CatalogSort>('name');
   private readonly pageIndex = signal(0);
   protected readonly open = signal<string | null>(null);
+  /** The ingredient effect searched for (known effects only); kept out of the catalog filters. */
+  protected readonly effect = signal('');
 
   /** The entries of the chosen category: what the other filters offer. */
   private readonly inCategory = computed(() => {
@@ -232,8 +244,26 @@ export class ArmoryTab implements OnInit {
       .filter((f) => f.options.length > 1);
   });
 
-  protected readonly results = computed(() =>
-    sortCatalog(filterCatalog(this.store.catalogEntries(), this.filters()), this.sort()),
+  protected readonly results = computed(() => {
+    const matching = filterCatalog(this.store.catalogEntries(), this.filters());
+    const effect = this.effect().trim();
+    // With an effect typed, only ingredients with that effect, among the ones the character knows.
+    const shown = effect
+      ? matching.filter(
+          (e) => e.ingredientEffects && hasKnownEffect(this.store.knownEffectsOf(e), effect),
+        )
+      : matching;
+    return sortCatalog(shown, this.sort());
+  });
+
+  /** Every known ingredient effect, for the suggestions (never a hidden one). */
+  protected readonly effectOptions = computed(() =>
+    effectSuggestions(
+      this.store
+        .catalogEntries()
+        .filter((e) => e.ingredientEffects)
+        .map((e) => this.store.knownEffectsOf(e)),
+    ),
   );
   protected readonly page = computed(() => pageOf(this.results(), this.pageIndex()));
 
@@ -244,12 +274,8 @@ export class ArmoryTab implements OnInit {
   /** The key stat; an ingredient shows only the effects the character knows. */
   protected stat(e: CatalogEntry): string {
     if (!e.ingredientEffects) return e.keyStat;
-    return knownEffects(
-      e.id,
-      e.ingredientEffects,
-      this.store.view()?.alchemy.knownCount ?? 1,
-      this.store.state()?.learnedIngredientEffects ?? {},
-    )
+    return this.store
+      .knownEffectsOf(e)
       .map((k) => k.name ?? '???')
       .join(', ');
   }
@@ -270,6 +296,7 @@ export class ArmoryTab implements OnInit {
 
   /** A new category clears the filters that belong to another one. */
   protected setCategory(value: string): void {
+    if (value && value !== 'ingredient') this.effect.set('');
     this.update({
       ...emptyFilters(),
       search: this.filters().search,
@@ -287,7 +314,14 @@ export class ArmoryTab implements OnInit {
     this.pageIndex.set(0);
   }
 
+  protected setEffect(value: string): void {
+    this.effect.set(value);
+    this.pageIndex.set(0);
+    this.open.set(null);
+  }
+
   protected clear(): void {
+    this.effect.set('');
     this.update(emptyFilters());
   }
 

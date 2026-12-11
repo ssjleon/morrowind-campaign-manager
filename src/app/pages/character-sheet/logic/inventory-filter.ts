@@ -2,6 +2,7 @@
  * The Inventory tab's categories, search, filters, sort and pages. Pure (tested without
  * Angular). Works on inventory rows (logic/items.ts).
  */
+import { hasKnownEffect, KnownEffect } from '../../../rules/alchemy';
 import { CatalogPage, fold, pageOf } from '../../../rules/catalog';
 import { InventoryRow } from './items';
 
@@ -48,12 +49,17 @@ export interface InventoryFilters {
   enchantedOnly: boolean;
   /** '' = any. */
   rarity: string;
+  /** An ingredient effect to search for (known effects only); '' = any. */
+  effect: string;
 }
+
+/** The effects of an ingredient row the character knows (the rest null, "???"). */
+export type KnownEffectsOf = (row: InventoryRow) => KnownEffect[];
 
 export type InventorySort = 'name' | 'value' | 'weight';
 
 export function emptyInventoryFilters(): InventoryFilters {
-  return { search: '', equippedOnly: false, enchantedOnly: false, rarity: '' };
+  return { search: '', equippedOnly: false, enchantedOnly: false, rarity: '', effect: '' };
 }
 
 /** Enchanted: a bought or made enchantment (scrolls count as their own category). */
@@ -63,14 +69,21 @@ function isEnchanted(row: InventoryRow): boolean {
 
 /**
  * Rows matching the search (every word in the name, the custom name or the base item's
- * name, accents ignored) and the filters.
+ * name, accents ignored) and the filters. The effect search narrows ingredients only (other
+ * rows are left alone) and looks only at the effects the character knows (`known`), so it
+ * never reveals a "???".
  */
 export function filterInventory(
   rows: readonly InventoryRow[],
   filters: InventoryFilters,
+  known: KnownEffectsOf = () => [],
 ): InventoryRow[] {
   const words = fold(filters.search).split(/\s+/).filter(Boolean);
+  const effect = filters.effect.trim();
   return rows.filter((row) => {
+    if (effect && row.entry?.ingredientEffects && !hasKnownEffect(known(row), effect)) {
+      return false;
+    }
     if (filters.equippedOnly && !row.equipped) return false;
     if (filters.enchantedOnly && !isEnchanted(row)) return false;
     if (filters.rarity && row.entry?.rarity !== filters.rarity) return false;
@@ -142,8 +155,9 @@ export function inventoryList(
   filters: InventoryFilters,
   sort: InventorySort,
   page: number,
+  known?: KnownEffectsOf,
 ): InventoryList {
-  const matching = filterInventory(rows, filters);
+  const matching = filterInventory(rows, filters, known);
   const shown = sortInventory(inTab(matching, tab), sort);
   return {
     counts: tabCounts(matching),

@@ -5,18 +5,18 @@
   [hidden]="open() !== 'log'"
 >
   <header class="drawer-head">
-    <h2 id="drawer-log-title">Combat log</h2>
+    <h2 id="drawer-log-title">Journal</h2>
     <button type="button" class="close" (click)="close()">
-      Close<span class="visually-hidden"> combat log</span>
+      Close<span class="visually-hidden"> journal</span>
     </button>
   </header>
   @switch (log().state()) {
     @case ('loading') {
-      <p class="muted" role="status">Loading the log…</p>
+      <p class="muted" role="status">Loading the journal…</p>
     }
     @case ('error') {
       <p class="field-error" role="alert">
-        Couldn't load the combat log. Reload the page to try again.
+        Couldn't load the journal. Reload the page to try again.
       </p>
     }
     @default {
@@ -39,7 +39,9 @@
           }
         </ol>
       } @else {
-        <p class="muted">Nothing yet. Your rolls and changes show up here.</p>
+        <p class="muted">
+          Nothing yet. Your rolls, purchases, rests and other changes show up here.
+        </p>
       }
     }
   }

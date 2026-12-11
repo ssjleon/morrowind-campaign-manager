@@ -7,6 +7,7 @@ import {
   coatProblem,
   coatWeapon,
   poisonDC,
+  poisonDamage,
   poisonHitText,
   PotionInfo,
   withoutPoison,
@@ -105,5 +106,37 @@ describe('coatings', () => {
     expect(poisonHitText(coat)).toBe(
       'Poison (Standard Paralyze): the target makes an Endurance save DC 12; on a failure: Paralyze for 5 rounds. A paralyzed target repeats the save at the end of each of its turns.',
     );
+  });
+});
+
+describe('poisonDamage', () => {
+  const effect = (name: string, strength: string | null): PotionEffect => ({
+    effect: name,
+    quality: 'Standard',
+    strength,
+    durationRounds: null,
+    harmful: true,
+  });
+
+  it('rolls 3d6 for a Standard Poison', () => {
+    const [damage] = poisonDamage({
+      name: 'Standard Poison',
+      effects: [effect('Poison', '3d6')],
+      dc: 12,
+    });
+    expect(damage.label).toBe('3d6 poison');
+    expect(damage.formula.dice).toEqual({ count: 3, sides: 6, modifier: 0 });
+  });
+
+  it('keeps a Calcinator bonus on a brewed poison', () => {
+    const damage = poisonDamage({ name: 'Brew', effects: [effect('Poison', '3d6 + 2')], dc: 12 });
+    expect(damage.map((d) => d.label)).toEqual(['3d6 + 2 poison']);
+  });
+
+  it('has nothing to roll for Paralyze or a strength that is not dice', () => {
+    expect(poisonDamage({ name: 'Standard Paralyze', effects: [paralyze], dc: 12 })).toEqual([]);
+    expect(
+      poisonDamage({ name: 'X', effects: [effect('Drain Health', 'all of it')], dc: 12 }),
+    ).toEqual([]);
   });
 });

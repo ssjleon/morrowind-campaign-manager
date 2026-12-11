@@ -9,7 +9,10 @@ import {
   eatenEffect,
   effectSource,
   effectStrength,
+  effectSuggestions,
+  hasKnownEffect,
   isHarmful,
+  knownEffectNames,
   knownEffects,
   learnAfterBrew,
   learnByEating,
@@ -72,6 +75,43 @@ describe('knowing an ingredient', () => {
       durationRounds: null,
       harmful: false,
     });
+  });
+});
+
+describe('searching ingredients by effect', () => {
+  const alit = ingredient('alit-hide');
+  // Drain Intelligence known by training, Detect Animal learned; the middle two hidden.
+  const known = knownEffects(alit.id, alit.effects, 1, { 'alit-hide': [3] });
+  const hidden = alit.effects[1];
+
+  it('finds a known effect, whole or in part, accents and case ignored', () => {
+    expect(hasKnownEffect(known, 'Drain Intelligence')).toBe(true);
+    expect(hasKnownEffect(known, 'drain')).toBe(true);
+    expect(hasKnownEffect(known, '  intelligence  DRAIN ')).toBe(true);
+    expect(hasKnownEffect(known, 'détect')).toBe(true);
+  });
+
+  it('finds a learned effect beyond the training', () => {
+    expect(hasKnownEffect(known, 'Detect Animal')).toBe(true);
+    expect(hasKnownEffect(knownEffects(alit.id, alit.effects, 1, {}), 'Detect Animal')).toBe(false);
+  });
+
+  it('never finds an effect hidden as ???', () => {
+    expect(known[1].name).toBeNull();
+    expect(hasKnownEffect(known, hidden)).toBe(false);
+    expect(hasKnownEffect(knownEffects(alit.id, alit.effects, 4, {}), hidden)).toBe(true);
+  });
+
+  it('matches everything when the search is empty', () => {
+    expect(hasKnownEffect(known, '')).toBe(true);
+    expect(hasKnownEffect(known, '   ')).toBe(true);
+  });
+
+  it('suggests only known effects, once each, sorted', () => {
+    expect(knownEffectNames(known)).toEqual(['Drain Intelligence', 'Detect Animal']);
+    const suggestions = effectSuggestions([known, known]);
+    expect(suggestions).toEqual(['Detect Animal', 'Drain Intelligence']);
+    expect(suggestions).not.toContain(hidden);
   });
 });
 

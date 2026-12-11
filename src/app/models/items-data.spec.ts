@@ -2,6 +2,9 @@ import armorJson from '../../../public/data/armor.json';
 import itemsJson from '../../../public/data/items.json';
 import spellsJson from '../../../public/data/spells.json';
 import weaponsJson from '../../../public/data/weapons.json';
+import { QUALITIES } from '../rules/alchemy';
+import { buildCatalog } from '../rules/catalog';
+import { coatProblem, POISON_DC } from '../rules/poisons';
 import { ArmorData, ItemsData, SpellsData, WeaponsData } from './index';
 
 const items = (itemsJson as unknown as ItemsData).items;
@@ -82,6 +85,30 @@ describe('potions and alchemy data', () => {
         'Quality',
         'Exclusive',
       ]);
+    }
+  });
+
+  it('sells a poison-damage poison per quality, from the brewed-only Poison row', () => {
+    const row = data.brewedEffects.find((r) => r.effect === 'Poison, Damage Health')!;
+    const prices = { Bargain: 5, Cheap: 15, Standard: 35, Quality: 80, Exclusive: 175 };
+    const catalog = buildCatalog(weapons, armor, data);
+    for (const quality of QUALITIES) {
+      const id = `${quality.toLowerCase()}-poison`;
+      const item = items.find((i) => i.id === id);
+      expect(item, id).toMatchObject({
+        name: `${quality} Poison`,
+        category: 'poison',
+        effect: 'Poison',
+        quality,
+        strength: row.strengths[quality],
+        poisonDC: POISON_DC[quality],
+        price: prices[quality],
+      });
+      expect(item && 'durationRounds' in item, id).toBe(false);
+      const entry = catalog.find((e) => e.id === id)!;
+      expect(entry.potion?.poison).toBe(true);
+      expect(entry.potion?.effects[0]).toMatchObject({ effect: 'Poison', durationRounds: null });
+      expect(coatProblem({ name: entry.name, ...entry.potion! })).toBeNull();
     }
   });
 

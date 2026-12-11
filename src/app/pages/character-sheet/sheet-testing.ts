@@ -109,7 +109,7 @@ export class FakeSheetBackend {
   }
 }
 
-/** A combat log kept in memory, newest first. */
+/** A journal kept in memory, newest first. */
 export class FakeCombatLog implements CombatLog {
   private readonly list = signal<WithId<LogEntry>[]>([]);
   readonly entries = this.list.asReadonly();

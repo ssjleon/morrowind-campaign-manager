@@ -1,3 +1,4 @@
+import { knownEffects } from '../../../rules/alchemy';
 import {
   emptyInventoryFilters,
   filterInventory,
@@ -7,6 +8,7 @@ import {
   tabCounts,
   tabOf,
 } from './inventory-filter';
+import { InventoryRow } from './items';
 import { inventoryRows } from './items';
 import { fullCatalog, item } from './testing';
 
@@ -79,6 +81,30 @@ describe('search and filters', () => {
       'Arrow of Wasting Flame',
       'Firebite Club',
     ]);
+  });
+
+  describe('by ingredient effect', () => {
+    // Alit Hide: Drain Intelligence (training), Resist Poison, Telekinesis (hidden), Detect Animal.
+    const known = (count: number) => (row: InventoryRow) =>
+      knownEffects(row.entry!.id, row.entry!.ingredientEffects ?? [], count, {});
+    const ingredients = (effect: string, count: number) =>
+      names(filterInventory(rows, { ...none, effect }, known(count))).filter(
+        (n) => n === 'Alit Hide',
+      );
+
+    it('finds an ingredient by an effect the character knows', () => {
+      expect(ingredients('drain intel', 1)).toEqual(['Alit Hide']);
+    });
+
+    it('never finds it by an effect still hidden as ???', () => {
+      expect(ingredients('Telekinesis', 1)).toEqual([]);
+      expect(ingredients('Telekinesis', 3)).toEqual(['Alit Hide']);
+    });
+
+    it('leaves the other items alone', () => {
+      const list = filterInventory(rows, { ...none, effect: 'Telekinesis' }, known(1));
+      expect(list.length).toBe(rows.length - 1);
+    });
   });
 });
 

@@ -1,0 +1,78 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+
+.result + .result {
+  margin-top: $space-3;
+  padding-top: $space-3;
+  border-top: 1px solid $color-brass-dark;
+}
+
+h3 {
+  margin: 0 0 $space-1;
+  font-size: $font-size-base;
+}
+
+.headline {
+  margin: 0 0 $space-1;
+  font-weight: $font-weight-bold;
+}
+
+.success {
+  color: $color-success-text;
+}
+
+.failure {
+  color: $color-error-text;
+}
+
+.total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: $space-2;
+  margin: 0;
+  font-family: $font-heading;
+  font-size: 2rem;
+  line-height: 1.2;
+  color: $color-heading;
+}
+
+.mark {
+  font-family: $font-body;
+  font-size: $font-size-small;
+}
+
+.critical {
+  color: $color-critical;
+}
+
+.miss,
+.problem .detail {
+  color: $color-auto-miss;
+}
+
+.detail,
+.note {
+  margin: $space-1 0 0;
+  font-size: $font-size-small;
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  color: $color-text-muted;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-top: $space-3;
+}
+
+.action {
+  @include button;
+}

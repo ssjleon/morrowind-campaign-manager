@@ -21,6 +21,7 @@ import {
   coatProblem,
   POISON_ROUNDS,
   POISONER,
+  poisonDamage,
   poisonHitText,
 } from '../../rules/poisons';
 import { strikeOf } from '../../rules/strikes';
@@ -36,7 +37,7 @@ import {
 import { AttackView } from './logic/derive';
 import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
-import { DamageOption } from './roller';
+import { DamageOption, FollowUp } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
 import {
   add,
@@ -60,6 +61,7 @@ import {
 } from '../../rules/enchanting';
 import { enchantPreview, enchantResult, EnchantInput } from './logic/enchanting';
 import { inventoryRows, InventoryRow } from './logic/items';
+import { scrollDetails } from './logic/scroll-details';
 import { scrollCast } from './logic/spell-text';
 import { EnchantDialogService } from './parts/enchant-dialog';
 import { RechargeDialogService } from './parts/recharge-dialog';
@@ -222,11 +224,12 @@ export class InventoryActions {
     if (!success) {
       return {
         title,
+        headline: { text: 'Failure – the scroll crumbles', tone: 'failure' },
         total,
         detail,
         critical: false,
         autoMiss: false,
-        note: 'Failure: the scroll crumbles to nothing.',
+        note: 'The scroll crumbles to nothing; the spell is lost.',
         followUps: [],
       };
     }
@@ -236,13 +239,23 @@ export class InventoryActions {
         ? ` Targets make a ${s.save} save against DC ${numbers.saveDC} (${s.name}).`
         : '';
     });
+    // What the spell does, at the scroll's strength (a homemade scroll's bound dice).
+    const effects = (scrollDetails(entry, spellsById)?.spells ?? []).map(
+      (s) => ` ${s.name}: ${s.facts.join(' · ')}. ${s.description}`,
+    );
     return {
       title,
+      headline: sorcerer
+        ? { text: 'Success (bonus action, no check)', tone: 'success' }
+        : { text: `Success – you cast ${names}`, tone: 'success' },
       total,
       detail,
       critical: false,
       autoMiss: false,
-      note: `${names} ${cast.length > 1 ? 'are' : 'is'} cast (no magicka spent).` + notes.join(''),
+      note:
+        `${names} ${cast.length > 1 ? 'are' : 'is'} cast (no magicka spent).` +
+        notes.join('') +
+        effects.join(''),
       followUps: cast.flatMap((s) => {
         const numbers = scrollCast(s, scroll);
         return this.roller.spellFollowUps(s.name, numbers.hitParts, numbers.damage);
@@ -697,6 +710,7 @@ export class InventoryActions {
       : null;
     const options: DamageOption[] = [weaponOption];
     const notes: string[] = [];
+    const followUps: FollowUp[] = [];
     if (problem) {
       notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);
     } else {
@@ -711,8 +725,22 @@ export class InventoryActions {
         notes.push(`Strike (${source.entry.name}): ${source.strike.text}`);
       }
       if (spend.strikeNote) notes.push(`${spend.strikeNote}: the weapon hits normally.`);
-      if (poison) notes.push(poisonHitText(poison));
+      if (poison) {
+        notes.push(poisonHitText(poison));
+        // The poison's own damage: only on a failed save, never doubled on a critical.
+        for (const d of poisonDamage(poison)) {
+          followUps.push({
+            label: `Roll poison damage: ${d.label} (only if the save fails)`,
+            run: () =>
+              this.roller.rollDamage(`${name} poison`, {
+                label: d.label,
+                formula: d.formula,
+                onHit: false,
+              }),
+          });
+        }
+      }
     }
-    return this.roller.rollDamageGroup(name, options, critical, notes);
+    return this.roller.rollDamageGroup(name, options, critical, notes, followUps);
   }
 }

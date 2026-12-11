@@ -305,7 +305,7 @@ export class CharacterBackend {
    * Deletes a character with its subcollections (Firestore never deletes subcollections
    * along with their parent document).
    *
-   * An active character is first marked 'deleting': its combat log is append-only, and
+   * An active character is first marked 'deleting': its journal is append-only, and
    * the rules let log entries be deleted only in that state. Then the inventory and the
    * log go, in batches (several deletes sent as one request), and the character last,
    * because the subcollection rules read the owner from it. If this stops halfway,

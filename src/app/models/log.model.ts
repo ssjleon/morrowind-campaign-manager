@@ -1,5 +1,5 @@
 /**
- * Combat log entries: every roll and every change made on a character sheet.
+ * Journal entries: every roll and every change made on a character sheet.
  *
  * Solo (no campaign): characters/{characterId}/log/{entryId}, only the owner's entries.
  * In a campaign (later): campaigns/{campaignId}/log/{entryId}, every player's entries.

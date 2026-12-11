@@ -162,7 +162,7 @@ describe('CharacterSheetPage', () => {
     setup();
     const { fixture, el } = await render();
     const session = el.querySelector('app-sheet-header .session')!;
-    const logButton = button(session, 'Combat log');
+    const logButton = button(session, 'Journal');
     const initButton = button(session, 'Initiative');
     const logDrawer = el.querySelector<HTMLElement>('#drawer-log')!;
     const initDrawer = el.querySelector<HTMLElement>('#drawer-initiative')!;
@@ -196,10 +196,10 @@ describe('CharacterSheetPage', () => {
     expect(document.activeElement).toBe(logButton);
   });
 
-  it('counts new log entries on the Combat log button', async () => {
+  it('counts new log entries on the Journal button', async () => {
     setup();
     const { fixture, el } = await render();
-    const logButton = button(el.querySelector('app-sheet-header .session')!, 'Combat log');
+    const logButton = button(el.querySelector('app-sheet-header .session')!, 'Journal');
     expect(logButton.querySelector('.badge')).toBeNull();
     el.querySelector<HTMLButtonElement>('app-skills-panel app-roll-button button')!.click();
     await fixture.whenStable();
@@ -307,5 +307,34 @@ describe('CharacterSheetPage', () => {
     panel.querySelector<HTMLButtonElement>('.remove')!.click();
     await fixture.whenStable();
     expect(panel.textContent).toContain('No conditions.');
+  });
+
+  it('shows the result of reading the last scroll in a dialog that stays after its row goes', async () => {
+    setup();
+    backend.items = [item('scroll-of-firebite')];
+    const { fixture, el } = await render();
+    const tab = [...el.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+      (b) => b.textContent!.trim() === 'Inventory',
+    )!;
+    tab.click();
+    await fixture.whenStable();
+    button(el.querySelector('app-inventory-tab')!, 'Read').click();
+    await fixture.whenStable();
+
+    // The scroll is used up: its row is gone, the result is still shown.
+    expect(el.querySelector('app-inventory-tab')!.textContent).not.toContain('Scroll of Firebite');
+    const dialog = document.querySelector('app-roll-result-dialog')!;
+    expect(dialog).not.toBeNull();
+    expect(dialog.querySelector('[role="alert"]')).not.toBeNull();
+    const headline = dialog.querySelector('.headline')!;
+    expect(headline.textContent).toContain('Success – you cast Firebite');
+    expect(headline.classList).toContain('success');
+    expect(dialog.textContent).toContain('d20 (14)');
+    expect(dialog.textContent).toContain('against DC 10');
+    expect(button(dialog, 'Roll to hit (+5)')).toBeDefined();
+
+    button(dialog, 'Close').click();
+    await fixture.whenStable();
+    expect(document.querySelector('app-roll-result-dialog')).toBeNull();
   });
 });

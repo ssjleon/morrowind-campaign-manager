@@ -4,7 +4,7 @@
  * new known spells, the new gold and the log line, written as one batch by the page.
  *
  * There is no shop and no DM switch: when spells may be bought or added is the table's
- * rule, and the DM sees every purchase in the combat log.
+ * rule, and the DM sees every purchase in the journal.
  */
 import { KnownSpell, NewLogEntry, Spell } from '../../../models';
 import { canLearn, SpellLearner } from '../../../rules/spell-learning';

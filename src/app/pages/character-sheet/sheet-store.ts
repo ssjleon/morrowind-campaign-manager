@@ -3,7 +3,7 @@ import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { Character, InventoryItem, ItemsData, WithId } from '../../models';
-import { potionTable } from '../../rules/alchemy';
+import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
 import { withCustomEntries } from '../../rules/enchanting';
@@ -39,7 +39,7 @@ const NO_LOG: CombatLog = {
 
 /**
  * The character sheet's state, provided by the page: the character, its play state, the
- * inventory, the rules data and the derived numbers (`view`), plus the combat log and
+ * inventory, the rules data and the derived numbers (`view`), plus the journal and
  * initiative channels.
  *
  * Every player action goes through `apply()`: the new play state is clamped to the new
@@ -76,6 +76,20 @@ export class SheetStore {
     const items = this.itemsData();
     return items ? potionTable(items) : null;
   });
+
+  /**
+   * An ingredient's effects as the character sees them: known by training or learned, the
+   * rest null ("???"). Reads the view and the play state, so callers inside computed()
+   * update when either changes.
+   */
+  knownEffectsOf(entry: CatalogEntry): KnownEffect[] {
+    return knownEffects(
+      entry.id,
+      entry.ingredientEffects ?? [],
+      this.view()?.alchemy.knownCount ?? 1,
+      this.state()?.learnedIngredientEffects ?? {},
+    );
+  }
   /** One-off messages for the page's live region (e.g. a failed log write). */
   readonly notice = signal<string | null>(null);
 
@@ -242,7 +256,7 @@ export class SheetStore {
     this.autosaver.touch();
   }
 
-  /** Adds a line to the combat log (rolls, rests, items...). */
+  /** Adds a line to the journal (rolls, rests, items...). */
   async writeLog(line: LogLine): Promise<void> {
     const character = this.character();
     const uid = this.auth.user()?.uid;
@@ -256,7 +270,7 @@ export class SheetStore {
       });
     } catch (error) {
       this.notice.set(
-        `Couldn't write to the combat log: ${reportWriteError('Writing the combat log', error)}`,
+        `Couldn't write to the journal: ${reportWriteError('Writing the journal', error)}`,
       );
     }
   }

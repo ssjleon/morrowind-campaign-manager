@@ -1,6 +1,6 @@
 /**
  * What the player does on the sheet, as pure functions: each takes the play state and the
- * derived view and returns the new state and the combat log line, or a problem (shown to
+ * derived view and returns the new state and the journal line, or a problem (shown to
  * the player, nothing changes). Tested without Angular.
  */
 import {

@@ -175,7 +175,8 @@ export interface PoisonItem extends ItemBase {
   description: string;
   quality: PotionQuality;
   strength: string;
-  durationRounds: number;
+  /** Rounds; missing for poisons that work at once (Poison: damage, once). */
+  durationRounds?: number;
   poisonDC: number;
 }
 

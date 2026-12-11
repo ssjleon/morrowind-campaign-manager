@@ -42,6 +42,7 @@ import {
   PARCHMENT_CAPACITY,
 } from './enchant-capacity';
 import { isHarmful, isInstant } from './alchemy';
+import { fold } from './fold';
 
 export type CatalogCategory = ItemCategory;
 export type CatalogRarity = ItemRarity;
@@ -601,11 +602,7 @@ export const SELECT_FILTERS = [
 ] as const;
 export type SelectFilter = (typeof SELECT_FILTERS)[number];
 
-/** Lower case without accents, so "dwemer" finds "Dwemer" and "dunmer" finds "Dúnmer". */
-/** Lower case without accents, so "dres" finds "Drés" (search). */
-export function fold(text: string): string {
-  return text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-}
+export { fold };
 
 export function filterCatalog(
   entries: readonly CatalogEntry[],

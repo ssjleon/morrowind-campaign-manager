@@ -4,6 +4,7 @@
  * each effect from the potion tables. Pure functions; the tables come from items.json.
  */
 import { BrewedEffectRow, BrewedPotion, ItemsData, PotionEffect, PotionQuality } from '../models';
+import { fold } from './fold';
 
 export const QUALITIES: readonly PotionQuality[] = [
   'Bargain',
@@ -69,6 +70,32 @@ export function knownEffects(
 /** "1. Levitate  2. ???  3. ???  4. ???" (for logs and screen readers). */
 export function knownEffectsText(known: readonly KnownEffect[]): string {
   return known.map((k) => `${k.index + 1}. ${k.name ?? '???'}`).join('  ');
+}
+
+// ---------------------------------------------------------------- searching by effect
+
+/** The effect names the character knows (never the hidden "???" ones). */
+export function knownEffectNames(known: readonly KnownEffect[]): string[] {
+  return known.flatMap((k) => (k.name ? [k.name] : []));
+}
+
+/** Suggestions for the effect search: every known effect name, once, sorted. */
+export function effectSuggestions(knownLists: readonly (readonly KnownEffect[])[]): string[] {
+  return [...new Set(knownLists.flatMap(knownEffectNames))].sort((a, b) => a.localeCompare(b));
+}
+
+/**
+ * Whether an ingredient has a known effect matching the search ("restore health",
+ * "restore", accents ignored: every word must be in one effect's name). An empty search
+ * matches everything. Hidden effects never match, so a search can't reveal a "???".
+ */
+export function hasKnownEffect(known: readonly KnownEffect[], query: string): boolean {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  return knownEffectNames(known).some((name) => {
+    const text = fold(name);
+    return words.every((w) => text.includes(w));
+  });
 }
 
 /** Adds indices to an ingredient's learned list (sorted, no repeats). */

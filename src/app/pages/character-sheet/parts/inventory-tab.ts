@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { effectSuggestions } from '../../../rules/alchemy';
 import { changeGold } from '../logic/actions';
 import {
   emptyInventoryFilters,
@@ -9,11 +10,12 @@ import {
   InventoryTabId,
   rarityOptions,
 } from '../logic/inventory-filter';
-import { inventoryRows } from '../logic/items';
+import { inventoryRows, InventoryRow } from '../logic/items';
 import { InventoryActions } from '../inventory-actions';
 import { SheetStore } from '../sheet-store';
 import { tabMemoryKey } from './tab-memory';
 import { AmountControl } from './amount-control';
+import { EffectSearch } from './effect-search';
 import { InventoryItemRow } from './inventory-item';
 import { RollButton } from './roll-button';
 import { TabBlock } from './tab-block';
@@ -25,7 +27,7 @@ import { TabBlock } from './tab-block';
  */
 @Component({
   selector: 'app-inventory-tab',
-  imports: [AmountControl, InventoryItemRow, RollButton, TabBlock],
+  imports: [AmountControl, EffectSearch, InventoryItemRow, RollButton, TabBlock],
   template: `
     <section class="block" aria-labelledby="gold-heading">
       <h3 id="gold-heading" class="heading">Gold: {{ gold() }}</h3>
@@ -85,6 +87,15 @@ import { TabBlock } from './tab-block';
                   (input)="update({ search: $any($event.target).value })"
                 />
               </div>
+              @if (tab() === 'ingredients' || filters().effect) {
+                <app-effect-search
+                  class="search"
+                  id="inventory-effect"
+                  [suggestions]="effectOptions()"
+                  [value]="filters().effect"
+                  (valueChange)="update({ effect: $event })"
+                />
+              }
               <div class="field">
                 <label for="inventory-rarity">Rarity</label>
                 <select
@@ -275,6 +286,17 @@ export class InventoryTab {
       this.filters(),
       this.sort(),
       this.pages()[this.tab()] ?? 0,
+      this.known,
+    ),
+  );
+  /** Known effects only, so neither the filter nor its suggestions reveal a "???". */
+  private readonly known = (row: InventoryRow) =>
+    row.entry ? this.store.knownEffectsOf(row.entry) : [];
+  protected readonly effectOptions = computed(() =>
+    effectSuggestions(
+      this.rows()
+        .filter((r) => r.entry?.ingredientEffects)
+        .map(this.known),
     ),
   );
   protected readonly tabs = computed(() =>

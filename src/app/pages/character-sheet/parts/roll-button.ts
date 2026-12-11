@@ -6,7 +6,8 @@ import {
   STANDARD_DROPDOWN_BELOW_POSITIONS,
 } from '@angular/cdk/overlay';
 import { Component, ElementRef, input, signal, viewChild } from '@angular/core';
-import { FollowUp, refusal, RollOutcome } from '../roller';
+import { refusal, RollOutcome } from '../roller';
+import { RollResults } from './roll-results';
 
 let nextId = 0;
 
@@ -21,7 +22,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-roll-button',
-  imports: [CdkOverlayOrigin, CdkConnectedOverlay, CdkTrapFocus],
+  imports: [CdkOverlayOrigin, CdkConnectedOverlay, CdkTrapFocus, RollResults],
   templateUrl: './roll-button.html',
   styleUrl: './roll-button.scss',
 })
@@ -37,8 +38,8 @@ export class RollButton {
   readonly variant = input<'roll' | 'action'>('roll');
 
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
-  protected readonly outcomes = signal<RollOutcome[]>([]);
-  private readonly used = signal<ReadonlySet<FollowUp>>(new Set());
+  /** The result shown in the popover (follow-ups are added by RollResults); null when closed. */
+  protected readonly outcome = signal<RollOutcome | null>(null);
   protected readonly busy = signal(false);
   protected readonly titleId = `roll-title-${nextId++}`;
 
@@ -61,27 +62,12 @@ export class RollButton {
   }
 
   private show(outcome: RollOutcome): void {
-    this.used.set(new Set());
-    this.outcomes.set([outcome]);
-  }
-
-  /** Follow-ups of every result so far that haven't been used yet. */
-  protected followUps(): FollowUp[] {
-    const used = this.used();
-    return this.outcomes()
-      .flatMap((o) => o.followUps)
-      .filter((f) => !used.has(f));
-  }
-
-  protected async follow(followUp: FollowUp): Promise<void> {
-    this.used.update((set) => new Set([...set, followUp]));
-    const outcome = await followUp.run();
-    this.outcomes.update((list) => [...list, outcome]);
+    this.outcome.set(outcome);
   }
 
   protected close(): void {
-    if (!this.outcomes().length) return;
-    this.outcomes.set([]);
+    if (!this.outcome()) return;
+    this.outcome.set(null);
     this.button().nativeElement.focus();
   }
 

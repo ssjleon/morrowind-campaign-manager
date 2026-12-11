@@ -10,7 +10,7 @@ import { RollButton } from './roll-button';
 
 /**
  * The header bar: who the character is, the hit dice and rests, the defense (AC shield,
- * initiative, Fortify AC), Proficiency and Movement, the Combat log and Initiative drawer
+ * initiative, Fortify AC), Proficiency and Movement, the Journal and Initiative drawer
  * buttons (with unread badges) and the save status. It wraps: on phones the name takes
  * its own line, then rests and defense, then the stats and the drawer buttons.
  */
@@ -201,7 +201,7 @@ export class SheetHeader {
   protected readonly toggleId = drawerToggleId;
   /** `hidden` tells the Initiative drawer apart from the Initiative roll for screen readers. */
   protected readonly drawerButtons: { id: DrawerId; label: string; hidden: string }[] = [
-    { id: 'log', label: 'Combat log', hidden: '' },
+    { id: 'log', label: 'Journal', hidden: '' },
     { id: 'initiative', label: 'Initiative', hidden: ' order' },
   ];
   protected readonly view = computed(() => this.store.view()!);

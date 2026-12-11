@@ -41,6 +41,8 @@ export interface RollOutcome {
   /** Extra line, e.g. where the initiative went or a spell's save DC. */
   note: string | null;
   followUps: FollowUp[];
+  /** A clear verdict above the numbers: "Success – you cast Firebite" (success colour). */
+  headline?: { text: string; tone: 'success' | 'failure' };
   /** A refusal (e.g. "Collapsed: you can't act"): shown as an error. */
   problem?: boolean;
 }
@@ -72,7 +74,7 @@ export function refusal(title: string, reason: string): RollOutcome {
 }
 
 /**
- * Rolls dice for the sheet with DICE_RANDOM and writes every roll to the combat log.
+ * Rolls dice for the sheet with DICE_RANDOM and writes every roll to the journal.
  * Provided by the page.
  */
 @Injectable()
@@ -167,6 +169,7 @@ export class SheetRoller {
     options: readonly DamageOption[],
     critical: boolean,
     notes: readonly string[] = [],
+    followUps: FollowUp[] = [],
   ): RollOutcome {
     const rolls = options.map((o) => ({ o, roll: rollDamage(o.formula, this.random, critical) }));
     const total = rolls.reduce((sum, r) => sum + r.roll.total, 0);
@@ -184,7 +187,7 @@ export class SheetRoller {
       critical,
       autoMiss: false,
       note: notes.length ? notes.join(' ') : null,
-      followUps: [],
+      followUps,
     };
   }
 

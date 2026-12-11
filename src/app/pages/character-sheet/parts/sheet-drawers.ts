@@ -6,7 +6,7 @@ import { SheetStore } from '../sheet-store';
 const TIME = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit' });
 
 /**
- * The combat log and initiative drawers: from the right edge on wide screens and from the
+ * The journal and initiative drawers: from the right edge on wide screens and from the
  * bottom on phones, closed at first. Their buttons (with the unread badges) are in the
  * header bar; `DrawerState` holds which one is open. Not modal: the sheet stays usable
  * while one is open. Escape or Close shuts it and puts focus back on its button.

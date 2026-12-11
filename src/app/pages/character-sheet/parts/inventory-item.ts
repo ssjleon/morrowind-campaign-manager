@@ -6,6 +6,7 @@ import { InventoryRow } from '../logic/items';
 import { SheetStore } from '../sheet-store';
 import { IngredientEffects } from './ingredient-effects';
 import { RollButton } from './roll-button';
+import { RollResultDialogService } from './roll-result-dialog';
 import { ScrollDetails } from './scroll-details';
 
 const KIND_LABEL: Record<string, string> = {
@@ -105,7 +106,15 @@ let nextId = 0;
         </button>
       }
       @if (row().entry?.scroll) {
-        <app-roll-button variant="action" text="Read" [label]="'Read ' + row().name" [run]="read" />
+        <button
+          #readButton
+          type="button"
+          class="button"
+          [disabled]="reading()"
+          (click)="read(readButton)"
+        >
+          Read<span class="visually-hidden"> {{ row().name }}</span>
+        </button>
       }
       @if (row().entry?.soulCapacity) {
         @if (row().soul === null) {
@@ -242,6 +251,7 @@ export class InventoryItemRow {
   private readonly store = inject(SheetStore);
   private readonly actions = inject(InventoryActions);
   private readonly confirm = inject(ConfirmService);
+  private readonly resultDialog = inject(RollResultDialogService);
 
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
@@ -280,7 +290,31 @@ export class InventoryItemRow {
   protected readonly drink = () => this.actions.drink(this.row());
   protected readonly eat = () => this.actions.eat(this.row());
   protected readonly coat = () => this.actions.coat(this.row());
-  protected readonly read = () => this.actions.readScroll(this.row());
+
+  /** A scroll is being read (one at a time, so a double click can't read two). */
+  protected readonly reading = signal(false);
+
+  /**
+   * Reads the scroll and shows the result in a dialog over the inventory: the row may be
+   * gone afterwards (the last scroll), so the result can't be a popover on this button.
+   */
+  protected async read(button: HTMLElement): Promise<void> {
+    if (this.reading()) return;
+    this.reading.set(true);
+    let outcome;
+    try {
+      outcome = await this.actions.readScroll(this.row());
+    } finally {
+      // Enabled again before the dialog closes, so focus can come back to it.
+      this.reading.set(false);
+    }
+    const inventory = button.closest<HTMLElement>('app-inventory-tab');
+    await this.resultDialog.show(outcome, {
+      anchor: inventory,
+      returnFocus: [button, inventory?.querySelector<HTMLElement>('[role="tabpanel"]')],
+    });
+  }
+
   protected readonly recharge = () => this.actions.recharge(this.row());
   protected readonly enchant = () => this.actions.enchant(this.row());
 

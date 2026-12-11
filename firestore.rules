@@ -76,7 +76,7 @@ rules_version = '2';
 //   items, the play state on the character (gold, learned effects, weapon poisons) and the
 //   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
 //
-// Subcollection: characters/{id}/log, the solo combat log (log.model.ts). Append-only:
+// Subcollection: characters/{id}/log, the solo journal (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
 //   character is active; nobody updates them; they are deleted only while the character
 //   is 'deleting'.
@@ -527,7 +527,7 @@ service cloud.firestore {
           && isValidInventoryUpdate(resource.data, request.resource.data);
       }
 
-      // characters/{characterId}/log/{entryId}: the solo combat log. Append-only: entries
+      // characters/{characterId}/log/{entryId}: the solo journal. Append-only: entries
       // are added by the owner while the character is active and never changed. They may
       // be deleted only once the character is marked 'deleting' (deleting the character).
       match /log/{entryId} {

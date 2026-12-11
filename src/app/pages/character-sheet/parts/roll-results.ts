@@ -1,0 +1,43 @@
+import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import { FollowUp, RollOutcome } from '../roller';
+
+/**
+ * What a roll shows: each result (headline, total, breakdown, note) and the follow-ups not
+ * used yet (e.g. "Roll damage"), then Close. A follow-up's result is added below. Used in
+ * the roll button's popover and in the result dialog (roll-result-dialog.ts).
+ */
+@Component({
+  selector: 'app-roll-results',
+  templateUrl: './roll-results.html',
+  styleUrl: './roll-results.scss',
+})
+export class RollResults {
+  /** The first result; a new one starts over. */
+  readonly outcome = input.required<RollOutcome>();
+  /** The id of the first title, for the surrounding dialog's aria-labelledby. */
+  readonly titleId = input.required<string>();
+  /** 'assertive' (role="alert") for results that appear away from the button pressed. */
+  readonly announce = input<'polite' | 'assertive'>('polite');
+  readonly closed = output<void>();
+
+  /** `linkedSignal`: starts again from the input whenever a new first result comes in. */
+  protected readonly outcomes = linkedSignal<RollOutcome[]>(() => [this.outcome()]);
+  private readonly used = linkedSignal<RollOutcome, ReadonlySet<FollowUp>>({
+    source: this.outcome,
+    computation: () => new Set(),
+  });
+
+  /** Follow-ups of every result so far that haven't been used yet. */
+  protected readonly followUps = computed(() => {
+    const used = this.used();
+    return this.outcomes()
+      .flatMap((o) => o.followUps)
+      .filter((f) => !used.has(f));
+  });
+
+  protected async follow(followUp: FollowUp): Promise<void> {
+    this.used.update((set) => new Set([...set, followUp]));
+    const outcome = await followUp.run();
+    this.outcomes.update((list) => [...list, outcome]);
+  }
+}
