@@ -42,3 +42,15 @@ describe('maxMagicka', () => {
     expect(maxMagicka(13, race('breton'))).toBe(19); // 19.5
   });
 });
+
+describe('baseMagicka per level', () => {
+  it('adds Int + Int mod for every level', () => {
+    expect(baseMagicka(16, 5)).toBe(5 * 19);
+  });
+
+  it('Arcane Devotion: 2 × level more in the base pool, so percentages apply to it', () => {
+    // Int 16 at level 3: 3 × 19 + 2 × 3 = 63; High Elf + The Mage (+200%) → 189.
+    expect(baseMagicka(16, 3, 2)).toBe(63);
+    expect(maxMagicka(baseMagicka(16, 3, 2), [...race('high-elf'), ...sign('the-mage')])).toBe(189);
+  });
+});

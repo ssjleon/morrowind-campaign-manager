@@ -100,3 +100,32 @@ describe('castProblem', () => {
     expect(castProblem(50, 6, 'Collapsed')).toBe("Collapsed: you can't cast");
   });
 });
+
+describe('school expertise and School Focus', () => {
+  const ctx: RollContext = {
+    mods: mods({ willpower: 3 }),
+    proficiencyBonus: 3,
+    fatigueMod: null,
+    encumbrance: 'Light',
+    modifiers: [],
+  };
+
+  it('expertise doubles Prof on the hit roll and the Save DC; Focus adds its bonus', () => {
+    const hit = spellHitParts(spell('firebite'), 'willpower', ctx, true, {
+      expertise: true,
+      focus: 1,
+    });
+    expect(hit).toEqual([
+      { label: 'Wil', value: 3 },
+      { label: 'Expertise', value: 6 },
+      { label: 'School Focus', value: 1 },
+    ]);
+    const dc = spellSaveDCParts('willpower', 3, 3, true, { expertise: true, focus: 2 });
+    expect(sumParts(dc)).toBe(8 + 6 + 3 + 2);
+  });
+
+  it('expertise needs proficiency in the school', () => {
+    const hit = spellHitParts(spell('firebite'), 'willpower', ctx, false, { expertise: true });
+    expect(hit.map((p) => p.label)).toEqual(['Wil']);
+  });
+});

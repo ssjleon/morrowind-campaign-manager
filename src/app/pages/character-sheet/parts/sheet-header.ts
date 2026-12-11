@@ -21,7 +21,18 @@ import { RollButton } from './roll-button';
     @let v = view();
     <header class="bar">
       <div class="identity">
-        <h1>{{ store.character()?.name }}</h1>
+        <div class="name-row">
+          <h1>{{ store.character()?.name }}</h1>
+          <button
+            type="button"
+            class="small"
+            aria-haspopup="dialog"
+            [attr.aria-label]="'Level ' + v.level + ': change level'"
+            (click)="ui.openLevel()"
+          >
+            Level
+          </button>
+        </div>
         <p class="who">
           {{ v.sexLabel }} {{ v.race.name }} · {{ v.cls.name }}
           @if (v.subclass) {
@@ -107,6 +118,12 @@ import { RollButton } from './roll-button';
     }
     .identity {
       flex: 1 1 16rem;
+    }
+    .name-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: $space-1 $space-3;
     }
     h1 {
       margin: 0;

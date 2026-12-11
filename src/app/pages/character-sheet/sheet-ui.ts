@@ -3,6 +3,7 @@ import { FortifyTarget } from '../../models';
 import { addEffect, targetLabel } from './logic/actions';
 import { SheetView } from './logic/derive';
 import { FortifyDialogService } from './parts/fortify-dialog';
+import { LevelDialogService } from './parts/level-dialog';
 import { SheetStore } from './sheet-store';
 
 /** A new effect id, unique within the character. */
@@ -27,6 +28,14 @@ export function fortifyTargets(view: SheetView): { value: FortifyTarget; label: 
 export class SheetUi {
   private readonly store = inject(SheetStore);
   private readonly fortify = inject(FortifyDialogService);
+  private readonly level = inject(LevelDialogService);
+
+  /** Opens the Level dialog (level up or down); the change is saved by the store. */
+  openLevel(): void {
+    const input = this.store.levelInput();
+    if (!input) return;
+    void this.level.open({ input, submit: (change) => this.store.changeLevel(change) });
+  }
 
   /** Opens the Fortify form with `target` preselected. */
   openFortify(target: FortifyTarget): void {

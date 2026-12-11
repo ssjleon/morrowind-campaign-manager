@@ -8,6 +8,7 @@ import {
   maxSpellRank,
   schoolAccess,
   SpellLearner,
+  spellLevelProblem,
 } from './spell-learning';
 
 const data = classesJson as ClassesData;
@@ -166,5 +167,49 @@ describe('canLearn', () => {
 
   it("refuses a spell that's already known", () => {
     expect(reason('fleabite', learner('mage', 1, { known: ['fleabite'] }))).toBe('Already known');
+  });
+});
+
+describe('spellLevelProblem (known spells after levelling down)', () => {
+  const firstOf = (school: string, rank: number) =>
+    spells.find((s) => s.school === school && s.levelRank === rank)!;
+
+  it('a Journeyman spell is too high for a level 5 Mage, fine at 6', () => {
+    const journeyman = firstOf('Destruction', 3);
+    expect(spellLevelProblem(journeyman, learner('mage', 5))).toBe(
+      `Journeyman Destruction spells need class level 6 (Full caster track)`,
+    );
+    expect(spellLevelProblem(journeyman, learner('mage', 6))).toBeNull();
+  });
+
+  it("is null for a known spell within the limits (unlike canLearn's 'Already known')", () => {
+    const novice = firstOf('Destruction', 1);
+    expect(spellLevelProblem(novice, learner('mage', 1, { known: [novice.id] }))).toBeNull();
+  });
+
+  it('a Crusader below 3 loses the Restoration track; Learned schools are read in order', () => {
+    const apprentice = firstOf('Restoration', 2);
+    expect(
+      spellLevelProblem(apprentice, learner('warrior', 6, { subclass: 'crusader' })),
+    ).toBeNull();
+    expect(spellLevelProblem(apprentice, learner('warrior', 2, { subclass: 'crusader' }))).toMatch(
+      /Only Novice/,
+    );
+    const alteration = firstOf('Alteration', 2);
+    expect(
+      spellLevelProblem(alteration, learner('bard', 10, { learned: ['Alteration'] })),
+    ).toBeNull();
+    expect(spellLevelProblem(alteration, learner('bard', 9, { learned: ['Alteration'] }))).toMatch(
+      /Only Novice/,
+    );
+  });
+
+  it("a tale's school uses the tale's track (Road-Hardened: Half)", () => {
+    const bard = cls('bard');
+    const roadHardened = bard.tales!.find((t) => t.name === 'Pilgrim: Road-Hardened')!;
+    const apprentice = firstOf('Restoration', 2);
+    const l = { ...learner('bard', 4), tales: [roadHardened] };
+    expect(spellLevelProblem(apprentice, l)).toBeNull();
+    expect(spellLevelProblem(apprentice, { ...l, level: 3 })).toMatch(/class level 4 \(Half/);
   });
 });

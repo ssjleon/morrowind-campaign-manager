@@ -3,6 +3,7 @@ import { CharacterDoc, WithId } from '../../models';
 import { RETRY_BASE_MS, SAVE_DEBOUNCE_MS } from './autosave';
 import { damagePool } from './logic/actions';
 import { item, testCharacter, testWarrior } from './logic/testing';
+import { levelUpResult } from './logic/level-wizard';
 import { SheetStore } from './sheet-store';
 import { FakeSheetBackend, FakeCombatLog, sheetProviders } from './sheet-testing';
 
@@ -217,6 +218,56 @@ describe('SheetStore', () => {
       });
       expect(problem).toContain('permission denied');
       expect(store.state()!.gold).toBe(100);
+      spy.mockRestore();
+    });
+  });
+
+  describe('changeLevel', () => {
+    beforeEach(() => store.load('char-1'));
+
+    it('writes the level, the history and the journal entry in one batch', async () => {
+      const result = levelUpResult(store.levelInput()!, [
+        {
+          health: { method: 'average', value: 5 },
+          asi: null,
+          subclassId: null,
+          tale: null,
+          choices: {},
+        },
+      ]);
+      if ('problem' in result) throw new Error(result.problem);
+      const before = store.view()!.pools.health.max;
+      expect(await store.changeLevel(result)).toBeNull();
+      expect(store.character()!.level).toBe(2);
+      expect(store.view()!.hitDice.total).toBe(2);
+      expect(store.view()!.pools.health.max).toBeGreaterThan(before);
+      const [id, saved, written] = backend.saveLevel.mock.calls[0];
+      expect(id).toBe('char-1');
+      expect(saved.level).toBe(2);
+      expect(Object.keys(saved.levelHistory)).toEqual(['2']);
+      expect(written.path).toEqual(['characters', 'char-1', 'log']);
+      expect(log.append).toHaveBeenCalledWith(
+        expect.objectContaining({ kind: 'level', authorId: 'alice' }),
+      );
+      expect(log.append.mock.calls.at(-1)![0].text).toMatch(/reached level 2 \(Health \+\d+\)/);
+    });
+
+    it('goes back to the old level and says why when the write fails', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      backend.failLevel = { code: 'permission-denied', message: 'no' };
+      const result = levelUpResult(store.levelInput()!, [
+        {
+          health: { method: 'average', value: 5 },
+          asi: null,
+          subclassId: null,
+          tale: null,
+          choices: {},
+        },
+      ]);
+      if ('problem' in result) throw new Error(result.problem);
+      const problem = await store.changeLevel(result);
+      expect(problem).toContain("Couldn't change the level");
+      expect(store.character()!.level).toBe(1);
       spy.mockRestore();
     });
   });

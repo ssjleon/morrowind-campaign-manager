@@ -5,10 +5,11 @@ import { attributeModifier } from './attribute-modifier';
  * Base magicka, before percentage bonuses: Intelligence score + Intelligence mod at level 1,
  * and the same again for each later level (Basic Rules, Magicka). The book gives
  * "minimum 1" only for later levels; it is used for level 1 too, so a very low
- * Intelligence never gives a negative pool.
+ * Intelligence never gives a negative pool. `perLevelBonus` is a permanent class bonus per
+ * level (Wizard Arcane Devotion: 2 × level), which "counts as part of your base pool".
  */
-export function baseMagicka(intelligence: number, level = 1): number {
-  return level * Math.max(1, intelligence + attributeModifier(intelligence));
+export function baseMagicka(intelligence: number, level = 1, perLevelBonus = 0): number {
+  return level * (Math.max(1, intelligence + attributeModifier(intelligence)) + perLevelBonus);
 }
 
 /** All magickaPercent modifiers (race and birthsign) added together. */

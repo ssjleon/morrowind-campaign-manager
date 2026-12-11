@@ -41,6 +41,14 @@ import {
   WithId,
 } from '../models';
 
+/** What a level change writes (see saveLevel). */
+export interface LevelSave {
+  level: number;
+  levelHistory: Character['levelHistory'];
+  rememberedLevels: Character['rememberedLevels'];
+  playState: PlayStateToSave;
+}
+
 /** The writes of one inventory action (see commitInventory). */
 export interface InventoryBatch {
   create?: NewInventoryItem[];
@@ -293,6 +301,36 @@ export class CharacterBackend {
     log: { path: [string, ...string[]]; entry: NewLogEntry },
   ): Promise<void> {
     return this.commitInventory(characterId, { playState }, log);
+  }
+
+  /**
+   * A level change, as one batch: the level, the level history and the remembered levels,
+   * the play state (resources clamped or raised), and the journal entry. The level fields
+   * from before levelling (subclassId, bardTales, attributeScoreImprovements, healthRolls)
+   * are removed: the history replaces them.
+   */
+  async saveLevel(
+    characterId: string,
+    change: LevelSave,
+    log: { path: [string, ...string[]]; entry: NewLogEntry },
+  ): Promise<void> {
+    const db = await firestore();
+    const batch = writeBatch(db);
+    batch.update(doc(db, COLLECTION, characterId), {
+      ...change.playState,
+      level: change.level,
+      levelHistory: change.levelHistory,
+      rememberedLevels: change.rememberedLevels,
+      knownSpellIds: deleteField(),
+      subclassId: deleteField(),
+      bardTales: deleteField(),
+      attributeScoreImprovements: deleteField(),
+      healthRolls: deleteField(),
+      updatedAt: serverTimestamp(),
+    });
+    const [first, ...rest] = log.path;
+    batch.set(doc(collection(db, first, ...rest)), { ...log.entry, createdAt: serverTimestamp() });
+    await batch.commit();
   }
 
   /** Equips or unequips an inventory item. */

@@ -1,4 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { Shout } from '../../../models';
+import { SHOUT_WORD_LEVELS } from '../../../rules/levels';
 import { usePower } from '../logic/actions';
 import { PowerView } from '../logic/derive';
 import { SheetStore } from '../sheet-store';
@@ -45,9 +47,48 @@ import { SheetStore } from '../sheet-store';
             <span class="muted">{{ f.source }}{{ f.level ? ' · level ' + f.level : '' }}</span>
           </div>
           <p class="text">{{ f.text }}</p>
+          @for (pick of f.picks; track $index) {
+            <p class="pick">Your pick: {{ pick }}</p>
+          }
         </li>
       }
     </ul>
+    @if (view().shouts.length) {
+      <h3 class="heading">Shouts</h3>
+      <p class="muted">
+        You can speak up to {{ view().levels.shoutWords }}
+        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power.
+      </p>
+      <ul class="list">
+        @for (s of view().shouts; track s.shout.id) {
+          <li class="entry">
+            <div class="row">
+              <span class="name">{{ s.shout.name }}</span>
+              <span class="muted"
+                >{{ s.shout.words }} · {{ s.shout.category
+                }}{{ s.shout.save !== '—' ? ' · ' + s.shout.save + ' save' : '' }}</span
+              >
+            </div>
+            <dl class="words">
+              @for (w of words(s.shout); track w.label) {
+                <div>
+                  <dt>
+                    {{ w.label }}
+                    @if (w.count > view().levels.shoutWords) {
+                      <span class="muted">(level {{ w.from }})</span>
+                    }
+                  </dt>
+                  <dd>{{ w.text }}</dd>
+                </div>
+              }
+            </dl>
+            @if (s.shout.note) {
+              <p class="muted">{{ s.shout.note }}</p>
+            }
+          </li>
+        }
+      </ul>
+    }
   `,
   styles: `
     @use 'tokens' as *;
@@ -87,12 +128,40 @@ import { SheetStore } from '../sheet-store';
     .small {
       @include small-button;
     }
+    .pick {
+      margin: $space-1 0 0;
+      color: $color-heading;
+    }
+    .words {
+      margin: $space-1 0 0;
+      div {
+        display: flex;
+        gap: $space-2;
+      }
+      dt {
+        flex: 0 0 5.5rem;
+        color: $color-heading;
+      }
+      dd {
+        margin: 0;
+      }
+    }
   `,
 })
 export class FeaturesTab {
   private readonly store = inject(SheetStore);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly problems = signal<Record<string, string | null>>({});
+
+  /** The three word counts, with the level each can first be spoken at. */
+  protected words(shout: Shout): { label: string; count: number; from: number; text: string }[] {
+    const [one, two, three] = SHOUT_WORD_LEVELS;
+    return [
+      { label: 'One word', count: 1, from: one, text: shout.effects.oneWord },
+      { label: 'Two words', count: 2, from: two, text: shout.effects.twoWords },
+      { label: 'Three words', count: 3, from: three, text: shout.effects.threeWords },
+    ];
+  }
 
   protected use(power: PowerView): void {
     const state = this.store.state();

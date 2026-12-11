@@ -34,9 +34,16 @@ rules_version = '2';
 //   - warwyrdDice: null or list of 3
 //
 // Active only (status 'active'):
-//   - level: int 1-20, gold: int >= 0
-//   - subclassId: string <= 40 or null, bardTales: list <= 7
-//   - attributeScoreImprovements: list <= 5, healthRolls: list <= 19
+//   - level: int 1-20 (1 when created), gold: int >= 0
+//   - levelHistory: map, keys '2' ... '<level>' (exactly level - 1 entries), each
+//     { health: { method: 'rolled' | 'manual' | 'average', value: int 1-12 },
+//       asi: null | { kind: 'single', attribute } | { kind: 'pair', attributes: [a, b] },
+//       subclassId: null | string 1-40, tale: null | string 1-60,
+//       choices: map <= 4 keys (feature choice id -> picked ids; lists: size only) }
+//   - rememberedLevels: map of the same entries, keys '2'-'20' (levels removed by levelling
+//     down, all above `level`), at most 20 - level of them
+//   - (before levelling: subclassId, bardTales, attributeScoreImprovements, healthRolls,
+//     always empty; the first level change removes them)
 //   - knownSpells: list <= 200 of { spellId, source: 'starting' | 'bought' | 'added',
 //     pricePaid? (bought only) }, knownShoutIds: list <= 60. Only the size is checked: rules
 //     can't look inside list items.
@@ -49,7 +56,8 @@ rules_version = '2';
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
 //   conditions, powerUses, notes, knownSpells, learnedIngredientEffects, weaponPoisons)
-//   changes; the creation choices stay as they are.
+//   and the level (level, levelHistory, rememberedLevels) change; the creation choices
+//   stay as they are. A level change is one batch: the character and a 'level' log entry.
 //   Older active documents may still hold knownSpellIds and no play state; the app
 //   converts them on their next save. Learning a spell on the Spellbook page is one batch:
 //   the play state (knownSpells and gold) and a 'spell' log entry.
@@ -286,20 +294,90 @@ service cloud.firestore {
       );
     }
 
+    // ---------------------------------------------------------------
+    // Levels: one level history entry (character.model.ts LevelEntry).
+    // ---------------------------------------------------------------
+
+    function isAttributeId(value) {
+      return value in ['strength', 'intelligence', 'willpower', 'agility', 'speed',
+                       'endurance', 'personality', 'luck'];
+    }
+
+    function isValidAsi(asi) {
+      return asi == null
+        || (asi is map && asi.get('kind', '') == 'single'
+            && asi.keys().hasOnly(['kind', 'attribute']) && isAttributeId(asi.attribute))
+        || (asi is map && asi.get('kind', '') == 'pair'
+            && asi.keys().hasOnly(['kind', 'attributes'])
+            && asi.attributes is list && asi.attributes.size() == 2
+            && isAttributeId(asi.attributes[0]) && isAttributeId(asi.attributes[1])
+            && asi.attributes[0] != asi.attributes[1]);
+    }
+
+    function isValidLevelEntry(entry) {
+      return entry is map
+        && entry.keys().hasOnly(['health', 'asi', 'subclassId', 'tale', 'choices'])
+        && entry.keys().hasAll(['health', 'asi', 'subclassId', 'tale', 'choices'])
+        && entry.health is map
+        && entry.health.keys().hasOnly(['method', 'value'])
+        && entry.health.get('method', '') in ['rolled', 'manual', 'average']
+        && isIntBetween(entry.health.get('value', 0), 1, 12)
+        && isValidAsi(entry.asi)
+        && isIdOrNull(entry.subclassId)
+        && (entry.tale == null || (entry.tale is string && entry.tale.size() >= 1
+                                   && entry.tale.size() <= 60))
+        && entry.choices is map && entry.choices.size() <= 4;
+    }
+
+    function levelEntryOk(levels, key) {
+      return !(key in levels) || isValidLevelEntry(levels[key]);
+    }
+
+    // A map of level entries keyed '2' ... '20' (levelHistory, rememberedLevels). Rules
+    // can't loop, so each possible key is checked; absent keys cost one comparison.
+    function isValidLevelMap(levels) {
+      return levels is map
+        && levels.keys().hasOnly(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
+                                  '13', '14', '15', '16', '17', '18', '19', '20'])
+        && levelEntryOk(levels, '2') && levelEntryOk(levels, '3')
+        && levelEntryOk(levels, '4') && levelEntryOk(levels, '5')
+        && levelEntryOk(levels, '6') && levelEntryOk(levels, '7')
+        && levelEntryOk(levels, '8') && levelEntryOk(levels, '9')
+        && levelEntryOk(levels, '10') && levelEntryOk(levels, '11')
+        && levelEntryOk(levels, '12') && levelEntryOk(levels, '13')
+        && levelEntryOk(levels, '14') && levelEntryOk(levels, '15')
+        && levelEntryOk(levels, '16') && levelEntryOk(levels, '17')
+        && levelEntryOk(levels, '18') && levelEntryOk(levels, '19')
+        && levelEntryOk(levels, '20');
+    }
+
+    // A level change: the level, the history with exactly level - 1 entries, and the
+    // remembered levels (only levels above the current one, so at most 20 - level).
+    function isValidLevelChange(after, changed) {
+      return isIntBetween(after.level, 1, 20)
+        && after.levelHistory is map
+        && after.levelHistory.size() == after.level - 1
+        && (!('levelHistory' in changed) || isValidLevelMap(after.levelHistory))
+        && after.get('rememberedLevels', {}) is map
+        && after.get('rememberedLevels', {}).size() <= 20 - after.level
+        && (!('rememberedLevels' in changed) || isValidLevelMap(after.rememberedLevels));
+    }
+
     // A character just finished in creation: every field, with the play state of a new
-    // character (full resources, no damage, effects, conditions or power uses).
+    // character (full resources, no damage, effects, conditions or power uses) at level 1.
     function isNewActive(data) {
       return data.keys().hasOnly([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
+          'levelHistory', 'rememberedLevels',
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
           'learnedIngredientEffects', 'weaponPoisons', 'createdAt', 'updatedAt'])
         && data.keys().hasAll([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
-          'fightingStyle', 'birthsignId', 'birthsignRoll', 'subclassId', 'bardTales', 'level',
-          'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
+          'fightingStyle', 'birthsignId', 'birthsignRoll', 'level',
+          'baseAttributes',
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
           'createdAt', 'updatedAt'])
@@ -308,6 +386,14 @@ service cloud.firestore {
         && data.get('conditions', []) == []
         && data.get('learnedIngredientEffects', {}) == {}
         && data.get('weaponPoisons', {}) == {}
+        // The level history replaced four fields; an app loaded before it still writes
+        // them (empty), a current one writes the empty history instead.
+        && data.get('levelHistory', {}) == {}
+        && data.get('rememberedLevels', {}) == {}
+        && data.get('subclassId', null) == null
+        && data.get('bardTales', []) == []
+        && data.get('attributeScoreImprovements', []) == []
+        && data.get('healthRolls', []) == []
         && isValidCommon(data)
         && data.name.size() >= 1
         && isId(data.raceId)
@@ -316,11 +402,7 @@ service cloud.firestore {
         && (data.sex == 'male' || data.sex == 'female')
         && isValidRoll(data.birthsignRoll)
         && hasFinalScores(data.baseAttributes)
-        && isIdOrNull(data.subclassId)
-        && isListUpTo(data.bardTales, 7)
-        && isIntBetween(data.level, 1, 20)
-        && isListUpTo(data.attributeScoreImprovements, 5)
-        && isListUpTo(data.healthRolls, 19)
+        && data.level == 1
         && isListUpTo(data.knownSpells, 200)
         && isListUpTo(data.knownShoutIds, 60)
         && data.gold is int && data.gold >= 0
@@ -332,14 +414,25 @@ service cloud.firestore {
         && data.createdAt == request.time;
     }
 
-    // Playing: only the play state changes (and the old knownSpellIds field goes), and
-    // only the fields that changed are checked.
+    // Playing: only the play state and the level change (and old fields go: knownSpellIds,
+    // and the four level fields the level history replaced), and only the fields that
+    // changed are checked.
     function isValidPlay(before, after) {
       let changed = after.diff(before).affectedKeys();
       return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
-                              'learnedIngredientEffects', 'weaponPoisons', 'updatedAt'])
+                              'learnedIngredientEffects', 'weaponPoisons', 'updatedAt',
+                              'level', 'levelHistory', 'rememberedLevels',
+                              'subclassId', 'bardTales', 'attributeScoreImprovements',
+                              'healthRolls'])
         && !('knownSpellIds' in after)
+        // The old level fields may only be removed.
+        && !(('subclassId' in changed) && ('subclassId' in after))
+        && !(('bardTales' in changed) && ('bardTales' in after))
+        && !(('attributeScoreImprovements' in changed) && ('attributeScoreImprovements' in after))
+        && !(('healthRolls' in changed) && ('healthRolls' in after))
+        && (!changed.hasAny(['level', 'levelHistory', 'rememberedLevels'])
+            || isValidLevelChange(after, changed))
         && after.keys().hasAll(['gold', 'resources', 'attributeDamage', 'effects',
                                 'powerUses', 'notes', 'knownSpells'])
         && after.updatedAt == request.time
@@ -388,7 +481,7 @@ service cloud.firestore {
         && data.characterId == characterId
         && isShortString(data.characterName, 60)
         && data.kind in ['roll', 'damage', 'restore', 'cast', 'fortify', 'rest', 'power',
-                         'gold', 'item', 'spell', 'condition', 'initiative']
+                         'gold', 'item', 'spell', 'condition', 'initiative', 'level']
         && isShortString(data.text, 300) && data.text.size() >= 1
         && (data.detail == null || isShortString(data.detail, 500))
         && (data.flag == null || data.flag in ['critical', 'autoMiss'])

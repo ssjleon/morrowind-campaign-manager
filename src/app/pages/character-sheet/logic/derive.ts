@@ -19,10 +19,10 @@ import {
   FightingStyle,
   InventoryItem,
   KnownSpell,
-  LevelFeature,
   Modifier,
   Race,
   RollPart,
+  Shout,
   RulesData,
   Skill,
   SkillsData,
@@ -75,7 +75,8 @@ import {
   ProficiencySources,
   proficiencySources,
 } from '../../../rules/proficiencies';
-import { schoolAccess } from '../../../rules/spell-learning';
+import { schoolAccess, SpellLearner, spellLevelProblem } from '../../../rules/spell-learning';
+import { LevelState, levelState } from '../../../rules/levels';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { raceModifiers } from '../../../rules/race-modifiers';
 import {
@@ -107,6 +108,8 @@ export interface SheetData {
   rules: RulesData;
   /** classes.json's caster tracks: the highest spell level per class level. */
   casterTracks: CasterTracks;
+  /** classes.json shouts (Tongue and Graybeard). */
+  shouts: Shout[];
 }
 
 /** A school the character is proficient in, and the highest spell level learnable now. */
@@ -220,8 +223,27 @@ export interface SpellView {
   saveDC: number | null;
   saveDCParts: RollPart[] | null;
   damage: SpellDamageView[];
+  /** Magicka the Cast button spends (0 for the Spell Mastery Apprentice spell). */
+  cost: number;
+  /**
+   * Wizard Spell Mastery: 'free' (the Apprentice spell, never costs magicka) or 'shortRest'
+   * (the Journeyman spell: free once per short rest, `freeCast`).
+   */
+  mastery: 'free' | 'shortRest' | null;
+  /** Spell Mastery's free Journeyman cast; null when it doesn't apply. */
+  freeCast: { available: boolean; problem: string | null } | null;
+  /** Above what the character can learn at this level ("Too high for your level"). */
+  tooHigh: string | null;
   /** Why Cast is disabled; null when it can be cast. */
   castProblem: string | null;
+}
+
+/** powerUses key of Spell Mastery's free Journeyman cast (reset by short and long rests). */
+export const SPELL_MASTERY_KEY = 'feature:spell-mastery';
+
+/** A shout the character knows (Tongue, Graybeard). */
+export interface ShoutView {
+  shout: Shout;
 }
 
 export interface PowerView {
@@ -240,6 +262,8 @@ export interface FeatureView {
   name: string;
   text: string;
   level?: number;
+  /** The picks made for it ("Destruction"; "Lore, Sneak"), if any. */
+  picks?: string[];
 }
 
 export interface SheetView {
@@ -247,6 +271,9 @@ export interface SheetView {
   cls: CharacterClass;
   birthsign: Birthsign;
   subclass: Subclass | null;
+  /** Everything the level history adds up to (rules/levels.ts). */
+  levels: LevelState;
+  shouts: ShoutView[];
   sexLabel: string;
   level: number;
   proficiencyBonus: number;
@@ -330,7 +357,9 @@ export function deriveSheet(
   const cls = data.classes.find((c) => c.id === character.classId);
   const birthsign = data.birthsigns.find((b) => b.id === character.birthsignId);
   if (!race || !cls || !birthsign) throw new Error('The character refers to unknown rules data');
-  const subclass = cls.subclasses.find((s) => s.id === character.subclassId) ?? null;
+  const level = character.level;
+  const levels = levelState(cls, character.levelHistory, level);
+  const subclass = levels.subclass;
 
   const modifiers = [...raceModifiers(race, character.sex), ...birthsign.modifiers];
   const base = Object.fromEntries(
@@ -340,15 +369,14 @@ export function deriveSheet(
     base,
     modifiers,
     cls.favoredAttributes,
-    character.attributeScoreImprovements,
-    character.level,
+    levels.improvements,
+    level,
   );
   const current = effectiveAttributes(normal, state.attributeDamage, state.effects);
   const mods = Object.fromEntries(
     (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
   ) as Record<AttributeId, number>;
 
-  const level = character.level;
   const prof = proficiencyBonus(level);
   const profInput = {
     cls,
@@ -358,36 +386,46 @@ export function deriveSheet(
     expertiseSkills: character.expertiseSkillIds,
     modifiers,
     raceName: race.name,
+    tales: levels.tales,
+    featureExpertise: levels.featureExpertise,
   };
   const profs = proficiencies(profInput);
   const profSources = proficiencySources(profInput);
   const levelNames = data.spells.levels;
-  const magicAccess: MagicAccessView[] = [
-    ...schoolAccess({
-      cls,
-      subclass,
-      level,
-      knownSpellIds: [],
-      learnedSchools: [],
-      casterTracks: data.casterTracks,
-    }).entries(),
-  ].map(([school, access]) => ({
-    school,
-    track: access.track,
-    maxLevel: access.maxRank > 0 ? (levelNames[access.maxRank - 1] ?? null) : null,
-    source:
-      access.via === 'subclass' && subclass ? `${subclass.name} (subclass)` : `${cls.name} (class)`,
-  }));
+  const learner: SpellLearner = {
+    cls,
+    subclass,
+    level,
+    knownSpellIds: [],
+    learnedSchools: levels.learnedSchools,
+    tales: levels.tales,
+    casterTracks: data.casterTracks,
+  };
+  const accessSource = (school: SpellSchool, via: string): string => {
+    if (via === 'subclass' && subclass) return `${subclass.name} (subclass)`;
+    if (via === 'tale') {
+      const tale = levels.tales.find((t) => t.grants?.schools?.includes(school));
+      return tale ? `${tale.name} (tale)` : 'Tale';
+    }
+    if (via === 'learned') return `Learned (${cls.name}), no proficiency bonus`;
+    return `${cls.name} (class)`;
+  };
+  const magicAccess: MagicAccessView[] = [...schoolAccess(learner).entries()].map(
+    ([school, access]) => ({
+      school,
+      track: access.track,
+      maxLevel: access.maxRank > 0 ? (levelNames[access.maxRank - 1] ?? null) : null,
+      source: accessSource(school, access.via),
+    }),
+  );
 
   // Pools: base maximums from the rules, then Fortify effects on top.
   const baseMax: Pools = {
-    health: maxHealth(
-      cls.hitDie,
-      mods.endurance,
-      mods.strength,
-      character.healthRolls.map((r) => r.value),
+    health: maxHealth(cls.hitDie, mods.endurance, mods.strength, levels.healthRolls),
+    magicka: maxMagicka(
+      baseMagicka(current.intelligence, level, levels.magickaPerLevel),
+      modifiers,
     ),
-    magicka: maxMagicka(baseMagicka(current.intelligence, level), modifiers),
     fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
   };
   const max: Pools = {
@@ -520,15 +558,29 @@ export function deriveSheet(
     },
   );
 
+  const freeCastUsed = (state.powerUses[SPELL_MASTERY_KEY] ?? 0) > 0;
   const spells = state.knownSpells.flatMap((known): SpellView[] => {
     const spell = data.spells.spells.find((s) => s.id === known.spellId);
     if (!spell) return [];
     const attribute = schoolAttribute(spell, data.spells.schools);
     const proficient = profs.schools.includes(spell.school);
-    const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient) : null;
+    const extras = {
+      expertise: profs.expertise.has(spell.school.toLowerCase()),
+      focus: levels.schoolFocus[spell.school] ?? 0,
+    };
+    const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient, extras) : null;
     const dcParts = spell.save
-      ? spellSaveDCParts(attribute, mods[attribute], prof, proficient)
+      ? spellSaveDCParts(attribute, mods[attribute], prof, proficient, extras)
       : null;
+    const tooHigh = spellLevelProblem(spell, learner);
+    const mastered = levels.spellMastery.includes(spell.id) && !tooHigh;
+    const mastery = mastered ? (spell.levelRank <= 2 ? 'free' : 'shortRest') : null;
+    const cost = mastery === 'free' ? 0 : spell.magicka;
+    // Collapsed keeps its own message; then other conditions; then the level.
+    const blocked =
+      band === 'Collapsed'
+        ? castProblem(now.magicka, 0, band)
+        : (cantAct ?? silenced ?? (tooHigh ? `Too high for your level: ${tooHigh}` : null));
     return [
       {
         spell,
@@ -542,11 +594,19 @@ export function deriveSheet(
           const formula = spellDamage(d);
           return { damage: d, formula, text: formatDamage(formula) };
         }),
-        // Collapsed keeps its own message; then other conditions; then the magicka cost.
-        castProblem:
-          band === 'Collapsed'
-            ? castProblem(now.magicka, spell.magicka, band)
-            : (cantAct ?? silenced ?? castProblem(now.magicka, spell.magicka, band)),
+        cost,
+        mastery,
+        freeCast:
+          mastery === 'shortRest'
+            ? {
+                available: !freeCastUsed && !blocked,
+                problem:
+                  blocked ?? (freeCastUsed ? 'Used: free again after a short or long rest' : null),
+              }
+            : null,
+        tooHigh,
+        // Then the magicka cost.
+        castProblem: blocked ?? castProblem(now.magicka, cost, band),
       },
     ];
   });
@@ -570,7 +630,15 @@ export function deriveSheet(
     };
   });
 
-  const upTo = (features: LevelFeature[]) => features.filter((f) => f.level <= level);
+  const labelOf = (id: string): string =>
+    data.skills.skills.find((s) => s.id === id)?.name ??
+    data.spells.spells.find((s) => s.id === id)?.name ??
+    data.shouts.find((s) => s.id === id)?.name ??
+    id;
+  const picksText = (featureLevel: number, name: string): string[] =>
+    levels.picks
+      .filter((p) => p.feature.level === featureLevel && p.feature.feature.name === name)
+      .flatMap((p) => (p.values.length ? [p.values.map(labelOf).join(', ')] : []));
   const features: FeatureView[] = [
     ...race.traits
       .filter((t) => t.kind !== 'power')
@@ -578,9 +646,18 @@ export function deriveSheet(
     ...birthsign.features
       .filter((f) => f.kind !== 'power')
       .map((f) => ({ source: birthsign.name, name: f.name, text: f.text })),
-    ...upTo(cls.features).map((f) => ({ source: cls.name, ...f })),
-    ...(subclass ? upTo(subclass.features).map((f) => ({ source: subclass.name, ...f })) : []),
+    ...levels.features.map((g) => ({
+      source: g.owner,
+      name: g.feature.name,
+      text: g.feature.text,
+      level: g.level,
+      picks: picksText(g.level, g.feature.name),
+    })),
   ];
+  const shouts: ShoutView[] = levels.shouts.flatMap((id) => {
+    const shout = data.shouts.find((s) => s.id === id);
+    return shout ? [{ shout }] : [];
+  });
 
   const initiative = initiativeParts(mods.agility);
   return {
@@ -588,6 +665,8 @@ export function deriveSheet(
     cls,
     birthsign,
     subclass,
+    levels,
+    shouts,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,
     proficiencyBonus: prof,

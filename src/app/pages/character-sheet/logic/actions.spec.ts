@@ -3,6 +3,7 @@ import {
   ActionResult,
   addCondition,
   addEffect,
+  castFree,
   castSpell,
   changeGold,
   damageAttribute,
@@ -16,7 +17,7 @@ import {
   takeShortRest,
   usePower,
 } from './actions';
-import { sheetData, stateOf, testCharacter, testWarrior } from './testing';
+import { historyTo, sheetData, stateOf, testCharacter, testWarrior } from './testing';
 
 // Mage fixture maximums: Health 9, Magicka 48, Fatigue 11 (see derive.spec.ts).
 const mage = testCharacter();
@@ -277,5 +278,63 @@ describe('conditions', () => {
     expect(removeCondition(state, view, 'blinded')).toEqual({
       problem: 'That condition is already gone',
     });
+  });
+});
+
+describe('Spell Mastery casts', () => {
+  const apprentice = sheetData.spells.spells.find(
+    (s) => s.school === 'Destruction' && s.levelRank === 2,
+  )!;
+  const journeyman = sheetData.spells.spells.find(
+    (s) => s.school === 'Destruction' && s.levelRank === 3,
+  )!;
+  const wizard = testCharacter(
+    {},
+    {
+      level: 17,
+      levelHistory: historyTo(17, {
+        3: { subclassId: 'wizard', choices: { 'arcane-devotion': ['Destruction', 'Illusion'] } },
+        5: { choices: { 'school-focus': ['Destruction'] } },
+        13: { choices: { 'school-focus-2': ['Illusion'] } },
+        17: { choices: { 'spell-mastery': [apprentice.id, journeyman.id] } },
+      }),
+    },
+  );
+  wizard.knownSpells = [
+    ...wizard.knownSpells,
+    { spellId: apprentice.id, source: 'added' },
+    { spellId: journeyman.id, source: 'added' },
+  ];
+  const state = {
+    ...stateOf(wizard),
+    resources: { health: 10, magicka: 50, fatigue: 5, hitDiceSpent: 0 },
+  };
+  const view = deriveSheet(wizard, state, [], sheetData);
+  const spell = (id: string) => view.spells.find((s) => s.spell.id === id)!;
+
+  it('the Apprentice spell is cast without magicka', () => {
+    const result = castSpell(state, view, spell(apprentice.id));
+    if (!('state' in result)) throw new Error(result.problem);
+    expect(result.state.resources!.magicka).toBe(50);
+    expect(result.log.text).toBe(`Cast ${apprentice.name} (Spell Mastery: no magicka)`);
+  });
+
+  it('the Journeyman spell: free once, then again after a short rest', () => {
+    const first = castFree(state, spell(journeyman.id));
+    if (!('state' in first)) throw new Error(first.problem);
+    expect(first.state.resources!.magicka).toBe(50);
+    const used = deriveSheet(wizard, first.state, [], sheetData);
+    const again = castFree(
+      first.state,
+      used.spells.find((s) => s.spell.id === journeyman.id)!,
+    );
+    expect(again).toEqual({ problem: 'Used: free again after a short or long rest' });
+    const rest = takeShortRest(first.state, used, []);
+    if (!('state' in rest)) throw new Error(rest.problem);
+    expect(rest.state.powerUses['feature:spell-mastery']).toBeUndefined();
+  });
+
+  it('other spells have no free cast', () => {
+    expect(castFree(state, spell('firebite'))).toEqual({ problem: 'Firebite has no free cast' });
   });
 });

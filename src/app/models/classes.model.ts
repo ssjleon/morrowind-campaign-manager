@@ -31,7 +31,55 @@ export interface Subclass {
   grants: string;
   /** The same grants as `grants`, structured; they apply from level 3 (when picked). */
   proficiencyGrants: ProficiencyGrants;
-  features: LevelFeature[];
+  features: ClassFeature[];
+}
+
+/**
+ * A choice a feature asks for when it is gained (levels 2-20; level 1 choices are
+ * `levelOneChoice`). `id` is the key in a level history entry's `choices`
+ * (LevelEntry.choices, character.model.ts), which holds the picked values.
+ */
+export type FeatureChoice =
+  /**
+   * Expertise in `count` skills (skill ids): any skill the character is proficient in at that
+   * level ('proficient'), or one of a fixed list.
+   */
+  | { id: string; kind: 'expertise'; count: number; options: 'proficient' | string[] }
+  /**
+   * `count` magic schools: 'any' school, or 'notProficient' (schools the character isn't
+   * proficient in). `effect`: 'expertise' (Arcane Devotion's devoted schools) or 'learned'
+   * (the Bard's Learned: Novice and Apprentice spells can be learned there).
+   */
+  | {
+      id: string;
+      kind: 'school';
+      count: number;
+      options: 'any' | 'notProficient';
+      effect: 'expertise' | 'learned';
+    }
+  /**
+   * Mage School Focus: one of the class's schools, +1 to hit and Spell Save DC. School Focus
+   * (2) picks a second school or the same one again (raised to +2).
+   */
+  | { id: string; kind: 'schoolFocus' }
+  /** Wizard Spell Mastery: one known Apprentice and one known Journeyman spell (spell ids). */
+  | { id: string; kind: 'spellMastery' }
+  /** `count` shouts (shout ids) from the list (its own shouts plus the 'Both' ones). */
+  | { id: string; kind: 'shout'; count: number; list: 'Tongue' | 'Graybeard' };
+
+/** A class or specialty feature, with the structured data the rules engine reads. */
+export interface ClassFeature extends LevelFeature {
+  /** What the player picks when the feature is gained. */
+  choices?: FeatureChoice[];
+  /**
+   * The text says "choose" / "your choice", but about something decided in play (a damage
+   * type, targets...), not at level up. Lets classes-data.spec.ts tell them apart.
+   */
+  inPlayChoice?: true;
+  /** A shout learned automatically (Call of Valor, Bend Will). */
+  grantsShout?: string;
+  /** Wizard Arcane Devotion: base magicka + this × level (part of the base pool). */
+  magickaPerLevel?: number;
 }
 
 /**
@@ -60,8 +108,15 @@ export interface ArmorProficiencies {
   block: boolean;
 }
 
-/** A Bard tale: [name, earliest level it can be picked, rules text]. */
-export type BardTale = [name: string, level: number, text: string];
+/** A Bard tale, picked at level 3, 6, 9, 11, 14, 17 or 19 instead of a subclass. */
+export interface BardTale extends NamedText {
+  /** The earliest level it can be picked at. */
+  level: number;
+  /** Proficiencies it gives (Loremaster: expertise in Lore; Pilgrim: Road-Hardened). */
+  grants?: ProficiencyGrants;
+  /** See ClassFeature.inPlayChoice. */
+  inPlayChoice?: true;
+}
 
 /** The class's skill proficiencies, as skill ids (Skill.id, e.g. "light-armor"). */
 export interface SkillProficiencies {
@@ -124,7 +179,7 @@ export interface CharacterClass {
   unarmoredDefense?: UnarmoredDefense;
   /** null for classes that only get Novice spells without proficiency. */
   casterTrack: CasterTrackName | null;
-  features: LevelFeature[];
+  features: ClassFeature[];
   subclassTitle: string;
   subclasses: Subclass[];
   /** Only the Bard: explains tales, which replace subclasses. */

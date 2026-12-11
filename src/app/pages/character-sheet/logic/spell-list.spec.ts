@@ -22,6 +22,10 @@ function view(id: string, castProblem: string | null = null): SpellView {
     saveDC: null,
     saveDCParts: null,
     damage: [],
+    cost: spell.magicka,
+    mastery: null,
+    freeCast: null,
+    tooHigh: null,
     castProblem,
   };
 }

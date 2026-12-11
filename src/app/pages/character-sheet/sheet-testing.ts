@@ -10,6 +10,7 @@ import { CharacterDoc, InventoryItem, LogEntry, NewLogEntry, WithId } from '../.
 import {
   CharacterBackend,
   InventoryBatch,
+  LevelSave,
   PlayStateToSave,
 } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
@@ -103,6 +104,25 @@ export class FakeSheetBackend {
     },
   );
 
+  /** When set, the next saveLevel fails with this error. */
+  failLevel: unknown = null;
+  /** Writes the level change into the stored document, then the log entry. */
+  readonly saveLevel = vi.fn(
+    async (id: string, change: LevelSave, log: { path: string[]; entry: NewLogEntry }) => {
+      if (this.failLevel) {
+        const error = this.failLevel;
+        this.failLevel = null;
+        throw error;
+      }
+      const doc = this.docs.get(id);
+      if (doc) {
+        const { playState, ...level } = change;
+        this.docs.set(id, { ...doc, ...playState, ...level } as WithId<CharacterDoc>);
+      }
+      await this.log?.append(log.entry);
+    },
+  );
+
   setItems(items: WithId<InventoryItem>[]): void {
     this.items = items;
     this.itemListener?.(items);
@@ -134,7 +154,11 @@ export function sheetProviders() {
     ...sheetData,
     items: itemsJson,
     races: { races: sheetData.races },
-    classes: { classes: sheetData.classes, casterTracks: sheetData.casterTracks },
+    classes: {
+      classes: sheetData.classes,
+      casterTracks: sheetData.casterTracks,
+      shouts: sheetData.shouts,
+    },
     birthsigns: { birthsigns: sheetData.birthsigns },
   };
   const providers: Provider[] = [

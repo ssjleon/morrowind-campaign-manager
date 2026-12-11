@@ -1,6 +1,14 @@
 import { FortifyEffect } from '../../../models';
 import { deriveSheet } from './derive';
-import { fullCatalog, item, sheetData, stateOf, testCharacter, testWarrior } from './testing';
+import {
+  fullCatalog,
+  historyTo,
+  item,
+  sheetData,
+  stateOf,
+  testCharacter,
+  testWarrior,
+} from './testing';
 
 // The fixtures (every attribute 12):
 // - High Elf male Mage, The Mage: Int 14 (+2), Wil 13 (+1), Str 11, Spd 11, others 12 (+1).
@@ -268,7 +276,10 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
   it('adds attribute score improvements to the score and the modifier', () => {
     const mage = testCharacter(
       {},
-      { level: 4, attributeScoreImprovements: [{ level: 4, kind: 'single', attribute: 'luck' }] },
+      {
+        level: 4,
+        levelHistory: historyTo(4, { 4: { asi: { kind: 'single', attribute: 'luck' } } }),
+      },
     );
     const view = deriveSheet(mage, stateOf(mage), [], sheetData);
     const luck = view.attributes.find((a) => a.id === 'luck')!;
@@ -317,5 +328,135 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
     ]);
     expect(view.actProblem).toBe("Unconscious: you can't act");
     expect(view.attackNotes).toEqual(['Prone: your attack rolls have disadvantage']);
+  });
+});
+
+describe('deriveSheet: everything follows the level history', () => {
+  const battlemage = historyTo(5, {
+    3: { subclassId: 'battlemage' },
+    4: { asi: { kind: 'single', attribute: 'endurance' } },
+  });
+  const at = (level: number) => {
+    const c = testCharacter({}, { level, levelHistory: battlemage });
+    return deriveSheet(c, stateOf(c), [], sheetData);
+  };
+
+  it('level 5 Battlemage: specialty, grants, ASI, health rolls, magicka, features, hit dice', () => {
+    const one = at(1);
+    const five = at(5);
+    expect(five.subclass?.id).toBe('battlemage');
+    expect(five.proficiencies.armor).toEqual(['Heavy']);
+    expect(five.proficiencies.expertise.has('destruction')).toBe(true);
+    expect(five.proficiencyBonus).toBe(3);
+    const end = (v: typeof five) => v.attributes.find((a) => a.id === 'endurance')!.normal;
+    expect(end(five)).toBe(end(one) + 2);
+    // Four rolls of 5 + End mod each (End mod after the ASI).
+    const endMod = five.mods.endurance;
+    const strMod = five.mods.strength;
+    expect(five.pools.health.max).toBe(
+      Math.max(1, 8 + endMod + strMod) + 4 * Math.max(1, 5 + endMod),
+    );
+    expect(five.pools.magicka.max).toBeGreaterThan(one.pools.magicka.max * 4);
+    expect(five.features.map((f) => f.name)).toContain('War Wizard');
+    expect(five.features.map((f) => f.name)).toContain('School Focus');
+    expect(five.hitDice.total).toBe(5);
+  });
+
+  it('the same history read at level 2 has none of it (as after levelling down)', () => {
+    const two = at(2);
+    expect(two.subclass).toBeNull();
+    expect(two.proficiencies.armor).toEqual([]);
+    expect(two.proficiencies.expertise.has('destruction')).toBe(false);
+    expect(two.features.map((f) => f.name)).not.toContain('War Wizard');
+    expect(two.attributes.find((a) => a.id === 'endurance')!.normal).toBe(
+      at(1).attributes.find((a) => a.id === 'endurance')!.normal,
+    );
+  });
+
+  it('school expertise doubles Prof on spells; School Focus adds +1', () => {
+    const c = testCharacter(
+      {},
+      {
+        level: 5,
+        levelHistory: historyTo(5, {
+          3: { subclassId: 'battlemage' },
+          5: { choices: { 'school-focus': ['Destruction'] } },
+        }),
+      },
+    );
+    const view = deriveSheet(c, stateOf(c), [], sheetData);
+    const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+    expect(firebite.hitParts!.find((p) => p.label === 'Expertise')!.value).toBe(6);
+    expect(firebite.hitParts!.find((p) => p.label === 'School Focus')!.value).toBe(1);
+  });
+
+  it('Spell Mastery: the Apprentice spell costs nothing, the Journeyman one is free once', () => {
+    const apprentice = sheetData.spells.spells.find(
+      (s) => s.school === 'Destruction' && s.levelRank === 2,
+    )!;
+    const journeyman = sheetData.spells.spells.find(
+      (s) => s.school === 'Destruction' && s.levelRank === 3,
+    )!;
+    const c = testCharacter(
+      {},
+      {
+        level: 17,
+        levelHistory: historyTo(17, {
+          3: { subclassId: 'wizard', choices: { 'arcane-devotion': ['Destruction', 'Illusion'] } },
+          5: { choices: { 'school-focus': ['Destruction'] } },
+          13: { choices: { 'school-focus-2': ['Destruction'] } },
+          17: { choices: { 'spell-mastery': [apprentice.id, journeyman.id] } },
+        }),
+      },
+    );
+    c.knownSpells = [
+      ...c.knownSpells,
+      { spellId: apprentice.id, source: 'added' },
+      { spellId: journeyman.id, source: 'added' },
+    ];
+    const view = deriveSheet(c, stateOf(c), [], sheetData);
+    const a = view.spells.find((s) => s.spell.id === apprentice.id)!;
+    const j = view.spells.find((s) => s.spell.id === journeyman.id)!;
+    expect([a.mastery, a.cost]).toEqual(['free', 0]);
+    expect([j.mastery, j.cost, j.freeCast]).toEqual([
+      'shortRest',
+      journeyman.magicka,
+      { available: true, problem: null },
+    ]);
+    const used = deriveSheet(
+      c,
+      { ...stateOf(c), powerUses: { 'feature:spell-mastery': 1 } },
+      [],
+      sheetData,
+    );
+    expect(used.spells.find((s) => s.spell.id === journeyman.id)!.freeCast!.available).toBe(false);
+    // School Focus (2) on Destruction: +2.
+    expect(view.levels.schoolFocus).toEqual({ Destruction: 2 });
+    // Arcane Devotion: picks shown on the feature.
+    expect(view.features.find((f) => f.name === 'Arcane Devotion')!.picks).toEqual([
+      'Destruction, Illusion',
+    ]);
+  });
+
+  it('Tongue shouts are listed with the words of power', () => {
+    const c = testCharacter(
+      { classId: 'barbarian', chosenSkillProficiencies: ['acrobatics', 'armorer'] },
+      {
+        level: 9,
+        levelHistory: historyTo(9, {
+          3: { subclassId: 'tongue', choices: { 'tongue-thuum': ['fire-breath', 'cyclone'] } },
+          6: { choices: { 'tongue-war-cry': ['storm-call'] } },
+          9: { choices: { 'tongue-two-words': ['disarm'] } },
+        }),
+      },
+    );
+    const view = deriveSheet(c, stateOf(c), [], sheetData);
+    expect(view.shouts.map((s) => s.shout.id)).toEqual([
+      'fire-breath',
+      'cyclone',
+      'storm-call',
+      'disarm',
+    ]);
+    expect(view.levels.shoutWords).toBe(2);
   });
 });

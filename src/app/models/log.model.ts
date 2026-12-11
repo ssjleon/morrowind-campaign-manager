@@ -21,7 +21,9 @@ export type LogKind =
   | 'item'
   | 'spell'
   | 'condition'
-  | 'initiative';
+  | 'initiative'
+  /** Level changes ("Manami reached level 8 (...)"). */
+  | 'level';
 
 /** One labelled number in a roll's breakdown, e.g. { label: 'Str', value: 3 }. */
 export interface RollPart {

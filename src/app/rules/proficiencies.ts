@@ -1,12 +1,15 @@
 /**
  * Everything a character is proficient in: the class, plus the subclass's grants from
- * level 3 (when the subclass is picked), plus Block from the race (Basic Rules, Block:
- * "Your race may grant you proficiency in Block even if your class does not": a racial
- * Block bonus). Pure.
+ * level 3 (when the subclass is picked), plus the Bard's tales' grants, plus expertise picked
+ * by level features (Fence's Eye, Learned, Arcane Devotion... from the level history), plus
+ * Block from the race (Basic Rules, Block: "Your race may grant you proficiency in Block even
+ * if your class does not": a racial Block bonus). Pure.
  */
 import {
   ArmorType,
   AttributeId,
+  BardTale,
+  ProficiencyGrants,
   CharacterClass,
   Modifier,
   SpellSchool,
@@ -46,6 +49,13 @@ export interface ProficiencyInput {
   modifiers: readonly Modifier[];
   /** For the source labels ("Orc (race)"); "Race" when missing. */
   raceName?: string;
+  /** Bard tales picked up to the level (LevelState.tales); their `grants` count. */
+  tales?: readonly BardTale[];
+  /**
+   * Expertise picked by level features (skill ids, school skill ids for Arcane Devotion),
+   * with the label, e.g. "Fence's Eye (Thief)" (LevelState.featureExpertise).
+   */
+  featureExpertise?: readonly { value: string; source: string }[];
 }
 
 /** "Blunt Weapon" → "blunt-weapon", "Hand-to-hand" → "hand-to-hand" (skills.json ids). */
@@ -104,40 +114,61 @@ function flag(sources: string[]): Sourced<true> | null {
 
 export function proficiencySources(input: ProficiencyInput): ProficiencySources {
   const { cls, level, subclass } = input;
-  const grants = subclass && level >= SUBCLASS_LEVEL ? subclass.proficiencyGrants : {};
   const classSource = `${cls.name} (class)`;
-  const subSource = subclass ? `${subclass.name} (subclass)` : '';
+  // Every source of extra grants: the subclass from level 3, then each tale.
+  const extra: { grants: ProficiencyGrants; source: string }[] = [
+    ...(subclass && level >= SUBCLASS_LEVEL
+      ? [{ grants: subclass.proficiencyGrants, source: `${subclass.name} (subclass)` }]
+      : []),
+    ...(input.tales ?? [])
+      .filter((t) => t.grants)
+      .map((t) => ({ grants: t.grants!, source: `${t.name} (tale)` })),
+  ];
+  const fromGrants = <T>(
+    collector: Collector<T>,
+    pick: (g: ProficiencyGrants) => T[] | undefined,
+  ) => {
+    for (const e of extra) collector.add(pick(e.grants) ?? [], e.source);
+    return collector;
+  };
+  const grantSources = (pick: (g: ProficiencyGrants) => boolean | undefined) =>
+    extra.filter((e) => pick(e.grants)).map((e) => e.source);
   const raceSource = `${input.raceName ?? 'Race'} (race)`;
   const racialBlock = input.modifiers.some(
     (m) => m.type === 'skill' && m.skill === 'Block' && m.value > 0,
   );
 
-  const armor = new Collector<ArmorType>()
-    .add(cls.armorProficiencies.types, classSource)
-    .add(grants.armor ?? [], subSource)
-    .list();
+  const armor = fromGrants(
+    new Collector<ArmorType>().add(cls.armorProficiencies.types, classSource),
+    (g) => g.armor,
+  ).list();
   const block = flag([
     ...(cls.armorProficiencies.block ? [classSource] : []),
-    ...(grants.block ? [subSource] : []),
+    ...grantSources((g) => g.block),
     ...(racialBlock ? [raceSource] : []),
   ]);
   const unarmored = flag([
     ...(cls.armorProficiencies.unarmored ? [classSource] : []),
-    ...(grants.unarmored ? [subSource] : []),
+    ...grantSources((g) => g.unarmored),
   ]);
-  const weapons = new Collector<WeaponProficiency>((w) => `${w.skill}|${w.only ?? ''}`)
-    .add(cls.weaponProficiencies, classSource)
-    .add(grants.weapons ?? [], subSource)
-    .list();
-  const schools = new Collector<SpellSchool>()
-    .add(cls.magicSchools, classSource)
-    .add(grants.schools ?? [], subSource)
-    .list();
+  const weapons = fromGrants(
+    new Collector<WeaponProficiency>((w) => `${w.skill}|${w.only ?? ''}`).add(
+      cls.weaponProficiencies,
+      classSource,
+    ),
+    (g) => g.weapons,
+  ).list();
+  const schools = fromGrants(
+    new Collector<SpellSchool>().add(cls.magicSchools, classSource),
+    (g) => g.schools,
+  ).list();
 
-  const skills = new Collector<string>()
-    .add(cls.skillProficiencies.fixed, classSource)
-    .add(input.chosenSkills, `${cls.name} (class, chosen)`)
-    .add(grants.skills ?? [], subSource);
+  const skills = fromGrants(
+    new Collector<string>()
+      .add(cls.skillProficiencies.fixed, classSource)
+      .add(input.chosenSkills, `${cls.name} (class, chosen)`),
+    (g) => g.skills,
+  );
   for (const w of weapons) skills.addFrom([{ value: skillId(w.value.skill), sources: w.sources }]);
   for (const a of armor)
     skills.addFrom([{ value: `${skillId(a.value)}-armor`, sources: a.sources }]);
@@ -145,16 +176,26 @@ export function proficiencySources(input: ProficiencyInput): ProficiencySources 
   if (block) skills.addFrom([{ value: 'block', sources: block.sources }]);
   for (const sc of schools) skills.addFrom([{ value: skillId(sc.value), sources: sc.sources }]);
 
-  const expertise = new Collector<string>()
-    .add(input.expertiseSkills, `${cls.name} (Expertise)`)
-    .add(grants.expertise ?? [], subSource)
-    .list();
-  const saves = new Collector<AttributeId>()
-    .add(cls.savingThrows, classSource)
-    .add(grants.saves ?? [], subSource)
-    .list();
+  const expertise = fromGrants(
+    new Collector<string>().add(input.expertiseSkills, `${cls.name} (Expertise)`),
+    (g) => g.expertise,
+  );
+  for (const e of input.featureExpertise ?? []) expertise.add([e.value], e.source);
+  const saves = fromGrants(
+    new Collector<AttributeId>().add(cls.savingThrows, classSource),
+    (g) => g.saves,
+  ).list();
 
-  return { armor, block, unarmored, weapons, schools, skills: skills.list(), expertise, saves };
+  return {
+    armor,
+    block,
+    unarmored,
+    weapons,
+    schools,
+    skills: skills.list(),
+    expertise: expertise.list(),
+    saves,
+  };
 }
 
 /** What the character is proficient in, without the sources (see proficiencySources). */

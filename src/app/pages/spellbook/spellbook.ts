@@ -13,6 +13,7 @@ import { schoolClass, spellFacts } from '../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../shared/spell-row/spell-row';
 import { damageLabel, spellDamageViews } from '../character-sheet/logic/spell-text';
 import { LearnHow, Learner, learnProblem, learnSpell, LearnState } from './logic/spell-actions';
+import { levelState } from '../../rules/levels';
 import {
   emptySpellFilters,
   filterSpells,
@@ -131,13 +132,15 @@ export class SpellbookPage {
       const classes = await firstValueFrom(this.rulesData.load('classes'));
       const cls = classes.classes.find((c) => c.id === character.classId);
       if (!cls) return null;
+      // Subclass, tales and Learned schools come from the level history.
+      const levels = levelState(cls, character.levelHistory, character.level);
       const learner: Learner = {
         cls,
-        subclass: cls.subclasses.find((s) => s.id === character.subclassId) ?? null,
+        subclass: levels.subclass,
         level: character.level,
         casterTracks: classes.casterTracks,
-        // The Bard's Learned schools aren't stored yet (they come with levelling up).
-        learnedSchools: [],
+        learnedSchools: levels.learnedSchools,
+        tales: levels.tales,
       };
       return { character, learner };
     },

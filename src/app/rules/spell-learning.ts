@@ -6,6 +6,7 @@
  * - The class's schools use its caster track (classes.json `casterTracks`).
  * - A subclass's schools (from level 3) use the track in its grants (`schoolTrack`, e.g.
  *   Crusader: Restoration on the Minor track).
+ * - A Bard tale's schools (Pilgrim: Road-Hardened: Restoration) use the tale's track (Half).
  * - The Bard's Learned (level 10) and Learned (2) (level 15) each add one school where
  *   Novice and Apprentice spells can be learned as if proficient. Learned is for learning
  *   only: those spells are cast without the proficiency bonus, so casting uses
@@ -14,6 +15,7 @@
  * Pure: no Angular.
  */
 import {
+  BardTale,
   CasterTrackName,
   CasterTracks,
   CharacterClass,
@@ -32,16 +34,18 @@ export interface SpellLearner {
   level: number;
   knownSpellIds: readonly string[];
   /**
-   * The Bard's Learned schools, in the order picked. Not stored on characters yet (they
-   * come with levelling up); extra ones beyond what the level allows are ignored.
+   * The Bard's Learned schools, in the order picked (LevelState.learnedSchools, from the level
+   * history); extra ones beyond what the level allows are ignored.
    */
   learnedSchools?: readonly SpellSchool[];
+  /** The Bard's tales (LevelState.tales); a tale's `grants.schools` give access. */
+  tales?: readonly BardTale[];
   casterTracks: CasterTracks;
 }
 
 /** How a school is reached, and the highest spell level (1 Novice ... 5 Master) there. */
 export interface SchoolAccess {
-  via: 'class' | 'subclass' | 'learned';
+  via: 'class' | 'subclass' | 'tale' | 'learned';
   track: CasterTrackName;
   maxRank: number;
 }
@@ -82,6 +86,12 @@ export function schoolAccess(learner: SpellLearner): Map<SpellSchool, SchoolAcce
     for (const school of grants.schools)
       add(school, { via: 'subclass', track: grants.schoolTrack, maxRank });
   }
+  for (const tale of learner.tales ?? []) {
+    const track = tale.grants?.schoolTrack;
+    if (!track) continue;
+    const maxRank = maxSpellRank(casterTracks, track, level);
+    for (const school of tale.grants?.schools ?? []) add(school, { via: 'tale', track, maxRank });
+  }
   if (cls.casterTrack) {
     const allowed = learnedSchoolCount(cls, level);
     const learned = [...new Set(learner.learnedSchools ?? [])].slice(0, allowed);
@@ -97,7 +107,21 @@ export function schoolAccess(learner: SpellLearner): Map<SpellSchool, SchoolAcce
 /** Whether the character can learn the spell now, and why not. */
 export function canLearn(spell: Spell, learner: SpellLearner): LearnCheck {
   if (learner.knownSpellIds.includes(spell.id)) return { ok: false, reason: 'Already known' };
+  return levelCheck(spell, learner);
+}
 
+/**
+ * Why a known spell is above what the character could learn now (after levelling down, or
+ * losing a specialty or a Learned school), or null when it is within the limits. Such spells
+ * stay known but can't be cast until the character levels up again.
+ */
+export function spellLevelProblem(spell: Spell, learner: SpellLearner): string | null {
+  const check = levelCheck(spell, learner);
+  return check.ok ? null : check.reason;
+}
+
+/** canLearn without the "already known" check. */
+function levelCheck(spell: Spell, learner: SpellLearner): LearnCheck {
   const access = schoolAccess(learner).get(spell.school);
   if (!access) {
     return spell.levelRank <= 1

@@ -20,7 +20,14 @@ import {
   restoreResource,
 } from '../../../rules/resources';
 import { hitDieHealing, longRest, shortRest } from '../../../rules/rests';
-import { currentPools, PowerView, SheetState, SheetView, SpellView } from './derive';
+import {
+  currentPools,
+  PowerView,
+  SheetState,
+  SheetView,
+  SPELL_MASTERY_KEY,
+  SpellView,
+} from './derive';
 
 /** A log line without the fields the store fills in (author, character, time). */
 export type LogLine = Pick<NewLogEntry, 'kind' | 'text' | 'detail' | 'flag'>;
@@ -240,13 +247,31 @@ function conditionName(view: SheetView, id: ConditionId): string {
 export function castSpell(state: SheetState, view: SheetView, spell: SpellView): ActionResult {
   if (spell.castProblem) return { problem: spell.castProblem };
   const now = pools(state, view);
-  const after = now.magicka - spell.spell.magicka;
+  if (spell.cost === 0) {
+    return {
+      state,
+      log: line('cast', `Cast ${spell.spell.name} (Spell Mastery: no magicka)`),
+    };
+  }
+  const after = now.magicka - spell.cost;
   return {
     state: withPools(state, view, { ...now, magicka: after }),
     log: line(
       'cast',
-      `Cast ${spell.spell.name} (${spell.spell.magicka} magicka): Magicka ${now.magicka} → ${after}`,
+      `Cast ${spell.spell.name} (${spell.cost} magicka): Magicka ${now.magicka} → ${after}`,
     ),
+  };
+}
+
+/** Spell Mastery's Journeyman spell, cast without magicka once per short rest. */
+export function castFree(state: SheetState, spell: SpellView): ActionResult {
+  if (!spell.freeCast) return { problem: `${spell.spell.name} has no free cast` };
+  if (!spell.freeCast.available) {
+    return { problem: spell.freeCast.problem ?? 'The free cast is used' };
+  }
+  return {
+    state: { ...state, powerUses: { ...state.powerUses, [SPELL_MASTERY_KEY]: 1 } },
+    log: line('cast', `Cast ${spell.spell.name} (Spell Mastery: free, once per short rest)`),
   };
 }
 
@@ -275,7 +300,10 @@ export function takeShortRest(state: SheetState, view: SheetView, rolls: number[
     magicka: view.pools.magicka.max,
     fatigue: view.pools.fatigue.max,
   };
-  const shortRestPowers = view.powers.filter((p) => p.uses?.recharge === 'short').map((p) => p.key);
+  const shortRestPowers = [
+    ...view.powers.filter((p) => p.uses?.recharge === 'short').map((p) => p.key),
+    SPELL_MASTERY_KEY,
+  ];
   const after = shortRest(
     { current: now, hitDiceSpent: state.resources?.hitDiceSpent ?? 0, powerUses: state.powerUses },
     max,

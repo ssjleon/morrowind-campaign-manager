@@ -23,6 +23,7 @@ import { Autosaver } from './autosave';
 import { ActionResult, LogLine, settle } from './logic/actions';
 import { InventoryResult, longRestCharges } from './logic/armory-actions';
 import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
+import { LevelChange, LevelInput } from './logic/level-wizard';
 
 /** Whether the catalog includes items.json yet. */
 export type CatalogState = 'base' | 'loading' | 'full' | 'error';
@@ -205,6 +206,7 @@ export class SheetStore {
       races: files.races.races,
       classes: files.classes.classes,
       casterTracks: files.classes.casterTracks,
+      shouts: files.classes.shouts,
       birthsigns: files.birthsigns.birthsigns,
     }));
   }
@@ -369,6 +371,66 @@ export class SheetStore {
         this.autosaver.touch();
       }
       return reportWriteError('Changing the inventory', error);
+    }
+  }
+
+  /** What the Level dialog works on (logic/level-wizard.ts), or null while loading. */
+  levelInput(): LevelInput | null {
+    const character = this.character();
+    const state = this.state();
+    const data = this.data();
+    if (!character || !state || !data) return null;
+    return { character, state, items: this.items(), data, catalog: this.catalog() };
+  }
+
+  /**
+   * Saves a level change (up or down) as one batch: the level, the level history, the
+   * remembered levels, the play state with the new resources, and the journal entry. It is
+   * shown at once and undone if the write fails. Returns the problem to show, or null.
+   */
+  async changeLevel(change: LevelChange): Promise<string | null> {
+    const character = this.character();
+    const uid = this.auth.user()?.uid;
+    if (!character || !uid || !this.state()) return 'The sheet is still loading';
+    // Pending sheet changes go first, so the batch carries the latest play state.
+    await withTimeout(this.autosaver.flush()).catch(() => undefined);
+    const stateBefore = this.state()!;
+    const playState: SheetState = { ...stateBefore, resources: change.state.resources };
+    this.character.set({
+      ...character,
+      level: change.level,
+      levelHistory: change.levelHistory,
+      rememberedLevels: change.rememberedLevels,
+    });
+    this.state.set(playState);
+    try {
+      await withTimeout(
+        this.backend.saveLevel(
+          character.id,
+          {
+            level: change.level,
+            levelHistory: change.levelHistory,
+            rememberedLevels: change.rememberedLevels,
+            playState,
+          },
+          {
+            path: logCollectionPath(character),
+            entry: {
+              ...change.log,
+              text: change.log.text.slice(0, 300),
+              detail: change.log.detail?.slice(0, 500) ?? null,
+              authorId: uid,
+              characterId: character.id,
+              characterName: character.name,
+            },
+          },
+        ),
+      );
+      return null;
+    } catch (error) {
+      this.character.set(character);
+      this.state.set({ ...this.state()!, resources: stateBefore.resources });
+      return `Couldn't change the level: ${reportWriteError('Changing the level', error)}`;
     }
   }
 

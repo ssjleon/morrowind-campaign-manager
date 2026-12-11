@@ -18,20 +18,41 @@ export function schoolAttribute(spell: Spell, schools: readonly SpellSchoolInfo[
 }
 
 /**
+ * What else a school adds to spell hit rolls and Save DCs: expertise in the school doubles
+ * the proficiency bonus (Classes, "How classes work": "For a magic school it applies to the
+ * hit roll and your Spell Save DC"), and the Mage's School Focus adds +1 (+2 when raised).
+ */
+export interface SchoolExtras {
+  expertise?: boolean;
+  focus?: number;
+}
+
+/** The proficiency part: Prof, doubled as "Expertise", or 0 when not proficient. */
+function profPart(proficient: boolean, prof: number, extras: SchoolExtras): RollPart {
+  if (!proficient) return { label: 'Prof', value: 0 };
+  return extras.expertise
+    ? { label: 'Expertise', value: prof * 2 }
+    : { label: 'Prof', value: prof };
+}
+
+/**
  * Spell hit roll: d20 + the school's attribute mod + proficiency bonus (if proficient in
- * the school) + fatigue band mod + racial school bonus (Basic Rules, Spell Casting).
+ * the school; doubled with expertise) + School Focus + fatigue band mod + racial school bonus
+ * (Basic Rules, Spell Casting).
  */
 export function spellHitParts(
   spell: Spell,
   attribute: AttributeId,
   ctx: RollContext,
   proficient: boolean,
+  extras: SchoolExtras = {},
 ): RollPart[] {
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
     [
       { label: abbr, value: ctx.mods[attribute] },
-      { label: 'Prof', value: proficient ? ctx.proficiencyBonus : 0 },
+      profPart(proficient, ctx.proficiencyBonus, extras),
+      { label: 'School Focus', value: extras.focus ?? 0 },
       { label: 'Racial', value: racialSkillBonus(ctx.modifiers, spell.school) },
       fatiguePart(ctx.fatigueMod),
     ],
@@ -40,21 +61,24 @@ export function spellHitParts(
 }
 
 /**
- * Spell Save DC = 8 + proficiency bonus (if proficient in the school) + the school's
- * attribute mod (Basic Rules, Spell Casting). Racial school bonuses go to the hit roll only.
+ * Spell Save DC = 8 + proficiency bonus (if proficient in the school; doubled with expertise)
+ * + the school's attribute mod + School Focus (Basic Rules, Spell Casting). Racial school
+ * bonuses go to the hit roll only.
  */
 export function spellSaveDCParts(
   attribute: AttributeId,
   attributeMod: number,
   proficiencyBonus: number,
   proficient: boolean,
+  extras: SchoolExtras = {},
 ): RollPart[] {
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
     [
       { label: 'Base', value: 8 },
-      { label: 'Prof', value: proficient ? proficiencyBonus : 0 },
+      profPart(proficient, proficiencyBonus, extras),
       { label: abbr, value: attributeMod },
+      { label: 'School Focus', value: extras.focus ?? 0 },
     ],
     ['Base', abbr],
   );

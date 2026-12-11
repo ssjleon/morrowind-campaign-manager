@@ -121,3 +121,40 @@ describe('proficiencySources', () => {
     }
   });
 });
+
+describe('proficiencies from the level history', () => {
+  const bard = cls('bard');
+  const tale = (name: string) => bard.tales!.find((t) => t.name === name)!;
+
+  it("tale grants: Loremaster's Lore expertise, Road-Hardened's Restoration and Survival", () => {
+    const p = proficiencySources(
+      input({ cls: bard, level: 6, tales: [tale('Loremaster'), tale('Pilgrim: Road-Hardened')] }),
+    );
+    expect(p.expertise.find((e) => e.value === 'lore')!.sources).toEqual(['Loremaster (tale)']);
+    expect(p.schools.find((s) => s.value === 'Restoration')!.sources).toEqual([
+      'Pilgrim: Road-Hardened (tale)',
+    ]);
+    expect(p.skills.some((s) => s.value === 'survival')).toBe(true);
+  });
+
+  it("feature expertise (Fence's Eye) is listed with its source", () => {
+    const p = proficiencySources(
+      input({
+        cls: cls('thief'),
+        level: 10,
+        featureExpertise: [{ value: 'security', source: "Fence's Eye (Thief)" }],
+      }),
+    );
+    expect(p.expertise).toEqual([{ value: 'security', sources: ["Fence's Eye (Thief)"] }]);
+  });
+
+  it('the specialty grants count only from level 3', () => {
+    const battlemage = sub('mage', 'battlemage');
+    expect(
+      proficiencies(input({ cls: cls('mage'), subclass: battlemage, level: 2 })).armor,
+    ).toEqual([]);
+    expect(
+      proficiencies(input({ cls: cls('mage'), subclass: battlemage, level: 3 })).armor,
+    ).toEqual(['Heavy']);
+  });
+});

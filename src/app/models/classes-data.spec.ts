@@ -1,7 +1,14 @@
 import classesJson from '../../../public/data/classes.json';
 import skillsJson from '../../../public/data/skills.json';
 import spellsJson from '../../../public/data/spells.json';
-import { ClassesData, SkillsData, SpellsData, WeaponProficiency } from '.';
+import {
+  CharacterClass,
+  ClassesData,
+  ClassFeature,
+  SkillsData,
+  SpellsData,
+  WeaponProficiency,
+} from '.';
 
 // Checks the structured fields in classes.json against the rulebook text stored next to
 // them (proficiencies.skills / .magic), so the two can't drift apart.
@@ -230,5 +237,147 @@ describe('classes.json armor proficiencies and subclass grants', () => {
     expect(g.schoolTrack).toBe(track);
     // A track exactly when schools are granted.
     expect(Boolean(g.schools?.length)).toBe(Boolean(track));
+  });
+});
+
+describe('classes.json level choices', () => {
+  const data = classesJson as ClassesData;
+  const skillIds = new Set(skills.map((s) => s.id));
+  const shoutIds = new Set(data.shouts.map((s) => s.id));
+  /** Wording that asks the player to pick something. */
+  const CHOICE_TEXT =
+    /\bchoose\b|of your choice|your choice|\bpick\b|learn (one|two) (more )?\w* ?shouts?|expertise in (one|two)/i;
+
+  type Owner = { name: string; features: ClassFeature[] };
+  const owners: [string, CharacterClass, Owner][] = classes.flatMap((c) => [
+    [c.name, c, c] as [string, CharacterClass, Owner],
+    ...c.subclasses.map((s) => [`${c.name} › ${s.name}`, c, s] as [string, CharacterClass, Owner]),
+  ]);
+  const features = owners.flatMap(([label, cls, owner]) =>
+    owner.features.map((f) => [`${label}: ${f.name}`, cls, f] as const),
+  );
+
+  it.each(features)(
+    '%s: a feature that says "choose" has choice data or is a level 1 or in-play choice',
+    (_, cls, f) => {
+      if (!CHOICE_TEXT.test(f.text)) {
+        expect(f.choices).toBeUndefined();
+        return;
+      }
+      const levelOne = f.level === 1 && !!cls.levelOneChoice;
+      expect(Boolean(f.choices?.length) || f.inPlayChoice === true || levelOne).toBe(true);
+    },
+  );
+
+  it.each(features)('%s: choice ids are unique and options resolve', (_, cls, f) => {
+    for (const choice of f.choices ?? []) {
+      expect(choice.id).toMatch(/^[a-z0-9-]+$/);
+      if (choice.kind === 'expertise' && Array.isArray(choice.options)) {
+        for (const id of choice.options) expect(skillIds.has(id)).toBe(true);
+      }
+      if (choice.kind === 'schoolFocus') expect(cls.magicSchools.length).toBeGreaterThan(0);
+    }
+    if (f.grantsShout) expect(shoutIds.has(f.grantsShout)).toBe(true);
+  });
+
+  it('choice ids are unique across the whole file', () => {
+    const ids = features.flatMap(([, , f]) => (f.choices ?? []).map((c) => c.id));
+    expect(new Set(ids).size).toBe(ids.length);
+  });
+
+  it('counts match the text: "two" picks two, "one" picks one', () => {
+    for (const [, , f] of features) {
+      for (const choice of f.choices ?? []) {
+        if (choice.kind !== 'expertise' && choice.kind !== 'school' && choice.kind !== 'shout')
+          continue;
+        const words =
+          choice.kind === 'expertise'
+            ? /expertise in (two|one|\w+)/i.exec(f.text)?.[1]
+            : choice.kind === 'shout'
+              ? /learn (two|one)/i.exec(f.text)?.[1]
+              : /(two|one|second) (?:\w+ )?schools?|(one) other school|(second) extra school/i
+                  .exec(f.text)
+                  ?.slice(1)
+                  .find(Boolean);
+        const expected = words === 'two' ? 2 : 1;
+        // Fence's Eye: "two more skills"; Cover Identity / Pathfinder: "one of them".
+        const count =
+          choice.kind === 'expertise' && /expertise in two (more )?skills/i.test(f.text)
+            ? 2
+            : expected;
+        expect(choice.count, `${f.name}`).toBe(count);
+      }
+    }
+  });
+
+  it('the book: every choice feature from level 2 up', () => {
+    const list = features
+      .filter(([, , f]) => f.choices?.length)
+      .map(([label, , f]) => `${label} (${f.level}): ${f.choices!.map((c) => c.kind).join('+')}`);
+    expect(list).toEqual([
+      'Mage: School Focus (5): schoolFocus',
+      'Mage: School Focus (2) (13): schoolFocus',
+      'Mage › Wizard: Arcane Devotion (3): school',
+      'Mage › Wizard: Spell Mastery (17): spellMastery',
+      "Thief: Fence's Eye (10): expertise",
+      "Barbarian › Tongue: Thu'um (3): shout",
+      'Barbarian › Tongue: War Cry (6): shout',
+      'Barbarian › Tongue: Two Words (9): shout',
+      'Barbarian › Tongue: Voice of the Warrior (11): shout',
+      'Barbarian › Tongue: Three Words (14): shout',
+      'Barbarian › Tongue: Call of Valor (17): shout',
+      'Bard: Learned (10): expertise+school',
+      'Bard: Learned (2) (15): school',
+      'Assassin › Agent: Cover Identity (3): expertise',
+      'Monk › Graybeard: Way of the Voice (3): shout',
+      "Monk › Graybeard: Kynareth's Breath (6): shout",
+      'Monk › Graybeard: Two Words (9): shout',
+      'Monk › Graybeard: Calm of the Mountain (11): shout',
+      'Monk › Graybeard: Three Words (14): shout',
+      'Monk › Graybeard: Bend Will (17): shout',
+      'Archer › Scout: Pathfinder (3): expertise',
+    ]);
+  });
+
+  it('shouts: two at 3, then one at 6, 9, 11, 14 and 17, plus the granted one', () => {
+    for (const [cls, sub, granted] of [
+      ['barbarian', 'tongue', 'call-of-valor'],
+      ['monk', 'graybeard', 'bend-will'],
+    ]) {
+      const s = classes.find((c) => c.id === cls)!.subclasses.find((x) => x.id === sub)!;
+      const counts = s.features.flatMap((f) =>
+        (f.choices ?? []).map((c) => [f.level, c.kind === 'shout' ? c.count : 0]),
+      );
+      expect(counts).toEqual([
+        [3, 2],
+        [6, 1],
+        [9, 1],
+        [11, 1],
+        [14, 1],
+        [17, 1],
+      ]);
+      expect(s.features.find((f) => f.level === 17)!.grantsShout).toBe(granted);
+    }
+  });
+
+  it('Bard tales: levels, the grants of Loremaster and Pilgrim: Road-Hardened', () => {
+    const bard = classes.find((c) => c.id === 'bard')!;
+    expect(bard.tales!.every((t) => [3, 6, 9, 11, 14, 17].includes(t.level))).toBe(true);
+    for (const t of bard.tales!) {
+      if (CHOICE_TEXT.test(t.text)) expect(t.inPlayChoice).toBe(true);
+    }
+    expect(bard.tales!.find((t) => t.name === 'Loremaster')!.grants).toEqual({
+      expertise: ['lore'],
+    });
+    expect(bard.tales!.find((t) => t.name === 'Pilgrim: Road-Hardened')!.grants).toEqual({
+      schools: ['Restoration'],
+      schoolTrack: 'Half',
+      skills: ['survival'],
+    });
+  });
+
+  it('Arcane Devotion adds 2 × level to base magicka', () => {
+    const wizard = classes.find((c) => c.id === 'mage')!.subclasses.find((s) => s.id === 'wizard')!;
+    expect(wizard.features.find((f) => f.name === 'Arcane Devotion')!.magickaPerLevel).toBe(2);
   });
 });

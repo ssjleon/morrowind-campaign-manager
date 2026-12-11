@@ -4,8 +4,12 @@
  * - `knownSpellIds: string[]` (before the character sheet) becomes `knownSpells`, all
  *   counted as starting spells (only starting spells could be known then).
  * - Missing play-state fields get their defaults.
+ * - `subclassId`, `bardTales`, `attributeScoreImprovements` and `healthRolls` (before
+ *   levelling, always empty: nobody could level) are dropped; `levelHistory` and
+ *   `rememberedLevels` default to {}.
  *
- * The next save writes the new shape (and removes `knownSpellIds`), see SheetStore.
+ * The next save writes the new shape (and removes `knownSpellIds`), see SheetStore; the
+ * first level change removes the four old level fields (CharacterBackend.saveLevel).
  */
 import { KnownSpell, PlayState } from './character.model';
 
@@ -28,7 +32,14 @@ export function defaultPlayState(): PlayState {
  */
 export function normalizeCharacter<T extends Record<string, unknown>>(data: T): T {
   if (data['status'] === 'draft') return data;
-  const { knownSpellIds, ...rest } = data as Record<string, unknown>;
+  const {
+    knownSpellIds,
+    subclassId: _subclassId,
+    bardTales: _bardTales,
+    attributeScoreImprovements: _improvements,
+    healthRolls: _healthRolls,
+    ...rest
+  } = data as Record<string, unknown>;
   const defaults = defaultPlayState();
   const knownSpells: KnownSpell[] = Array.isArray(rest['knownSpells'])
     ? (rest['knownSpells'] as KnownSpell[])
@@ -45,5 +56,7 @@ export function normalizeCharacter<T extends Record<string, unknown>>(data: T): 
     notes: rest['notes'] ?? defaults.notes,
     learnedIngredientEffects: rest['learnedIngredientEffects'] ?? defaults.learnedIngredientEffects,
     weaponPoisons: rest['weaponPoisons'] ?? defaults.weaponPoisons,
+    levelHistory: rest['levelHistory'] ?? {},
+    rememberedLevels: rest['rememberedLevels'] ?? {},
   } as unknown as T;
 }

@@ -17,7 +17,27 @@ describe('normalizeCharacter', () => {
       notes: '',
       learnedIngredientEffects: {},
       weaponPoisons: {},
+      levelHistory: {},
+      rememberedLevels: {},
     });
+  });
+
+  it('drops the level fields from before levelling and adds an empty level history', () => {
+    const old = {
+      status: 'active',
+      level: 1,
+      subclassId: null,
+      bardTales: [],
+      attributeScoreImprovements: [],
+      healthRolls: [],
+      knownSpells: [],
+    };
+    const result = normalizeCharacter(old);
+    expect(Object.keys(result)).not.toContain('subclassId');
+    expect(Object.keys(result)).not.toContain('bardTales');
+    expect(Object.keys(result)).not.toContain('attributeScoreImprovements');
+    expect(Object.keys(result)).not.toContain('healthRolls');
+    expect(result).toMatchObject({ level: 1, levelHistory: {}, rememberedLevels: {} });
   });
 
   it('keeps a current document as it is', () => {
@@ -31,6 +51,8 @@ describe('normalizeCharacter', () => {
       notes: 'Owes Caius 20 gold',
       learnedIngredientEffects: { 'alit-hide': [0, 3] },
       weaponPoisons: {},
+      levelHistory: {},
+      rememberedLevels: {},
     };
     expect(normalizeCharacter(current)).toEqual(current);
   });

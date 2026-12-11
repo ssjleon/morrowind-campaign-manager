@@ -37,10 +37,33 @@ export const CREATION_STEPS = [
 ] as const;
 export type CreationStep = (typeof CREATION_STEPS)[number];
 
-/** An attribute score improvement taken at level 4, 8, 12, 16 or 20. */
-export type AttributeScoreImprovement =
-  | { level: number; kind: 'single'; attribute: AttributeId } // +2 to one attribute
-  | { level: number; kind: 'pair'; attributes: [AttributeId, AttributeId] }; // +1 to two different
+/** An Attribute Score Improvement as picked: +2 to one attribute, or +1 to two different. */
+export type AsiChoice =
+  | { kind: 'single'; attribute: AttributeId }
+  | { kind: 'pair'; attributes: [AttributeId, AttributeId] };
+
+/** An attribute score improvement with the level it was taken at (4, 8, 12, 16 or 20). */
+export type AttributeScoreImprovement = AsiChoice & { level: number };
+
+/**
+ * What the player picked at one level from 2 up (Character.levelHistory). Every key is
+ * always present (Firestore has no undefined): null / {} when the level asks for nothing.
+ */
+export interface LevelEntry {
+  /** The hit die for this level, the die value only; the rules add the Endurance mod. */
+  health: Roll;
+  /** Levels 4, 8, 12, 16 and 20. */
+  asi: AsiChoice | null;
+  /** Level 3, every class but the Bard. */
+  subclassId: string | null;
+  /** Bard, levels 3, 6, 9, 11, 14, 17 and 19: the tale's name. */
+  tale: string | null;
+  /** Feature choices (FeatureChoice.id in classes.json) -> the picked ids. */
+  choices: Record<string, string[]>;
+}
+
+/** Level history keys: "2" ... "20". */
+export type LevelKey = `${number}`;
 
 /** Current (not maximum) resources: these change during play and must be saved. */
 export interface CurrentResources {
@@ -178,27 +201,30 @@ export interface Character extends PlayState {
   classId: string;
   /** Warrior and Archer: the Fighting Style's name, picked at level 1; otherwise null. */
   fightingStyle: string | null;
-  /** Picked at level 3; null before that, and always null for Bards. */
-  subclassId: string | null;
-  /** Bard only: names of the tales picked at levels 3, 6, 9, 11, 14, 17 and 19. */
-  bardTales: string[];
 
+  /** 1-20. The DM decides when it changes (milestones); the player sets it on the sheet. */
   level: number;
+  /**
+   * What was picked at each level from 2 to `level` (keys "2" ... "<level>", exactly). The
+   * subclass, tales, ASIs, health rolls and feature choices all come from here
+   * (rules/levels.ts), so levelling down removes them. Level 1 health is not rolled (hit die
+   * maximum + Endurance mod + Strength mod), so level 1 has no entry.
+   */
+  levelHistory: Record<string, LevelEntry>;
+  /**
+   * Entries of levels removed by levelling down (keys always above `level`), offered again
+   * when the character levels up through those levels.
+   */
+  rememberedLevels: Record<string, LevelEntry>;
   /** Scores as rolled (4d6 drop lowest), before race, birthsign, class and ASI bonuses. */
   baseAttributes: Record<AttributeId, AttributeRoll>;
-  attributeScoreImprovements: AttributeScoreImprovement[];
-  /**
-   * One hit die roll per level after 1: index 0 is level 2, index 1 is level 3, and so on.
-   * The die value only; the rules engine adds the Endurance mod. Level 1 health is not
-   * rolled (hit die maximum + Endurance mod + Strength mod), so it has no entry here.
-   */
-  healthRolls: Roll[];
   /** Skill ids picked from the class's "plus N of" list. */
   chosenSkillProficiencies: string[];
-  /** Skill ids with expertise (Thief at level 1). */
+  /** Skill ids with expertise (Thief at level 1; later expertise is in levelHistory). */
   expertiseSkillIds: string[];
 
   knownSpells: KnownSpell[];
+  /** Shouts learned outside levelling (a word wall, a master); level picks are in levelHistory. */
   knownShoutIds: string[];
 
   gold: number;

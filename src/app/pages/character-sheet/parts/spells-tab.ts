@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { formatParts } from '../../../rules/roll-parts';
 import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
-import { castSpell } from '../logic/actions';
+import { castFree, castSpell } from '../logic/actions';
 import { SpellView } from '../logic/derive';
 import {
   emptySpellListFilters,
@@ -108,6 +108,21 @@ export { damageLabel };
               @if (s.castProblem) {
                 <p status class="problem">{{ s.castProblem }}</p>
               }
+              @if (s.mastery === 'free') {
+                <p status class="note mastery">Spell Mastery: costs you no magicka</p>
+              }
+              @if (s.freeCast; as free) {
+                <p status class="note mastery">
+                  Spell Mastery: free once per short rest
+                  <app-roll-button
+                    variant="action"
+                    text="Cast free"
+                    [label]="'Cast ' + s.spell.name + ' without magicka'"
+                    [blocked]="free.available ? null : free.problem"
+                    [run]="castFreeRun(s)"
+                  />
+                </p>
+              }
               @if (s.known.source === 'bought') {
                 <p class="note">Bought for {{ s.known.pricePaid ?? '?' }} gold</p>
               } @else if (s.known.source === 'added') {
@@ -210,6 +225,12 @@ export { damageLabel };
     .note {
       margin: $space-1 0;
     }
+    .mastery {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: $space-2;
+    }
     .problem {
       margin: $space-1 0 0;
       font-size: $font-size-small;
@@ -261,14 +282,18 @@ export class SpellsTab {
     return () => this.castNow(s);
   }
 
-  private castNow(s: SpellView): RollOutcome {
+  protected castFreeRun(s: SpellView) {
+    return () => this.castNow(s, true);
+  }
+
+  private castNow(s: SpellView, free = false): RollOutcome {
     const title = `Cast ${s.spell.name}`;
     const state = this.store.state();
     const view = this.store.view();
     if (!state || !view) return refusal(title, 'The sheet is still loading');
     // Use the latest numbers, not the ones the button was drawn with.
     const current = view.spells.find((v) => v.spell.id === s.spell.id) ?? s;
-    const result = castSpell(state, view, current);
+    const result = free ? castFree(state, current) : castSpell(state, view, current);
     const problem = this.store.apply(result);
     if (problem || !('log' in result)) return refusal(title, problem ?? '');
 

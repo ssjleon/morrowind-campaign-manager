@@ -14,6 +14,7 @@ import {
   CreationChoices,
   InventoryItem,
   ItemsData,
+  LevelEntry,
   RulesData,
   WeaponsData,
   WithId,
@@ -29,6 +30,7 @@ export const sheetData: SheetData = {
   armor: armorJson as ArmorData,
   rules: rulesJson as unknown as RulesData,
   casterTracks: (classesJson as unknown as ClassesData).casterTracks,
+  shouts: (classesJson as unknown as ClassesData).shouts,
 };
 
 /**
@@ -46,6 +48,29 @@ export function testCharacter(
     updatedAt: new Date('2026-01-01'),
     ...overrides,
   };
+}
+
+/**
+ * A level history up to `level` (keys "2" ... "<level>"): average health rolls, and `picks`
+ * merged into the entries by level, e.g. { 3: { subclassId: 'wizard' }, 4: { asi } }.
+ */
+export function historyTo(
+  level: number,
+  picks: Record<number, Partial<LevelEntry>> = {},
+  health = 5,
+): Record<string, LevelEntry> {
+  const history: Record<string, LevelEntry> = {};
+  for (let l = 2; l <= level; l++) {
+    history[String(l)] = {
+      health: { method: 'manual', value: health },
+      asi: null,
+      subclassId: null,
+      tale: null,
+      choices: {},
+      ...picks[l],
+    };
+  }
+  return history;
 }
 
 /** A Nord Warrior born under The Warrior (Warwyrd 3), Sword and Board. */

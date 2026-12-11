@@ -216,7 +216,8 @@
             {
               "level": 11,
               "name": "Charged Steel",
-              "text": "Once per turn when you hit with a weapon, you can add 1d8 fire, frost or shock damage (your choice). Uses equal to your proficiency bonus per long rest."
+              "text": "Once per turn when you hit with a weapon, you can add 1d8 fire, frost or shock damage (your choice). Uses equal to your proficiency bonus per long rest.",
+              "inPlayChoice": true
             },
             {
               "level": 14,
@@ -312,7 +313,8 @@
             {
               "level": 11,
               "name": "Disarming Strike",
-              "text": "When you hit a creature with a power attack, you can choose to disarm it instead of the power attack's usual effect: it must pass a Strength saving throw or drop one weapon or object it is holding, which lands 10 ft away. The DC is 8 + proficiency + your blade's governing attribute mod: Strength for a long blade, Speed for a short blade."
+              "text": "When you hit a creature with a power attack, you can choose to disarm it instead of the power attack's usual effect: it must pass a Strength saving throw or drop one weapon or object it is holding, which lands 10 ft away. The DC is 8 + proficiency + your blade's governing attribute mod: Strength for a long blade, Speed for a short blade.",
+              "inPlayChoice": true
             },
             {
               "level": 14,
@@ -406,7 +408,13 @@
         {
           "level": 5,
           "name": "School Focus",
-          "text": "Choose a school. You gain +1 to hit and to your Spell Save DC with it."
+          "text": "Choose a school. You gain +1 to hit and to your Spell Save DC with it.",
+          "choices": [
+            {
+              "id": "school-focus",
+              "kind": "schoolFocus"
+            }
+          ]
         },
         {
           "level": 7,
@@ -421,7 +429,13 @@
         {
           "level": 13,
           "name": "School Focus (2)",
-          "text": "Choose a second school for School Focus, or raise your first to +2."
+          "text": "Choose a second school for School Focus, or raise your first to +2.",
+          "choices": [
+            {
+              "id": "school-focus-2",
+              "kind": "schoolFocus"
+            }
+          ]
         },
         {
           "level": 15,
@@ -530,7 +544,8 @@
             {
               "level": 11,
               "name": "Temple's Mercy",
-              "text": "As an action, restore Health equal to 5 × your level, split as you choose among creatures within 30 ft. Once per long rest."
+              "text": "As an action, restore Health equal to 5 × your level, split as you choose among creatures within 30 ft. Once per long rest.",
+              "inPlayChoice": true
             },
             {
               "level": 14,
@@ -559,12 +574,23 @@
             {
               "level": 3,
               "name": "Arcane Devotion",
-              "text": "Choose two schools of magic: you gain expertise in them (your devoted schools). Your maximum magicka increases by 2 × your level; this counts as part of your base pool, so racial and birthsign bonuses apply to it."
+              "text": "Choose two schools of magic: you gain expertise in them (your devoted schools). Your maximum magicka increases by 2 × your level; this counts as part of your base pool, so racial and birthsign bonuses apply to it.",
+              "choices": [
+                {
+                  "id": "arcane-devotion",
+                  "kind": "school",
+                  "count": 2,
+                  "options": "any",
+                  "effect": "expertise"
+                }
+              ],
+              "magickaPerLevel": 2
             },
             {
               "level": 6,
               "name": "Overcharge",
-              "text": "When you cast a spell from a devoted school, you can pay half its magicka cost again (round up) to overcharge it. A damaging spell rolls one extra damage die; any other spell either lasts twice as long or has +2 to its Spell Save DC, your choice."
+              "text": "When you cast a spell from a devoted school, you can pay half its magicka cost again (round up) to overcharge it. A damaging spell rolls one extra damage die; any other spell either lasts twice as long or has +2 to its Spell Save DC, your choice.",
+              "inPlayChoice": true
             },
             {
               "level": 9,
@@ -574,7 +600,8 @@
             {
               "level": 11,
               "name": "Sculpt Spells",
-              "text": "When you cast a spell that affects an area, choose up to 1 + your Intelligence mod creatures you can see. They are unaffected by it."
+              "text": "When you cast a spell that affects an area, choose up to 1 + your Intelligence mod creatures you can see. They are unaffected by it.",
+              "inPlayChoice": true
             },
             {
               "level": 14,
@@ -584,7 +611,13 @@
             {
               "level": 17,
               "name": "Spell Mastery",
-              "text": "Choose one Apprentice spell and one Journeyman spell from your devoted schools. You can cast the Apprentice spell without spending magicka, and the Journeyman spell without spending magicka once per short rest. Both still count as your magic action."
+              "text": "Choose one Apprentice spell and one Journeyman spell from your devoted schools. You can cast the Apprentice spell without spending magicka, and the Journeyman spell without spending magicka once per short rest. Both still count as your magic action.",
+              "choices": [
+                {
+                  "id": "spell-mastery",
+                  "kind": "spellMastery"
+                }
+              ]
             },
             {
               "level": 19,
@@ -684,7 +717,15 @@
         {
           "level": 10,
           "name": "Fence's Eye",
-          "text": "You gain expertise in two more skills. You always know an item's true price, and you can sell stolen goods at full price to a fence."
+          "text": "You gain expertise in two more skills. You always know an item's true price, and you can sell stolen goods at full price to a fence.",
+          "choices": [
+            {
+              "id": "fences-eye",
+              "kind": "expertise",
+              "count": 2,
+              "options": "proficient"
+            }
+          ]
         },
         {
           "level": 13,
@@ -935,7 +976,8 @@
         {
           "level": 18,
           "name": "Unending Fury",
-          "text": "Battle Fury only ends early if you fall unconscious or choose to end it, and its damage bonus becomes +4."
+          "text": "Battle Fury only ends early if you fall unconscious or choose to end it, and its damage bonus becomes +4.",
+          "inPlayChoice": true
         }
       ],
       "subclassTitle": "Barbarian Paths",
@@ -1045,32 +1087,81 @@
             {
               "level": 3,
               "name": "Thu'um",
-              "text": "You learn two shouts from the Tongue list and can speak one word of power. You can shout while under Battle Fury, since a shout is not a spell."
+              "text": "You learn two shouts from the Tongue list and can speak one word of power. You can shout while under Battle Fury, since a shout is not a spell.",
+              "choices": [
+                {
+                  "id": "tongue-thuum",
+                  "kind": "shout",
+                  "count": 2,
+                  "list": "Tongue"
+                }
+              ]
             },
             {
               "level": 6,
               "name": "War Cry",
-              "text": "You learn one more Tongue shout. While furious, you can shout one-word shouts as a bonus action."
+              "text": "You learn one more Tongue shout. While furious, you can shout one-word shouts as a bonus action.",
+              "choices": [
+                {
+                  "id": "tongue-war-cry",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Tongue"
+                }
+              ]
             },
             {
               "level": 9,
               "name": "Two Words",
-              "text": "You can now speak two words of power, and you learn one more Tongue shout."
+              "text": "You can now speak two words of power, and you learn one more Tongue shout.",
+              "choices": [
+                {
+                  "id": "tongue-two-words",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Tongue"
+                }
+              ]
             },
             {
               "level": 11,
               "name": "Voice of the Warrior",
-              "text": "You learn one more Tongue shout. Creatures have disadvantage on saving throws against your shouts on the turn you enter Battle Fury."
+              "text": "You learn one more Tongue shout. Creatures have disadvantage on saving throws against your shouts on the turn you enter Battle Fury.",
+              "choices": [
+                {
+                  "id": "tongue-voice-of-the-warrior",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Tongue"
+                }
+              ]
             },
             {
               "level": 14,
               "name": "Three Words",
-              "text": "You can now speak three words of power, and you learn one more Tongue shout."
+              "text": "You can now speak three words of power, and you learn one more Tongue shout.",
+              "choices": [
+                {
+                  "id": "tongue-three-words",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Tongue"
+                }
+              ]
             },
             {
               "level": 17,
               "name": "Call of Valor",
-              "text": "You learn one more Tongue shout, and also learn Call of Valor, which summons heroes of Sovngarde to fight beside you."
+              "text": "You learn one more Tongue shout, and also learn Call of Valor, which summons heroes of Sovngarde to fight beside you.",
+              "choices": [
+                {
+                  "id": "tongue-call-of-valor",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Tongue"
+                }
+              ],
+              "grantsShout": "call-of-valor"
             },
             {
               "level": 19,
@@ -1320,7 +1411,8 @@
             {
               "level": 11,
               "name": "Overcharge Item",
-              "text": "When you use a Used or Strikes enchantment, you can spend one extra use to overcharge it: its damage or healing dice are rolled twice, or its DC is +2, your choice."
+              "text": "When you use a Used or Strikes enchantment, you can spend one extra use to overcharge it: its damage or healing dice are rolled twice, or its DC is +2, your choice.",
+              "inPlayChoice": true
             },
             {
               "level": 14,
@@ -1427,7 +1519,22 @@
         {
           "level": 10,
           "name": "Learned",
-          "text": "You gain expertise in two skills, and can learn Novice and Apprentice spells from one other school as if you were proficient in it."
+          "text": "You gain expertise in two skills, and can learn Novice and Apprentice spells from one other school as if you were proficient in it.",
+          "choices": [
+            {
+              "id": "learned-expertise",
+              "kind": "expertise",
+              "count": 2,
+              "options": "proficient"
+            },
+            {
+              "id": "learned-school",
+              "kind": "school",
+              "count": 1,
+              "options": "notProficient",
+              "effect": "learned"
+            }
+          ]
         },
         {
           "level": 13,
@@ -1437,7 +1544,16 @@
         {
           "level": 15,
           "name": "Learned (2)",
-          "text": "Choose a second extra school for Learned."
+          "text": "Choose a second extra school for Learned.",
+          "choices": [
+            {
+              "id": "learned-2-school",
+              "kind": "school",
+              "count": 1,
+              "options": "notProficient",
+              "effect": "learned"
+            }
+          ]
         },
         {
           "level": 18,
@@ -1449,81 +1565,96 @@
       "subclasses": [],
       "talesIntro": "Bards have no subclass. At levels 3, 6, 9, 11, 14, 17 and 19 they pick one Tale from this list instead, building their own mix. A Tale with a level listed can only be picked at that level or later. The Pilgrim Tales are a way to bring Morrowind's Pilgrim class into the game without a separate class or subclass.",
       "tales": [
-        [
-          "Loremaster",
-          3,
-          "You gain expertise in Lore, and you can recall one useful fact about any creature, place or item once per short rest."
-        ],
-        [
-          "Silver Tongue",
-          3,
-          "Speechcraft and Mercantile checks with a disposition-based target roll twice and use the higher result."
-        ],
-        [
-          "Blade Dancer",
-          3,
-          "When you use Bardic Tale, you can make one weapon attack as part of the same bonus action."
-        ],
-        [
-          "Skald",
-          3,
-          "Your Bardic Tale can also add its die to an ally's damage roll."
-        ],
-        [
-          "Pilgrim: Seven Graces",
-          3,
-          "Once per long rest, at a shrine of the Temple or the Nine, you and your companions each gain a minor blessing: +1 to one attribute's checks until the next long rest."
-        ],
-        [
-          "Pilgrim: Road-Hardened",
-          3,
-          "You gain proficiency in Restoration (learning its spells on your Half caster track) and Survival, and travel does not cost you fatigue for a forced march."
-        ],
-        [
-          "Trader's Eye",
-          6,
-          "You buy for 10% less and sell for 10% more."
-        ],
-        [
-          "Enchanting Voice",
-          6,
-          "Illusion spells you cast with a saving throw have their Save DC raised by 1."
-        ],
-        [
-          "Pilgrim: Hospitality",
-          6,
-          "Temples, Imperial Cult shrines and travelling pilgrims will shelter and heal you and your party for free."
-        ],
-        [
-          "Battle Hymn",
-          9,
-          "As an action, give allies within 30 ft +1 to attack rolls for 1 minute. Once per short rest."
-        ],
-        [
-          "Master Enchanter",
-          9,
-          "Items you enchant gain one extra use, and you can recharge enchanted items with your own magicka: each magicka point you spend restores 3 charge."
-        ],
-        [
-          "Pilgrim: Saint's Path",
-          11,
-          "Once per long rest, cast any Restoration spell of Journeyman level or lower without spending magicka."
-        ],
-        [
-          "Countercharm",
-          11,
-          "As an action, you and allies within 30 ft have advantage on saving throws against charm and fear for 1 minute."
-        ],
-        [
-          "Peerless Skill",
-          14,
-          "Once per short rest, add your Tale die to one of your own checks without spending a use."
-        ],
-        [
-          "Mantle of Majesty",
-          17,
-          "As a bonus action, for 1 minute, creatures that try to attack you must pass a Personality saving throw or choose another target."
-        ]
+        {
+          "name": "Loremaster",
+          "level": 3,
+          "text": "You gain expertise in Lore, and you can recall one useful fact about any creature, place or item once per short rest.",
+          "grants": {
+            "expertise": [
+              "lore"
+            ]
+          }
+        },
+        {
+          "name": "Silver Tongue",
+          "level": 3,
+          "text": "Speechcraft and Mercantile checks with a disposition-based target roll twice and use the higher result."
+        },
+        {
+          "name": "Blade Dancer",
+          "level": 3,
+          "text": "When you use Bardic Tale, you can make one weapon attack as part of the same bonus action."
+        },
+        {
+          "name": "Skald",
+          "level": 3,
+          "text": "Your Bardic Tale can also add its die to an ally's damage roll."
+        },
+        {
+          "name": "Pilgrim: Seven Graces",
+          "level": 3,
+          "text": "Once per long rest, at a shrine of the Temple or the Nine, you and your companions each gain a minor blessing: +1 to one attribute's checks until the next long rest."
+        },
+        {
+          "name": "Pilgrim: Road-Hardened",
+          "level": 3,
+          "text": "You gain proficiency in Restoration (learning its spells on your Half caster track) and Survival, and travel does not cost you fatigue for a forced march.",
+          "grants": {
+            "schools": [
+              "Restoration"
+            ],
+            "schoolTrack": "Half",
+            "skills": [
+              "survival"
+            ]
+          }
+        },
+        {
+          "name": "Trader's Eye",
+          "level": 6,
+          "text": "You buy for 10% less and sell for 10% more."
+        },
+        {
+          "name": "Enchanting Voice",
+          "level": 6,
+          "text": "Illusion spells you cast with a saving throw have their Save DC raised by 1."
+        },
+        {
+          "name": "Pilgrim: Hospitality",
+          "level": 6,
+          "text": "Temples, Imperial Cult shrines and travelling pilgrims will shelter and heal you and your party for free."
+        },
+        {
+          "name": "Battle Hymn",
+          "level": 9,
+          "text": "As an action, give allies within 30 ft +1 to attack rolls for 1 minute. Once per short rest."
+        },
+        {
+          "name": "Master Enchanter",
+          "level": 9,
+          "text": "Items you enchant gain one extra use, and you can recharge enchanted items with your own magicka: each magicka point you spend restores 3 charge."
+        },
+        {
+          "name": "Pilgrim: Saint's Path",
+          "level": 11,
+          "text": "Once per long rest, cast any Restoration spell of Journeyman level or lower without spending magicka."
+        },
+        {
+          "name": "Countercharm",
+          "level": 11,
+          "text": "As an action, you and allies within 30 ft have advantage on saving throws against charm and fear for 1 minute."
+        },
+        {
+          "name": "Peerless Skill",
+          "level": 14,
+          "text": "Once per short rest, add your Tale die to one of your own checks without spending a use."
+        },
+        {
+          "name": "Mantle of Majesty",
+          "level": 17,
+          "text": "As a bonus action, for 1 minute, creatures that try to attack you must pass a Personality saving throw or choose another target.",
+          "inPlayChoice": true
+        }
       ]
     },
     {
@@ -1645,7 +1776,18 @@
             {
               "level": 3,
               "name": "Cover Identity",
-              "text": "You gain proficiency in Speechcraft and Mercantile, and expertise in one of them. You keep a second identity that holds up to anything but magic."
+              "text": "You gain proficiency in Speechcraft and Mercantile, and expertise in one of them. You keep a second identity that holds up to anything but magic.",
+              "choices": [
+                {
+                  "id": "cover-identity",
+                  "kind": "expertise",
+                  "count": 1,
+                  "options": [
+                    "speechcraft",
+                    "mercantile"
+                  ]
+                }
+              ]
             },
             {
               "level": 6,
@@ -1992,32 +2134,82 @@
             {
               "level": 3,
               "name": "Way of the Voice",
-              "text": "You learn two shouts from the Graybeard list and can speak one word of power."
+              "text": "You learn two shouts from the Graybeard list and can speak one word of power.",
+              "choices": [
+                {
+                  "id": "graybeard-way-of-the-voice",
+                  "kind": "shout",
+                  "count": 2,
+                  "list": "Graybeard"
+                }
+              ]
             },
             {
               "level": 6,
               "name": "Kynareth's Breath",
-              "text": "You learn one more Graybeard shout. When your Voice is recovering, you can spend 3 fatigue as a bonus action to recover it one step faster: three words become 1d4 rounds, and 1d4 rounds become ready at the start of your next turn."
+              "text": "You learn one more Graybeard shout. When your Voice is recovering, you can spend 3 fatigue as a bonus action to recover it one step faster: three words become 1d4 rounds, and 1d4 rounds become ready at the start of your next turn.",
+              "choices": [
+                {
+                  "id": "graybeard-kynareths-breath",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Graybeard"
+                }
+              ]
             },
             {
               "level": 9,
               "name": "Two Words",
-              "text": "You can now speak two words of power, and you learn one more Graybeard shout."
+              "text": "You can now speak two words of power, and you learn one more Graybeard shout.",
+              "choices": [
+                {
+                  "id": "graybeard-two-words",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Graybeard"
+                }
+              ]
             },
             {
               "level": 11,
               "name": "Calm of the Mountain",
-              "text": "You learn one more Graybeard shout. You have advantage on saving throws against charm and fear, and your Unrelenting Force no longer harms creatures you choose."
+              "text": "You learn one more Graybeard shout. You have advantage on saving throws against charm and fear, and your Unrelenting Force no longer harms creatures you choose.",
+              "choices": [
+                {
+                  "id": "graybeard-calm-of-the-mountain",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Graybeard"
+                }
+              ],
+              "inPlayChoice": true
             },
             {
               "level": 14,
               "name": "Three Words",
-              "text": "You can now speak three words of power, and you learn one more Graybeard shout."
+              "text": "You can now speak three words of power, and you learn one more Graybeard shout.",
+              "choices": [
+                {
+                  "id": "graybeard-three-words",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Graybeard"
+                }
+              ]
             },
             {
               "level": 17,
               "name": "Bend Will",
-              "text": "You learn one more Graybeard shout, and also learn Bend Will, which bends stone, people and even dragons to your will."
+              "text": "You learn one more Graybeard shout, and also learn Bend Will, which bends stone, people and even dragons to your will.",
+              "choices": [
+                {
+                  "id": "graybeard-bend-will",
+                  "kind": "shout",
+                  "count": 1,
+                  "list": "Graybeard"
+                }
+              ],
+              "grantsShout": "bend-will"
             },
             {
               "level": 19,
@@ -2227,7 +2419,18 @@
             {
               "level": 3,
               "name": "Pathfinder",
-              "text": "You gain proficiency in Sneak and Survival, and expertise in one of them. You and your group cannot get lost by mundane means."
+              "text": "You gain proficiency in Sneak and Survival, and expertise in one of them. You and your group cannot get lost by mundane means.",
+              "choices": [
+                {
+                  "id": "pathfinder",
+                  "kind": "expertise",
+                  "count": 1,
+                  "options": [
+                    "sneak",
+                    "survival"
+                  ]
+                }
+              ]
             },
             {
               "level": 6,
@@ -2237,7 +2440,8 @@
             {
               "level": 9,
               "name": "Light Step",
-              "text": "You can use your full movement while sneaking, and you leave no tracks unless you choose to."
+              "text": "You can use your full movement while sneaking, and you leave no tracks unless you choose to.",
+              "inPlayChoice": true
             },
             {
               "level": 11,
