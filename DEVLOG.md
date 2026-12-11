@@ -1,7 +1,7 @@
 # Devlog
 
 ## Introduction
-These are notes about myy decisions and workflow throught this project. I had initially forgotten to add this file when I started but I was still keeping track of what i had done in a different notes file, only the first few days are revised from previous work, everything from 2026-12-08 onward is written here when it was developed. All of my commits on the repo coincide with this log.
+These are notes about my decisions and workflow throught this project. I had initially forgotten to add this file when I started but I was still keeping track of what I had done in a different notes file, only the first few days are revised from previous work, everything from 2026-12-08 onward is written here when it was developed. All of my commits on the repo coincide with this log.
 
 ## 2026-12-05: Setup
 
@@ -93,8 +93,8 @@ These are notes about myy decisions and workflow throught this project. I had in
 - Found why saving failed: my Firestore rules were so long that they hit Firebase's limit of 1,000 checks per request. Also, profiles were never created on sign-in, and the app hid the real errors.
 - Armory tab: all 1,225 items from my books, searchable and filterable, with - Buy (costs gold) or Add (free). Every one is logged. It includes 201 scrolls, one per spell.
 - Sheet fixes:
-Attributes now show Score, Mod and Check.
-Score improvements, subclass grants and weapon/armor skill proficiencies now apply.
+    - Attributes now show Score, Mod and Check.
+    core improvements, subclass grants and weapon/armor skill proficiencies now apply.
 Classes can't equip gear they aren't trained in.
 Added Passive Perception and Bargaining, skill groups, and a Conditions panel.
 
@@ -114,3 +114,61 @@ Added Passive Perception and Bargaining, skill groups, and a Conditions panel.
 **Stuck**
 
 My Classes book and Basic Rules disagree on using weapons you aren't proficient with. I decided to fix the Classes book because it has the wrong rule.
+
+## 2026-12-09 (evening): Compact sheet and Spellbook
+ 
+**Worked on**
+- Made the sheet more compact:
+  - AC shield, Initiative, hit dice and rests moved into the header.
+  - Attributes/Saving Throws and the skill groups became tabs.
+  - The fatigue band now sits next to Fortify.
+- Combat log and Initiative buttons moved into the header.
+- Spellbook page (public, with search and filters), with Buy/Add from a character, logged.
+- Spell rows coloured by school, using the same colours as my Spellbook.
+ 
+**Decisions**
+- All spells can always be bought or added. The DM decides at the table when that's allowed, and sees every purchase in the log.
+- Kept my class rule: caster track level and proficient schools decide what you can learn.
+- Bard's Learned: first I said its extra schools cast with proficiency, then changed my mind. They're for learning only, with no proficiency bonus when casting.
+ 
+**AI**
+- It got wrong: the AC number kept sitting too low in the shield. It was only fixed for good once the number was drawn inside the shield's SVG instead of positioned with CSS.
+- It found a gap in my data: subclasses that grant a school had no caster track stored.
+- The drawer buttons covered the tabs at tablet width; it spotted this in its own screenshots.
+ 
+## 2026-12-10: Enchanting, alchemy and poisons
+ 
+**Worked on**
+- Spell list search and pages, and a Proficiencies block showing where each proficiency comes from.
+- Enchanting your own items and scrolls with a soul gem, plus a Blank Parchment item (5 gold).
+- Alchemy:
+  - Ingredient effects stay hidden ("???") until you know them.
+  - Eating an ingredient teaches its first effect.
+  - Brewing potions.
+- Poisons on melee weapons, and Strikes enchantments spending charge automatically on a hit.
+- Inventory category tabs with search, scroll descriptions, and armor points shown next to the AC.
+ 
+**Decisions**
+- New rule: an enchantment can be scaled down from a spell you know (fewer or smaller dice, shorter duration), never above it, and then costs less charge. My Armory book needs this added.
+- An item's enchanting limit for weapons follows the material's damage bonus, which is the pattern my own table already uses.
+- A brewed potion is saved the moment it's made, so closing the tab can't be used to reroll a bad brew.
+- The Scroll of Hellfire stays an NPC ability, not an item.
+ 
+**AI**
+- It got wrong: recharging restored the soul's value as uses (600 uses from one gem) instead of charge. I noticed while testing.
+- It got wrong: the first capacity mapping used armor ratings for weapons. I corrected it to damage bonus.
+- It got wrong: my data export mislabelled two potions ("Fire Frost Shield"). Claude Code found it while planning.
+- The first plan had no way to put poison on a weapon, even though my Armory has rules for it. I pointed to the rule and it was added.
+ 
+**Stuck**
+- My books are now behind the app: the scaling rule, the parchment price and the extra materials in the capacity table need adding.
+ 
+## 2026-12-10 to 12-11: Problems on the live site
+ 
+**Stuck**
+- Signing in on the live site said "Something went wrong". The cause was Brave Shields blocking the sign-in, the same problem as the ad blocker on localhost. The app now says when a browser is blocking it.
+- The console was full of "AbortError" messages. Claude Code couldn't reproduce them and thinks one of my browser extensions causes them.
+- After deploying, my open tab broke, because it tried to load code files that no longer existed. Fixed with proper caching rules and an automatic reload when a new version is out.
+ 
+**AI**
+- Claude Code can't sign in to my account, so it can't test the live site. I have to click through everything myself after each change.
