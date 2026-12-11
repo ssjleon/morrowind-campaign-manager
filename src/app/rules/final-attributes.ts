@@ -69,3 +69,20 @@ export function finalAttributes(
     ]),
   ) as AttributeScores;
 }
+
+/**
+ * The normal scores (no damage or Fortify) at every level from 1 to `level`: index 0 is
+ * level 1, index i level i + 1, each with the improvements taken at or before it. Health and
+ * magicka add each level's own scores (an increase never reaches back to earlier levels).
+ */
+export function attributesByLevel(
+  base: AttributeScores,
+  modifiers: Modifier[],
+  favored: readonly AttributeId[],
+  improvements: readonly AttributeScoreImprovement[],
+  level: number,
+): AttributeScores[] {
+  return Array.from({ length: Math.max(1, level) }, (_, i) =>
+    finalAttributes(base, modifiers, favored, improvements, i + 1),
+  );
+}

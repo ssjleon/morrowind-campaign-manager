@@ -45,12 +45,26 @@ describe('maxMagicka', () => {
 
 describe('baseMagicka per level', () => {
   it('adds Int + Int mod for every level', () => {
-    expect(baseMagicka(16, 5)).toBe(5 * 19);
+    expect(baseMagicka([16, 16, 16, 16, 16])).toBe(5 * 19);
+  });
+
+  it('an Intelligence increase at level 8 (16 -> 18) counts from level 8 only', () => {
+    // Levels 1-7: 16 + 3 = 19 each; level 8: 18 + 4 = 22. Not 8 × 22 = 176.
+    const ints = [16, 16, 16, 16, 16, 16, 16, 18];
+    expect(baseMagicka(ints)).toBe(7 * 19 + 22);
+    expect(baseMagicka(ints)).toBe(155);
+    expect(baseMagicka(ints.slice(0, 7))).toBe(133);
+  });
+
+  it('every level is at least 1', () => {
+    expect(baseMagicka([1, 1, 3])).toBe(1 + 1 + 1);
   });
 
   it('Arcane Devotion: 2 × level more in the base pool, so percentages apply to it', () => {
     // Int 16 at level 3: 3 × 19 + 2 × 3 = 63; High Elf + The Mage (+200%) → 189.
-    expect(baseMagicka(16, 3, 2)).toBe(63);
-    expect(maxMagicka(baseMagicka(16, 3, 2), [...race('high-elf'), ...sign('the-mage')])).toBe(189);
+    expect(baseMagicka([16, 16, 16], 2)).toBe(63);
+    expect(
+      maxMagicka(baseMagicka([16, 16, 16], 2), [...race('high-elf'), ...sign('the-mage')]),
+    ).toBe(189);
   });
 });

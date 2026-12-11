@@ -292,8 +292,8 @@ describe('health per level', () => {
     expect(levelHealth(6, 2)).toBe(8);
     expect(levelHealth(1, -3)).toBe(1);
     // d8 Mage, End +1, Str 0: 8 + 1, then 5 + 1 and 1 - ... = at least 1 each.
-    expect(maxHealth('d8', 1, 0, [5, 2])).toBe(9 + 6 + 3);
-    expect(maxHealth('d8', -2, 0, [1, 1])).toBe(6 + 1 + 1);
+    expect(maxHealth('d8', [1, 1, 1], 0, [5, 2])).toBe(9 + 6 + 3);
+    expect(maxHealth('d8', [-2, -2, -2], 0, [1, 1])).toBe(6 + 1 + 1);
   });
 });
 

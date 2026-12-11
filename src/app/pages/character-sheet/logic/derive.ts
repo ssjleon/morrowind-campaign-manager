@@ -65,9 +65,9 @@ import {
 } from '../../../rules/conditions';
 import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
-import { finalAttributes } from '../../../rules/final-attributes';
+import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
 import { baseMagicka, maxMagicka } from '../../../rules/magicka';
-import { maxHealth } from '../../../rules/max-health';
+import { healthByLevel } from '../../../rules/max-health';
 import { movementWithLoad } from '../../../rules/movement';
 import {
   proficiencies,
@@ -273,6 +273,11 @@ export interface SheetView {
   subclass: Subclass | null;
   /** Everything the level history adds up to (rules/levels.ts). */
   levels: LevelState;
+  /**
+   * What each level adds to max health (index 0 = level 1), with the Endurance mod the
+   * character had at that level.
+   */
+  healthByLevel: number[];
   shouts: ShoutView[];
   sexLabel: string;
   level: number;
@@ -419,11 +424,31 @@ export function deriveSheet(
     }),
   );
 
-  // Pools: base maximums from the rules, then Fortify effects on top.
+  // Pools: base maximums from the rules, then Fortify effects on top. Every level adds to
+  // health and magicka with the score of that level (an ASI counts from the level it's
+  // taken, never before). Current damage, Drain and Fortify on an attribute recalculate the
+  // derived pools (Spellbook, Damage/Drain Attribute), so they shift every level's score by
+  // the same amount (attributeDamage and Fortify, as in effectiveAttribute).
+  const byLevel = attributesByLevel(
+    base,
+    modifiers,
+    cls.favoredAttributes,
+    levels.improvements,
+    level,
+  ).map((scores) => effectiveAttributes(scores, state.attributeDamage, state.effects));
+  const healthLevels = healthByLevel(
+    cls.hitDie,
+    byLevel.map((s) => attributeModifier(s.endurance)),
+    attributeModifier(byLevel[0].strength),
+    levels.healthRolls,
+  );
   const baseMax: Pools = {
-    health: maxHealth(cls.hitDie, mods.endurance, mods.strength, levels.healthRolls),
+    health: healthLevels.reduce((a, b) => a + b, 0),
     magicka: maxMagicka(
-      baseMagicka(current.intelligence, level, levels.magickaPerLevel),
+      baseMagicka(
+        byLevel.map((s) => s.intelligence),
+        levels.magickaPerLevel,
+      ),
       modifiers,
     ),
     fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
@@ -666,6 +691,7 @@ export function deriveSheet(
     birthsign,
     subclass,
     levels,
+    healthByLevel: healthLevels,
     shouts,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,

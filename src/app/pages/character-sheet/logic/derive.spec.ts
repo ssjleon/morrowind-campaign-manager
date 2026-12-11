@@ -1,3 +1,4 @@
+import { levelMagicka } from '../../../rules/magicka';
 import { FortifyEffect } from '../../../models';
 import { deriveSheet } from './derive';
 import {
@@ -350,16 +351,63 @@ describe('deriveSheet: everything follows the level history', () => {
     expect(five.proficiencyBonus).toBe(3);
     const end = (v: typeof five) => v.attributes.find((a) => a.id === 'endurance')!.normal;
     expect(end(five)).toBe(end(one) + 2);
-    // Four rolls of 5 + End mod each (End mod after the ASI).
-    const endMod = five.mods.endurance;
-    const strMod = five.mods.strength;
-    expect(five.pools.health.max).toBe(
-      Math.max(1, 8 + endMod + strMod) + 4 * Math.max(1, 5 + endMod),
-    );
+    // Levels 2-3 add 5 + the level 1 End mod, levels 4-5 5 + the mod after the ASI.
+    const endBefore = one.mods.endurance;
+    const endAfter = five.mods.endurance;
+    expect(endAfter).toBe(endBefore + 1);
+    const first = Math.max(1, 8 + endBefore + five.mods.strength);
+    expect(five.healthByLevel).toEqual([
+      first,
+      5 + endBefore,
+      5 + endBefore,
+      5 + endAfter,
+      5 + endAfter,
+    ]);
+    expect(five.pools.health.max).toBe(first + 2 * (5 + endBefore) + 2 * (5 + endAfter));
     expect(five.pools.magicka.max).toBeGreaterThan(one.pools.magicka.max * 4);
     expect(five.features.map((f) => f.name)).toContain('War Wizard');
     expect(five.features.map((f) => f.name)).toContain('School Focus');
     expect(five.hitDice.total).toBe(5);
+  });
+
+  it('an Endurance ASI at level 4 changes the health of levels 4 and up only', () => {
+    expect(at(4).healthByLevel.slice(0, 3)).toEqual(at(3).healthByLevel);
+    expect(at(4).healthByLevel[3]).toBe(at(3).healthByLevel[2] + 1);
+    expect(at(5).pools.health.max - at(4).pools.health.max).toBe(at(4).healthByLevel[3]);
+  });
+
+  it('an Intelligence ASI at level 8 changes magicka from level 8 on only', () => {
+    const history = historyTo(8, { 8: { asi: { kind: 'single', attribute: 'intelligence' } } });
+    const view = (level: number) => {
+      const c = testCharacter({}, { level, levelHistory: history });
+      return deriveSheet(c, stateOf(c), [], sheetData);
+    };
+    const one = view(1);
+    const seven = view(7);
+    const eight = view(8);
+    const int = one.attributes.find((a) => a.id === 'intelligence')!.normal;
+    expect(eight.attributes.find((a) => a.id === 'intelligence')!.normal).toBe(int + 2);
+    const percent = one.pools.magicka.baseMax / levelMagicka(int);
+    expect(seven.pools.magicka.baseMax).toBe(7 * levelMagicka(int) * percent);
+    expect(eight.pools.magicka.baseMax).toBe(
+      Math.floor((7 * levelMagicka(int) + levelMagicka(int + 2)) * percent),
+    );
+    // Not 8 × the new score's share.
+    expect(eight.pools.magicka.baseMax).toBeLessThan(8 * levelMagicka(int + 2) * percent);
+  });
+
+  it('attribute damage shifts every level by the same amount (Spellbook: recalculated)', () => {
+    const c = testCharacter({}, { level: 5, levelHistory: battlemage });
+    const plain = deriveSheet(c, stateOf(c), [], sheetData);
+    // Endurance −4 is −2 on every level's mod: −2 × 5 levels.
+    const hurt = deriveSheet(
+      c,
+      { ...stateOf(c), attributeDamage: { endurance: 4 } },
+      [],
+      sheetData,
+    );
+    expect(hurt.healthByLevel.slice(1)).toEqual(plain.healthByLevel.slice(1).map((h) => h - 2));
+    expect(hurt.pools.health.baseMax).toBe(plain.pools.health.baseMax - 10);
   });
 
   it('the same history read at level 2 has none of it (as after levelling down)', () => {

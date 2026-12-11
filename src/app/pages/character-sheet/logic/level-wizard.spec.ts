@@ -111,6 +111,19 @@ describe('levelling up, page by page', () => {
     expect(levelPage(inputOf(mage), list, 1).problems).toEqual([]);
   });
 
+  it('an Endurance ASI raises the health of its own level and later ones, not earlier', () => {
+    const asi = { kind: 'single' as const, attribute: 'endurance' as const };
+    const list = drafts(1, 4, { 3: { subclassId: 'healer' }, 4: { asi } });
+    const pages = list.map((_, i) => levelPage(inputOf(mage), list, i));
+    const end = view(mage).mods.endurance;
+    // Levels 2 and 3 use the level 1 mod; level 4 the mod after +2 Endurance.
+    expect(pages.map((p) => p.health.endMod)).toEqual([end, end, end + 1]);
+    const summary = levelUpResult(inputOf(mage), list);
+    if ('problem' in summary) throw new Error(summary.problem);
+    const after = view({ ...mage, level: 4, levelHistory: summary.levelHistory });
+    expect(after.healthByLevel.slice(1)).toEqual(pages.map((p) => p.health.total));
+  });
+
   it('an ASI never takes a score above 30', () => {
     const strong = testCharacter(
       {},

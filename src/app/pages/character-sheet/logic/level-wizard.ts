@@ -24,6 +24,7 @@ import {
 } from '../../../models';
 import { CatalogIndex } from '../../../rules/catalog';
 import {
+  asiBonus,
   asiProblem,
   asiText,
   ChoiceContext,
@@ -44,7 +45,10 @@ import {
   MAX_LEVEL,
   MIN_LEVEL,
 } from '../../../rules/levels';
+import { attributeModifier } from '../../../rules/attribute-modifier';
+import { ATTRIBUTE_MAX } from '../../../rules/final-attributes';
 import { levelHealth } from '../../../rules/max-health';
+import { effectiveAttribute } from '../../../rules/resources';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { averageRoll } from '../../../rules/rolls';
 import { formatBonus } from '../../../rules/roll-parts';
@@ -309,7 +313,17 @@ export function levelPage(
   };
 
   const sides = Number(cls.hitDie.slice(1));
-  const endMod = view.mods.endurance;
+  // The Endurance mod at this level: the score with this page's ASI (an increase counts
+  // from the level it's taken), with current damage and Fortify as on the sheet.
+  const endurance = view.attributes.find((a) => a.id === 'endurance')!;
+  const asiEndurance = draft.asi ? (asiBonus(draft.asi).endurance ?? 0) : 0;
+  const endMod = attributeModifier(
+    effectiveAttribute(
+      Math.min(ATTRIBUTE_MAX, endurance.normal + asiEndurance),
+      endurance.damage,
+      endurance.fortify,
+    ),
+  );
   const healthIssue = healthProblem(draft.health, cls.hitDie);
   const health: HealthSlotView = {
     die: cls.hitDie,
@@ -593,7 +607,7 @@ export function levelUpResult(
     .sort((a, b) => a - b)
     .map((level) => {
       const e = entries[String(level)];
-      const hp = levelHealth(e.health.value, after.mods.endurance);
+      const hp = after.healthByLevel[level - 1] ?? 0;
       const picks = pickTexts(input, level, levelHistory);
       return [
         `Level ${level}: hit die ${e.health.value} (${e.health.method}) → Health +${hp}`,
@@ -656,7 +670,7 @@ export function levelDownPlan(input: LevelInput, to: number): LevelDownPlan {
       level,
       features: featuresAt(cls, history, level).map((g) => `${g.feature.name} (${g.owner})`),
       choices: pickTexts(input, level, history),
-      health: entry ? levelHealth(entry.health.value, before.mods.endurance) : 0,
+      health: entry ? (before.healthByLevel[level - 1] ?? 0) : 0,
     });
   }
   const spellsTooHigh = after.spells
