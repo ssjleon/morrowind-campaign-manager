@@ -121,7 +121,7 @@ describe('exertions', () => {
   it('with a shield: Block (the Block skill roll) and Shield bash (1d4 + Str, light shield)', () => {
     const view = viewOf(c, [item('netch-leather-shield', { equipped: true })]);
     expect(view.exertions.map((e) => e.id)).toEqual(['sprint', 'leap', 'block', 'shieldBash']);
-    expect(view.block!.bash.dice).toEqual({ count: 1, sides: 4, modifier: 0 });
+    expect(view.block!.bash!.dice).toEqual({ count: 1, sides: 4, modifier: 0 });
     expect(view.block!.parts).toEqual(view.skills.find((s) => s.skill.id === 'block')!.parts);
   });
 });

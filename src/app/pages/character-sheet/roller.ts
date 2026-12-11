@@ -63,6 +63,8 @@ export interface D20Request {
    * reroll; Voice of the Emperor: succeed), for rolls of `attribute`.
    */
   followUpKind?: { kind: 'save' | 'check'; attribute: AttributeId | null };
+  /** A d20 below the floor counts as the floor (Master Thief). */
+  floor?: { value: number; label: string } | null;
 }
 
 /** A refusal shown in the popover instead of a roll. */
@@ -92,6 +94,7 @@ export class SheetRoller {
     const roll = rollD20(request.parts, this.random, {
       hit: request.hit,
       critMin: request.critMin,
+      floor: request.floor,
     });
     const flagText = roll.critical
       ? ' (critical hit!)'
@@ -122,14 +125,15 @@ export class SheetRoller {
               option.run ? option.run(critical) : this.rollDamage(baseTitle, option, critical),
           };
         }),
-        ...this.featureFollowUps(request, roll.total),
+        ...this.featureFollowUps(request, roll.total, roll.critical),
       ],
     };
   }
 
   /** Indomitable, Contingency, Voice of the Emperor... on a save or check result. */
-  private featureFollowUps(request: D20Request, total: number): FollowUp[] {
-    const on = request.followUpKind;
+  private featureFollowUps(request: D20Request, total: number, critical: boolean): FollowUp[] {
+    const on =
+      request.followUpKind ?? (request.hit ? { kind: 'attack' as const, attribute: null } : null);
     const view = this.store.view();
     if (!on || !view) return [];
     return view.features.flatMap((f): FollowUp[] => {
@@ -143,6 +147,34 @@ export class SheetRoller {
               run: () => {
                 const problem = this.spendFollowUp(f.key, `rerolled ${request.title} (was ${total})`);
                 return problem ? refusal(request.title, problem) : this.rollD20(request);
+              },
+            },
+          ];
+        }
+        if (r.type === 'critical' && !critical && request.damage?.length) {
+          // Silent Death: the hit becomes a critical; its damage dice are doubled.
+          return [
+            {
+              label: `Critical hit (${f.name})`,
+              run: () => {
+                const problem = this.spendFollowUp(f.key, `${request.title} became a critical hit`);
+                if (problem) return refusal(request.title, problem);
+                const baseTitle = request.title.replace(/ (attack|hit roll)$/, '');
+                return {
+                  title: request.title,
+                  total,
+                  detail: `${f.name}: the hit is a critical hit.`,
+                  critical: true,
+                  autoMiss: false,
+                  note: null,
+                  followUps: request.damage!.map((option) => ({
+                    label: `Roll damage: ${option.label} (critical, dice doubled)`,
+                    run: () =>
+                      option.run
+                        ? option.run(option.onHit)
+                        : this.rollDamage(baseTitle, option, option.onHit),
+                  })),
+                };
               },
             },
           ];
@@ -310,6 +342,8 @@ export class SheetRoller {
     damage: SpellDamageView[],
     critMin = 20,
     extraDie = false,
+    /** More damage on a hit (Spell Strike: Sneak Attack), rolled on its own. */
+    extraOnHit: DamageOption[] = [],
   ): FollowUp[] {
     const options = damage.map((d, i): DamageOption => {
       // Overcharge: one more die on the spell's first damage roll.
@@ -328,7 +362,7 @@ export class SheetRoller {
           parts: hitParts,
           hit: true,
           critMin,
-          damage: options.filter((o) => o.onHit),
+          damage: [...options.filter((o) => o.onHit), ...extraOnHit],
         }),
       ];
     }

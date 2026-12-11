@@ -48,8 +48,21 @@ const DEFENSE_TEXT = {
                 }
               </select>
             </div>
+            @if (view().halveDamage; as name) {
+              <label class="type-row">
+                <input
+                  type="checkbox"
+                  [checked]="halve()"
+                  (change)="halve.set($any($event.target).checked)"
+                />
+                Halve it ({{ name }}, your reaction)
+              </label>
+            }
             @if (defenses(); as text) {
               <p class="note">Defenses: {{ text }}</p>
+            }
+            @for (n of view().featureNotes.ac; track n) {
+              <p class="note">{{ n }}</p>
             }
           }
           <div class="controls">
@@ -162,6 +175,7 @@ export class ResourcesPanel {
   protected readonly label = POOL_LABEL;
   protected readonly damageTypes = DAMAGE_TYPES;
   protected readonly damageType = signal<DamageType | null>(null);
+  protected readonly halve = signal(false);
   /** What the last Health damage did after defenses and temporary Health. */
   protected readonly lastDamage = signal<string | null>(null);
   protected readonly defenses = computed(() =>
@@ -184,7 +198,9 @@ export class ResourcesPanel {
             pool,
             n,
             pool === 'health' ? this.damageType() : null,
+            pool === 'health' && this.halve(),
           );
+          if (pool === 'health') this.halve.set(false);
           const problem = this.run(() => result);
           if (pool === 'health' && !problem && 'log' in result) {
             const log = result.log;

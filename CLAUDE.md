@@ -178,7 +178,8 @@ Bestiary). They are the single source of truth for every number.
     feature does yet; the rest still count uses and log "Apply its effect by hand". Each batch of
     class work turns more of them on (batch 1: the engine, the Mage family, races, birthsigns;
     batch 2: Warrior, Knight, Crusader, Blademaster, fighting styles, damage options, off-hand,
-    exertions, save and check follow-ups).
+    exertions, save and check follow-ups; batch 3: Thief, Acrobat, Rogue, Assassin, Agent,
+    Nightblade).
   - Damage options (`damageOptionSources` in `rules/features.ts`, `AttackView.damageOptions`): a
     power's `damageOption` result (Charged Steel: a use; Holy Strike: 5 magicka) or a
     `damageOption` modifier that applies now (Feint while on, `endsToggle`). The Attacks panel
@@ -206,7 +207,7 @@ Bestiary). They are the single source of truth for every number.
 ## Current state
 
 Angular 22, Firebase JS SDK 13. Accounts (with the password policy checklist and account deletion), the home page, the dashboard (with the user's characters, which can be deleted), the look (with random background screenshots and the disclaimer footer) and character creation (with Firestore drafts) are done; the public Spellbook page (learning spells for a character) is done; the character sheet is playable (rolls, resources, effects, rests, spells, inventory, the Armory (buy and add items, scrolls, enchantment charge and uses, soul gems), enchanting your own items and scrolls, alchemy (known ingredient effects, eating, brewing), weapon poisons, automatic Strikes, an Inventory with category tabs, search, filters and paging, scroll descriptions, armor points next to the AC, a searchable paged Spells tab, a Proficiencies block, journal, levelling up and down with
-every class and specialty choice, and class features through the feature engine (batches 1-2 of 5: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; batches 3-5 turn on the other classes)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns are placeholder pages, and initiative waits for them.
+every class and specialty choice, and class features through the feature engine (batches 1-3 of 5: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; batches 4-5 turn on the other classes)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns are placeholder pages, and initiative waits for them.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (`InventoryItem { catalogId, quantity, equipped, acquiredBy: 'bought' | 'added', pricePaid, usesSpent, charge, soul, customName, customEnchantment, addedAt }`: every stat comes from the catalog; `soul` is set only on a filled soul gem; `charge` / `customName` / `customEnchantment` see Data; `CustomEnchantment`, `EnchantedSpell`), `items.model.ts` (`items.json`: a union on `category`, generic enchantments with `charge`/`costPerUse`, unique ones with `usesText` like "5 (300/60)"; `models/items-data.spec.ts` checks `baseItem` and `spellId` resolve), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
@@ -330,6 +331,15 @@ Done so far:
     ("Pay 1"); features that remove it say so. Feature crit ranges stack with Keen (Blade
     Discipline 19-20, Master's Precision 18-20). Potent Draughts and Knightly Training are notes
     on Drink (potions are still applied by hand).
+  - Thief and Assassin (batch 3): Opportunist and Sneak Attack are damage options (Writ of
+    Execution on adds a "vs your mark" option with +1 per die; Spell Strike offers Sneak Attack on
+    melee spell attacks; Absorbing Blade restores 1 magicka per Sneak Attack die when rolled).
+    Roll floors (`rollD20`'s `floor`: Master Thief, Untouchable) show as "d20 (4 → 10, Master
+    Thief)". Uncanny Dodge is a "Halve it" checkbox in the Health Damage control (halved, round
+    down, before temporary Health and defenses; logged). Rogue Parry: Block with a one-handed melee
+    weapon and no shield, Spd mod instead of Str. Brawler's Luck (reroll) and Silent Death
+    (critical) are follow-ups on attack hit results. AC notes (Lord of Shadows, Champion of the
+    Faith) show under Defenses.
   - Meditation (Mage 2): an option of the Short rest control, once per long rest: magicka + 5 x
     level (never above max) and one carried enchanted item 1 use back (charge items + the cost
     per use, capped at full; counted items one use fewer spent), all in one inventory batch

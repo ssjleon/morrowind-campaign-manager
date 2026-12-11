@@ -27,6 +27,7 @@ function view(id: string, castProblem: string | null = null): SpellView {
     critMin: 20,
     healing: null,
     overcharge: null,
+    sneakAttack: null,
     notes: [],
     mastery: null,
     freeCast: null,

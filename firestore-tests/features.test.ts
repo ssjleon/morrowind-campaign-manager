@@ -179,3 +179,23 @@ describe('batch 2: damage options and exertions', () => {
     expect(c.resources!.fatigue).toBe(view.pools.fatigue.max - 2);
   });
 });
+
+describe('batch 3: Sneak Attack', () => {
+  it('Absorbing Blade: rolling Sneak Attack restores magicka, saved with the play state', async () => {
+    let c = await createActiveCharacter(backend, classChoices('assassin'));
+    c = await levelUp(c, 17, { 3: { subclassId: 'nightblade' } });
+    c = await save(c, {
+      ...stateOf(c),
+      resources: { health: 10, magicka: 2, fatigue: 5, hitDiceSpent: 0 },
+    });
+    c = await commit(backend, c, add(entry('iron-dagger'), 1, c.name));
+    const [dagger] = await inventoryOf(backend, c.id);
+    await backend.setEquipped(c.id, dagger.id, true);
+    const items = await inventoryOf(backend, c.id);
+    const view = deriveSheet(c, stateOf(c), items, sheetData, fullCatalog);
+    const sneak = view.attacks[0].damageOptions.find((o) => o.label.startsWith('Sneak Attack'))!;
+    const used = ok(spendDamageOptions(stateOf(c), view, view.attacks[0], [sneak.key]));
+    c = await save(c, used.state);
+    expect(c.resources!.magicka).toBe(8);
+  });
+});

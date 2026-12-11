@@ -428,6 +428,14 @@ export function spendDamageOptions(
         magicka: now.magicka - magicka,
       });
     }
+    if (o.restoresMagicka) {
+      // Absorbing Blade: one magicka per Sneak Attack die, never above the maximum.
+      const pool = pools(next, view);
+      next = withPools(next, view, {
+        ...pool,
+        magicka: Math.min(view.pools.magicka.max, pool.magicka + o.restoresMagicka),
+      });
+    }
     if (o.endsToggle && o.featureKey in next.activeFeatures) {
       const activeFeatures = { ...next.activeFeatures };
       delete activeFeatures[o.featureKey];
@@ -438,7 +446,8 @@ export function spendDamageOptions(
       ...(magicka ? [`${magicka} magicka`] : []),
       ...(fatigue ? [`${fatigue} fatigue`] : []),
     ];
-    spent.push(`${o.label} +${o.dice}${paid.length ? ` (${paid.join(', ')})` : ''}`);
+    const gained = o.restoresMagicka ? `, +${o.restoresMagicka} magicka` : '';
+    spent.push(`${o.label} +${o.dice}${paid.length ? ` (${paid.join(', ')})` : ''}${gained}`);
   }
   return {
     state: next,

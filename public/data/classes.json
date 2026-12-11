@@ -644,7 +644,7 @@
                 "modifiers": [
                   {
                     "type": "note",
-                    "on": "damage",
+                    "on": "ac",
                     "text": "Resistance to all damage from undead and Daedra"
                   },
                   {

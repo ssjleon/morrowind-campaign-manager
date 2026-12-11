@@ -396,6 +396,8 @@ export interface DamageOptionSource {
   spendsUse: boolean;
   /** Ends the feature's toggle when used (Feint). */
   endsToggle: boolean;
+  /** Writ of Execution: + value per die (Sneak Attack vs the mark). */
+  perDie?: { value: number; label: string };
 }
 
 /** The dice of a feature's damage option after upgrades (Paragon: Charged Steel 2d8). */
@@ -655,6 +657,11 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'potionBonus',
   'damageOption',
   'dice',
+  'skillFloor',
+  'blockWithWeapon',
+  'sneakAttackPerDie',
+  'sneakAttackSpells',
+  'absorbingBlade',
 ]);
 
 /** Result types the sheet carries out (later batches add the rest). */
@@ -678,6 +685,8 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'damageOption',
   'reroll',
   'succeed',
+  'critical',
+  'halveDamage',
 ]);
 
 function modifierSupported(m: FeatureModifier): boolean {
@@ -698,8 +707,6 @@ function modifierSupported(m: FeatureModifier): boolean {
  */
 export function automated(effect: FeatureEffect): boolean {
   if (effect.kind === 'inPlay') return false;
-  // Follow-ups on save and check results come with batch 2; attack ones with batch 3.
-  if (effect.followUp?.some((f) => f === 'attack')) return false;
   if (effect.requires?.length || effect.refusedWhen?.length) return false;
   return (
     (effect.modifiers ?? []).every(modifierSupported) &&

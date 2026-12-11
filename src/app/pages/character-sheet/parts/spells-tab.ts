@@ -329,6 +329,9 @@ export class SpellsTab {
       current.damage,
       current.critMin,
       overcharged && current.damage.length > 0,
+      current.sneakAttack
+        ? [{ label: current.sneakAttack.label, formula: current.sneakAttack.formula, onHit: true }]
+        : [],
     );
     if (current.healing) {
       const healing = current.healing;

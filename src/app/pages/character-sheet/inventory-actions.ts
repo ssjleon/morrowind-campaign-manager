@@ -751,6 +751,7 @@ export class InventoryActions {
         name,
         [weaponOption, ...featureOptions, ...pickedOptions],
         critical,
+        view?.featureNotes.damage ?? [],
       );
     }
 
@@ -779,7 +780,7 @@ export class InventoryActions {
       ...featureOptions,
       ...(problem ? [] : pickedOptions),
     ];
-    const notes: string[] = [];
+    const notes: string[] = [...(view?.featureNotes.damage ?? [])];
     const followUps: FollowUp[] = [];
     if (problem) {
       notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);

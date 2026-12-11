@@ -218,6 +218,7 @@ export class SkillsPanel {
         title: `${s.skill.name} check`,
         parts: s.parts,
         followUpKind: { kind: 'check', attribute: s.skill.attributes[0] ?? null },
+        floor: s.floor,
         note:
           [...this.view().checkNotes, ...this.view().featureNotes.check].join('. ') || null,
       });

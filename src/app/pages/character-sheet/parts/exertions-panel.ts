@@ -102,7 +102,7 @@ export class ExertionsPanel {
           note: result.log.text,
         });
       }
-      if (e.id === 'shieldBash' && view.block) {
+      if (e.id === 'shieldBash' && view.block?.bash) {
         const bash = view.block.bash;
         return this.roller.rollD20({
           title: 'Shield bash',

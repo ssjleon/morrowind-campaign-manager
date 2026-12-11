@@ -72,9 +72,31 @@ export function damagePool(
   pool: PoolName,
   amount: number,
   type: DamageType | null = null,
+  /** Uncanny Dodge: the attack's damage is halved (rounded down) first. */
+  halve = false,
 ): ActionResult {
   const problem = amountProblem(amount);
   if (problem) return { problem };
+  if (halve && pool === 'health' && view.halveDamage) {
+    const half = Math.floor(amount / 2);
+    const result = damagePool(state, view, pool, half, type);
+    if ('problem' in result) {
+      // Halved to 0: nothing is lost, but the reaction is logged.
+      return {
+        state,
+        log: line('damage', `Took no damage (${view.halveDamage}: ${amount} halved to 0)`),
+      };
+    }
+    return {
+      state: result.state,
+      log: {
+        ...result.log,
+        detail: [`${view.halveDamage}: ${amount} halved to ${half}`, result.log.detail]
+          .filter(Boolean)
+          .join('; '),
+      },
+    };
+  }
   const now = pools(state, view);
   const label = POOL_LABEL[pool];
   if (pool !== 'health') {

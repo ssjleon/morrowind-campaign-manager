@@ -48,4 +48,14 @@ describe('formatBonus', () => {
     expect(formatBonus(0)).toBe('+0');
     expect(formatBonus(-1)).toBe('-1');
   });
+
+  it('a floor turns a low d20 into the floor (Master Thief: 10), shown in the detail', () => {
+    const floor = { value: 10, label: 'Master Thief' };
+    const low = rollD20([{ label: 'Agi', value: 3 }], dice([4, 20]), { floor });
+    expect(low.total).toBe(13);
+    expect(low.natural).toBe(4);
+    expect(low.detail).toBe('d20 (4 → 10, Master Thief) + Agi 3 = 13');
+    const high = rollD20([{ label: 'Agi', value: 3 }], dice([15, 20]), { floor });
+    expect(high.detail).toBe('d20 (15) + Agi 3 = 18');
+  });
 });

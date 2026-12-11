@@ -22,12 +22,20 @@ export interface D20Roll {
 export function rollD20(
   parts: readonly RollPart[],
   random: RandomSource,
-  options: { hit?: boolean; critMin?: number } = {},
+  options: {
+    hit?: boolean;
+    critMin?: number;
+    /** A d20 below `value` counts as `value` (Master Thief: proficient skill checks, 10). */
+    floor?: { value: number; label: string } | null;
+  } = {},
 ): D20Roll {
   const natural = rollDie(20, random);
-  const total = natural + sumParts(parts);
+  const floor = options.floor && natural < options.floor.value ? options.floor : null;
+  const used = floor ? floor.value : natural;
+  const total = used + sumParts(parts);
   const hit = options.hit ?? false;
-  const sum = parts.length ? `d20 (${natural}) + ${formatParts(parts)}` : `d20 (${natural})`;
+  const die = floor ? `d20 (${natural} → ${used}, ${floor.label})` : `d20 (${natural})`;
+  const sum = parts.length ? `${die} + ${formatParts(parts)}` : die;
   return {
     natural,
     total,

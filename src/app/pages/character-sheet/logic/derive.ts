@@ -245,8 +245,8 @@ export interface SkillView {
   expertise: boolean;
   parts: RollPart[];
   bonus: number;
-  /** Skill floors (Master Thief: a d20 below 10 counts as 10). */
-  floor: number | null;
+  /** Skill floors (Master Thief: a d20 below 10 counts as 10), with the feature. */
+  floor: { value: number; label: string } | null;
 }
 
 export interface PoolView {
@@ -303,6 +303,8 @@ export interface DamageOptionView {
   formula: DamageFormula;
   /** "2 of 3 left", "5 magicka". */
   note: string | null;
+  /** Absorbing Blade: rolling it restores this much magicka (one per die). */
+  restoresMagicka: number;
   spendsUse: boolean;
   cost: FeatureCost;
   endsToggle: boolean;
@@ -334,6 +336,8 @@ export interface SpellView {
   healing: { formula: DamageFormula; maxDice: boolean; text: string } | null;
   /** Wizard Overcharge: the extra magicka (half the cost, round up); null when it can't be. */
   overcharge: { extraCost: number } | null;
+  /** Nightblade Spell Strike: Sneak Attack on a touch spell's hit, or null. */
+  sneakAttack: { label: string; formula: DamageFormula } | null;
   /** Feature reminders for this spell (bonus action, summons...). */
   notes: string[];
   /**
@@ -446,9 +450,11 @@ export interface SheetView {
    * With a shield: the Block roll (the Block skill check: Agility, Prof, racial Block bonus,
    * fatigue), the shield bash hit roll (Str + Prof in Block + fatigue) and its damage.
    */
-  block: { parts: RollPart[]; bashHit: RollPart[]; bash: DamageFormula } | null;
+  block: { parts: RollPart[]; bashHit: RollPart[]; bash: DamageFormula | null } | null;
   /** Heavy armor costs 1 fatigue per round you move or attack; null when it doesn't apply. */
   heavyArmorFatigue: { cost: number; source: string } | null;
+  /** Uncanny Dodge: a reaction that halves an attack's damage (the feature's name), or null. */
+  halveDamage: string | null;
   /** Potent Draughts: potions you drink restore this much more (the proficiency bonus). */
   potionBonus: { value: number; label: string } | null;
   tempHealth: number;
@@ -517,6 +523,33 @@ export function currentPools(resources: CurrentResources | null, max: Pools): Po
 /** The catalog of the plain weapons and armor (without items.json). */
 export function baseCatalog(data: SheetData): CatalogIndex {
   return indexCatalog(buildCatalog(data.weapons, data.armor, null));
+}
+
+const SNEAK_ATTACK = 'sneak-attack';
+
+/**
+ * Writ of Execution: while it is on, Sneak Attack also comes as "vs your mark", +N per die
+ * (`sneakAttackPerDie`), so the player picks the right one.
+ */
+function withWrit(
+  sources: DamageOptionSource[],
+  applied: readonly AppliedModifier[],
+): DamageOptionSource[] {
+  const writ = ofType(applied, 'sneakAttackPerDie')[0];
+  if (!writ) return sources;
+  return sources.flatMap((o) =>
+    o.feature.id === SNEAK_ATTACK
+      ? [
+          o,
+          {
+            ...o,
+            key: `${o.key}+mark`,
+            label: `Sneak Attack vs your mark (${writ.feature.name}, +${writ.modifier.value} per die)`,
+            perDie: { value: writ.modifier.value, label: writ.feature.name },
+          },
+        ]
+      : [o],
+  );
 }
 
 /**
@@ -749,7 +782,13 @@ export function deriveSheet(
           ? training.proficient
           : f.modifier.skills.includes(skill.id),
       )
-      .reduce<number | null>((best, f) => Math.max(best ?? 0, f.modifier.value), null);
+      .reduce<{ value: number; label: string } | null>(
+        (best, f) =>
+          best && best.value >= f.modifier.value
+            ? best
+            : { value: f.modifier.value, label: f.feature.name },
+        null,
+      );
     return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts), floor };
   });
 
@@ -804,7 +843,7 @@ export function deriveSheet(
       problem: cantAct ?? exertionProblem(id, cost, now.fatigue, band),
     };
   };
-  const optionSources = damageOptionSources(features, applied, level);
+  const optionSources = withWrit(damageOptionSources(features, applied, level), applied);
   const optionView = (o: DamageOptionSource): DamageOptionView => {
     const limits = o.spendsUse ? featureUses(o.feature, applied, usesCtx) : null;
     const left = limits ? Math.max(0, limits.max - (state.powerUses[o.feature.key] ?? 0)) : null;
@@ -821,13 +860,19 @@ export function deriveSheet(
           : o.cost.fatigue && now.fatigue < o.cost.fatigue
             ? `Not enough fatigue for ${o.feature.name} (needs ${o.cost.fatigue}, you have ${now.fatigue})`
             : null;
+    const dice = parseDice(o.dice);
+    const absorbing = o.feature.id === SNEAK_ATTACK ? hasModifier(applied, 'absorbingBlade') : null;
     return {
       key: o.key,
       featureKey: o.feature.key,
       label: o.label,
       dice: o.dice,
-      formula: { dice: parseDice(o.dice), parts: [] },
+      formula: {
+        dice,
+        parts: o.perDie ? [{ label: o.perDie.label, value: o.perDie.value * dice.count }] : [],
+      },
       note: notes.length ? notes.join(', ') : null,
+      restoresMagicka: absorbing ? dice.count : 0,
       spendsUse: o.spendsUse,
       cost: o.cost,
       endsToggle: o.endsToggle,
@@ -885,16 +930,31 @@ export function deriveSheet(
       },
     ];
   });
+  // Rogue Parry: Block with a one-handed melee weapon, rolled with Speed.
+  const parry = ofType(applied, 'blockWithWeapon')[0] ?? null;
+  const parryWeapon =
+    !shield && parry
+      ? heldWeapons.find((e) => e.entry.weapon!.hands === 1 && e.entry.weapon!.skill !== 'Marksman')
+      : undefined;
   const exertions: ExertionView[] = [
     exertion('sprint', EXERTION_BASE_COST.sprint),
     exertion('leap', EXERTION_BASE_COST.leap),
-    ...(shield
-      ? [
-          exertion('block', EXERTION_BASE_COST.block),
-          exertion('shieldBash', EXERTION_BASE_COST.shieldBash),
-        ]
-      : []),
+    ...(shield || parryWeapon ? [exertion('block', EXERTION_BASE_COST.block)] : []),
+    ...(shield ? [exertion('shieldBash', EXERTION_BASE_COST.shieldBash)] : []),
   ];
+  const blockSkill = skills.find((sk) => sk.skill.id === 'block')?.parts ?? [];
+  // With a shield: the Block skill roll; parrying with a weapon swaps Agility for the
+  // feature's attribute (Rogue Parry: Speed).
+  const blockParts: RollPart[] =
+    shield || !parry
+      ? blockSkill
+      : [
+          {
+            label: ATTRIBUTE_ABBR[parry.modifier.attribute],
+            value: mods[parry.modifier.attribute],
+          },
+          ...blockSkill.slice(1),
+        ];
   const heavyFree = hasModifier(applied, 'noHeavyArmorFatigue');
   const heavyArmorFatigue = conditions.heavyArmor
     ? heavyFree
@@ -903,6 +963,12 @@ export function deriveSheet(
     : null;
   const potent = hasModifier(applied, 'potionBonus');
 
+  const sneakSource = hasModifier(applied, 'sneakAttackSpells')
+    ? optionSources.find((o) => o.feature.id === SNEAK_ATTACK && !o.perDie)
+    : undefined;
+  const spellSneakAttack = sneakSource
+    ? { label: sneakSource.label, formula: { dice: parseDice(sneakSource.dice), parts: [] } }
+    : null;
   const noCasting = ofType(applied, 'noCasting')[0];
   const castingBlocked = noCasting ? `${noCasting.feature.name}: you can't cast spells` : null;
   const spellCritMin = 20 - spellCritWidening(applied);
@@ -984,6 +1050,7 @@ export function deriveSheet(
         critMin: spellCritMin,
         healing,
         overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
+        sneakAttack: spell.attack === 'melee' ? spellSneakAttack : null,
         notes: notesFor(applied, 'spell', { spell }, devoted),
         mastery,
         freeCast:
@@ -1081,8 +1148,14 @@ export function deriveSheet(
         return 'Not now: its condition isn’t met';
       }
       if (freeCast && !freeCastSpells.length) return 'You know no spell it can be used on';
-      if (e.followUp?.length && results.some((r) => r.type === 'reroll' || r.type === 'succeed')) {
-        return `Use it from a ${e.followUp.join(' or ')} result`;
+      if (
+        e.followUp?.length &&
+        results.some((r) => r.type === 'reroll' || r.type === 'succeed' || r.type === 'critical')
+      ) {
+        return `Use it from ${e.followUp.map((k) => (k === 'attack' ? 'an attack' : `a ${k}`)).join(' or ')} result`;
+      }
+      if (results.some((r) => r.type === 'halveDamage')) {
+        return 'Use it from the Health Damage control';
       }
       if (results.length && results.every((r) => r.type === 'damageOption')) {
         return 'Add it to a hit’s damage in Attacks';
@@ -1181,9 +1254,10 @@ export function deriveSheet(
     },
     attacksPerAction: attacksPerAction(applied),
     exertions,
-    block: shield
+    block:
+      shield || parryWeapon
       ? {
-          parts: skills.find((sk) => sk.skill.id === 'block')?.parts ?? [],
+          parts: blockParts,
           bashHit: withoutZeros(
             [
               { label: 'Str', value: mods.strength },
@@ -1192,14 +1266,19 @@ export function deriveSheet(
             ],
             ['Str'],
           ),
-          bash: {
-            dice: parseDice(shieldBashDice(shield.shield!.type)),
-            parts: [{ label: 'Str', value: mods.strength }],
-          },
+          bash: shield
+            ? {
+                dice: parseDice(shieldBashDice(shield.shield!.type)),
+                parts: [{ label: 'Str', value: mods.strength }],
+              }
+            : null,
         }
       : null,
     heavyArmorFatigue,
     potionBonus: potent ? { value: prof, label: potent.feature.name } : null,
+    halveDamage:
+      features.find((f) => (f.effect.result ?? []).some((r) => r.type === 'halveDamage'))?.name ??
+      null,
     tempHealth: state.tempHealth ?? 0,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,
