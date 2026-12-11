@@ -13,6 +13,8 @@ import {
 } from '../../../models';
 import { LearnedEffects } from '../../../rules/alchemy';
 import { CatalogEntry } from '../../../rules/catalog';
+import { discountedPrice, PriceDiscount } from '../../../rules/features';
+import { CHARGE_PER_MAGICKA } from '../../../rules/enchanting';
 import {
   chargeAfterLongRest,
   chargeAfterRecharge,
@@ -68,11 +70,16 @@ export function quantityProblem(entry: CatalogEntry, quantity: number): string |
 }
 
 /** Why Buy is disabled, or null. */
-export function buyProblem(entry: CatalogEntry, quantity: number, gold: number): string | null {
+export function buyProblem(
+  entry: CatalogEntry,
+  quantity: number,
+  gold: number,
+  discount: PriceDiscount | null = null,
+): string | null {
   if (entry.price === null) return 'Not for sale: it has no price';
   const problem = quantityProblem(entry, quantity);
   if (problem) return problem;
-  const total = entry.price * quantity;
+  const total = buyTotal(entry, quantity, discount);
   if (total > gold) return `Not enough gold: costs ${total}, you have ${gold}`;
   return null;
 }
@@ -98,21 +105,34 @@ function newItem(
   };
 }
 
+/** Price × quantity, less a discount (Trader's Eye -10%, rounded down). */
+export function buyTotal(
+  entry: CatalogEntry,
+  quantity: number,
+  discount: PriceDiscount | null = null,
+): number {
+  return discountedPrice((entry.price ?? 0) * quantity, discount);
+}
+
 /** Buy: price × quantity comes off the gold, in the same batch as the new item. */
 export function buy(
   entry: CatalogEntry,
   quantity: number,
   gold: number,
   characterName: string,
+  discount: PriceDiscount | null = null,
 ): InventoryResult {
-  const problem = buyProblem(entry, quantity, gold);
+  const problem = buyProblem(entry, quantity, gold, discount);
   if (problem) return { problem };
-  const total = entry.price! * quantity;
+  const total = buyTotal(entry, quantity, discount);
+  const off = discount ? `, ${discount.label} -${discount.percent}%` : '';
   return {
     commit: {
       create: [newItem(entry, quantity, 'bought', total)],
       gold: gold - total,
-      log: itemLine(`${characterName} bought ${entry.name}${times(quantity)} (${total} gold)`),
+      log: itemLine(
+        `${characterName} bought ${entry.name}${times(quantity)} (${total} gold${off})`,
+      ),
     },
   };
 }
@@ -197,24 +217,79 @@ export function useCharge(
   entry: CatalogEntry,
   item: WithId<InventoryItem>,
   characterName: string,
+  overcharge = false,
 ): InventoryResult {
   const uses = itemUses(entry, item);
   if (!uses) return { problem: `${entry.name} has no uses to count` };
-  if (uses.left < 1) {
-    const short = uses.kind === 'charge' ? ` (charge ${uses.charge}, needs ${uses.cost})` : '';
-    return { problem: `${entry.name} has no uses left${short}: recharge it or rest` };
+  const strikes = entry.enchantment!.kind === 'strikes';
+  // Overcharge Item (Enchanter 11): one extra use. A Used enchantment spends both now; a
+  // Strikes one only the extra (Roll damage spends the strike itself).
+  const spend = overcharge && !strikes ? 2 : 1;
+  if (uses.left < spend) {
+    const short =
+      uses.kind === 'charge' ? ` (charge ${uses.charge}, needs ${uses.cost * spend})` : '';
+    return {
+      problem:
+        spend === 2 && uses.left === 1
+          ? `Overcharging needs 2 uses; ${entry.name} has 1 left`
+          : `${entry.name} has no uses left${short}: recharge it or rest`,
+    };
   }
   const change =
     uses.kind === 'charge'
-      ? chargeChange(uses.charge - uses.cost, uses.full)
-      : { usesSpent: item.usesSpent + 1 };
-  const kind = entry.enchantment!.kind === 'strikes' ? 'struck with' : 'used';
+      ? chargeChange(uses.charge - uses.cost * spend, uses.full)
+      : { usesSpent: item.usesSpent + spend };
+  const left = `${uses.left - spend}/${uses.max} uses left`;
+  const text = overcharge
+    ? `${characterName} overcharged ${entry.name}'s enchantment (${left}): its dice are rolled twice or its DC is +2${strikes ? ' on the next strike' : ''}`
+    : `${characterName} ${strikes ? 'struck with' : 'used'} ${entry.name}'s enchantment (${left})`;
   return {
     commit: {
       update: [{ id: item.id, change }],
+      log: itemLine(text, entry.enchantment!.text),
+    },
+  };
+}
+
+/** The most magicka worth spending on an item: what fills it (3 charge per point, round up). */
+export function magickaToFill(
+  entry: CatalogEntry | undefined,
+  item: Pick<InventoryItem, 'charge' | 'usesSpent'>,
+): number {
+  const uses = itemUses(entry, item);
+  if (!uses || uses.kind !== 'charge') return 0;
+  return Math.ceil(Math.max(0, uses.full - uses.charge) / CHARGE_PER_MAGICKA);
+}
+
+/**
+ * Master Enchanter (Bard tale): recharge an enchanted item with your own magicka, 3 charge
+ * per point, never above full (only what fills it is spent). The caller puts the magicka in
+ * the play state of the same batch (`state`).
+ */
+export function magickaRecharge(
+  entry: CatalogEntry,
+  item: WithId<InventoryItem>,
+  magicka: number,
+  available: number,
+  characterName: string,
+): { commit: Omit<InventoryCommit, 'state'>; spent: number } | { problem: string } {
+  const uses = itemUses(entry, item);
+  if (!uses || uses.kind !== 'charge') return { problem: `${entry.name} has no charge to restore` };
+  const fill = magickaToFill(entry, item);
+  if (fill === 0) return { problem: `${entry.name} is fully charged` };
+  if (!Number.isInteger(magicka) || magicka < 1) {
+    return { problem: 'Enter the magicka to spend, a whole number above 0' };
+  }
+  const spent = Math.min(magicka, fill);
+  if (spent > available) return { problem: `Not enough magicka (needs ${spent}, you have ${available})` };
+  const charge = Math.min(uses.full, uses.charge + spent * CHARGE_PER_MAGICKA);
+  return {
+    spent,
+    commit: {
+      update: [{ id: item.id, change: chargeChange(charge, uses.full) }],
       log: itemLine(
-        `${characterName} ${kind} ${entry.name}'s enchantment (${uses.left - 1}/${uses.max} uses left)`,
-        entry.enchantment!.text,
+        `${characterName} recharged ${entry.name} with ${spent} magicka: charge ${uses.charge} → ${charge}`,
+        'Master Enchanter: 3 charge per magicka point',
       ),
     },
   };
@@ -241,14 +316,25 @@ export function longRestCharges(
         : { usesSpent: usesSpentAfterLongRest(item.usesSpent, proficientInEnchant) };
     return [{ id: item.id, change }];
   });
-  if (!update.length) return null;
+  // Scroll Hoard scrolls fade at the long rest (Enchanter 17).
+  const fading = items.filter((i) => i.fades);
+  if (!update.length && !fading.length) return null;
   const regain = proficientInEnchant ? 2 : 1;
+  const lines = [
+    ...(update.length
+      ? [
+          `${update.length} enchanted item${update.length > 1 ? 's' : ''} regained up to ${regain} use${regain > 1 ? 's' : ''}`,
+        ]
+      : []),
+    ...(fading.length
+      ? [`${fading.length} Scroll Hoard scroll${fading.length > 1 ? 's' : ''} faded`]
+      : []),
+  ];
   return {
     commit: {
-      update,
-      log: itemLine(
-        `Long rest: ${update.length} enchanted item${update.length > 1 ? 's' : ''} regained up to ${regain} use${regain > 1 ? 's' : ''}`,
-      ),
+      ...(update.length ? { update } : {}),
+      ...(fading.length ? { remove: fading.map((i) => i.id) } : {}),
+      log: itemLine(`Long rest: ${lines.join('; ')}`),
     },
   };
 }

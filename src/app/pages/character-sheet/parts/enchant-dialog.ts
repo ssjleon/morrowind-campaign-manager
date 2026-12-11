@@ -11,6 +11,7 @@ import {
   isParchment,
   KIND_LABEL,
   kindOptions,
+  constantMinSoul,
   scaleBounds,
   spellFitProblem,
   suggestedName,
@@ -25,8 +26,10 @@ export interface EnchantDialogData {
   soul: number;
   /** Inventory rows that can be enchanted (unenchanted items, Blank Parchment). */
   rows: InventoryRow[];
-  /** The spells the character knows. */
+  /** The spells the character knows (and, with Master Artificer, those on carried scrolls). */
   spells: Spell[];
+  /** Spells offered from carried scrolls (Master Artificer, once per long rest). */
+  scrollSpellIds?: string[];
   base: Pick<EnchantInput, 'gem' | 'gemDoc' | 'maker' | 'features'>;
   /** The Enchant check bonus (Int mod + Prof + fatigue + Artificer). */
   checkBonus: number;
@@ -127,7 +130,8 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
               <option value="">Pick a spell you know</option>
               @for (s of spellOptions(); track s.spell.id) {
                 <option [value]="s.spell.id" [disabled]="!!s.problem">
-                  {{ s.spell.name }} ({{ s.spell.level }}){{ s.problem ? ': ' + s.problem : '' }}
+                  {{ s.spell.name }} ({{ s.spell.level }}){{ s.fromScroll ? ', from your scroll' : ''
+                  }}{{ s.problem ? ': ' + s.problem : '' }}
                 </option>
               }
             </select>
@@ -142,7 +146,9 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
               @for (s of spellOptions(); track s.spell.id) {
                 @if (s.spell.id !== spellIds()[0]) {
                   <option [value]="s.spell.id" [disabled]="!!s.problem">
-                    {{ s.spell.name }} ({{ s.spell.level }}){{ s.problem ? ': ' + s.problem : '' }}
+                    {{ s.spell.name }} ({{ s.spell.level }}){{
+                      s.fromScroll ? ', from your scroll' : ''
+                    }}{{ s.problem ? ': ' + s.problem : '' }}
                   </option>
                 }
               }
@@ -414,7 +420,9 @@ export class EnchantDialog {
   protected readonly row = computed(() => this.data.rows.find((r) => r.key === this.rowKey()));
   protected readonly kinds = computed(() => {
     const entry = this.row()?.entry;
-    return entry ? kindOptions(entry, this.data.soul) : [];
+    return entry
+      ? kindOptions(entry, this.data.soul, constantMinSoul(this.data.base.features))
+      : [];
   });
   protected readonly spellIds = computed(() => this.choices().map((c) => c.spellId));
   protected readonly spellOptions = computed(() => {
@@ -423,6 +431,7 @@ export class EnchantDialog {
     return this.data.spells
       .map((spell) => ({
         spell,
+        fromScroll: !!this.data.scrollSpellIds?.includes(spell.id),
         problem: entry && kind ? spellFitProblem(entry, spell, kind) : null,
       }))
       .sort(

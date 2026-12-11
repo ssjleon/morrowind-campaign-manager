@@ -62,7 +62,9 @@ export function inputNeeded(
   const needs: FeatureNeed[] = [];
   if (feature.results.some((r) => r.type === 'amount')) needs.push('amount');
   if (feature.results.some((r) => r.type === 'hitDiceHeal')) needs.push('hitDice');
-  if (feature.results.some((r) => r.type === 'freeCast')) needs.push('spell');
+  if (feature.results.some((r) => r.type === 'freeCast' || r.type === 'freeScroll')) {
+    needs.push('spell');
+  }
   if (feature.results.some((r) => r.type === 'techniques')) needs.push('technique');
   return needs;
 }
@@ -246,6 +248,13 @@ function runResults(
         const spell = feature.freeCastSpells.find((s) => s.id === input.spellId);
         if (!spell) return { problem: 'Pick a spell' };
         summary.push(`Cast ${spell.name} without magicka${r.overcharged ? ', overcharged' : ''}`);
+        break;
+      }
+      case 'freeScroll': {
+        // The scroll itself is created in the same batch by the caller (FeatureRunner).
+        const spell = feature.freeCastSpells.find((s) => s.id === input.spellId);
+        if (!spell) return { problem: 'Pick a spell' };
+        summary.push(`Wrote a free scroll of ${spell.name}: it fades at your next long rest`);
         break;
       }
       case 'spendUse': {

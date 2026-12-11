@@ -219,7 +219,7 @@ export class FeatureRow {
     return this.attributes().find((a) => a.id === choice)?.name ?? choice;
   }
 
-  protected readonly use = (): RollOutcome => {
+  protected readonly use = (): RollOutcome | Promise<RollOutcome> => {
     const needs = this.needs();
     const f = this.feature();
     return this.runner.use(f, {

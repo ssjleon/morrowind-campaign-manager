@@ -46,6 +46,8 @@ import {
   fillGem,
   readScroll,
   recharge,
+  magickaRecharge,
+  takeFrom,
   useCharge,
   useItem,
 } from './logic/armory-actions';
@@ -54,12 +56,13 @@ import {
   ARTIFICER_BONUS,
   enchantableProblem,
   enchantFeatures,
+  MASTER_ARTIFICER_BONUS,
   EnchantFeatures,
   Maker,
   scaledSpell,
   SOUL_SAVER_MIN,
 } from '../../rules/enchanting';
-import { enchantPreview, enchantResult, EnchantInput } from './logic/enchanting';
+import { enchantPreview, enchantResult, EnchantInput, hoardScroll } from './logic/enchanting';
 import { inventoryRows, InventoryRow } from './logic/items';
 import { scrollDetails } from './logic/scroll-details';
 import { scrollCast } from './logic/spell-text';
@@ -67,6 +70,8 @@ import { EnchantDialogService } from './parts/enchant-dialog';
 import { RechargeDialogService } from './parts/recharge-dialog';
 import { refusal, RollOutcome, SheetRoller } from './roller';
 import { spendDamageOptions } from './logic/feature-actions';
+import { LogLine, pools, withPools } from './logic/actions';
+import type { SheetState } from './logic/derive';
 import { SheetStore } from './sheet-store';
 
 /** The class feature that makes reading scrolls never fail (Sorcerer, level 2). */
@@ -94,7 +99,8 @@ export class InventoryActions {
 
   buy(entry: CatalogEntry, quantity: number): Promise<string | null> {
     const gold = this.store.state()?.gold ?? 0;
-    return this.store.commitInventory(buy(entry, quantity, gold, this.characterName()));
+    const discount = this.store.view()?.priceDiscount ?? null;
+    return this.store.commitInventory(buy(entry, quantity, gold, this.characterName(), discount));
   }
 
   add(entry: CatalogEntry, quantity: number): Promise<string | null> {
@@ -110,11 +116,59 @@ export class InventoryActions {
     return this.store.commitInventory(drop(row.name, row.docs, count));
   }
 
-  useCharge(row: InventoryRow): Promise<string | null> {
+  /** Spells on carried scrolls the character doesn't know, Expert or lower (Master Artificer). */
+  private scrollSpells(knownIds: ReadonlySet<string>): { spell: Spell; row: InventoryRow }[] {
+    const all = this.store.data()?.spells.spells ?? [];
+    const found = new Map<string, { spell: Spell; row: InventoryRow }>();
+    for (const row of inventoryRows(this.store.items(), this.store.catalog())) {
+      const id = row.entry?.scroll?.spellId;
+      const spell = id ? all.find((s) => s.id === id) : undefined;
+      if (spell && !knownIds.has(spell.id) && spell.levelRank <= 4 && !found.has(spell.id)) {
+        found.set(spell.id, { spell, row });
+      }
+    }
+    return [...found.values()];
+  }
+
+  /** Scroll Hoard (Enchanter 17): the free scroll and the feature's use, in one batch. */
+  writeHoardScroll(spellId: string, state: SheetState, log: LogLine): Promise<string | null> {
+    const spell = this.store.data()?.spells.spells.find((s) => s.id === spellId);
+    if (!spell) return Promise.resolve('Pick a spell');
+    return this.store.commitInventory({
+      commit: { create: [hoardScroll(spell, this.maker())], state, log },
+    });
+  }
+
+  /** Master Enchanter (Bard tale): whether the character can recharge with magicka. */
+  canRechargeWithMagicka(): boolean {
+    return this.features().masterEnchanter;
+  }
+
+  /** Master Enchanter: magicka into an item's charge, in one batch with the play state. */
+  rechargeWithMagicka(row: InventoryRow, magicka: number): Promise<string | null> {
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!row.entry || !state || !view) return Promise.resolve('This item is still loading');
+    if (!this.canRechargeWithMagicka()) return Promise.resolve('You don’t have Master Enchanter');
+    const now = pools(state, view);
+    const result = magickaRecharge(row.entry, row.docs[0], magicka, now.magicka, this.characterName());
+    if ('problem' in result) return Promise.resolve(result.problem);
+    const next = withPools(state, view, { ...now, magicka: now.magicka - result.spent });
+    return this.store.commitInventory({ commit: { ...result.commit, state: next } });
+  }
+
+  /** Overcharge Item (Enchanter 11): whether the character can overcharge. */
+  canOvercharge(): boolean {
+    return this.features().overchargeItem;
+  }
+
+  useCharge(row: InventoryRow, overcharge = false): Promise<string | null> {
     if (!row.entry) return Promise.resolve('This item is still loading');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return Promise.resolve(cantAct);
-    return this.store.commitInventory(useCharge(row.entry, row.docs[0], this.characterName()));
+    return this.store.commitInventory(
+      useCharge(row.entry, row.docs[0], this.characterName(), overcharge),
+    );
   }
 
   fillGem(row: InventoryRow, soul: number): Promise<string | null> {
@@ -146,6 +200,7 @@ export class InventoryActions {
       intMod: view?.mods.intelligence ?? 0,
       proficiencyBonus: view?.proficiencyBonus ?? 0,
       proficientInEnchant: view?.skills.find((s) => s.skill.id === 'enchant')?.proficient ?? false,
+      bonus: this.features().masterArtificer ? MASTER_ARTIFICER_BONUS : 0,
     };
   }
 
@@ -349,23 +404,40 @@ export class InventoryActions {
         'You have nothing to enchant: an unenchanted weapon, armor, clothing, or Blank Parchment',
       );
     }
-    const spells = view.spells.map((s) => s.spell);
-    if (!spells.length) return refusal(title, 'You know no spells to bind');
-
+    const known = view.spells.map((s) => s.spell);
+    const knownIds = new Set(known.map((s) => s.id));
     const maker = this.maker();
     const features = this.features();
+    // Master Artificer (Enchanter 19), once per long rest: a spell you don't know, Expert or
+    // lower, from a scroll you carry (the scroll is used up).
+    const artificer = view.features.find((f) => f.id === 'master-artificer');
+    const fromScrolls =
+      features.masterArtificer && artificer?.uses && artificer.uses.left > 0
+        ? this.scrollSpells(knownIds)
+        : [];
+    const spells = [...known, ...fromScrolls.map((s) => s.spell)];
+    if (!spells.length) return refusal(title, 'You know no spells to bind');
+
     const base = { gem, gemDoc, maker, features };
     const plan = await this.enchantDialog.open({
       gemName: gemRow.name,
       soul: gemDoc.soul,
       rows,
       spells,
+      scrollSpellIds: fromScrolls.map((s) => s.spell.id),
       base,
       checkBonus: this.enchantParts().reduce((sum, p) => sum + p.value, 0),
     });
     if (!plan) return null;
     const row = rows.find((r) => r.key === plan.rowKey);
     if (!row?.entry) return refusal(title, 'That item is gone');
+    const unknown = plan.spells.filter((c) => !knownIds.has(c.spellId));
+    if (unknown.length > 1) {
+      return refusal(title, 'Master Artificer binds one spell from a scroll at a time');
+    }
+    const scroll = unknown.length
+      ? fromScrolls.find((s) => s.spell.id === unknown[0].spellId)
+      : undefined;
     const byId = new Map(spells.map((s) => [s.id, s]));
     const input: EnchantInput = {
       ...base,
@@ -384,11 +456,38 @@ export class InventoryActions {
     const now = this.store.view();
     if (now?.actProblem) return refusal(title, now.actProblem);
     const check = this.enchantCheck(plan.name, preview.dc, features.steadyHands);
-    const result = enchantResult(
+    let result = enchantResult(
       input,
       { success: check.success, soulSaved: check.soulSaved },
       this.characterName(),
     );
+    // A spell bound from a scroll: the scroll and Master Artificer's use go in the same batch
+    // (only on a success; a failure breaks the gem only).
+    const state = this.store.state();
+    if (scroll && artificer && state && check.success && 'commit' in result) {
+      const taken = takeFrom(scroll.row.docs, 1);
+      result = {
+        commit: {
+          ...result.commit,
+          update: [...(result.commit.update ?? []), ...(taken.update ?? [])],
+          remove: [...(result.commit.remove ?? []), ...(taken.remove ?? [])],
+          state: {
+            ...state,
+            powerUses: {
+              ...state.powerUses,
+              [artificer.key]: (state.powerUses[artificer.key] ?? 0) + 1,
+            },
+          },
+          log: {
+            ...result.commit.log,
+            text: `${result.commit.log.text}; Master Artificer: ${scroll.spell.name} bound from ${scroll.row.name} (used up)`.slice(
+              0,
+              500,
+            ),
+          },
+        },
+      };
+    }
     const problem = await this.store.commitInventory(result);
     if (problem) return refusal(title, problem);
     return {

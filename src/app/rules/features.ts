@@ -389,6 +389,32 @@ export function rerollLowFor(
   return found ? { max: found.modifier.max, label: found.feature.name } : null;
 }
 
+/** A purchase discount (Trader's Eye: 10%): its percent and the feature's name. */
+export interface PriceDiscount {
+  percent: number;
+  label: string;
+}
+
+/** The best purchase discount among these features' modifiers, or null. */
+export function priceDiscountOf(
+  features: readonly { name: string; effect: FeatureEffect }[],
+): PriceDiscount | null {
+  let best: PriceDiscount | null = null;
+  for (const f of features) {
+    for (const m of f.effect.modifiers ?? []) {
+      if (m.type === 'priceDiscount' && (!best || m.percent > best.percent)) {
+        best = { percent: m.percent, label: f.name };
+      }
+    }
+  }
+  return best;
+}
+
+/** A price after a discount, rounded down (decided with the player): 55 at -10% is 49. */
+export function discountedPrice(price: number, discount: PriceDiscount | null): number {
+  return discount ? Math.floor((price * (100 - discount.percent)) / 100) : price;
+}
+
 /** Whether a modifier of this type applies (Twin Blades' offHandMod, Conditioned...). */
 export function hasModifier(
   applied: readonly AppliedModifier[],
@@ -695,6 +721,14 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'allowInHeavyArmor',
   'initiativeFatigue',
   'initiativeRegain',
+  'songOfRest',
+  'durationMultiplier',
+  'priceDiscount',
+  'enchantCharge',
+  'constantSoulMin',
+  'makerBonus',
+  'overchargeItem',
+  'rechargeWithMagicka',
 ]);
 
 /** Result types the sheet carries out (later batches add the rest). */
@@ -724,6 +758,8 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'escalatingSave',
   'voiceStep',
   'voiceReady',
+  'freeScroll',
+  'bindFromScroll',
 ]);
 
 function modifierSupported(m: FeatureModifier): boolean {

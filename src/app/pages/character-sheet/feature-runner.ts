@@ -16,6 +16,7 @@ import {
 } from './logic/feature-actions';
 import { refusal, RollOutcome, SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
+import { InventoryActions } from './inventory-actions';
 
 /**
  * Uses features from the sheet: rolls their dice, applies the result through the store
@@ -26,9 +27,13 @@ export class FeatureRunner {
   private readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   private readonly random = inject(DICE_RANDOM);
+  private readonly inventory = inject(InventoryActions);
 
   /** Uses a power or reaction, or turns a toggle on. */
-  use(feature: FeatureView, input: Omit<FeatureInput, 'rolls'> = {}): RollOutcome {
+  use(
+    feature: FeatureView,
+    input: Omit<FeatureInput, 'rolls'> = {},
+  ): RollOutcome | Promise<RollOutcome> {
     const title = feature.name;
     const state = this.store.state();
     const view = this.store.view();
@@ -38,8 +43,23 @@ export class FeatureRunner {
     );
     const result = useFeature(state, view, feature.key, { ...input, rolls });
     if ('problem' in result) return refusal(title, result.problem);
+    const outcome = this.outcome(feature, result);
+    // Scroll Hoard: the scroll and the use go out in one inventory batch.
+    if (feature.automated && feature.results.some((r) => r.type === 'freeScroll')) {
+      return this.inventory
+        .writeHoardScroll(input.spellId ?? '', result.state, result.log)
+        .then((problem) => (problem ? refusal(title, problem) : outcome));
+    }
     const problem = this.store.apply(asAction(result));
     if (problem) return refusal(title, problem);
+    return outcome;
+  }
+
+  private outcome(
+    feature: FeatureView,
+    result: { log: { text: string }; summary: string[] },
+  ): RollOutcome {
+    const title = feature.name;
     return {
       title,
       total: null,

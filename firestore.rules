@@ -78,7 +78,9 @@ rules_version = '2';
 //     fullCharge, costPerUse, saveDC, spellAttack), brew: null or map (a brewed potion,
 //     catalogId 'brewed-potion': quality, poison, effects 1-8 of { effect, quality,
 //     strength, durationRounds, harmful }); a custom name goes with exactly one of
-//     customEnchantment and brew, addedAt: timestamp }
+//     customEnchantment and brew, addedAt: timestamp,
+//     fades: true (optional: a Scroll Hoard scroll, added, with a 'scroll' enchantment;
+//     the app deletes it at the next long rest) }
 //   Older documents have no charge / customName / customEnchantment / brew (read as null).
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
@@ -555,7 +557,7 @@ service cloud.firestore {
     function isNewInventoryItem(data) {
       return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                   'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
-                                  'customEnchantment', 'brew', 'addedAt'])
+                                  'customEnchantment', 'brew', 'addedAt', 'fades'])
         // brew came later: an app loaded before it writes 11 fields.
         && data.keys().hasAll(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
@@ -575,6 +577,10 @@ service cloud.firestore {
                 && isCustomEnchantment(data.customEnchantment))
             || (isCustomName(data.customName) && data.customEnchantment == null
                 && data.catalogId == 'brewed-potion' && isBrew(data.brew)))
+        // Scroll Hoard: a free scroll that fades at the next long rest (optional field).
+        && (!('fades' in data)
+            || (data.fades == true && data.acquiredBy == 'added'
+                && data.customEnchantment != null && data.customEnchantment.kind == 'scroll'))
         && data.addedAt == request.time;
     }
 

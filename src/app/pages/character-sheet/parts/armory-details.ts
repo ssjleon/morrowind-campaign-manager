@@ -1,7 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { CatalogEntry, CATEGORY_LABEL } from '../../../rules/catalog';
 import { InventoryActions } from '../inventory-actions';
-import { buyProblem, quantityProblem } from '../logic/armory-actions';
+import { buyProblem, buyTotal, quantityProblem } from '../logic/armory-actions';
 import { SheetStore } from '../sheet-store';
 import { IngredientEffects } from './ingredient-effects';
 
@@ -130,6 +130,9 @@ let nextId = 0;
           Add (loot or gift)
         </button>
       </div>
+      @if (e.price !== null && store.view()?.priceDiscount; as d) {
+        <p class="reason">{{ d.label }}: you buy for {{ d.percent }}% less (rounded down).</p>
+      }
       @if (buyBlocked(); as reason) {
         <p class="reason" [id]="reasonId">{{ reason }}</p>
       }
@@ -206,7 +209,7 @@ let nextId = 0;
 export class ArmoryDetails {
   readonly entry = input.required<CatalogEntry>();
 
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly actions = inject(InventoryActions);
 
   protected readonly qtyId = `armory-qty-${nextId}`;
@@ -219,9 +222,17 @@ export class ArmoryDetails {
     const text = String(this.quantityText()).trim();
     return text === '' ? NaN : Number(text);
   });
-  protected readonly total = computed(() => (this.entry().price ?? 0) * (this.quantity() || 0));
+  /** Price × quantity, less Trader's Eye. */
+  protected readonly total = computed(() =>
+    buyTotal(this.entry(), this.quantity() || 0, this.store.view()?.priceDiscount ?? null),
+  );
   protected readonly buyBlocked = computed(() =>
-    buyProblem(this.entry(), this.quantity(), this.store.state()?.gold ?? 0),
+    buyProblem(
+      this.entry(),
+      this.quantity(),
+      this.store.state()?.gold ?? 0,
+      this.store.view()?.priceDiscount ?? null,
+    ),
   );
   protected readonly categoryLabel = computed(() => CATEGORY_LABEL[this.entry().category]);
   protected readonly spell = computed(() => {

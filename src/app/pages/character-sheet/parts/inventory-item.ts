@@ -2,6 +2,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
 import { ItemUses } from '../../../rules/enchantment';
 import { InventoryActions } from '../inventory-actions';
+import { magickaToFill } from '../logic/armory-actions';
 import { InventoryRow } from '../logic/items';
 import { SheetStore } from '../sheet-store';
 import { IngredientEffects } from './ingredient-effects';
@@ -78,6 +79,16 @@ let nextId = 0;
       @if (row().equipped && row().uses) {
         <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
           Use charge<span class="visually-hidden"> of {{ row().name }}</span>
+        </button>
+        @if (canOvercharge()) {
+          <button type="button" class="small" [disabled]="busy()" (click)="run(overcharge)">
+            Overcharge<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        }
+      }
+      @if (magickaFill() > 0 && !magickaOpen()) {
+        <button type="button" class="small" [disabled]="busy()" (click)="openMagicka()">
+          Recharge with magicka<span class="visually-hidden"> {{ row().name }}</span>
         </button>
       }
       @if (canDrink()) {
@@ -160,6 +171,22 @@ let nextId = 0;
         />
         <button type="submit" class="small" [disabled]="busy()">Trap soul</button>
         <button type="button" class="small" (click)="filling.set(false)">Cancel</button>
+      </form>
+    }
+    @if (magickaOpen()) {
+      <form class="fill" (submit)="$event.preventDefault(); rechargeMagicka()">
+        <label [for]="magickaId">Magicka (3 charge each, up to {{ magickaFill() }})</label>
+        <input
+          [id]="magickaId"
+          type="number"
+          inputmode="numeric"
+          min="1"
+          [max]="magickaFill()"
+          [value]="magickaText()"
+          (input)="magickaText.set($any($event.target).value)"
+        />
+        <button type="submit" class="small" [disabled]="busy()">Recharge</button>
+        <button type="button" class="small" (click)="magickaOpen.set(false)">Cancel</button>
       </form>
     }
     @if (renaming()) {
@@ -287,6 +314,37 @@ export class InventoryItemRow {
   }
 
   protected readonly useCharge = () => this.actions.useCharge(this.row());
+  /** Overcharge Item (Enchanter 11): Used and Strikes enchantments. */
+  protected readonly canOvercharge = computed(() => {
+    const kind = this.row().entry?.enchantment?.kind;
+    return this.actions.canOvercharge() && (kind === 'used' || kind === 'strikes');
+  });
+  protected readonly overcharge = () => this.actions.useCharge(this.row(), true);
+
+  /** Master Enchanter: the magicka that fills this item (0 = not offered). */
+  protected readonly magickaFill = computed(() =>
+    this.actions.canRechargeWithMagicka() ? magickaToFill(this.row().entry, this.row().docs[0]) : 0,
+  );
+  protected readonly magickaOpen = signal(false);
+  protected readonly magickaText = signal('');
+  protected readonly magickaId = `magicka-${nextId++}`;
+
+  protected openMagicka(): void {
+    this.magickaText.set(String(this.magickaFill()));
+    this.magickaOpen.set(true);
+  }
+
+  protected rechargeMagicka(): Promise<void> {
+    const text = String(this.magickaText()).trim();
+    return this.run(async () => {
+      const problem = await this.actions.rechargeWithMagicka(
+        this.row(),
+        text === '' ? NaN : Number(text),
+      );
+      if (!problem) this.magickaOpen.set(false);
+      return problem;
+    });
+  }
   protected readonly drink = () => this.actions.drink(this.row());
   protected readonly eat = () => this.actions.eat(this.row());
   protected readonly coat = () => this.actions.coat(this.row());

@@ -53,6 +53,11 @@ export interface InventoryItem {
   brew: BrewedPotion | null;
   /** When it was added (server time). */
   addedAt: Date | null;
+  /**
+   * A Scroll Hoard scroll (Enchanter 17): written free, it fades (is removed) at the next long
+   * rest if unused. Absent on every other item.
+   */
+  fades?: true;
 }
 
 export type CustomEnchantmentKind = 'strikes' | 'used' | 'constant' | 'scroll';

@@ -14,6 +14,7 @@ import { damageLabel, spellDamageViews } from '../character-sheet/logic/spell-te
 import {
   LearnHow,
   learnerOf,
+  learnPrice,
   learnProblem,
   learnSpell,
   LearnState,
@@ -173,6 +174,12 @@ export class SpellbookPage {
 
   protected known(spell: Spell): KnownSpell | null {
     return this.state()?.knownSpells.find((k) => k.spellId === spell.id) ?? null;
+  }
+
+  /** What Buy costs this character (Trader's Eye: 10% less). */
+  protected price(spell: Spell): number {
+    const learning = this.learning();
+    return learning ? learnPrice(spell, learning.learner) : spell.price;
   }
 
   /** Why Buy / Add is disabled for this spell, or null. */

@@ -18,6 +18,7 @@ import {
 } from '../../../models';
 import { levelState } from '../../../rules/levels';
 import { canLearn, SpellLearner } from '../../../rules/spell-learning';
+import { discountedPrice, PriceDiscount, priceDiscountOf } from '../../../rules/features';
 
 export type LearnHow = 'buy' | 'add';
 
@@ -29,8 +30,18 @@ export interface LearnedSpell {
 
 export type LearnResult = { learned: LearnedSpell } | { problem: string };
 
-/** Who is learning: the class, level... (canLearn's input without the known spells). */
-export type Learner = Omit<SpellLearner, 'knownSpellIds'>;
+/**
+ * Who is learning: the class, level... (canLearn's input without the known spells), and the
+ * purchase discount (Trader's Eye).
+ */
+export type Learner = Omit<SpellLearner, 'knownSpellIds'> & {
+  priceDiscount?: PriceDiscount | null;
+};
+
+/** What Buy costs this learner (Trader's Eye: 10% less, rounded down). */
+export function learnPrice(spell: Pick<Spell, 'price'>, learner: Learner): number {
+  return discountedPrice(spell.price, learner.priceDiscount ?? null);
+}
 
 /** What learning changes: the known spells and the gold. */
 export interface LearnState {
@@ -50,8 +61,9 @@ export function learnProblem(
     knownSpellIds: state.knownSpells.map((k) => k.spellId),
   });
   if (!check.ok) return check.reason;
-  if (how === 'buy' && spell.price > state.gold) {
-    return `Not enough gold: costs ${spell.price}, you have ${state.gold}`;
+  const price = learnPrice(spell, learner);
+  if (how === 'buy' && price > state.gold) {
+    return `Not enough gold: costs ${price}, you have ${state.gold}`;
   }
   return null;
 }
@@ -66,15 +78,19 @@ export function learnSpell(
   const problem = learnProblem(spell, learner, state, how);
   if (problem) return { problem };
   // pricePaid only on bought spells (Firestore has no undefined).
+  const price = learnPrice(spell, learner);
   const known: KnownSpell =
     how === 'buy'
-      ? { spellId: spell.id, source: 'bought', pricePaid: spell.price }
+      ? { spellId: spell.id, source: 'bought', pricePaid: price }
       : { spellId: spell.id, source: 'added' };
-  const paid = how === 'buy' ? `bought, ${spell.price} gold` : 'added, free';
+  const off = learner.priceDiscount
+    ? `, ${learner.priceDiscount.label} -${learner.priceDiscount.percent}%`
+    : '';
+  const paid = how === 'buy' ? `bought, ${price} gold${off}` : 'added, free';
   return {
     learned: {
       knownSpells: [...state.knownSpells, known],
-      gold: how === 'buy' ? state.gold - spell.price : state.gold,
+      gold: how === 'buy' ? state.gold - price : state.gold,
       log: {
         kind: 'spell',
         text: `${characterName} learned ${spell.name} (${paid})`,
@@ -100,6 +116,8 @@ export function learnerOf(
     casterTracks: classes.casterTracks,
     learnedSchools: levels.learnedSchools,
     tales: levels.tales,
+    // Trader's Eye is a tale: the only feature that changes prices.
+    priceDiscount: priceDiscountOf(levels.tales),
   };
 }
 

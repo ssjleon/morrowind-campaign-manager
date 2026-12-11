@@ -174,7 +174,7 @@
                         "
                         (click)="press(s, 'buy', buyProblem)"
                       >
-                        {{ busy() === s.id ? 'Saving…' : 'Buy (' + s.price + ' gold)' }}
+                        {{ busy() === s.id ? 'Saving…' : 'Buy (' + price(s) + ' gold)' }}
                       </button>
                       <button
                         type="button"

@@ -76,7 +76,11 @@ export interface KindOption {
  * Strikes only: "each piece holds one Strikes use"); Constant on armor, shields, clothing
  * and jewelry with a soul of 400+; Scroll on blank parchment only (and nothing else there).
  */
-export function kindOptions(item: CatalogEntry, soul: number): KindOption[] {
+export function kindOptions(
+  item: CatalogEntry,
+  soul: number,
+  constantMinSoul: number = CONSTANT_MIN_SOUL,
+): KindOption[] {
   const parchment = isParchment(item);
   const option = (kind: CustomEnchantmentKind, reason: string | null): KindOption => ({
     kind,
@@ -104,8 +108,8 @@ export function kindOptions(item: CatalogEntry, soul: number): KindOption[] {
       'constant',
       !wearable
         ? 'Constant: armor, shields, clothing and jewelry only'
-        : soul < CONSTANT_MIN_SOUL
-          ? `Constant needs a soul of ${CONSTANT_MIN_SOUL} or more (this one is ${soul})`
+        : soul < constantMinSoul
+          ? `Constant needs a soul of ${constantMinSoul} or more (this one is ${soul})`
           : null,
     ),
     option('scroll', 'Scrolls are written on blank parchment'),
@@ -304,10 +308,26 @@ export function totalCost(
 
 // ---------------------------------------------------------------- numbers
 
-/** Charge = the soul's value; Master Enchanter (Bard) adds one use's worth. */
-export function fullChargeFor(soul: number, cost: number, masterEnchanter: boolean): number {
-  return soul + (masterEnchanter ? cost : 0);
+/**
+ * Charge = the soul's value (Deep Charge, Enchanter 9: half again, rounded down: a Scamp's 100
+ * becomes 150); Master Enchanter (Bard) adds one use's worth.
+ */
+export function fullChargeFor(
+  soul: number,
+  cost: number,
+  masterEnchanter: boolean,
+  deepCharge = false,
+): number {
+  return Math.floor(soul * (deepCharge ? DEEP_CHARGE : 1)) + (masterEnchanter ? cost : 0);
 }
+
+export const DEEP_CHARGE = 1.5;
+/** Lesser Bindings (Enchanter 14): Constant enchantments from a soul of 200. */
+export const LESSER_BINDINGS_MIN_SOUL = 200;
+/** Master Artificer (Enchanter 19): made items' save DC and spell attack +2. */
+export const MASTER_ARTIFICER_BONUS = 2;
+/** Master Enchanter (Bard tale): each magicka point recharges 3. */
+export const CHARGE_PER_MAGICKA = 3;
 
 /** Uses: charge ÷ cost rounded down; null for Constant; a scroll 1 (or 0 if too weak). */
 export function enchantUses(
@@ -324,14 +344,20 @@ export interface Maker {
   intMod: number;
   proficiencyBonus: number;
   proficientInEnchant: boolean;
+  /** Master Artificer: +2 to both. */
+  bonus?: number;
 }
 
 export function makerSaveDC(maker: Maker): number {
-  return 8 + (maker.proficientInEnchant ? maker.proficiencyBonus : 0) + maker.intMod;
+  return (
+    8 + (maker.proficientInEnchant ? maker.proficiencyBonus : 0) + maker.intMod + (maker.bonus ?? 0)
+  );
 }
 
 export function makerSpellAttack(maker: Maker): number {
-  return (maker.proficientInEnchant ? maker.proficiencyBonus : 0) + maker.intMod;
+  return (
+    (maker.proficientInEnchant ? maker.proficiencyBonus : 0) + maker.intMod + (maker.bonus ?? 0)
+  );
 }
 
 /** The Enchant check DC (and a scroll's read DC without the modifiers). */
@@ -367,8 +393,16 @@ export interface EnchantFeatures {
   artificer: boolean;
   /** Enchanter, level 6: after a failed make/recharge check, d20 11+ keeps the soul. */
   soulSaver: boolean;
-  /** Bard, level 9: items you enchant gain one extra use. */
+  /** Bard, level 9: items you enchant gain one extra use; recharging with magicka. */
   masterEnchanter: boolean;
+  /** Enchanter, level 9: charge = soul × 1.5. */
+  deepCharge: boolean;
+  /** Enchanter, level 11: a Used or Strikes use can spend one more use to overcharge it. */
+  overchargeItem: boolean;
+  /** Enchanter, level 14: Constant from a soul of 200. */
+  lesserBindings: boolean;
+  /** Enchanter, level 19: made items' DC and attack +2; binding a spell from a scroll. */
+  masterArtificer: boolean;
 }
 
 export const ARTIFICER_BONUS = 2;
@@ -381,7 +415,16 @@ export function enchantFeatures(featureNames: readonly string[]): EnchantFeature
     artificer: has('Artificer'),
     soulSaver: has('Soul Saver'),
     masterEnchanter: has('Master Enchanter'),
+    deepCharge: has('Deep Charge'),
+    overchargeItem: has('Overcharge Item'),
+    lesserBindings: has('Lesser Bindings'),
+    masterArtificer: has('Master Artificer'),
   };
+}
+
+/** The lowest soul for a Constant enchantment for this maker. */
+export function constantMinSoul(features: Pick<EnchantFeatures, 'lesserBindings'>): number {
+  return features.lesserBindings ? LESSER_BINDINGS_MIN_SOUL : CONSTANT_MIN_SOUL;
 }
 
 // ---------------------------------------------------------------- names and text

@@ -8,6 +8,7 @@ import {
   CustomEnchantmentKind,
   InventoryItem,
   NewInventoryItem,
+  Spell,
   WithId,
 } from '../../../models';
 import { CatalogEntry } from '../../../rules/catalog';
@@ -21,6 +22,9 @@ import {
   EnchantFeatures,
   enchantUses,
   fullChargeFor,
+  fullChoice,
+  constantMinSoul,
+  MAX_NAME_LENGTH,
   isParchment,
   KIND_LABEL,
   kindOptions,
@@ -76,7 +80,12 @@ export function enchantPreview(input: EnchantInput): EnchantPreview {
   const soul = input.gemDoc.soul ?? 0;
   const costResult = input.spells.length ? totalCost(input.spells, input.kind) : null;
   const cost = costResult && 'cost' in costResult ? costResult.cost : null;
-  const charge = fullChargeFor(soul, cost ?? 0, input.features.masterEnchanter);
+  const charge = fullChargeFor(
+    soul,
+    cost ?? 0,
+    input.features.masterEnchanter,
+    input.features.deepCharge,
+  );
   const uses = cost === null ? null : enchantUses(input.kind, charge, cost);
   const ammo = input.item.category === 'ammunition';
   const pieces = ammo && uses !== null ? ammoPieces(uses, total(input.itemDocs)) : null;
@@ -106,7 +115,11 @@ function enchantProblem(
   if (notEnchantable) return notEnchantable;
   if (input.gemDoc.soul === null) return `This ${input.gem.name} is empty`;
   if (total(input.itemDocs) < 1) return `No ${input.item.name} left`;
-  const kind = kindOptions(input.item, input.gemDoc.soul).find((k) => k.kind === input.kind);
+  const kind = kindOptions(
+    input.item,
+    input.gemDoc.soul,
+    constantMinSoul(input.features),
+  ).find((k) => k.kind === input.kind);
   if (!kind?.ok) return kind?.reason ?? 'Pick a kind of enchantment';
   if (input.spells.length < 1) return 'Pick a spell you know';
   if (input.spells.length > 2) return 'At most two spells';
@@ -213,5 +226,40 @@ export function enchantResult(
       remove: [...(taken.remove ?? []), ...(gem.remove ?? [])],
       log: itemLine(text),
     },
+  };
+}
+
+/** Blank Parchment in items.json: Scroll Hoard writes on it. */
+export const PARCHMENT_ID = 'blank-parchment';
+
+/**
+ * Scroll Hoard (Enchanter 17): a free scroll of a known spell (Journeyman or lower) at full
+ * strength, with no soul gem or check, written with the maker's DC and attack. It fades at the
+ * next long rest (`fades`). The caller adds the feature's use (play state) to the batch.
+ */
+export function hoardScroll(spell: Spell, maker: Maker): NewInventoryItem {
+  const choice = fullChoice(spell, 'scroll');
+  const cost = totalCost([{ spell, choice }], 'scroll');
+  const perUse = 'cost' in cost ? cost.cost : 1;
+  return {
+    catalogId: PARCHMENT_ID,
+    quantity: 1,
+    equipped: false,
+    acquiredBy: 'added',
+    pricePaid: null,
+    usesSpent: 0,
+    charge: null,
+    soul: null,
+    customName: spell.name.slice(0, MAX_NAME_LENGTH),
+    customEnchantment: {
+      kind: 'scroll',
+      spells: [choice],
+      fullCharge: perUse,
+      costPerUse: perUse,
+      saveDC: makerSaveDC(maker),
+      spellAttack: makerSpellAttack(maker),
+    },
+    brew: null,
+    fades: true,
   };
 }

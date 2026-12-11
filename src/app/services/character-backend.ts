@@ -146,6 +146,7 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     customEnchantment: toCustomEnchantment(data['customEnchantment']),
     brew: toBrew(data['brew']),
     addedAt: added instanceof Timestamp ? added.toDate() : null,
+    ...(data['fades'] === true ? { fades: true as const } : {}),
   };
 }
 

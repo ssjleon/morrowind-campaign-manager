@@ -18,6 +18,8 @@ import {
   fullChargeFor,
   fullChoice,
   kindOptions,
+  constantMinSoul,
+  MASTER_ARTIFICER_BONUS,
   makerSaveDC,
   makerSpellAttack,
   nameProblem,
@@ -275,7 +277,36 @@ describe('uses, charge and the check', () => {
       artificer: false,
       soulSaver: true,
       masterEnchanter: false,
+      deepCharge: false,
+      overchargeItem: false,
+      lesserBindings: false,
+      masterArtificer: false,
     });
+  });
+});
+
+describe('Enchanter features (batch 5)', () => {
+  it("Deep Charge: half again the soul's value (a Scamp's 100 becomes 150)", () => {
+    expect(fullChargeFor(100, 33, false, true)).toBe(150);
+    expect(fullChargeFor(75, 10, false, true)).toBe(112);
+    // With Master Enchanter's extra use too.
+    expect(fullChargeFor(100, 33, true, true)).toBe(183);
+  });
+
+  it('Lesser Bindings: Constant from a soul of 200 instead of 400', () => {
+    const constant = (soul: number, min?: number) =>
+      kindOptions(item('expensive-ring'), soul, min).find((k) => k.kind === 'constant')!;
+    expect(constant(250).ok).toBe(false);
+    expect(constant(250, constantMinSoul({ lesserBindings: true })).ok).toBe(true);
+    expect(constant(150, constantMinSoul({ lesserBindings: true })).reason).toBe(
+      'Constant needs a soul of 200 or more (this one is 150)',
+    );
+  });
+
+  it("Master Artificer: made items' DC and spell attack +2", () => {
+    const maker = { intMod: 3, proficiencyBonus: 6, proficientInEnchant: true };
+    expect(makerSaveDC({ ...maker, bonus: MASTER_ARTIFICER_BONUS })).toBe(19);
+    expect(makerSpellAttack({ ...maker, bonus: MASTER_ARTIFICER_BONUS })).toBe(11);
   });
 });
 

@@ -85,6 +85,8 @@ import {
   weaponCritWidening,
   weaponMatches,
   critExtraDieFor,
+  PriceDiscount,
+  priceDiscountOf,
   unarmedDie,
   whenHolds,
 } from '../../../rules/features';
@@ -272,6 +274,14 @@ export interface PoolView {
 }
 
 /** How a `when` reads in a refusal: "Not in heavy armor", "Only while Battle Fury is on". */
+const SPELL_LEVEL_RANK: Record<SpellLevel, number> = {
+  Novice: 1,
+  Apprentice: 2,
+  Journeyman: 3,
+  Expert: 4,
+  Master: 5,
+};
+
 const WHEN_TEXT: Record<string, string> = {
   wearingArmor: 'while wearing armor',
   noArmor: 'without armor',
@@ -492,6 +502,8 @@ export interface SheetView {
     check: string[];
     shout: string[];
   };
+  /** Trader's Eye: Armory and Spellbook purchases cost less. */
+  priceDiscount: PriceDiscount | null;
   /** The shouting Voice (rules/shouts.ts): ready, or recovering after a shout. */
   voice: { state: VoiceState; text: string };
   /** Attacks per Attack action (Extra Attack). */
@@ -1142,7 +1154,16 @@ export function deriveSheet(
         healing,
         overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
         sneakAttack: spell.attack === 'melee' ? spellSneakAttack : null,
-        notes: notesFor(applied, 'spell', { spell }, devoted),
+        notes: [
+          ...notesFor(applied, 'spell', { spell }, devoted),
+          // Binder, Bound Commander: summons and bound items last longer.
+          ...ofType(applied, 'durationMultiplier')
+            .filter((a) => spellMatches(spell, a.modifier.spells, devoted))
+            .map(
+              (a) =>
+                `${a.feature.name}: lasts ${a.modifier.value === 2 ? 'twice' : `${a.modifier.value} times`} as long${spell.durationTurns ? ` (${spell.durationTurns * a.modifier.value} rounds instead of ${spell.durationTurns})` : ''}`,
+            ),
+        ],
         mastery,
         freeCast:
           mastery === 'shortRest'
@@ -1219,11 +1240,17 @@ export function deriveSheet(
     const on = isToggleOn(f, toggles);
     const results = (e.result ?? []).map(resolveDice);
     const freeCast = results.find((r) => r.type === 'freeCast');
+    // Scroll Hoard: any known spell up to its level.
+    const freeScroll = results.find((r) => r.type === 'freeScroll');
     const freeCastSpells = freeCast
       ? spells
           .filter((s) => spellMatches(s.spell, freeCast.spells, devoted) && !s.tooHigh)
           .map((s) => ({ id: s.spell.id, name: s.spell.name }))
-      : [];
+      : freeScroll
+        ? spells
+            .filter((s) => s.spell.levelRank <= SPELL_LEVEL_RANK[freeScroll.maxLevel])
+            .map((s) => ({ id: s.spell.id, name: s.spell.name }))
+        : [];
     const dcs = [
       ...results.flatMap((r) => (r.type === 'dc' ? [dcOf(r.dc)] : [])),
       ...(e.modifiers ?? []).flatMap((m) => (m.type === 'dc' ? [dcOf(m.dc)] : [])),
@@ -1252,12 +1279,17 @@ export function deriveSheet(
         (w) => !(w === 'heavyArmor' && allowed) && whenHolds([w], conditions, toggledOn),
       );
       if (refused) return `Not ${whenText(refused)}`;
-      if (freeCast && !freeCastSpells.length) return 'You know no spell it can be used on';
+      if ((freeCast || freeScroll) && !freeCastSpells.length) {
+        return 'You know no spell it can be used on';
+      }
       if (
         e.followUp?.length &&
         results.some((r) => r.type === 'reroll' || r.type === 'succeed' || r.type === 'critical')
       ) {
         return `Use it from ${e.followUp.map((k) => (k === 'attack' ? 'an attack' : `a ${k}`)).join(' or ')} result`;
+      }
+      if (results.some((r) => r.type === 'bindFromScroll')) {
+        return 'Use it when you enchant: Enchant… on a filled soul gem offers your scrolls’ spells';
       }
       if (results.some((r) => r.type === 'halveDamage')) {
         return 'Use it from the Health Damage control';
@@ -1388,6 +1420,7 @@ export function deriveSheet(
       shout: notesFor(applied, 'shout'),
     },
     voice: { state: voice, text: VOICE_TEXT[voice] },
+    priceDiscount: priceDiscountOf(features),
     attacksPerAction: attacksPerAction(applied),
     exertions,
     block:

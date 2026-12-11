@@ -12,9 +12,13 @@ import {
 } from '../src/app/pages/character-sheet/logic/actions';
 import {
   add,
+  longRestCharges,
+  magickaRecharge,
   meditationItemChange,
   useCharge,
 } from '../src/app/pages/character-sheet/logic/armory-actions';
+import { hoardScroll, PARCHMENT_ID } from '../src/app/pages/character-sheet/logic/enchanting';
+import { inventoryWrite } from '../src/app/pages/character-sheet/logic/inventory-write';
 import { levelWrite } from '../src/app/pages/character-sheet/logic/level-write';
 import { fillDrafts } from './level-drafts';
 import { deriveSheet, SheetState } from '../src/app/pages/character-sheet/logic/derive';
@@ -226,5 +230,74 @@ describe('batch 4: shouts and techniques', () => {
     );
     c = await save(c, used.state);
     expect(c.resources!.fatigue).toBe(viewOf(c).pools.fatigue.max - 2);
+  });
+});
+
+describe('batch 5: Enchanter and Master Enchanter', () => {
+  const maker = { intMod: 3, proficiencyBonus: 6, proficientInEnchant: true };
+
+  it('Scroll Hoard: the fading scroll and the use in one batch; a long rest removes it', async () => {
+    let c = await createActiveCharacter(backend, classChoices('sorcerer'));
+    c = await levelUp(c, 17, { 3: { subclassId: 'enchanter' } });
+    const spell = sheetData.spells.spells.find((s) => s.id === c.knownSpells[0].spellId)!;
+    const view = viewOf(c);
+    const hoard = view.features.find((f) => f.id === 'scroll-hoard')!;
+    const used = ok(useFeature(stateOf(c), view, hoard.key, { spellId: spell.id }));
+    c = await commit(backend, c, {
+      commit: { create: [hoardScroll(spell, maker)], state: used.state, log: used.log },
+    });
+    expect(c.powerUses[hoard.key]).toBe(1);
+    const items = await inventoryOf(backend, c.id);
+    expect(items.map((i) => [i.catalogId, i.fades])).toEqual([[PARCHMENT_ID, true]]);
+
+    const rest = longRestCharges(items, (i) => fullCatalog.get(i.catalogId), true);
+    c = await commit(backend, c, rest!);
+    expect(await inventoryOf(backend, c.id)).toEqual([]);
+  });
+
+  it('refuses `fades` on anything but an added scroll', async () => {
+    const c = await createActiveCharacter(backend, classChoices('sorcerer'));
+    const spell = sheetData.spells.spells.find((s) => s.id === c.knownSpells[0].spellId)!;
+    const scroll = hoardScroll(spell, maker);
+    const { batch, log } = inventoryWrite(
+      c,
+      stateOf(c),
+      {
+        create: [{ ...scroll, customEnchantment: { ...scroll.customEnchantment!, kind: 'used' } }],
+        log: { kind: 'item', text: 'x', detail: null, flag: null },
+      },
+      ALICE,
+    );
+    await assertFails(backend.commitInventory(c.id, batch, log));
+  });
+
+  it('Master Enchanter: magicka into charge with the play state, in one batch', async () => {
+    let c = await createActiveCharacter(backend, classChoices('bard'));
+    c = await commit(backend, c, add(entry('firebite-club'), 1, c.name));
+    let [club] = await inventoryOf(backend, c.id);
+    c = await commit(backend, c, useCharge(entry('firebite-club'), club, c.name));
+    [club] = await inventoryOf(backend, c.id);
+    const view = deriveSheet(c, stateOf(c), [club], sheetData, fullCatalog);
+    const result = ok(
+      magickaRecharge(entry('firebite-club'), club, 50, view.pools.magicka.current, c.name),
+    );
+    const now = view.pools.magicka.current;
+    c = await commit(backend, c, {
+      commit: {
+        ...result.commit,
+        state: {
+          ...stateOf(c),
+          resources: {
+            health: view.pools.health.current,
+            magicka: now - result.spent,
+            fatigue: view.pools.fatigue.current,
+            hitDiceSpent: 0,
+          },
+        },
+      },
+    });
+    expect(c.resources!.magicka).toBe(now - result.spent);
+    const [after] = await inventoryOf(backend, c.id);
+    expect(after.charge).toBeNull();
   });
 });
