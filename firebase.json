@@ -8,9 +8,19 @@
   "hosting": {
     "public": "dist/morrowind-campaign-manager/browser",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "headers": [
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [{ "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }]
+      },
+      {
+        "source": "**/!(*.@(js|css))",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      }
+    ],
     "rewrites": [
       {
-        "source": "**",
+        "source": "**/!(*.@(js|css|mjs|map))",
         "destination": "/index.html"
       }
     ]

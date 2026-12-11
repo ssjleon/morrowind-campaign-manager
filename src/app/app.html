@@ -24,6 +24,15 @@
   </nav>
 </header>
 
+@if (staleChunks.updateAvailable()) {
+  <section class="update-banner" role="alert" aria-label="App update">
+    <p>A new version of the app is available.</p>
+    <button type="button" class="button button-primary" (click)="staleChunks.reloadNow()">
+      Reload
+    </button>
+  </section>
+}
+
 @if (showVerifyBanner()) {
   <section class="verify-banner" aria-label="Email verification">
     <p>Verify your email to create characters and campaigns. Check your inbox.</p>
