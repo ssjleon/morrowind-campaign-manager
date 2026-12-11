@@ -95,4 +95,35 @@ describe('spendStrike', () => {
       leftText: '0 left',
     });
   });
+
+  it('spends two uses at once when overcharged (Overcharge Item)', () => {
+    const spent = spendStrike(get('firebite-club'), [doc('firebite-club', { charge: 5 })], 2);
+    expect(spent).toMatchObject({
+      ok: true,
+      update: [{ change: { charge: 3, usesSpent: 0 } }],
+      leftText: '3 of 10 uses left',
+    });
+    expect(spendStrike(get('firebite-club'), [doc('firebite-club', { charge: 1 })], 2)).toEqual({
+      ok: false,
+      reason: '1 use left',
+    });
+  });
+
+  it('takes two pieces of overcharged ammunition, across documents', () => {
+    const arrows = get('arrow-of-wasting-flame');
+    const docs = [
+      { ...doc('arrow-of-wasting-flame'), id: 'a' },
+      { ...doc('arrow-of-wasting-flame', { quantity: 4 }), id: 'b' },
+    ];
+    expect(spendStrike(arrows, docs, 2)).toMatchObject({
+      ok: true,
+      remove: ['a'],
+      update: [{ id: 'b', change: { quantity: 3 } }],
+      leftText: '3 left',
+    });
+    expect(spendStrike(arrows, [doc('arrow-of-wasting-flame')], 2)).toEqual({
+      ok: false,
+      reason: 'only 1 left',
+    });
+  });
 });

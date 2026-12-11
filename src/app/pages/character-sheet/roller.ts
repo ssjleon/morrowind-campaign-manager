@@ -147,7 +147,10 @@ export class SheetRoller {
             {
               label: `Reroll (${f.name}${left})`,
               run: () => {
-                const problem = this.spendFollowUp(f.key, `rerolled ${request.title} (was ${total})`);
+                const problem = this.spendFollowUp(
+                  f.key,
+                  `rerolled ${request.title} (was ${total})`,
+                );
                 return problem ? refusal(request.title, problem) : this.rollD20(request);
               },
             },
@@ -186,7 +189,10 @@ export class SheetRoller {
             {
               label: `Succeed instead (${f.name}${left})`,
               run: () => {
-                const problem = this.spendFollowUp(f.key, `${request.title} succeeds (rolled ${total})`);
+                const problem = this.spendFollowUp(
+                  f.key,
+                  `${request.title} succeeds (rolled ${total})`,
+                );
                 if (problem) return refusal(request.title, problem);
                 return {
                   title: request.title,
@@ -258,7 +264,8 @@ export class SheetRoller {
 
   /**
    * Rolls several damage rolls as one (a weapon and its Strikes enchantment): each is rolled
-   * (dice doubled on a critical), the total is their sum, and it is logged once.
+   * (dice doubled on a critical), the total is their sum, and it is logged once. `noun`
+   * names the total ("damage"; "effect" for an enchantment that may heal).
    */
   rollDamageGroup(
     title: string,
@@ -266,6 +273,7 @@ export class SheetRoller {
     critical: boolean,
     notes: readonly string[] = [],
     followUps: FollowUp[] = [],
+    noun = 'damage',
   ): RollOutcome {
     const rolls = options.map((o) => ({
       o,
@@ -275,12 +283,12 @@ export class SheetRoller {
     const detail = rolls.map((r) => `${r.o.label}: ${r.roll.detail}`).join(' · ');
     void this.store.writeLog({
       kind: 'roll',
-      text: `${title} damage: ${total}${critical ? ' (critical)' : ''}`,
+      text: `${title} ${noun}: ${total}${critical ? ' (critical)' : ''}`,
       detail: [detail, ...notes].join(' ').slice(0, 500),
       flag: critical ? 'critical' : null,
     });
     return {
-      title: `${title} damage`,
+      title: `${title} ${noun}`,
       total,
       detail: rolls.length > 1 ? `${detail} = ${total}` : detail,
       critical,

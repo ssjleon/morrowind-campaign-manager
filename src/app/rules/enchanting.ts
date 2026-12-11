@@ -16,7 +16,7 @@
  *   spell, -2 a scroll.
  */
 import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell, InventoryItem } from '../models';
-import { BrewedPotion, Spell, SpellLevel, StrikeDamage } from '../models';
+import { BrewedPotion, Spell, SpellDamage, SpellLevel, StrikeDamage, UsedDice } from '../models';
 import { potionEffectsText } from './alchemy';
 import { CatalogEntry, CatalogIndex } from './catalog';
 import { DiceExpression, parseDice } from './dice-expression';
@@ -611,6 +611,7 @@ export function customEntry(
       saveDC: enchantment.saveDC,
       spellAttack: enchantment.spellAttack,
       strikeDamage: enchantment.kind === 'strikes' ? strikeDamageOf(spells) : null,
+      usedDice: enchantment.kind === 'used' ? usedDiceOf(spells) : null,
     },
   };
 }
@@ -623,16 +624,55 @@ export function strikeDamageOf(spells: readonly BoundSpell[]): StrikeDamage[] {
   return spells.flatMap(({ spell, choice }) =>
     scaledSpell(spell, choice).damage.map((d) => ({
       dice: d.dice,
-      type: [
-        d.attribute
-          ? `${d.attribute} ${d.type === 'damageAttribute' ? 'damage' : 'drain'}`
-          : d.type,
-        d.when === 'failedSave' ? `on a failed ${spell.save ?? ''} save`.replace('  ', ' ') : '',
-      ]
+      type: [damageTypeText(d), d.when === 'failedSave' ? failedSaveText(spell) : '']
         .filter(Boolean)
         .join(' '),
     })),
   );
+}
+
+function damageTypeText(d: SpellDamage): string {
+  return d.attribute
+    ? `${d.attribute} ${d.type === 'damageAttribute' ? 'damage' : 'drain'}`
+    : d.type;
+}
+
+function failedSaveText(spell: Spell): string {
+  return `on a failed ${spell.save ?? ''} save`.replace('  ', ' ');
+}
+
+/** Restoration groups whose magnitude dice heal (Health, fatigue, temporary points, attributes). */
+const HEALING_GROUPS = new Set([
+  'Restore Derived Attribute',
+  'Fortify Derived Attribute',
+  'Restore Attribute',
+]);
+
+/**
+ * The dice a custom Used enchantment rolls: each bound spell's damage at the chosen
+ * strength (after the spell attack hits, on a failed save, half on a success) and the
+ * healing of restoring spells (named after the spell).
+ */
+export function usedDiceOf(spells: readonly BoundSpell[]): UsedDice[] {
+  return spells.flatMap(({ spell, choice }) => {
+    const scaled = scaledSpell(spell, choice);
+    const damage = scaled.damage.map((d): UsedDice => {
+      const when =
+        d.when === 'failedSave'
+          ? d.halfOnSave
+            ? 'half on a successful save'
+            : failedSaveText(spell)
+          : '';
+      const type = [damageTypeText(d), when && `(${when})`].filter(Boolean).join(' ');
+      return d.when === 'hit' ? { dice: d.dice, type, onHit: true } : { dice: d.dice, type };
+    });
+    const m = scaled.magnitude;
+    const healing =
+      !damage.length && m && 'dice' in m && HEALING_GROUPS.has(spell.group)
+        ? [{ dice: m.dice, type: spell.name }]
+        : [];
+    return [...damage, ...healing];
+  });
 }
 
 /**

@@ -77,40 +77,52 @@ export type StrikeSpend =
   | { ok: false; reason: string };
 
 /**
- * Spends one strike: a charged weapon loses one cost per use, a counted one a use;
- * ammunition loses one piece (and a custom bundle also one use of charge, so its uses
- * keep up with its pieces). Refused when nothing is left.
+ * Spends one strike (`count` 2 when it is overcharged: one extra use): a charged weapon
+ * loses one cost per use each, a counted one a use each; ammunition loses one piece each
+ * (and a custom bundle also one use of charge per piece, so its uses keep up with its
+ * pieces). Refused when not enough is left.
  */
 export function spendStrike(
   entry: CatalogEntry,
   docs: readonly WithId<InventoryItem>[],
+  count = 1,
 ): StrikeSpend {
   const doc = docs[0];
   if (!doc) return { ok: false, reason: 'no pieces left' };
-  const uses = itemUses(entry, doc);
   if (entry.category === 'ammunition') {
     const pieces = docs.reduce((sum, d) => sum + d.quantity, 0);
+    if (pieces < count) return { ok: false, reason: `only ${pieces} left` };
     const update: { id: string; change: InventoryItemChange }[] = [];
     const remove: string[] = [];
-    if (doc.quantity <= 1) remove.push(doc.id);
-    else {
-      const change: InventoryItemChange = { quantity: doc.quantity - 1 };
+    let owed = count;
+    for (const d of docs) {
+      if (owed === 0) break;
+      const take = Math.min(owed, d.quantity);
+      owed -= take;
+      if (take >= d.quantity) {
+        remove.push(d.id);
+        continue;
+      }
+      const change: InventoryItemChange = { quantity: d.quantity - take };
+      const uses = itemUses(entry, d);
       if (uses?.kind === 'charge')
-        Object.assign(change, chargeChange(Math.max(0, uses.charge - uses.cost), uses.full));
-      update.push({ id: doc.id, change });
+        Object.assign(change, chargeChange(Math.max(0, uses.charge - uses.cost * take), uses.full));
+      update.push({ id: d.id, change });
     }
-    return { ok: true, update, remove, leftText: `${pieces - 1} left` };
+    return { ok: true, update, remove, leftText: `${pieces - count} left` };
   }
+  const uses = itemUses(entry, doc);
   if (!uses) return { ok: false, reason: 'no uses to count' };
   if (uses.left < 1) return { ok: false, reason: 'no charge left' };
+  if (uses.left < count) return { ok: false, reason: `${uses.left} use left` };
   const change =
     uses.kind === 'charge'
-      ? chargeChange(uses.charge - uses.cost, uses.full)
-      : { usesSpent: doc.usesSpent + 1 };
+      ? chargeChange(uses.charge - uses.cost * count, uses.full)
+      : { usesSpent: doc.usesSpent + count };
   return {
     ok: true,
     update: [{ id: doc.id, change }],
     remove: [],
-    leftText: `${uses.left - 1} of ${uses.max} uses left`,
+    leftText: `${uses.left - count} of ${uses.max} uses left`,
   };
 }

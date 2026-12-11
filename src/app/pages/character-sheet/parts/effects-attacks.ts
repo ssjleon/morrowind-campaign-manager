@@ -1,4 +1,5 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { OVERCHARGE_CHOICES, OverchargeChoice } from '../../../rules/overcharge';
 import { FortifyEffect } from '../../../models';
 import { formatBonus } from '../../../rules/roll-parts';
 import { Panel } from '../../../shared/panel/panel';
@@ -181,7 +182,12 @@ export class EffectsPanel {
                 <app-roll-button
                   variant="action"
                   [text]="'Power (' + a.powerAttack.cost + ')'"
-                  [label]="a.weapon.name + ' power attack: +1 damage die, ' + a.powerAttack.cost + ' fatigue'"
+                  [label]="
+                    a.weapon.name +
+                    ' power attack: +1 damage die, ' +
+                    a.powerAttack.cost +
+                    ' fatigue'
+                  "
                   [blocked]="a.powerAttack.problem"
                   [run]="powerHit(a)"
                 />
@@ -214,6 +220,20 @@ export class EffectsPanel {
                     <option value="">Plain {{ a.ammoKind.toLowerCase() }}s</option>
                     @for (o of ammoOptions(a.ammoKind); track o.key) {
                       <option [value]="o.key">{{ o.label }}</option>
+                    }
+                  </select>
+                </label>
+              }
+              @if (canOverchargeStrike(a)) {
+                <label class="ammo">
+                  <span class="note">Overcharge the strike (+1 use)</span>
+                  <select
+                    [value]="overchargeOf(a)"
+                    (change)="setOvercharge(a, $any($event.target).value)"
+                  >
+                    <option value="">No</option>
+                    @for (c of overchargeChoices; track c.value) {
+                      <option [value]="c.value">{{ c.label }}</option>
                     }
                   </select>
                 </label>
@@ -371,13 +391,34 @@ export class AttacksPanel {
     });
   }
 
-  /** Rolls the damage with the ticked options, then clears them. */
+  /** Overcharge Item: the choice per weapon for its next strike ('' = none). */
+  private readonly overcharges = signal<Record<string, OverchargeChoice | ''>>({});
+  protected readonly overchargeChoices = OVERCHARGE_CHOICES;
+
+  /** Overcharge Item, and a Strikes enchantment on the weapon or the arrows or bolts picked. */
+  protected canOverchargeStrike(a: AttackView): boolean {
+    return this.actions.canOvercharge() && (!!a.strike || !!this.ammoOf(a));
+  }
+
+  protected overchargeOf(a: AttackView): OverchargeChoice | '' {
+    return this.canOverchargeStrike(a) ? (this.overcharges()[a.itemId] ?? '') : '';
+  }
+
+  protected setOvercharge(a: AttackView, value: string): void {
+    const choice = value === 'dice' || value === 'dc' ? value : '';
+    this.overcharges.update((all) => ({ ...all, [a.itemId]: choice }));
+  }
+
+  /** Rolls the damage with the ticked options and the overcharge, then clears them. */
   private rollDamage(a: AttackView, critical: boolean, powerAttack = false) {
     const optionKeys = this.picked()[a.itemId] ?? [];
+    const overcharge = this.overchargeOf(a) || null;
     this.picked.update((all) => ({ ...all, [a.itemId]: [] }));
+    this.overcharges.update((all) => ({ ...all, [a.itemId]: '' }));
     return this.actions.weaponDamage(a, this.ammoOf(a) || null, critical, {
       powerAttack,
       optionKeys,
+      overcharge,
     });
   }
 
@@ -416,7 +457,12 @@ export class AttacksPanel {
       const title = `${a.weapon.name} power attack`;
       if (!state || !view) return refusal(title, 'The sheet is still loading');
       const current = view.attacks.find((x) => x.itemId === a.itemId) ?? a;
-      const result = spendExertion(state, view, current.powerAttack, `Power attack with ${a.weapon.name}`);
+      const result = spendExertion(
+        state,
+        view,
+        current.powerAttack,
+        `Power attack with ${a.weapon.name}`,
+      );
       const problem = this.store.apply(result);
       if (problem || !('log' in result)) return refusal(title, problem ?? '');
       return this.hitRoll(current, true, result.log.text);

@@ -77,13 +77,53 @@ let nextId = 0;
         </button>
       }
       @if (row().equipped && row().uses) {
-        <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
-          Use charge<span class="visually-hidden"> of {{ row().name }}</span>
-        </button>
-        @if (canOvercharge()) {
-          <button type="button" class="small" [disabled]="busy()" (click)="run(overcharge)">
-            Overcharge<span class="visually-hidden"> {{ row().name }}</span>
+        @if (isUsed()) {
+          <app-roll-button
+            variant="action"
+            text="Use charge"
+            [label]="'Use charge of ' + row().name"
+            [run]="useEnchantment"
+          />
+        } @else {
+          <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
+            Use charge<span class="visually-hidden"> of {{ row().name }}</span>
           </button>
+        }
+        @if (canOvercharge()) {
+          <button
+            type="button"
+            class="small"
+            [attr.aria-expanded]="overchargeOpen()"
+            [attr.aria-controls]="overchargeId"
+            (click)="overchargeOpen.set(!overchargeOpen())"
+          >
+            Overcharge…<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+          @if (overchargeOpen()) {
+            <span
+              class="overcharge"
+              role="group"
+              [id]="overchargeId"
+              [attr.aria-label]="'Overcharge ' + row().name + ': one extra use'"
+            >
+              <span class="muted">+1 use:</span>
+              <app-roll-button
+                variant="action"
+                text="Roll dice twice"
+                [label]="'Overcharge ' + row().name + ': roll dice twice'"
+                [run]="overchargeDice"
+              />
+              <app-roll-button
+                variant="action"
+                text="DC +2"
+                [label]="'Overcharge ' + row().name + ': DC +2'"
+                [run]="overchargeDC"
+              />
+              <button type="button" class="small" (click)="overchargeOpen.set(false)">
+                Cancel<span class="visually-hidden"> overcharge</span>
+              </button>
+            </span>
+          }
         }
       }
       @if (magickaFill() > 0 && !magickaOpen()) {
@@ -250,7 +290,8 @@ let nextId = 0;
       white-space: nowrap;
     }
     .buttons,
-    .fill {
+    .fill,
+    .overcharge {
       display: flex;
       flex-wrap: wrap;
       gap: $space-2;
@@ -314,12 +355,18 @@ export class InventoryItemRow {
   }
 
   protected readonly useCharge = () => this.actions.useCharge(this.row());
-  /** Overcharge Item (Enchanter 11): Used and Strikes enchantments. */
-  protected readonly canOvercharge = computed(() => {
-    const kind = this.row().entry?.enchantment?.kind;
-    return this.actions.canOvercharge() && (kind === 'used' || kind === 'strikes');
-  });
-  protected readonly overcharge = () => this.actions.useCharge(this.row(), true);
+  /** A Used enchantment: Use charge rolls its dice (or offers its spell attack). */
+  protected readonly isUsed = computed(() => this.row().entry?.enchantment?.kind === 'used');
+  protected readonly useEnchantment = () => this.actions.useEnchantment(this.row());
+  /**
+   * Overcharge Item (Enchanter 11) on a Used enchantment: dice twice or DC +2. A Strikes
+   * one is overcharged on its damage roll in Attacks.
+   */
+  protected readonly canOvercharge = computed(() => this.actions.canOvercharge() && this.isUsed());
+  protected readonly overchargeOpen = signal(false);
+  protected readonly overchargeId = `overcharge-${nextId++}`;
+  protected readonly overchargeDice = () => this.actions.useEnchantment(this.row(), 'dice');
+  protected readonly overchargeDC = () => this.actions.useEnchantment(this.row(), 'dc');
 
   /** Master Enchanter: the magicka that fills this item (0 = not offered). */
   protected readonly magickaFill = computed(() =>

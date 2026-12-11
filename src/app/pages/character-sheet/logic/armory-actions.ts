@@ -11,6 +11,7 @@ import {
   WeaponPoison,
   WithId,
 } from '../../../models';
+import { OverchargeChoice, overchargeText, usedOf } from '../../../rules/overcharge';
 import { LearnedEffects } from '../../../rules/alchemy';
 import { CatalogEntry } from '../../../rules/catalog';
 import { discountedPrice, PriceDiscount } from '../../../rules/features';
@@ -212,19 +213,21 @@ export function useItem(
 /**
  * Spend one use of an equipped item's Strikes or Used enchantment: its cost per use in
  * charge (refused when the charge is short), or one use of a counted enchantment.
+ * Overcharge Item (Enchanter 11) on a Used enchantment spends one extra use, for its dice
+ * rolled twice or its DC +2 (`overcharge`); a Strikes one is overcharged on its damage roll.
  */
 export function useCharge(
   entry: CatalogEntry,
   item: WithId<InventoryItem>,
   characterName: string,
-  overcharge = false,
+  overcharge: OverchargeChoice | null = null,
 ): InventoryResult {
   const uses = itemUses(entry, item);
   if (!uses) return { problem: `${entry.name} has no uses to count` };
   const strikes = entry.enchantment!.kind === 'strikes';
-  // Overcharge Item (Enchanter 11): one extra use. A Used enchantment spends both now; a
-  // Strikes one only the extra (Roll damage spends the strike itself).
-  const spend = overcharge && !strikes ? 2 : 1;
+  if (overcharge && strikes)
+    return { problem: `Overcharge ${entry.name}'s strike when you roll its damage (Attacks)` };
+  const spend = overcharge ? 2 : 1;
   if (uses.left < spend) {
     const short =
       uses.kind === 'charge' ? ` (charge ${uses.charge}, needs ${uses.cost * spend})` : '';
@@ -240,8 +243,9 @@ export function useCharge(
       ? chargeChange(uses.charge - uses.cost * spend, uses.full)
       : { usesSpent: item.usesSpent + spend };
   const left = `${uses.left - spend}/${uses.max} uses left`;
+  const dc = usedOf(entry)?.saveDC ?? null;
   const text = overcharge
-    ? `${characterName} overcharged ${entry.name}'s enchantment (${left}): its dice are rolled twice or its DC is +2${strikes ? ' on the next strike' : ''}`
+    ? `${characterName} overcharged ${entry.name}'s enchantment, ${overchargeText(overcharge, dc)} (${left})`
     : `${characterName} ${strikes ? 'struck with' : 'used'} ${entry.name}'s enchantment (${left})`;
   return {
     commit: {
@@ -281,7 +285,8 @@ export function magickaRecharge(
     return { problem: 'Enter the magicka to spend, a whole number above 0' };
   }
   const spent = Math.min(magicka, fill);
-  if (spent > available) return { problem: `Not enough magicka (needs ${spent}, you have ${available})` };
+  if (spent > available)
+    return { problem: `Not enough magicka (needs ${spent}, you have ${available})` };
   const charge = Math.min(uses.full, uses.charge + spent * CHARGE_PER_MAGICKA);
   return {
     spent,
@@ -365,7 +370,9 @@ export function meditationItems(
   return items.flatMap((item) => {
     const entry = entryOf(item);
     const uses = itemUses(entry, item);
-    return uses && isSpent(uses) ? [{ item, name: item.customName ?? entry?.name ?? item.catalogId }] : [];
+    return uses && isSpent(uses)
+      ? [{ item, name: item.customName ?? entry?.name ?? item.catalogId }]
+      : [];
   });
 }
 

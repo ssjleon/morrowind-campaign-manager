@@ -361,6 +361,26 @@ describe('the made item', () => {
     expect(enchantmentText('strikes', [])).toBe('On a hit: .');
   });
 
+  it('rolls a made Used item: healing at the chosen strength, damage after its spell attack', () => {
+    const mending = customEntry(
+      item('expensive-ring'),
+      'doc-1',
+      'Ring of Mending',
+      ring,
+      spellsById,
+    );
+    expect(mending.enchantment!.usedDice).toEqual([{ dice: '2d6', type: 'Mother’s Kiss' }]);
+    const fire = customEntry(
+      item('expensive-ring'),
+      'doc-3',
+      'Ring of Fire',
+      { ...ring, spells: [{ spellId: 'firebite', magnitude: '1d8', duration: null }] },
+      spellsById,
+    );
+    expect(fire.enchantment!.usedDice).toEqual([{ dice: '1d8', type: 'fire', onHit: true }]);
+    expect(fire.enchantment!.strikeDamage).toBeNull();
+  });
+
   it("makes a homemade scroll with the maker's DC and spell attack", () => {
     const scroll = customEntry(
       item('blank-parchment'),

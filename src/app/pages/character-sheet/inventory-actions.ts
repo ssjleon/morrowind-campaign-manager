@@ -32,8 +32,17 @@ import {
   eatIngredient,
   hitSpend,
   renameBrew,
+  strikeDC,
   wipePoison,
 } from './logic/alchemy-actions';
+import {
+  diceTwice,
+  OVERCHARGE_DC_BONUS,
+  OverchargeChoice,
+  overchargedDC,
+  overchargeText,
+  usedOf,
+} from '../../rules/overcharge';
 import { AttackView } from './logic/derive';
 import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
@@ -151,7 +160,13 @@ export class InventoryActions {
     if (!row.entry || !state || !view) return Promise.resolve('This item is still loading');
     if (!this.canRechargeWithMagicka()) return Promise.resolve('You don’t have Master Enchanter');
     const now = pools(state, view);
-    const result = magickaRecharge(row.entry, row.docs[0], magicka, now.magicka, this.characterName());
+    const result = magickaRecharge(
+      row.entry,
+      row.docs[0],
+      magicka,
+      now.magicka,
+      this.characterName(),
+    );
     if ('problem' in result) return Promise.resolve(result.problem);
     const next = withPools(state, view, { ...now, magicka: now.magicka - result.spent });
     return this.store.commitInventory({ commit: { ...result.commit, state: next } });
@@ -162,13 +177,75 @@ export class InventoryActions {
     return this.features().overchargeItem;
   }
 
-  useCharge(row: InventoryRow, overcharge = false): Promise<string | null> {
+  /** Spends one use of a Strikes enchantment by hand (Used ones: `useEnchantment`). */
+  useCharge(row: InventoryRow): Promise<string | null> {
     if (!row.entry) return Promise.resolve('This item is still loading');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return Promise.resolve(cantAct);
-    return this.store.commitInventory(
-      useCharge(row.entry, row.docs[0], this.characterName(), overcharge),
-    );
+    return this.store.commitInventory(useCharge(row.entry, row.docs[0], this.characterName()));
+  }
+
+  /**
+   * Uses a Used enchantment (Overcharge Item: `overcharge`, two uses for dice twice or
+   * DC +2): spends the use, then rolls the dice that need no hit (healing, a save's
+   * damage) and offers the spell attack, whose damage follows a hit (doubled on a
+   * critical, on top of the overcharge).
+   */
+  async useEnchantment(
+    row: InventoryRow,
+    overcharge: OverchargeChoice | null = null,
+  ): Promise<RollOutcome> {
+    const title = overcharge ? `${row.name} (overcharged)` : row.name;
+    if (!row.entry) return refusal(title, 'This item is still loading');
+    if (overcharge && !this.canOvercharge())
+      return refusal(title, 'You don’t have Overcharge Item');
+    const cantAct = this.store.view()?.actProblem;
+    if (cantAct) return refusal(title, cantAct);
+    const result = useCharge(row.entry, row.docs[0], this.characterName(), overcharge);
+    if ('problem' in result) return refusal(title, result.problem);
+    const problem = await this.store.commitInventory(result);
+    if (problem) return refusal(title, problem);
+    const used = usedOf(row.entry, overcharge);
+    const notes = [`${result.commit.log.text}.`];
+    if (used?.saveDC != null) {
+      notes.push(
+        overcharge === 'dc'
+          ? `Save DC ${used.saveDC} (${used.saveDC - OVERCHARGE_DC_BONUS} + ${OVERCHARGE_DC_BONUS}, Overcharge).`
+          : `Save DC ${used.saveDC}.`,
+      );
+    } else if (overcharge === 'dc') notes.push(`Overcharged: its DC +${OVERCHARGE_DC_BONUS}.`);
+    const onHit = (used?.rolls ?? []).filter((r) => r.onHit);
+    const now = (used?.rolls ?? []).filter((r) => !r.onHit);
+    const followUps =
+      used?.hitParts && onHit.length
+        ? [
+            this.roller.hitFollowUp({
+              title: `${row.name} attack`,
+              parts: used.hitParts,
+              hit: true,
+              damage: onHit.map((r) => ({ label: r.label, formula: r.formula, onHit: true })),
+            }),
+          ]
+        : [];
+    if (now.length) {
+      return this.roller.rollDamageGroup(
+        title,
+        now.map((r) => ({ label: r.label, formula: r.formula, onHit: false })),
+        false,
+        notes,
+        followUps,
+        'effect',
+      );
+    }
+    return {
+      title,
+      total: null,
+      detail: used?.text ?? row.entry.enchantment?.text ?? '',
+      critical: false,
+      autoMiss: false,
+      note: notes.join(' '),
+      followUps,
+    };
   }
 
   fillGem(row: InventoryRow, soul: number): Promise<string | null> {
@@ -799,7 +876,12 @@ export class InventoryActions {
     attack: AttackView,
     ammoKey: string | null,
     critical: boolean,
-    extras: { powerAttack?: boolean; optionKeys?: readonly string[] } = {},
+    extras: {
+      powerAttack?: boolean;
+      optionKeys?: readonly string[];
+      /** Overcharge Item: the strike spends one extra use for dice twice or DC +2. */
+      overcharge?: OverchargeChoice | null;
+    } = {},
   ): Promise<RollOutcome> {
     const name = attack.weapon.name;
     // A power attack (paid when it was made) adds one weapon damage die.
@@ -874,18 +956,20 @@ export class InventoryActions {
       weaponId: attack.itemId,
       strike: source,
       poisons: this.store.state()?.weaponPoisons ?? {},
+      overcharge: this.canOvercharge() ? (extras.overcharge ?? null) : null,
     });
     // The picked options' uses and costs go out in the same batch as the strike or poison.
-    const commit = spend.commit && picked
-      ? {
-          ...spend.commit,
-          state: picked.state,
-          log: {
-            ...spend.commit.log,
-            detail: [spend.commit.log.detail, picked.log.text].filter(Boolean).join('; '),
-          },
-        }
-      : spend.commit;
+    const commit =
+      spend.commit && picked
+        ? {
+            ...spend.commit,
+            state: picked.state,
+            log: {
+              ...spend.commit.log,
+              detail: [spend.commit.log.detail, picked.log.text].filter(Boolean).join('; '),
+            },
+          }
+        : spend.commit;
     let problem = commit ? await this.store.commitInventory({ commit }) : null;
     if (!commit && picked) problem = this.store.apply({ state: picked.state, log: picked.log });
     const options: DamageOption[] = [
@@ -899,15 +983,27 @@ export class InventoryActions {
       notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);
     } else {
       if (source && spend.strikeApplies) {
+        // Overcharged for dice twice: the strike's dice count doubles (a critical doubles
+        // it again); for DC +2 the raised DC is in the notes.
+        const twice = spend.overcharged === 'dice';
         options.push(
           ...source.strike.rolls.map((r) => ({
-            label: `${source!.entry.name} strike ${r.label}`,
-            formula: r.formula,
+            label: `${source!.entry.name} strike ${r.label}${twice ? ', rolled twice (Overcharge)' : ''}`,
+            formula: twice ? diceTwice(r.formula) : r.formula,
             onHit: true,
           })),
         );
         notes.push(`Strike (${source.entry.name}): ${source.strike.text}`);
+        if (spend.overcharged) {
+          const dc = strikeDC(source.entry);
+          notes.push(
+            spend.overcharged === 'dc' && dc !== null
+              ? `Overcharged: save DC ${overchargedDC(dc, 'dc')} (${dc} + ${OVERCHARGE_DC_BONUS}).`
+              : `Overcharged: ${overchargeText(spend.overcharged, dc)}.`,
+          );
+        }
       }
+      if (spend.overchargeNote) notes.push(`${spend.overchargeNote}.`);
       if (spend.strikeNote) notes.push(`${spend.strikeNote}: the weapon hits normally.`);
       if (poison) {
         notes.push(poisonHitText(poison));

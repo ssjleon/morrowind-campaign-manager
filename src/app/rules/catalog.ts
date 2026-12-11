@@ -30,6 +30,7 @@ import {
   PotionQuality,
   SpellLevel,
   StrikeDamage,
+  UsedDice,
   SpellSchool,
   Weapon,
   WeaponSkill,
@@ -109,6 +110,8 @@ export interface CatalogEnchantment {
   spellAttack: number | null;
   /** Strikes: the dice rolled on the target on each hit (empty: nothing rolled). */
   strikeDamage: StrikeDamage[] | null;
+  /** Used: the dice the effect rolls (empty: nothing rolled). */
+  usedDice: UsedDice[] | null;
 }
 
 /** A potion or poison: what drinking or applying it does. */
@@ -250,6 +253,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     saveDC: e.saveDC ?? null,
     spellAttack: e.spellAttack ?? null,
     strikeDamage: e.kind === 'strikes' ? (e.strikeDamage ?? []) : null,
+    usedDice: e.kind === 'used' ? (e.usedDice ?? []) : null,
   };
 }
 

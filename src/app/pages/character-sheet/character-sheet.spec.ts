@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
 import { shieldTextLayout } from './parts/ac-shield-geometry';
-import { item, testCharacter } from './logic/testing';
+import { historyTo, item, testCharacter } from './logic/testing';
 import { FakeCombatLog, FakeSheetBackend, sheetProviders } from './sheet-testing';
 
 describe('CharacterSheetPage', () => {
@@ -336,5 +336,80 @@ describe('CharacterSheetPage', () => {
     button(dialog, 'Close').click();
     await fixture.whenStable();
     expect(document.querySelector('app-roll-result-dialog')).toBeNull();
+  });
+
+  it('rolls a Used enchantment, and overcharges it for dice twice (Overcharge Item)', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testCharacter(
+        { name: 'Mira', classId: 'sorcerer' },
+        { level: 11, levelHistory: historyTo(11, { 3: { subclassId: 'enchanter' } }) },
+      ),
+    );
+    backend.items = [item('ring-of-fireball', { equipped: true })];
+    const { fixture, el } = await render();
+    const tab = [...el.querySelectorAll<HTMLElement>('[role="tab"]')].find(
+      (b) => b.textContent!.trim() === 'Inventory',
+    )!;
+    tab.click();
+    await fixture.whenStable();
+    const row = () =>
+      [...el.querySelectorAll('app-inventory-item')].find((r) =>
+        r.textContent!.includes('Ring of Fireball'),
+      )!;
+
+    // Every d8 shows 6 (0.65 * 8 = 5.2, + 1).
+    button(row(), 'Use charge').click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('2d8 (6, 6) = 12');
+    expect(document.body.textContent).toContain('Save DC 12.');
+
+    button(row(), 'Overcharge…').click();
+    await fixture.whenStable();
+    button(row(), 'Roll dice twice').click();
+    await fixture.whenStable();
+    expect(document.body.textContent).toContain('4d8 (6, 6, 6, 6) = 24');
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: "Mira overcharged Ring of Fireball's enchantment, its dice rolled twice (2/5 uses left)",
+      }),
+    );
+  });
+
+  it('overcharges a strike on its damage roll: one extra use, the strike dice rolled twice', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testCharacter(
+        { name: 'Mira', classId: 'sorcerer' },
+        { level: 11, levelHistory: historyTo(11, { 3: { subclassId: 'enchanter' } }) },
+      ),
+    );
+    backend.items = [item('firebite-dagger', { equipped: true })];
+    const { fixture, el } = await render();
+    const panel = el.querySelector('app-attacks-panel')!;
+    const select = [...panel.querySelectorAll('select')].find((s) =>
+      s.closest('label')!.textContent!.includes('Overcharge the strike'),
+    )!;
+    select.value = 'dice';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    const damage = [...panel.querySelectorAll<HTMLButtonElement>('app-roll-button button')].find(
+      (b) => !!b.getAttribute('aria-label')?.startsWith('Firebite Dagger damage'),
+    )!;
+    damage.click();
+    await fixture.whenStable();
+    // Every d4 shows 3 (0.65 * 4 = 2.6, + 1): the strike's 1d4 is rolled twice.
+    expect(document.body.textContent).toContain(
+      'Firebite Dagger strike 1d4 fire, rolled twice (Overcharge): 2d4 (3, 3) = 6',
+    );
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Firebite Dagger strike (overcharged: its dice rolled twice): 1d4 fire, 8 of 10 uses left',
+      }),
+    );
+    // Used up by that roll.
+    expect(select.value).toBe('');
   });
 });

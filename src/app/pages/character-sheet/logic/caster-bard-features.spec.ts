@@ -88,7 +88,7 @@ describe('Enchanter (batch 5)', () => {
     )!;
     const doc = item(entry.id, { equipped: true });
     const once = ok(useCharge(entry, doc, 'Mira'));
-    const twice = ok(useCharge(entry, doc, 'Mira', true));
+    const twice = ok(useCharge(entry, doc, 'Mira', 'dice'));
     expect(twice.commit.log.text).toContain('overcharged');
     const left = (r: typeof once) => /\((\d+)\//.exec(r.commit.log.text)![1];
     expect(Number(left(once)) - Number(left(twice))).toBe(1);

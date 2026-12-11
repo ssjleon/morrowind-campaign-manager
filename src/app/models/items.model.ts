@@ -33,6 +33,15 @@ export interface StrikeDamage {
   type: string | null;
 }
 
+/**
+ * A die a Used enchantment rolls (damage, healing, temporary Health, fatigue or magicka
+ * lost...); `type` says what it is ("fire", "Health regained"), null = untyped damage.
+ * `onHit`: rolled only after its spell attack hits (and doubled on a critical).
+ */
+export interface UsedDice extends StrikeDamage {
+  onHit?: true;
+}
+
 interface EnchantmentBase {
   kind: EnchantmentKind;
   text: string;
@@ -42,6 +51,11 @@ interface EnchantmentBase {
    * (a save, a curse on the wielder...): the text says what happens.
    */
   strikeDamage?: StrikeDamage[];
+  /**
+   * Used only: the amount dice of the effect, read from `text` and checked by hand. Empty
+   * when nothing is rolled or the dice are a chance (a d10 to reflect) or a distance.
+   */
+  usedDice?: UsedDice[];
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

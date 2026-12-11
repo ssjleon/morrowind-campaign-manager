@@ -202,6 +202,39 @@ describe('Strikes on a hit', () => {
     expect(spend.strikeNote).toBe('Firebite Club: no charge left');
   });
 
+  it('Overcharge Item: spends one extra use with the strike, logged with the choice', () => {
+    const doc = item('firebite-club', { equipped: true });
+    const spend = hitSpend({
+      characterName: 'Manami',
+      weaponName: club.name,
+      weaponId: doc.id,
+      strike: { entry: club, docs: [doc], strike: strikeOf(club)! },
+      poisons: {},
+      overcharge: 'dice',
+    });
+    expect(spend.overcharged).toBe('dice');
+    expect(spend.commit?.update).toEqual([{ id: doc.id, change: { charge: 8, usesSpent: 0 } }]);
+    expect(spend.commit?.log.text).toBe(
+      'Firebite Club strike (overcharged: its dice rolled twice): 1d4 fire, 8 of 10 uses left',
+    );
+  });
+
+  it('Overcharge Item: with one use left the strike goes off without it', () => {
+    const doc = item('firebite-club', { equipped: true, charge: 1 });
+    const spend = hitSpend({
+      characterName: 'Manami',
+      weaponName: club.name,
+      weaponId: doc.id,
+      strike: { entry: club, docs: [doc], strike: strikeOf(club)! },
+      poisons: {},
+      overcharge: 'dc',
+    });
+    expect(spend.strikeApplies).toBe(true);
+    expect(spend.overcharged).toBeNull();
+    expect(spend.overchargeNote).toBe('Not overcharged: Firebite Club has 1 use left');
+    expect(spend.commit?.update).toEqual([{ id: doc.id, change: { charge: 0, usesSpent: 0 } }]);
+  });
+
   it('uses up one enchanted arrow', () => {
     const arrows = get('arrow-of-wasting-flame');
     const doc = item('arrow-of-wasting-flame', { quantity: 12 });

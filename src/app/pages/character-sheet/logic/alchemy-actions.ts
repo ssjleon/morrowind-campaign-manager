@@ -27,6 +27,7 @@ import { CatalogEntry } from '../../../rules/catalog';
 import { nameProblem } from '../../../rules/enchanting';
 import { coatAction, coatProblem, coatWeapon, withoutPoison } from '../../../rules/poisons';
 import { spendStrike, Strike } from '../../../rules/strikes';
+import { hasSave, OverchargeChoice, overchargeText } from '../../../rules/overcharge';
 import { InventoryCommit, InventoryResult, takeFrom } from './armory-actions';
 
 type Docs = readonly WithId<InventoryItem>[];
@@ -240,6 +241,10 @@ export interface HitSpend {
   strikeApplies: boolean;
   /** "no charge left" when the strike couldn't be spent. */
   strikeNote: string | null;
+  /** The overcharge that went with the strike (its extra use spent); null when none. */
+  overcharged: OverchargeChoice | null;
+  /** Why an overcharge that was asked for didn't happen ("1 use left"). */
+  overchargeNote: string | null;
 }
 
 export function hitSpend(input: {
@@ -249,23 +254,38 @@ export function hitSpend(input: {
   /** The Strikes source: the weapon itself, or the enchanted ammunition fired. */
   strike: { entry: CatalogEntry; docs: Docs; strike: Strike } | null;
   poisons: Record<string, WeaponPoison>;
+  /** Overcharge Item: spend one extra use of the strike for dice twice or DC +2. */
+  overcharge?: OverchargeChoice | null;
 }): HitSpend {
   const { characterName, weaponName, weaponId, strike, poisons } = input;
+  const asked = (strike && input.overcharge) || null;
   const update: { id: string; change: InventoryItemChange }[] = [];
   const remove: string[] = [];
   const lines: string[] = [];
   let strikeApplies = false;
   let strikeNote: string | null = null;
+  let overcharged: OverchargeChoice | null = null;
+  let overchargeNote: string | null = null;
 
   if (strike) {
-    const spent = spendStrike(strike.entry, strike.docs);
+    // Overcharged: two uses at once; with only one left the strike goes off without it.
+    let spent = asked ? spendStrike(strike.entry, strike.docs, 2) : null;
+    if (spent && !spent.ok) {
+      overchargeNote = `Not overcharged: ${strike.entry.name} has ${spent.reason}`;
+      spent = null;
+    } else if (spent) overcharged = asked;
+    spent ??= spendStrike(strike.entry, strike.docs);
     if (spent.ok) {
       strikeApplies = true;
       update.push(...spent.update);
       remove.push(...spent.remove);
       const what = strike.strike.rolls.map((r) => r.label).join(' and ') || 'its enchantment';
-      lines.push(`${strike.entry.name} strike: ${what}, ${spent.leftText}`);
+      const how = overcharged
+        ? ` (overcharged: ${overchargeText(overcharged, strikeDC(strike.entry))})`
+        : '';
+      lines.push(`${strike.entry.name} strike${how}: ${what}, ${spent.leftText}`);
     } else {
+      overchargeNote = null;
       strikeNote = `${strike.entry.name}: ${spent.reason}`;
     }
   }
@@ -274,7 +294,8 @@ export function hitSpend(input: {
   if (poison)
     lines.push(`${characterName}'s ${weaponName} hit with ${poison.name} (DC ${poison.dc})`);
 
-  if (!lines.length) return { commit: null, strikeApplies, strikeNote };
+  if (!lines.length)
+    return { commit: null, strikeApplies, strikeNote, overcharged, overchargeNote };
   return {
     commit: {
       update,
@@ -284,5 +305,13 @@ export function hitSpend(input: {
     },
     strikeApplies,
     strikeNote,
+    overcharged,
+    overchargeNote,
   };
+}
+
+/** A Strikes enchantment's save DC when its text has a save; null otherwise. */
+export function strikeDC(entry: CatalogEntry): number | null {
+  const e = entry.enchantment;
+  return e && hasSave(e.text) ? e.saveDC : null;
 }

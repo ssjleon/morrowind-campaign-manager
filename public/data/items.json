@@ -4887,7 +4887,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4908,7 +4915,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4929,7 +4943,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4950,7 +4971,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4971,7 +4999,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -4992,7 +5027,13 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "poison"
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -5654,7 +5695,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5675,7 +5717,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5696,7 +5739,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5717,7 +5761,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5738,7 +5783,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5759,7 +5805,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5780,7 +5827,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": "Charge 30, cost 6; no shield.",
       "silverGrade": true,
@@ -5801,7 +5849,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5822,7 +5871,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5843,7 +5893,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": "Charge 30, cost 6; no shield.",
       "silverGrade": true,
@@ -5864,7 +5915,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5885,7 +5937,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5906,7 +5959,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": "Charge 30, cost 6; no shield.",
       "silverGrade": true,
@@ -5927,7 +5981,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5948,7 +6003,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -5969,7 +6025,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": "Charge 30, cost 6; no shield.",
       "silverGrade": true,
@@ -5990,7 +6047,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6011,7 +6069,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6032,7 +6091,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6053,7 +6113,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6074,7 +6135,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6095,7 +6157,8 @@
         "costPerUse": 225,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6116,7 +6179,8 @@
         "costPerUse": 5,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6137,7 +6201,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6158,7 +6223,8 @@
         "costPerUse": 15,
         "uses": 10,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6179,7 +6245,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "note": null,
       "silverGrade": true,
@@ -6199,7 +6266,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 14.4,
@@ -6240,7 +6308,8 @@
         "costPerUse": 17,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 14.4,
@@ -6328,7 +6397,14 @@
         "costPerUse": 7,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 30,
@@ -6348,7 +6424,13 @@
         "costPerUse": 46,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fatigue regained"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 30,
@@ -6415,7 +6497,8 @@
         "costPerUse": 85,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 8,
@@ -6619,7 +6702,8 @@
         "costPerUse": 132,
         "uses": 10,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 16,
@@ -6659,7 +6743,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 16.2,
@@ -6721,7 +6806,14 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "Agility lost",
+            "onHit": true
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 2,
@@ -6741,7 +6833,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 4,
@@ -6902,7 +6995,13 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 16,
@@ -6922,7 +7021,8 @@
         "costPerUse": 38,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 16,
@@ -6963,7 +7063,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": 7,
@@ -7164,7 +7265,8 @@
         "usesText": "5 (300/60)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7265,7 +7367,8 @@
         "usesText": "5 (525/105)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7285,7 +7388,8 @@
         "usesText": "5 (5,700/1,140)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7345,7 +7449,8 @@
         "usesText": "5 (340/68)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7417,7 +7522,13 @@
         "usesText": "5 (1,140/228)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "Health regained"
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -7484,7 +7595,8 @@
         "usesText": "5 (90/18)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7576,7 +7688,8 @@
         "usesText": "5 (2,160/432)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "silverGrade": true,
       "weight": null,
@@ -7600,7 +7713,8 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 145
     },
@@ -7621,7 +7735,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1850
     },
@@ -7642,7 +7757,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 335
     },
@@ -7663,7 +7779,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 95
     },
@@ -7684,7 +7801,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 557
     },
@@ -7705,7 +7823,8 @@
         "costPerUse": 14,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 709
     },
@@ -7726,7 +7845,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 600
     },
@@ -7748,7 +7868,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 557
     },
@@ -7791,7 +7912,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 450
     },
@@ -7813,7 +7935,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 450
     },
@@ -7835,7 +7958,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 450
     },
@@ -7857,7 +7981,8 @@
         "costPerUse": 131,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 6700
     },
@@ -7879,7 +8004,8 @@
         "costPerUse": 131,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 6700
     },
@@ -7901,7 +8027,8 @@
         "costPerUse": 131,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 6700
     },
@@ -7923,7 +8050,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 700
     },
@@ -7944,7 +8072,8 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 2350
     },
@@ -7965,7 +8094,8 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 250
     },
@@ -7986,7 +8116,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "damage (it regains it at the end of its next turn)",
+            "onHit": true
+          }
+        ]
       },
       "price": 550
     },
@@ -8007,7 +8144,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 319
     },
@@ -8028,7 +8166,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 169
     },
@@ -8049,7 +8193,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 172
     },
@@ -8070,7 +8220,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 228
     },
@@ -8091,7 +8247,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 175
     },
@@ -8112,7 +8274,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 320
     },
@@ -8133,7 +8301,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 400
     },
@@ -8154,7 +8328,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 218
     },
@@ -8175,7 +8355,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 250
     },
@@ -8196,7 +8382,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 2150
     },
@@ -8217,7 +8409,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 578
     },
@@ -8238,7 +8431,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 328
     },
@@ -8259,7 +8453,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "damage (it regains it at the end of its next turn)",
+            "onHit": true
+          }
+        ]
       },
       "price": 610
     },
@@ -8280,7 +8481,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 3050
     },
@@ -8323,7 +8525,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 100,
       "where": "Given by Conoon Chodala's ghost in the Cavern of the Incarnate."
@@ -8345,7 +8548,8 @@
         "costPerUse": 76,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 470,
       "where": "Held by Yagrum Bagarn (Corprus Cure); another pair in the Anudnabia vaults; sometimes random loot."
@@ -8411,7 +8615,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 5250,
       "where": "Shrine in Koal Cave, after killing the Dreugh Warlord and offering its wax."
@@ -8433,7 +8638,17 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          },
+          {
+            "dice": "1d4",
+            "type": "fatigue regained"
+          }
+        ]
       },
       "price": 350,
       "where": "Given by Erur-Dan's ghost in the Cavern of the Incarnate."
@@ -8521,7 +8736,8 @@
         "costPerUse": 60,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1100,
       "where": "Reward from Lalatia Varian, Imperial Cult."
@@ -8543,7 +8759,8 @@
         "costPerUse": 14,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 40,
       "where": "Left gauntlet in Tel Mora (Radras); the right one isn't in the game."
@@ -8565,7 +8782,8 @@
         "costPerUse": 31,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 34000,
       "where": "Carried by Crazy Batou, Maren Ancestral Tomb."
@@ -8588,7 +8806,8 @@
         "costPerUse": 180,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 50,
       "where": "Reward for Mission to Nchuleft (House Telvanni)."
@@ -8676,7 +8895,14 @@
         "costPerUse": 50,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health taken from the target",
+            "onHit": true
+          }
+        ]
       },
       "price": 1000,
       "where": "On a dead warrior in Dagoth Ur's Inner Facility, and on Beldoh the Undying in Vemynal. (In the game it is misspelled \"Blood Feat\".)"
@@ -8720,7 +8946,8 @@
         "costPerUse": 25,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2400,
       "where": "Kogoruhn, Bleeding Heart."
@@ -8742,7 +8969,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "2d4",
+            "type": "fatigue regained"
+          }
+        ]
       },
       "price": 35,
       "where": "Reward from Urshamusa Rapli, Ahemmusa Camp."
@@ -8764,7 +8997,19 @@
         "costPerUse": 52,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "frost",
+            "onHit": true
+          },
+          {
+            "dice": "1d6",
+            "type": "magicka lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 30000,
       "where": "Hidden room in the north-eastern tower of Tel Vos; sometimes in Tholer Saryoni's chest."
@@ -8786,7 +9031,8 @@
         "costPerUse": 16,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 15000,
       "where": "Carried by Galvene Othrobar (Indarys Manor) and Berengeval (Tel Naga); sold by some enchanters."
@@ -8805,7 +9051,8 @@
         "usesText": "5 (400/80)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "weight": null,
       "price": 190000,
@@ -8966,7 +9213,8 @@
         "usesText": "5 (790/158)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "weight": null,
       "price": 55000,
@@ -8986,7 +9234,8 @@
         "usesText": "5 (1,590/318)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "weight": null,
       "price": 140000,
@@ -9006,7 +9255,13 @@
         "usesText": "5 (95/19)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "6d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "weight": null,
       "price": 200000,
@@ -9026,7 +9281,8 @@
         "usesText": "5 (1,800/360)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "weight": null,
       "price": 115000,
@@ -9428,7 +9684,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 55,
       "weight": null
@@ -9449,7 +9712,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -9470,7 +9740,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -9491,7 +9768,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -9512,7 +9796,13 @@
         "costPerUse": 9,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "fire (half on a successful save)"
+          }
+        ]
       },
       "price": 480,
       "weight": null
@@ -9533,7 +9823,13 @@
         "costPerUse": 9,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "fire (half on a successful save)"
+          }
+        ]
       },
       "price": 570,
       "weight": null
@@ -9554,7 +9850,19 @@
         "costPerUse": 20,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "3d6",
+            "type": "fire",
+            "onHit": true
+          },
+          {
+            "dice": "3d6",
+            "type": "fire (at the start of its next turn)",
+            "onHit": true
+          }
+        ]
       },
       "price": 1120,
       "weight": null
@@ -9575,7 +9883,17 @@
         "costPerUse": 66,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d10",
+            "type": "fire (half on a successful save)"
+          },
+          {
+            "dice": "3d10",
+            "type": "fire (at the start of its next turn, only on a failed save)"
+          }
+        ]
       },
       "price": 3330,
       "weight": null
@@ -9596,7 +9914,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 55,
       "weight": null
@@ -9617,7 +9942,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -9638,7 +9970,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -9659,7 +9998,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 180,
       "weight": null
@@ -9680,7 +10026,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 280,
       "weight": null
@@ -9701,7 +10054,13 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "frost (half on a successful save)"
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -9722,7 +10081,14 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 55,
       "weight": null
@@ -9743,7 +10109,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -9764,7 +10137,14 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 205,
       "weight": null
@@ -9785,7 +10165,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -9806,7 +10193,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 370,
       "weight": null
@@ -9827,7 +10221,14 @@
         "costPerUse": 7,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 380,
       "weight": null
@@ -9848,7 +10249,14 @@
         "costPerUse": 7,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 380,
       "weight": null
@@ -9869,7 +10277,13 @@
         "costPerUse": 9,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d4",
+            "type": "shock (half on a successful save)"
+          }
+        ]
       },
       "price": 480,
       "weight": null
@@ -9890,7 +10304,17 @@
         "costPerUse": 77,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d8",
+            "type": "shock (half on a successful save)"
+          },
+          {
+            "dice": "3d8",
+            "type": "shock (at the start of its next turn, only on a failed save)"
+          }
+        ]
       },
       "price": 3880,
       "weight": null
@@ -9911,7 +10335,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "poison",
+            "onHit": true
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -9932,7 +10363,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "poison",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -9953,7 +10391,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "poison",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -9974,7 +10419,13 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "poison (on a failed save)"
+          }
+        ]
       },
       "price": 305,
       "weight": null
@@ -9995,7 +10446,17 @@
         "costPerUse": 144,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d10",
+            "type": "poison (half on a successful save)"
+          },
+          {
+            "dice": "3d10",
+            "type": "poison (at the start of its next turn, only on a failed save)"
+          }
+        ]
       },
       "price": 7205,
       "weight": null
@@ -10016,7 +10477,14 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": null,
+            "onHit": true
+          }
+        ]
       },
       "price": 230,
       "weight": null
@@ -10037,7 +10505,14 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d10",
+            "type": null,
+            "onHit": true
+          }
+        ]
       },
       "price": 530,
       "weight": null
@@ -10058,7 +10533,14 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "4d8",
+            "type": null,
+            "onHit": true
+          }
+        ]
       },
       "price": 630,
       "weight": null
@@ -10079,7 +10561,29 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": null,
+            "onHit": true
+          },
+          {
+            "dice": "1d4",
+            "type": "fire",
+            "onHit": true
+          },
+          {
+            "dice": "1d4",
+            "type": "frost",
+            "onHit": true
+          },
+          {
+            "dice": "1d4",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -10100,7 +10604,19 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": null,
+            "onHit": true
+          },
+          {
+            "dice": "1d10",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -10121,7 +10637,19 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": null,
+            "onHit": true
+          },
+          {
+            "dice": "1d10",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -10142,7 +10670,19 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": null,
+            "onHit": true
+          },
+          {
+            "dice": "1d10",
+            "type": "shock",
+            "onHit": true
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -10163,7 +10703,19 @@
         "costPerUse": 7,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": null,
+            "onHit": true
+          },
+          {
+            "dice": "1d10",
+            "type": "poison",
+            "onHit": true
+          }
+        ]
       },
       "price": 380,
       "weight": null
@@ -10184,7 +10736,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "damage (you regain that much Health)",
+            "onHit": true
+          }
+        ]
       },
       "price": 130,
       "weight": null
@@ -10205,7 +10764,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "damage (it regains it at the end of its next turn)",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -10226,7 +10792,14 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d10",
+            "type": "damage (it regains it at the end of its next turn)",
+            "onHit": true
+          }
+        ]
       },
       "price": 430,
       "weight": null
@@ -10247,7 +10820,13 @@
         "costPerUse": 9,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d8",
+            "type": "damage (half on a successful save; it regains it at the end of its next turn)"
+          }
+        ]
       },
       "price": 480,
       "weight": null
@@ -10268,7 +10847,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -10289,7 +10869,13 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d2",
+            "type": "Willpower taken (on a failed save)"
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -10310,7 +10896,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 330,
       "weight": null
@@ -10331,7 +10918,14 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "Agility lost (on a failed save)",
+            "onHit": true
+          }
+        ]
       },
       "price": 205,
       "weight": null
@@ -10352,7 +10946,14 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "Agility lost (on a failed save)",
+            "onHit": true
+          }
+        ]
       },
       "price": 605,
       "weight": null
@@ -10373,7 +10974,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10394,7 +10996,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10415,7 +11018,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10436,7 +11040,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10457,7 +11062,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10478,7 +11084,8 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 205,
       "weight": null
@@ -10499,7 +11106,13 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d2",
+            "type": "Intelligence lost (on a failed save)"
+          }
+        ]
       },
       "price": 205,
       "weight": null
@@ -10520,7 +11133,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -10541,7 +11161,14 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -10562,7 +11189,14 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 255,
       "weight": null
@@ -10583,7 +11217,14 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d4",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 305,
       "weight": null
@@ -10604,7 +11245,14 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d6",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 630,
       "weight": null
@@ -10625,7 +11273,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 80,
       "weight": null
@@ -10646,7 +11295,14 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 205,
       "weight": null
@@ -10667,7 +11323,14 @@
         "costPerUse": 56,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 2830,
       "weight": null
@@ -10688,7 +11351,14 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "magicka lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 230,
       "weight": null
@@ -10709,7 +11379,14 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "magicka lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 220,
       "weight": null
@@ -10730,7 +11407,14 @@
         "costPerUse": 68,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "magicka lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 3520,
       "weight": null
@@ -10751,7 +11435,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -10772,7 +11457,8 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 105,
       "weight": null
@@ -10793,7 +11479,8 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 105,
       "weight": null
@@ -10814,7 +11501,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 530,
       "weight": null
@@ -10835,7 +11523,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 505,
       "weight": null
@@ -10856,7 +11545,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 870,
       "weight": null
@@ -10877,7 +11567,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 870,
       "weight": null
@@ -10898,7 +11589,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 780,
       "weight": null
@@ -10919,7 +11611,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1530,
       "weight": null
@@ -10940,7 +11633,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1530,
       "weight": null
@@ -10961,7 +11655,8 @@
         "costPerUse": 28,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1430,
       "weight": null
@@ -10982,7 +11677,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -11003,7 +11699,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -11024,7 +11721,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -11045,7 +11743,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 955,
       "weight": null
@@ -11066,7 +11765,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 955,
       "weight": null
@@ -11087,7 +11787,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 955,
       "weight": null
@@ -11108,7 +11809,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 955,
       "weight": null
@@ -11129,7 +11831,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1070,
       "weight": null
@@ -11150,7 +11853,8 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 405,
       "weight": null
@@ -11171,7 +11875,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 755,
       "weight": null
@@ -11192,7 +11897,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 755,
       "weight": null
@@ -11213,7 +11919,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 755,
       "weight": null
@@ -11234,7 +11941,8 @@
         "costPerUse": 23,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1155,
       "weight": null
@@ -11255,7 +11963,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -11276,7 +11985,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "3d10",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 80,
       "weight": null
@@ -11297,7 +12012,13 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 955,
       "weight": null
@@ -11318,7 +12039,18 @@
         "costPerUse": 37,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "temporary Health"
+          },
+          {
+            "dice": "2d8",
+            "type": "poison",
+            "onHit": true
+          }
+        ]
       },
       "price": 1970,
       "weight": null
@@ -11339,7 +12071,13 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "fatigue regained"
+          }
+        ]
       },
       "price": 55,
       "weight": null
@@ -11360,7 +12098,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 330,
       "weight": null
@@ -11381,7 +12120,13 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -11402,7 +12147,13 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -11423,7 +12174,13 @@
         "costPerUse": 2,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 105,
       "weight": null
@@ -11444,7 +12201,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -11465,7 +12228,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 155,
       "weight": null
@@ -11486,7 +12255,13 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "1d10",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 180,
       "weight": null
@@ -11507,7 +12282,13 @@
         "costPerUse": 4,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 205,
       "weight": null
@@ -11528,7 +12309,13 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": [
+          {
+            "dice": "4d6",
+            "type": "Health regained"
+          }
+        ]
       },
       "price": 330,
       "weight": null
@@ -11549,7 +12336,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11570,7 +12358,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 280,
       "weight": null
@@ -11591,7 +12380,8 @@
         "costPerUse": 11,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 670,
       "weight": null
@@ -11612,7 +12402,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 870,
       "weight": null
@@ -11633,7 +12424,8 @@
         "costPerUse": 45,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 2280,
       "weight": null
@@ -11654,7 +12446,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 280,
       "weight": null
@@ -11675,7 +12468,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11696,7 +12490,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11717,7 +12512,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11738,7 +12534,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11759,7 +12556,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1530,
       "weight": null
@@ -11780,7 +12578,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -11801,7 +12600,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1530,
       "weight": null
@@ -11822,7 +12622,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 780,
       "weight": null
@@ -11843,7 +12644,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 870,
       "weight": null
@@ -11864,7 +12666,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 780,
       "weight": null
@@ -11885,7 +12688,8 @@
         "costPerUse": 20,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1120,
       "weight": null
@@ -11906,7 +12710,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -11927,7 +12732,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 280,
       "weight": null
@@ -11948,7 +12754,8 @@
         "costPerUse": 25,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1370,
       "weight": null
@@ -11969,7 +12776,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -11990,7 +12798,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -12011,7 +12820,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -12032,7 +12842,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -12053,7 +12864,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -12074,7 +12886,8 @@
         "costPerUse": 930,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 46620,
       "weight": null
@@ -12095,7 +12908,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12116,7 +12930,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12137,7 +12952,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12158,7 +12974,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12179,7 +12996,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12200,7 +13018,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12221,7 +13040,8 @@
         "costPerUse": 155,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 7870,
       "weight": null
@@ -12242,7 +13062,8 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 155,
       "weight": null
@@ -12263,7 +13084,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -12284,7 +13106,8 @@
         "costPerUse": 13,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 680,
       "weight": null
@@ -12305,7 +13128,8 @@
         "costPerUse": 28,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1520,
       "weight": null
@@ -12326,7 +13150,8 @@
         "costPerUse": 20,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1030,
       "weight": null
@@ -12347,7 +13172,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 530,
       "weight": null
@@ -12368,7 +13194,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 530,
       "weight": null
@@ -12389,7 +13216,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 530,
       "weight": null
@@ -12410,7 +13238,8 @@
         "costPerUse": 25,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1370,
       "weight": null
@@ -12431,7 +13260,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1505,
       "weight": null
@@ -12452,7 +13282,8 @@
         "costPerUse": 45,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 2490,
       "weight": null
@@ -12473,7 +13304,8 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 155,
       "weight": null
@@ -12494,7 +13326,8 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 405,
       "weight": null
@@ -12515,7 +13348,8 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 405,
       "weight": null
@@ -12536,7 +13370,8 @@
         "costPerUse": 8,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 430,
       "weight": null
@@ -12557,7 +13392,8 @@
         "costPerUse": 18,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 930,
       "weight": null
@@ -12578,7 +13414,8 @@
         "costPerUse": 18,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 930,
       "weight": null
@@ -12599,7 +13436,8 @@
         "costPerUse": 18,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1020,
       "weight": null
@@ -12620,7 +13458,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -12641,7 +13480,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -12662,7 +13502,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 280,
       "weight": null
@@ -12683,7 +13524,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 330,
       "weight": null
@@ -12704,7 +13546,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 255,
       "weight": null
@@ -12725,7 +13568,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 55,
       "weight": null
@@ -12746,7 +13590,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 305,
       "weight": null
@@ -12767,7 +13612,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1170,
       "weight": null
@@ -12788,7 +13634,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1170,
       "weight": null
@@ -12809,7 +13656,8 @@
         "costPerUse": 21,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 1170,
       "weight": null
@@ -12830,7 +13678,8 @@
         "costPerUse": 39,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 2070,
       "weight": null
@@ -12851,7 +13700,8 @@
         "costPerUse": 36,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1805,
       "weight": null
@@ -12872,7 +13722,8 @@
         "costPerUse": 39,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 2070,
       "weight": null
@@ -12893,7 +13744,8 @@
         "costPerUse": 39,
         "uses": 5,
         "saveDC": 12,
-        "spellAttack": 4
+        "spellAttack": 4,
+        "usedDice": []
       },
       "price": 1980,
       "weight": null
@@ -12914,7 +13766,8 @@
         "costPerUse": 39,
         "uses": 5,
         "saveDC": 14,
-        "spellAttack": 6
+        "spellAttack": 6,
+        "usedDice": []
       },
       "price": 2190,
       "weight": null
@@ -12933,7 +13786,8 @@
         "costPerUse": 5,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2000,
       "where": "Carried by most named ash creatures of the Sixth House.",
@@ -12953,7 +13807,8 @@
         "costPerUse": 107,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1000,
       "where": "House Telvanni quest Dwemer Books, for Baladas Demnevanni.",
@@ -12973,7 +13828,8 @@
         "costPerUse": 675,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1000,
       "where": "Crassius Curio's reward for Erroneous Documents (House Hlaalu).",
@@ -12993,7 +13849,8 @@
         "costPerUse": 9,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 275,
       "where": "Sirilonwe, Vivec Mages Guild, after Dust of the Vampire.",
@@ -13013,7 +13870,8 @@
         "costPerUse": 120,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1000,
       "where": "Worn by Brallion, owner of the Sadrith Mora slave market.",
@@ -13033,7 +13891,8 @@
         "costPerUse": 45,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 50,
       "where": "Turedus Talanian, Tower of Tel Vos.",
@@ -13053,7 +13912,8 @@
         "costPerUse": 240,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 750,
       "where": "Worn by Tavynu Tedran, on the road south-west of Ald Velothi (The Lady's Ring).",
@@ -13073,7 +13933,8 @@
         "costPerUse": 300,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1000,
       "where": "Fast Eddie, Telvanni Council Chamber in Sadrith Mora, for five Standard Invisibility potions.",
@@ -13093,7 +13954,14 @@
         "costPerUse": 76,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "3d6",
+            "type": "fire",
+            "onHit": true
+          }
+        ]
       },
       "price": 240,
       "where": "Miner Arobar, Ald'ruhn, for rescuing his daughter (House Redoran).",
@@ -13113,7 +13981,8 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 120,
       "where": "Dhaunayne Aundae, after killing Ano Vando.",
@@ -13133,7 +14002,8 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 120,
       "where": "Raxle Berne, after killing Merta.",
@@ -13153,7 +14023,8 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 120,
       "where": "Volrina Quarra, for the quest ingredients.",
@@ -13173,7 +14044,8 @@
         "costPerUse": 3,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 3100,
       "where": "Small ornate lockbox beside Divayth Fyr, Tel Fyr. It vanishes once Lord Dregas Volar is dead.",
@@ -13193,7 +14065,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 300,
       "where": "Imperial Cult, reward for reaching Initiate.",
@@ -13233,7 +14106,8 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 600,
       "where": "Worn by Ahaz, Erabenimsun Camp. You may need it for Han-Ammu.",
@@ -13253,7 +14127,8 @@
         "costPerUse": 38,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2400,
       "where": "Iulus Truptor, Ebonheart Imperial Chapels, for collecting Canctunian Ponius's pledge.",
@@ -13273,7 +14148,14 @@
         "costPerUse": 12,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "3d6",
+            "type": "fatigue lost",
+            "onHit": true
+          }
+        ]
       },
       "price": 65,
       "where": "Worn by Godrod Hairy-Breeks, Ulummusa.",
@@ -13293,7 +14175,8 @@
         "costPerUse": 75,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 33,
       "where": "Elam Andas, Vivec Hall of Justice, for the mysterious killings in Vivec.",
@@ -13333,7 +14216,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 20,
       "where": "The ghost of Peakstar, Cavern of the Incarnate.",
@@ -13353,7 +14237,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 95,
       "where": "Sul-Matuul, when you learn of the Third Trial.",
@@ -13373,7 +14258,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 300,
       "where": "Imperial Cult, reward for reaching Acolyte.",
@@ -13393,7 +14279,8 @@
         "costPerUse": 3375,
         "uses": 1,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 233,
       "where": "Master Aryon, Tel Vos, for Mages Guild Monopoly (House Telvanni).",
@@ -13413,7 +14300,8 @@
         "costPerUse": 374,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 94,
       "where": "Master Aryon, for Recruit a Mouth (House Telvanni).",
@@ -13433,7 +14321,8 @@
         "costPerUse": 23,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2,
       "where": "Worn by Ranabi, Erabenimsun Camp.",
@@ -13453,7 +14342,8 @@
         "costPerUse": 23,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2,
       "where": "Worn by Ranabi, Erabenimsun Camp.",
@@ -13473,7 +14363,8 @@
         "costPerUse": 810,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1690,
       "where": "Imperial Commission, Castle Ebonheart (Ahnassi, a Special Friend).",
@@ -13533,7 +14424,8 @@
         "costPerUse": 78,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2000,
       "where": "Jon Hawker, Nammu, for a Scroll of Divine Intervention.",
@@ -13553,7 +14445,8 @@
         "costPerUse": 32,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2000,
       "where": "Jon Hawker, Nammu.",
@@ -13573,7 +14466,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 4,
       "where": "Caius Cosades, end of the Corprus Cure.",
@@ -13613,7 +14507,8 @@
         "costPerUse": 45,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 40,
       "where": "The ghost of Peakstar, Cavern of the Incarnate.",
@@ -13633,7 +14528,8 @@
         "costPerUse": 20,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 4,
       "where": "Caius Cosades, end of the Corprus Cure.",
@@ -13673,7 +14569,8 @@
         "costPerUse": 1,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 4,
       "where": "Kaye, Ebonheart Imperial Chapels, for finding the Silver Staff of Shaming.",
@@ -13693,7 +14590,8 @@
         "costPerUse": 13,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 150,
       "where": "Iulus Truptor, for doubling the Argonian Mission's alms.",
@@ -13713,7 +14611,8 @@
         "costPerUse": 10,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 100,
       "where": "Iulus Truptor, for doubling the Skyrim Mission's alms.",
@@ -13773,7 +14672,8 @@
         "costPerUse": 120,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2400,
       "where": "Imperial Cult, reward for reaching Oracle.",
@@ -13793,7 +14693,8 @@
         "costPerUse": 60,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2,
       "where": "Caius Cosades, end of the Corprus Cure.",
@@ -13813,7 +14714,8 @@
         "costPerUse": 50,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 30,
       "where": "Kaye, Ebonheart Imperial Chapels.",
@@ -13853,7 +14755,8 @@
         "costPerUse": 120,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 500,
       "where": "Lalatia Varian, for Skull-Crusher (if your Blunt Weapon skill is low).",
@@ -13873,7 +14776,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 500,
       "where": "Lalatia Varian, for Skull-Crusher (if your Blunt Weapon skill is high).",
@@ -13913,7 +14817,13 @@
         "costPerUse": 19,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "1d6",
+            "type": "damage to you"
+          }
+        ]
       },
       "price": 100,
       "where": "Vodunius Nuccius, when you pay his way out of Morrowind.",
@@ -13933,7 +14843,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 20,
       "where": "House Telvanni, Dwemer Books.",
@@ -13973,7 +14884,8 @@
         "costPerUse": 1530,
         "uses": 2,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 3150,
       "where": "House Telvanni, the Ring of Equity quest.",
@@ -13993,7 +14905,8 @@
         "costPerUse": 6,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 51,
       "where": "Big Helende, Sadrith Mora Thieves Guild, for Felen Maryon's staff.",
@@ -14013,7 +14926,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 8500,
       "where": "Worn by Delvam Andarys, Mawia.",
@@ -14033,7 +14947,13 @@
         "costPerUse": 17,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 658,
       "where": "Athyn Sarethi, Ald'ruhn, naming you Redoran Hortator.",
@@ -14053,7 +14973,8 @@
         "costPerUse": 120,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 2400,
       "where": "Imperial Cult, reward for reaching Disciple.",
@@ -14073,7 +14994,13 @@
         "costPerUse": 121,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": [
+          {
+            "dice": "2d6",
+            "type": "poison at the start of each of its turns (on a failed save)"
+          }
+        ]
       },
       "price": 22000,
       "where": "Carried by Shashev (Mages Guild, Shashev's Key).",
@@ -14113,7 +15040,8 @@
         "costPerUse": 15,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 10,
       "where": "Worn by Llaren Terano, Rotheran.",
@@ -14133,7 +15061,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 400,
       "where": "The ghost of Hort-Ledd, Cavern of the Incarnate.",
@@ -14153,7 +15082,8 @@
         "costPerUse": 17,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 1080,
       "where": "Worn by Ranabi, Erabenimsun Camp. You may need it for Han-Ammu.",
@@ -14173,7 +15103,8 @@
         "costPerUse": 30,
         "uses": 5,
         "saveDC": 15,
-        "spellAttack": 7
+        "spellAttack": 7,
+        "usedDice": []
       },
       "price": 300,
       "where": "Master Aryon, Tel Vos, naming you Telvanni Hortator.",
@@ -14191,7 +15122,8 @@
         "usesText": "5 (600/120)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 20000,
       "where": "Dagoth Odros, Citadel Odrosal.",
@@ -14209,7 +15141,8 @@
         "usesText": "5 (900/180)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 20000,
       "where": "Dagoth Vemyn, Citadel Vemynal.",
@@ -14227,7 +15160,8 @@
         "usesText": "5 (600/120)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 20000,
       "where": "Dagoth Endus, Citadel Endusal.",
@@ -14245,7 +15179,8 @@
         "usesText": "5 (1,875/375)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 20000,
       "where": "Dagoth Tureynul, Citadel Tureynulal.",
@@ -14263,7 +15198,13 @@
         "usesText": "5 (640/128)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 20000,
       "where": "Dagoth Uthol, ruins of Kogoruhn.",
@@ -14281,7 +15222,13 @@
         "usesText": "5 (920/184)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 30000,
       "where": "Dagoth Gilvoth, Citadel Dagoth Ur.",
@@ -14299,7 +15246,8 @@
         "usesText": "5 (2,840/568)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 30000,
       "where": "Facility Cavern of Dagoth Ur's citadel, with Dagoth Ur.",
@@ -14317,7 +15265,13 @@
         "usesText": "5 (490/98)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "temporary Health"
+          }
+        ]
       },
       "price": 30000,
       "where": "Worn by Dagoth Araynys, Mamaea.",
@@ -14335,7 +15289,14 @@
         "usesText": "5 (15/3)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "2d8",
+            "type": "frost",
+            "onHit": true
+          }
+        ]
       },
       "price": 120,
       "where": "Table in the lower vaults of the Tower of Dusk, Ghostgate.",
@@ -14353,7 +15314,8 @@
         "usesText": "5 (750/150)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 2000,
       "where": "Sinnammu Mirpal, Ahemmusa Camp (Main Quest).",
@@ -14389,7 +15351,8 @@
         "usesText": "5 (140/28)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 2400,
       "where": "Ashkhan Kaushad, Zainab Camp (Main Quest).",
@@ -14407,7 +15370,8 @@
         "usesText": "5 (375/75)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 1000,
       "where": "Manirai, Erabenimsun Camp (Main Quest).",
@@ -14479,7 +15443,8 @@
         "usesText": "5 (265/53)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 18000,
       "where": "Reward for Mephala's quest.",
@@ -14515,7 +15480,8 @@
         "usesText": "5 (190/38)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 12000,
       "where": "Larrius Varro, Moonmoth Legion Fort; also a locked chest in the Dren Plantation tower shack.",
@@ -14551,7 +15517,19 @@
         "usesText": "2 (300/150)",
         "uses": 2,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "3d8",
+            "type": "damage (you regain the same Health)",
+            "onHit": true
+          },
+          {
+            "dice": "1d6",
+            "type": "fatigue lost (you regain the same)",
+            "onHit": true
+          }
+        ]
       },
       "price": 32000,
       "where": "A skeleton war-wizard at the top of the Ald Redaynia tower.",
@@ -14569,7 +15547,8 @@
         "usesText": "5 (1,240/248)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": []
       },
       "price": 22000,
       "where": "Vindamea Drethan, Ashirbadon.",
@@ -14587,7 +15566,13 @@
         "usesText": "5 (460/92)",
         "uses": 5,
         "saveDC": 17,
-        "spellAttack": 9
+        "spellAttack": 9,
+        "usedDice": [
+          {
+            "dice": "1d4",
+            "type": "damage to you"
+          }
+        ]
       },
       "price": 100,
       "where": "Corpse of Feril Salmyn, outside Kogoruhn.",

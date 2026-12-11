@@ -150,6 +150,57 @@ describe('Strikes dice', () => {
   });
 });
 
+describe('Used dice', () => {
+  const used = items.flatMap((i) =>
+    'enchantment' in i && i.enchantment?.kind === 'used'
+      ? [{ id: i.id, enchantment: i.enchantment }]
+      : [],
+  );
+
+  it('lists the dice of every Used enchantment', () => {
+    expect(used.length).toBeGreaterThan(300);
+    for (const i of used) expect(Array.isArray(i.enchantment.usedDice), i.id).toBe(true);
+  });
+
+  it('only rolls dice the text names', () => {
+    const wrong = used.flatMap((i) =>
+      (i.enchantment.usedDice ?? []).flatMap((d) =>
+        i.enchantment.text.includes(d.dice) ? [] : [`${i.id}: ${d.dice}`],
+      ),
+    );
+    expect(wrong).toEqual([]);
+  });
+
+  it('rolls after a hit only when the text makes a spell attack, and every attack has a hit roll', () => {
+    const wrong = used.flatMap((i) => {
+      const attack = /spell attack/.test(i.enchantment.text);
+      return (i.enchantment.usedDice ?? []).some((d) => d.onHit && !attack) ? [i.id] : [];
+    });
+    expect(wrong).toEqual([]);
+  });
+
+  it('misses no amount dice (only chances on a d10 and a distance are left out)', () => {
+    const left = used.flatMap((i) =>
+      !i.enchantment.usedDice?.length && /\b\d+d\d+\b/.test(i.enchantment.text) ? [i.id] : [],
+    );
+    expect(left).toEqual(['dwemer-boots-of-flying']);
+  });
+
+  it('reads damage, healing and their timing', () => {
+    const of = (id: string) => used.find((i) => i.id === id)?.enchantment.usedDice;
+    expect(of('life-belt')).toEqual([{ dice: '1d10', type: 'Health regained' }]);
+    expect(of('stormkiss')).toEqual([{ dice: '2d8', type: 'shock', onHit: true }]);
+    expect(of('ring-of-fireball')).toEqual([
+      { dice: '2d8', type: 'fire (half on a successful save)' },
+    ]);
+    expect(of('founders-belt')).toEqual([
+      { dice: '2d6', type: 'temporary Health' },
+      { dice: '2d8', type: 'poison', onHit: true },
+    ]);
+    expect(of('staff-of-magnus')).toEqual([]);
+  });
+});
+
 describe('Blank Parchment', () => {
   it('is a 5 gold tool of type parchment (Armory: holds a spell of any level)', () => {
     const parchment = items.find((i) => i.id === 'blank-parchment');

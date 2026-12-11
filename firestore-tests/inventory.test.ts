@@ -182,4 +182,42 @@ describe('the Inventory', () => {
     character = await commit(backend, character, { commit: spend.commit! });
     expect((await rowOf(backend, character.id, dagger.id)).docs[0].charge).toBe(9);
   });
+
+  it('Overcharge Item: a Used enchantment spends two uses in one write', async () => {
+    let character = await createActiveCharacter(backend);
+    const ring = entry('ring-of-fireball');
+    character = await commit(backend, character, add(ring, 1, character.name));
+    const row = await rowOf(backend, character.id, ring.id);
+    character = await commit(
+      backend,
+      character,
+      useCharge(ring, row.docs[0], character.name, 'dc'),
+    );
+    expect((await rowOf(backend, character.id, ring.id)).docs[0].charge).toBe(27);
+  });
+
+  it('Overcharge Item: an overcharged strike spends two uses, or two arrows from two stacks', async () => {
+    let character = await createActiveCharacter(backend);
+    const dagger = entry('firebite-dagger');
+    const arrows = entry('arrow-of-wasting-flame');
+    character = await commit(backend, character, add(dagger, 1, character.name));
+    character = await commit(backend, character, add(arrows, 1, character.name));
+    character = await commit(backend, character, add(arrows, 1, character.name));
+    for (const source of [dagger, arrows]) {
+      const row = await rowOf(backend, character.id, source.id);
+      const spend = hitSpend({
+        characterName: character.name,
+        weaponName: source.name,
+        weaponId: source === dagger ? row.docs[0].id : 'bow',
+        strike: { entry: source, docs: row.docs, strike: strikeOf(source)! },
+        poisons: character.weaponPoisons,
+        overcharge: 'dice',
+      });
+      expect(spend.overcharged).toBe('dice');
+      character = await commit(backend, character, { commit: spend.commit! });
+    }
+    expect((await rowOf(backend, character.id, dagger.id)).docs[0].charge).toBe(8);
+    const left = await inventoryOf(backend, character.id);
+    expect(left.map((i) => i.catalogId)).toEqual(['firebite-dagger']);
+  });
 });

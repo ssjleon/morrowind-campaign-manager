@@ -156,6 +156,30 @@ describe('enchantment uses', () => {
     );
   });
 
+  it('Overcharge Item: a Used enchantment spends two uses, logged with the choice', () => {
+    const ring = item('ring-of-fireball', { equipped: true }); // 45 charge, 9 per use
+    const dice = commitOf(useCharge(get('ring-of-fireball'), ring, 'Manami', 'dice'));
+    expect(dice.update).toEqual([{ id: ring.id, change: { charge: 27, usesSpent: 0 } }]);
+    expect(dice.log.text).toBe(
+      "Manami overcharged Ring of Fireball's enchantment, its dice rolled twice (3/5 uses left)",
+    );
+    const dc = commitOf(useCharge(get('ring-of-fireball'), ring, 'Manami', 'dc'));
+    expect(dc.log.text).toBe(
+      "Manami overcharged Ring of Fireball's enchantment, DC 14 (12 + 2) (3/5 uses left)",
+    );
+  });
+
+  it('Overcharge Item: refuses with one use left, and sends Strikes to the damage roll', () => {
+    const ring = item('ring-of-fireball', { equipped: true, charge: 9 });
+    expect(problemOf(useCharge(get('ring-of-fireball'), ring, 'Manami', 'dice'))).toBe(
+      'Overcharging needs 2 uses; Ring of Fireball has 1 left',
+    );
+    const club = item('firebite-club', { equipped: true });
+    expect(problemOf(useCharge(get('firebite-club'), club, 'Manami', 'dc'))).toMatch(
+      /when you roll its damage/,
+    );
+  });
+
   it('a long rest gives each item 1 use of charge back, or 2 when proficient in Enchant', () => {
     const club = item('firebite-club', { charge: 7 });
     const chest = item('chest-of-fire', { charge: 9 });
