@@ -39,7 +39,9 @@ rules_version = '2';
 //     { health: { method: 'rolled' | 'manual' | 'average', value: int 1-12 },
 //       asi: null | { kind: 'single', attribute } | { kind: 'pair', attributes: [a, b] },
 //       subclassId: null | string 1-40, tale: null | string 1-60,
-//       choices: map <= 4 keys (feature choice id -> picked ids; lists: size only) }
+//       choices: map (feature choice id -> picked ids) }
+//     The rules check each entry's five fields, not their contents: the expression limit
+//     doesn't allow more for 19 entries (see "THE 1000-EXPRESSION LIMIT" below).
 //   - rememberedLevels: map of the same entries, keys '2'-'20' (levels removed by levelling
 //     down, all above `level`), at most 20 - level of them
 //   - (before levelling: subclassId, bardTales, attributeScoreImprovements, healthRolls,
@@ -298,57 +300,49 @@ service cloud.firestore {
     // Levels: one level history entry (character.model.ts LevelEntry).
     // ---------------------------------------------------------------
 
-    function isAttributeId(value) {
-      return value in ['strength', 'intelligence', 'willpower', 'agility', 'speed',
-                       'endurance', 'personality', 'luck'];
-    }
+    // THE 1000-EXPRESSION LIMIT. A level change may write 19 entries at once (1 -> 20, or
+    // 20 -> 1 into rememberedLevels), and every one is checked in the same request as the
+    // rest of the play save. Measured with the emulator: the request diff and the rest of
+    // isValidPlay already use most of the budget, and a check of only 1-2 comparisons per
+    // entry is all that fits for 19 of them (the earlier full check of health, ASI, ids
+    // and choices broke at 3 entries: "Couldn't change the level ... permission denied").
+    // So an entry's shape is checked here (exactly its five fields), and its contents
+    // (health roll 1-12, ASI attributes, specialty, tale, choices) are checked by the app
+    // (rules/levels.ts), like the contents of the play-state lists. The rules tests
+    // (npm run test:rules, firestore-tests/levels.test.ts) level every class 1 -> 20 and
+    // back to 1: any check added to isValidPlay or to the level entries must keep them
+    // passing.
 
-    function isValidAsi(asi) {
-      return asi == null
-        || (asi is map && asi.get('kind', '') == 'single'
-            && asi.keys().hasOnly(['kind', 'attribute']) && isAttributeId(asi.attribute))
-        || (asi is map && asi.get('kind', '') == 'pair'
-            && asi.keys().hasOnly(['kind', 'attributes'])
-            && asi.attributes is list && asi.attributes.size() == 2
-            && isAttributeId(asi.attributes[0]) && isAttributeId(asi.attributes[1])
-            && asi.attributes[0] != asi.attributes[1]);
-    }
-
-    function isValidLevelEntry(entry) {
-      return entry is map
-        && entry.keys().hasOnly(['health', 'asi', 'subclassId', 'tale', 'choices'])
-        && entry.keys().hasAll(['health', 'asi', 'subclassId', 'tale', 'choices'])
-        && entry.health is map
-        && entry.health.keys().hasOnly(['method', 'value'])
-        && entry.health.get('method', '') in ['rolled', 'manual', 'average']
-        && isIntBetween(entry.health.get('value', 0), 1, 12)
-        && isValidAsi(entry.asi)
-        && isIdOrNull(entry.subclassId)
-        && (entry.tale == null || (entry.tale is string && entry.tale.size() >= 1
-                                   && entry.tale.size() <= 60))
-        && entry.choices is map && entry.choices.size() <= 4;
-    }
-
-    function levelEntryOk(levels, key) {
-      return !(key in levels) || isValidLevelEntry(levels[key]);
+    // character.model.ts LevelEntry: exactly these fields (keys() is sorted).
+    function isValidLevelEntry(e) {
+      return e.keys() == ['asi', 'choices', 'health', 'subclassId', 'tale'];
     }
 
     // A map of level entries keyed '2' ... '20' (levelHistory, rememberedLevels). Rules
-    // can't loop, so each possible key is checked; absent keys cost one comparison.
+    // can't loop, so each possible key is written out (inline: a helper function per key
+    // costs more).
     function isValidLevelMap(levels) {
-      return levels is map
-        && levels.keys().hasOnly(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
-                                  '13', '14', '15', '16', '17', '18', '19', '20'])
-        && levelEntryOk(levels, '2') && levelEntryOk(levels, '3')
-        && levelEntryOk(levels, '4') && levelEntryOk(levels, '5')
-        && levelEntryOk(levels, '6') && levelEntryOk(levels, '7')
-        && levelEntryOk(levels, '8') && levelEntryOk(levels, '9')
-        && levelEntryOk(levels, '10') && levelEntryOk(levels, '11')
-        && levelEntryOk(levels, '12') && levelEntryOk(levels, '13')
-        && levelEntryOk(levels, '14') && levelEntryOk(levels, '15')
-        && levelEntryOk(levels, '16') && levelEntryOk(levels, '17')
-        && levelEntryOk(levels, '18') && levelEntryOk(levels, '19')
-        && levelEntryOk(levels, '20');
+      return levels.keys().hasOnly(['2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12',
+                                    '13', '14', '15', '16', '17', '18', '19', '20'])
+        && (!('2' in levels) || isValidLevelEntry(levels['2']))
+        && (!('3' in levels) || isValidLevelEntry(levels['3']))
+        && (!('4' in levels) || isValidLevelEntry(levels['4']))
+        && (!('5' in levels) || isValidLevelEntry(levels['5']))
+        && (!('6' in levels) || isValidLevelEntry(levels['6']))
+        && (!('7' in levels) || isValidLevelEntry(levels['7']))
+        && (!('8' in levels) || isValidLevelEntry(levels['8']))
+        && (!('9' in levels) || isValidLevelEntry(levels['9']))
+        && (!('10' in levels) || isValidLevelEntry(levels['10']))
+        && (!('11' in levels) || isValidLevelEntry(levels['11']))
+        && (!('12' in levels) || isValidLevelEntry(levels['12']))
+        && (!('13' in levels) || isValidLevelEntry(levels['13']))
+        && (!('14' in levels) || isValidLevelEntry(levels['14']))
+        && (!('15' in levels) || isValidLevelEntry(levels['15']))
+        && (!('16' in levels) || isValidLevelEntry(levels['16']))
+        && (!('17' in levels) || isValidLevelEntry(levels['17']))
+        && (!('18' in levels) || isValidLevelEntry(levels['18']))
+        && (!('19' in levels) || isValidLevelEntry(levels['19']))
+        && (!('20' in levels) || isValidLevelEntry(levels['20']));
     }
 
     // A level change: the level, the history with exactly level - 1 entries, and the
@@ -426,11 +420,10 @@ service cloud.firestore {
                               'subclassId', 'bardTales', 'attributeScoreImprovements',
                               'healthRolls'])
         && !('knownSpellIds' in after)
-        // The old level fields may only be removed.
-        && !(('subclassId' in changed) && ('subclassId' in after))
-        && !(('bardTales' in changed) && ('bardTales' in after))
-        && !(('attributeScoreImprovements' in changed) && ('attributeScoreImprovements' in after))
-        && !(('healthRolls' in changed) && ('healthRolls' in after))
+        // The old level fields may only be removed (the first level change removes all four).
+        && (!changed.hasAny(['subclassId', 'bardTales', 'attributeScoreImprovements', 'healthRolls'])
+            || !after.keys().hasAny(['subclassId', 'bardTales', 'attributeScoreImprovements',
+                                     'healthRolls']))
         && (!changed.hasAny(['level', 'levelHistory', 'rememberedLevels'])
             || isValidLevelChange(after, changed))
         && after.keys().hasAll(['gold', 'resources', 'attributeDamage', 'effects',

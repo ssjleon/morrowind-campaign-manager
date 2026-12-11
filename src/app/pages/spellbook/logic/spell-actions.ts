@@ -6,7 +6,17 @@
  * There is no shop and no DM switch: when spells may be bought or added is the table's
  * rule, and the DM sees every purchase in the journal.
  */
-import { KnownSpell, NewLogEntry, Spell } from '../../../models';
+import type { PlayStateToSave } from '../../../services/character-backend';
+import {
+  Character,
+  ClassesData,
+  journalWrite,
+  KnownSpell,
+  NewLogEntry,
+  Spell,
+  WithId,
+} from '../../../models';
+import { levelState } from '../../../rules/levels';
 import { canLearn, SpellLearner } from '../../../rules/spell-learning';
 
 export type LearnHow = 'buy' | 'add';
@@ -72,5 +82,49 @@ export function learnSpell(
         flag: null,
       },
     },
+  };
+}
+
+/** The character as a learner (subclass, tales and Learned schools from its level history). */
+export function learnerOf(
+  character: Character,
+  classes: Pick<ClassesData, 'classes' | 'casterTracks'>,
+): Learner | null {
+  const cls = classes.classes.find((c) => c.id === character.classId);
+  if (!cls) return null;
+  const levels = levelState(cls, character.levelHistory, character.level);
+  return {
+    cls,
+    subclass: levels.subclass,
+    level: character.level,
+    casterTracks: classes.casterTracks,
+    learnedSchools: levels.learnedSchools,
+    tales: levels.tales,
+  };
+}
+
+/**
+ * The batch for a learned spell (CharacterBackend.learnSpell): the character's play state
+ * with the new known spells and gold, and the journal entry.
+ */
+export function learnWrite(
+  character: WithId<Character>,
+  learned: LearnedSpell,
+  uid: string,
+): { playState: PlayStateToSave; log: { path: [string, ...string[]]; entry: NewLogEntry } } {
+  return {
+    playState: {
+      resources: character.resources,
+      gold: learned.gold,
+      knownSpells: learned.knownSpells,
+      attributeDamage: character.attributeDamage,
+      effects: character.effects,
+      conditions: character.conditions,
+      powerUses: character.powerUses,
+      notes: character.notes,
+      learnedIngredientEffects: character.learnedIngredientEffects,
+      weaponPoisons: character.weaponPoisons,
+    },
+    log: journalWrite(character, learned.log, uid),
   };
 }

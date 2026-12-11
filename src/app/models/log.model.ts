@@ -50,3 +50,45 @@ export interface LogEntry {
 
 /** An entry as the app writes it; the server sets createdAt. */
 export type NewLogEntry = Omit<LogEntry, 'createdAt'>;
+
+/** What a player action writes to the journal: the entry without who wrote it. */
+export type LogLine = Pick<NewLogEntry, 'kind' | 'text' | 'detail' | 'flag'>;
+
+/** The character fields that decide where its entries go. */
+export interface ChannelOwner {
+  id: string;
+  campaignId: string | null;
+}
+
+/** Where a character's log lives: its campaign's log, or its own solo log. */
+export function logCollectionPath(character: ChannelOwner): [string, ...string[]] {
+  return character.campaignId
+    ? ['campaigns', character.campaignId, 'log']
+    : ['characters', character.id, 'log'];
+}
+
+/** The longest text and detail the Firestore rules accept. */
+export const LOG_TEXT_MAX = 300;
+export const LOG_DETAIL_MAX = 500;
+
+/**
+ * A journal entry as a batch writes it (CharacterBackend's `log` argument): where it goes,
+ * and the line with its author and character, clipped to what the rules accept.
+ */
+export function journalWrite(
+  character: ChannelOwner & { name: string },
+  line: LogLine,
+  authorId: string,
+): { path: [string, ...string[]]; entry: NewLogEntry } {
+  return {
+    path: logCollectionPath(character),
+    entry: {
+      ...line,
+      text: line.text.slice(0, LOG_TEXT_MAX),
+      detail: line.detail?.slice(0, LOG_DETAIL_MAX) ?? null,
+      authorId,
+      characterId: character.id,
+      characterName: character.name,
+    },
+  };
+}

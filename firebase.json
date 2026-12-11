@@ -3,7 +3,8 @@
     "database": "(default)",
     "location": "eur3",
     "rules": "firestore.rules",
-    "indexes": "firestore.indexes.json"
+    "indexes": "firestore.indexes.json",
+    "predeploy": ["npm run test:rules"]
   },
   "hosting": {
     "public": "dist/morrowind-campaign-manager/browser",
@@ -24,5 +25,10 @@
         "destination": "/index.html"
       }
     ]
+  },
+  "emulators": {
+    "firestore": { "host": "127.0.0.1", "port": 8180 },
+    "ui": { "enabled": false },
+    "singleProjectMode": true
   }
 }

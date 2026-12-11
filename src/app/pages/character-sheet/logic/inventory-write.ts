@@ -1,0 +1,36 @@
+/**
+ * What an inventory action writes (SheetStore.commitInventory ->
+ * CharacterBackend.commitInventory): kept pure so the Firestore rules tests
+ * (firestore-tests/) send exactly what the sheet sends.
+ */
+import type { InventoryBatch } from '../../../services/character-backend';
+import { Character, journalWrite, NewLogEntry, WithId } from '../../../models';
+import { InventoryCommit } from './armory-actions';
+import { SheetState } from './derive';
+
+/** The play state the action changes (gold, learned effects, weapon poisons); may be empty. */
+export function inventoryPatch(commit: InventoryCommit): Partial<SheetState> {
+  const patch: Partial<SheetState> = {};
+  if (commit.gold !== undefined) patch.gold = commit.gold;
+  if (commit.learned !== undefined) patch.learnedIngredientEffects = commit.learned;
+  if (commit.poisons !== undefined) patch.weaponPoisons = commit.poisons;
+  return patch;
+}
+
+/**
+ * The batch for an inventory action: the item writes, the whole play state with the patch
+ * (only when the action changes it), and the journal entry.
+ */
+export function inventoryWrite(
+  character: WithId<Character>,
+  state: SheetState,
+  commit: InventoryCommit,
+  uid: string,
+): { batch: InventoryBatch; log: { path: [string, ...string[]]; entry: NewLogEntry } } {
+  const patch = inventoryPatch(commit);
+  const playState = Object.keys(patch).length ? { ...state, ...patch } : undefined;
+  return {
+    batch: { create: commit.create, update: commit.update, remove: commit.remove, playState },
+    log: journalWrite(character, commit.log, uid),
+  };
+}

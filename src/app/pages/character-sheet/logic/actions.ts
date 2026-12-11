@@ -3,13 +3,7 @@
  * derived view and returns the new state and the journal line, or a problem (shown to
  * the player, nothing changes). Tested without Angular.
  */
-import {
-  AttributeId,
-  ConditionId,
-  FortifyEffect,
-  FortifyTarget,
-  NewLogEntry,
-} from '../../../models';
+import { AttributeId, ConditionId, FortifyEffect, FortifyTarget, LogLine } from '../../../models';
 import { addFortify } from '../../../rules/resources';
 import {
   damageAttributeScore,
@@ -30,7 +24,7 @@ import {
 } from './derive';
 
 /** A log line without the fields the store fills in (author, character, time). */
-export type LogLine = Pick<NewLogEntry, 'kind' | 'text' | 'detail' | 'flag'>;
+export type { LogLine };
 
 export type ActionResult = { state: SheetState; log: LogLine } | { problem: string };
 

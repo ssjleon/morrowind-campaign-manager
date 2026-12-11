@@ -8,12 +8,17 @@ import { PAGE_SIZE, pageOf } from '../../rules/catalog';
 import { canLearn } from '../../rules/spell-learning';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
-import { logCollectionPath } from '../../services/session-channels';
 import { schoolClass, spellFacts } from '../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../shared/spell-row/spell-row';
 import { damageLabel, spellDamageViews } from '../character-sheet/logic/spell-text';
-import { LearnHow, Learner, learnProblem, learnSpell, LearnState } from './logic/spell-actions';
-import { levelState } from '../../rules/levels';
+import {
+  LearnHow,
+  learnerOf,
+  learnProblem,
+  learnSpell,
+  LearnState,
+  learnWrite,
+} from './logic/spell-actions';
 import {
   emptySpellFilters,
   filterSpells,
@@ -130,18 +135,9 @@ export class SpellbookPage {
       if (!found || found.status !== 'active' || found.ownerId !== params.uid) return null;
       const character = found as WithId<Character>;
       const classes = await firstValueFrom(this.rulesData.load('classes'));
-      const cls = classes.classes.find((c) => c.id === character.classId);
-      if (!cls) return null;
       // Subclass, tales and Learned schools come from the level history.
-      const levels = levelState(cls, character.levelHistory, character.level);
-      const learner: Learner = {
-        cls,
-        subclass: levels.subclass,
-        level: character.level,
-        casterTracks: classes.casterTracks,
-        learnedSchools: levels.learnedSchools,
-        tales: levels.tales,
-      };
+      const learner = learnerOf(character, classes);
+      if (!learner) return null;
       return { character, learner };
     },
   });
@@ -211,36 +207,12 @@ export class SpellbookPage {
       this.message.set({ spellId: spell.id, text: result.problem, problem: true });
       return;
     }
-    const { knownSpells, gold, log } = result.learned;
+    const { knownSpells, gold } = result.learned;
+    const write = learnWrite(character, result.learned, uid);
     this.busy.set(spell.id);
     this.message.set(null);
     try {
-      await withTimeout(
-        this.backend.learnSpell(
-          character.id,
-          {
-            resources: character.resources,
-            gold,
-            knownSpells,
-            attributeDamage: character.attributeDamage,
-            effects: character.effects,
-            conditions: character.conditions,
-            powerUses: character.powerUses,
-            notes: character.notes,
-            learnedIngredientEffects: character.learnedIngredientEffects,
-            weaponPoisons: character.weaponPoisons,
-          },
-          {
-            path: logCollectionPath(character),
-            entry: {
-              ...log,
-              authorId: uid,
-              characterId: character.id,
-              characterName: character.name,
-            },
-          },
-        ),
-      );
+      await withTimeout(this.backend.learnSpell(character.id, write.playState, write.log));
       this.state.set({ knownSpells, gold });
       this.message.set({ spellId: spell.id, text: `Learned ${spell.name}.`, problem: false });
     } catch (error) {

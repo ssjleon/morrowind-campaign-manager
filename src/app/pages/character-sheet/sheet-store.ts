@@ -2,7 +2,7 @@ import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Character, InventoryItem, ItemsData, WithId } from '../../models';
+import { Character, InventoryItem, ItemsData, journalWrite, WithId } from '../../models';
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
@@ -16,7 +16,6 @@ import {
   CombatLog,
   InitiativeTracker,
   NoInitiative,
-  logCollectionPath,
   SessionChannelsFactory,
 } from '../../services/session-channels';
 import { Autosaver } from './autosave';
@@ -24,6 +23,8 @@ import { ActionResult, LogLine, settle } from './logic/actions';
 import { InventoryResult, longRestCharges } from './logic/armory-actions';
 import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
 import { LevelChange, LevelInput } from './logic/level-wizard';
+import { inventoryPatch, inventoryWrite } from './logic/inventory-write';
+import { levelWrite } from './logic/level-write';
 
 /** Whether the catalog includes items.json yet. */
 export type CatalogState = 'base' | 'loading' | 'full' | 'error';
@@ -333,34 +334,15 @@ export class SheetStore {
     if (!character || !uid || !state) return 'The sheet is still loading';
     const { commit } = result;
 
-    const patch: Partial<SheetState> = {};
-    if (commit.gold !== undefined) patch.gold = commit.gold;
-    if (commit.learned !== undefined) patch.learnedIngredientEffects = commit.learned;
-    if (commit.poisons !== undefined) patch.weaponPoisons = commit.poisons;
-    let playState: SheetState | undefined;
+    const patch = inventoryPatch(commit);
     if (Object.keys(patch).length) {
       await withTimeout(this.autosaver.flush()).catch(() => undefined);
-      playState = { ...this.state()!, ...patch };
-      this.state.set(playState);
     }
+    const { batch, log } = inventoryWrite(character, this.state()!, commit, uid);
+    const playState = batch.playState;
+    if (playState) this.state.set(playState);
     try {
-      await withTimeout(
-        this.backend.commitInventory(
-          character.id,
-          { create: commit.create, update: commit.update, remove: commit.remove, playState },
-          {
-            path: logCollectionPath(character),
-            entry: {
-              ...commit.log,
-              text: commit.log.text.slice(0, 300),
-              detail: commit.log.detail?.slice(0, 500) ?? null,
-              authorId: uid,
-              characterId: character.id,
-              characterName: character.name,
-            },
-          },
-        ),
-      );
+      await withTimeout(this.backend.commitInventory(character.id, batch, log));
       return null;
     } catch (error) {
       if (playState) {
@@ -395,37 +377,16 @@ export class SheetStore {
     // Pending sheet changes go first, so the batch carries the latest play state.
     await withTimeout(this.autosaver.flush()).catch(() => undefined);
     const stateBefore = this.state()!;
-    const playState: SheetState = { ...stateBefore, resources: change.state.resources };
+    const { save, log } = levelWrite(character, stateBefore, change, uid);
     this.character.set({
       ...character,
       level: change.level,
       levelHistory: change.levelHistory,
       rememberedLevels: change.rememberedLevels,
     });
-    this.state.set(playState);
+    this.state.set(save.playState);
     try {
-      await withTimeout(
-        this.backend.saveLevel(
-          character.id,
-          {
-            level: change.level,
-            levelHistory: change.levelHistory,
-            rememberedLevels: change.rememberedLevels,
-            playState,
-          },
-          {
-            path: logCollectionPath(character),
-            entry: {
-              ...change.log,
-              text: change.log.text.slice(0, 300),
-              detail: change.log.detail?.slice(0, 500) ?? null,
-              authorId: uid,
-              characterId: character.id,
-              characterName: character.name,
-            },
-          },
-        ),
-      );
+      await withTimeout(this.backend.saveLevel(character.id, save, log));
       return null;
     } catch (error) {
       this.character.set(character);

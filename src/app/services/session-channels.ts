@@ -30,7 +30,17 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
-import { InitiativeEntry, LogEntry, NewLogEntry, WithId } from '../models';
+import {
+  ChannelOwner,
+  InitiativeEntry,
+  LogEntry,
+  logCollectionPath,
+  NewLogEntry,
+  WithId,
+} from '../models';
+
+// Moved to the log model (pure, so rules tests and logic can use it); kept here for callers.
+export { logCollectionPath, type ChannelOwner };
 
 /** The newest entries shown; older ones stay stored. */
 export const LOG_LIMIT = 200;
@@ -74,19 +84,6 @@ export interface InitiativeTracker {
 export interface SessionChannels {
   log: CombatLog;
   initiative: InitiativeTracker;
-}
-
-/** The character fields that decide where its entries go. */
-export interface ChannelOwner {
-  id: string;
-  campaignId: string | null;
-}
-
-/** Where a character's log lives: its campaign's log, or its own solo log. */
-export function logCollectionPath(character: ChannelOwner): [string, ...string[]] {
-  return character.campaignId
-    ? ['campaigns', character.campaignId, 'log']
-    : ['characters', character.id, 'log'];
 }
 
 /** Opens the channels for a character; tests replace it through DI. */
