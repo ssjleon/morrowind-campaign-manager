@@ -115,8 +115,18 @@ export interface PlayState {
   effects: FortifyEffect[];
   /** Conditions the player has added (Basic Rules, Conditions); the automatic ones aren't saved. */
   conditions: ConditionId[];
-  /** Uses spent of limited powers, by key ("race:<trait name>" / "birthsign:<feature name>"). */
+  /**
+   * Uses spent of limited powers and features, by key: "feature:<feature id>" (class,
+   * specialty, tale), "race:<trait name>", "birthsign:<feature name>" (rules/features.ts).
+   */
   powerUses: Record<string, number>;
+  /**
+   * Feature toggles that are on (Battle Fury, Adrenaline Rush...), by the same keys: the
+   * option picked when turning it on (Seven Graces: an attribute id), or ''.
+   */
+  activeFeatures: Record<string, string>;
+  /** Temporary Health (Rallying Banner, The Lord): lost first, cleared by a long rest. */
+  tempHealth: number;
   notes: string;
   /**
    * Ingredient effects learned by eating or brewing (Armory, "Knowing an ingredient"):

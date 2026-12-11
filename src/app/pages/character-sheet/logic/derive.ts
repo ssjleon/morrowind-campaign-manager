@@ -16,6 +16,12 @@ import {
   CurrentResources,
   EncumbranceTierName,
   FatigueBandName,
+  FeatureAction,
+  FeatureCost,
+  FortifyEffect,
+  FeatureKind,
+  FeatureReset,
+  FeatureResult,
   FightingStyle,
   InventoryItem,
   KnownSpell,
@@ -38,20 +44,53 @@ import {
   WeaponPoison,
 } from '../../../models';
 import { trainingKnownCount } from '../../../rules/alchemy';
-import { armorBonus, armorClassParts, totalArmorPoints } from '../../../rules/armor-class';
+import {
+  armorBonus,
+  armorClassParts,
+  paysHeavyArmorFatigue,
+  totalArmorPoints,
+} from '../../../rules/armor-class';
+import {
+  ActiveFeature,
+  activeFeatures,
+  AppliedModifier,
+  appliedModifiers,
+  automated,
+  bonusParts,
+  byLevel,
+  checkBonuses,
+  Defense,
+  featureCost,
+  featureDefenses,
+  featureFortifyEffects,
+  featureUses,
+  FeatureConditions,
+  isToggleOn,
+  notesFor,
+  ofType,
+  saveDCBonuses,
+  spellCostParts,
+  spellCritWidening,
+  spellMatches,
+  UsesContext,
+  weaponDamageBonuses,
+  weaponDamageDice,
+  weaponHitBonuses,
+} from '../../../rules/features';
 import { canBeCoated } from '../../../rules/poisons';
 import { ammoKind, Strike, strikeOf } from '../../../rules/strikes';
 import { critMin, weaponDamage, weaponHitParts, AttackContext } from '../../../rules/attacks';
 import { attributeModifier } from '../../../rules/attribute-modifier';
 import {
   attributeCheckParts,
+  bestAttribute,
   initiativeParts,
   passiveParts,
   RollContext,
   savingThrowParts,
   skillCheckParts,
 } from '../../../rules/checks';
-import { DamageFormula, formatDamage } from '../../../rules/dice-expression';
+import { DamageFormula, formatDamage, parseDice } from '../../../rules/dice-expression';
 import { carryingCapacity, encumbranceTier } from '../../../rules/encumbrance';
 import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
 import {
@@ -86,8 +125,8 @@ import {
   PoolName,
   Pools,
 } from '../../../rules/resources';
-import { hitDiceAvailable, parsePowerUses, PowerUses } from '../../../rules/rests';
-import { sumParts } from '../../../rules/roll-parts';
+import { hitDiceAvailable } from '../../../rules/rests';
+import { ATTRIBUTE_ABBR, sumParts } from '../../../rules/roll-parts';
 import {
   castProblem,
   schoolAttribute,
@@ -134,6 +173,8 @@ export type SheetState = Pick<
   | 'notes'
   | 'learnedIngredientEffects'
   | 'weaponPoisons'
+  | 'activeFeatures'
+  | 'tempHealth'
 >;
 
 export const COLLAPSED_PROBLEM = "Collapsed: you can't act";
@@ -154,6 +195,9 @@ export interface AttributeView {
   saveProficient: boolean;
   /** Why this save fails without a roll (Paralyzed, Stunned, Unconscious), or null. */
   saveAutoFail: string | null;
+  /** Feature reminders for this attribute's saves and checks (advantage...). */
+  saveNotes: string[];
+  checkNotes: string[];
 }
 
 /** A passive score: Passive Perception or Bargaining (Basic Rules, Skills). */
@@ -178,6 +222,8 @@ export interface SkillView {
   expertise: boolean;
   parts: RollPart[];
   bonus: number;
+  /** Skill floors (Master Thief: a d20 below 10 counts as 10). */
+  floor: number | null;
 }
 
 export interface PoolView {
@@ -204,6 +250,8 @@ export interface AttackView {
   hitParts: RollPart[];
   hitBonus: number;
   damage: DamageFormula;
+  /** Extra damage dice from features (Berserk +1d6), rolled with the weapon. */
+  extraDamage: { label: string; formula: DamageFormula }[];
   damageText: string;
   critMin: number;
 }
@@ -225,6 +273,16 @@ export interface SpellView {
   damage: SpellDamageView[];
   /** Magicka the Cast button spends (0 for the Spell Mastery Apprentice spell). */
   cost: number;
+  /** The cost's breakdown: "Magicka 5", "Efficient Casting -1"... */
+  costParts: RollPart[];
+  /** Natural roll that is a critical on the spell attack (Spell Critical: 19). */
+  critMin: number;
+  /** Healing roll (Healer's Oath: + Wil mod; Saint's Hands: dice at their maximum). */
+  healing: { formula: DamageFormula; maxDice: boolean; text: string } | null;
+  /** Wizard Overcharge: the extra magicka (half the cost, round up); null when it can't be. */
+  overcharge: { extraCost: number } | null;
+  /** Feature reminders for this spell (bonus action, summons...). */
+  notes: string[];
   /**
    * Wizard Spell Mastery: 'free' (the Apprentice spell, never costs magicka) or 'shortRest'
    * (the Journeyman spell: free once per short rest, `freeCast`).
@@ -246,24 +304,54 @@ export interface ShoutView {
   shout: Shout;
 }
 
-export interface PowerView {
-  /** Key in Character.powerUses: "race:<name>" or "birthsign:<name>". */
-  key: string;
-  source: 'race' | 'birthsign';
-  name: string;
-  text: string;
-  /** null when the text gives no limit we can track. */
-  uses: PowerUses | null;
-  used: number;
+/** A DC a feature shows: "Personality save DC 13". */
+export interface FeatureDCView {
+  label: string;
+  value: number;
+  parts: RollPart[];
 }
 
+/**
+ * One feature on the Features tab (and the Powers panel): its text, kind, uses, costs, and
+ * whether it can be used now. Race traits, birthsign features, class, specialty and tale
+ * features all come here (rules/features.ts).
+ */
 export interface FeatureView {
+  key: string;
+  id: string;
   source: string;
+  origin: ActiveFeature['origin'];
   name: string;
   text: string;
   level?: number;
   /** The picks made for it ("Destruction"; "Lore, Sneak"), if any. */
   picks?: string[];
+  kind: FeatureKind;
+  /** The sheet carries out everything it does (otherwise: a counter and its text). */
+  automated: boolean;
+  uses: { max: number; used: number; left: number; reset: FeatureReset } | null;
+  action: FeatureAction | null;
+  cost: FeatureCost;
+  /** Toggles: on now, with the option picked when turned on. */
+  on: boolean;
+  choice: string | null;
+  /** Toggles that ask for a pick when turned on (Seven Graces). */
+  choiceKind: 'attribute' | null;
+  /** Fortify Health / Fatigue of a toggle: raised with the maximum when it is turned on. */
+  fortifies: { target: 'health' | 'fatigue'; amount: number }[];
+  duration: string | null;
+  trigger: string | null;
+  reason: string | null;
+  /** What happens when it is used, with dice resolved for the level. */
+  results: FeatureResult[];
+  onEnd: FeatureResult[];
+  dcs: FeatureDCView[];
+  /** Roll buttons while a toggle is on (North Wind). */
+  rollButtons: { label: string; dice: string }[];
+  /** Known spells a free cast can be used on (Curing Touch, Saint's Path, Grand Working). */
+  freeCastSpells: { id: string; name: string }[];
+  /** Why Use / Turn on is refused now; null when it can be used. */
+  problem: string | null;
 }
 
 export interface SheetView {
@@ -285,6 +373,19 @@ export interface SheetView {
    */
   magickaByLevel: number[];
   shouts: ShoutView[];
+  /** The feature modifiers that apply now (rules/features.ts). */
+  applied: AppliedModifier[];
+  /** Immunities, resistances and weaknesses (race, birthsign, features). */
+  defenses: Defense[];
+  /** The Lord's Trollkin: fire damage taken + this (half the level), or null. */
+  trollkin: { value: number; label: string } | null;
+  /** Conditions a feature keeps off (Unstoppable while furious...): id -> feature name. */
+  conditionImmune: Partial<Record<ConditionId, string>>;
+  /** Feature reminders by where they show. */
+  featureNotes: { initiative: string[]; ac: string[]; damage: string[]; attack: string[]; item: string[]; check: string[] };
+  /** Attacks per Attack action (Extra Attack). */
+  attacksPerAction: number;
+  tempHealth: number;
   sexLabel: string;
   level: number;
   proficiencyBonus: number;
@@ -322,7 +423,6 @@ export interface SheetView {
   magicAccess: MagicAccessView[];
   attacks: AttackView[];
   spells: SpellView[];
-  powers: PowerView[];
   features: FeatureView[];
   hitDice: { die: string; available: number; total: number };
   /**
@@ -371,6 +471,17 @@ export function deriveSheet(
   const level = character.level;
   const levels = levelState(cls, character.levelHistory, level);
   const subclass = levels.subclass;
+  const toggles = state.activeFeatures ?? {};
+
+  const fightingStyle: FightingStyle | undefined =
+    cls.levelOneChoice?.kind === 'fightingStyle'
+      ? cls.levelOneChoice.options.find((s) => s.name === character.fightingStyle)
+      : undefined;
+  const features = activeFeatures({ levels, race, birthsign, fightingStyle });
+  // First pass, before equipment and pools are known: modifiers without conditions
+  // (Fortify from toggles such as Adrenaline Rush, save and expertise grants).
+  const early = appliedModifiers(features, toggles, null);
+  const allEffects: FortifyEffect[] = [...state.effects, ...featureFortifyEffects(early)];
 
   const modifiers = [...raceModifiers(race, character.sex), ...birthsign.modifiers];
   const base = Object.fromEntries(
@@ -383,7 +494,7 @@ export function deriveSheet(
     levels.improvements,
     level,
   );
-  const current = effectiveAttributes(normal, state.attributeDamage, state.effects);
+  const current = effectiveAttributes(normal, state.attributeDamage, allEffects);
   const mods = Object.fromEntries(
     (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
   ) as Record<AttributeId, number>;
@@ -398,7 +509,17 @@ export function deriveSheet(
     modifiers,
     raceName: race.name,
     tales: levels.tales,
-    featureExpertise: levels.featureExpertise,
+    featureExpertise: [
+      ...levels.featureExpertise,
+      ...ofType(early, 'expertise').map((a) => ({
+        value: a.modifier.skill,
+        source: `${a.feature.name} (${a.feature.source})`,
+      })),
+    ],
+    featureSaves: ofType(early, 'saveProficiency').map((a) => ({
+      value: a.modifier.attribute,
+      source: `${a.feature.name} (${a.feature.source})`,
+    })),
   };
   const profs = proficiencies(profInput);
   const profSources = proficiencySources(profInput);
@@ -435,20 +556,20 @@ export function deriveSheet(
   // taken, never before). Current damage, Drain and Fortify on an attribute recalculate the
   // derived pools (Spellbook, Damage/Drain Attribute), so they shift every level's score by
   // the same amount (attributeDamage and Fortify, as in effectiveAttribute).
-  const byLevel = attributesByLevel(
+  const byLevelScores = attributesByLevel(
     base,
     modifiers,
     cls.favoredAttributes,
     levels.improvements,
     level,
-  ).map((scores) => effectiveAttributes(scores, state.attributeDamage, state.effects));
+  ).map((scores) => effectiveAttributes(scores, state.attributeDamage, allEffects));
   const healthLevels = healthByLevel(
     cls.hitDie,
-    byLevel.map((s) => attributeModifier(s.endurance)),
-    attributeModifier(byLevel[0].strength),
+    byLevelScores.map((s) => attributeModifier(s.endurance)),
+    attributeModifier(byLevelScores[0].strength),
     levels.healthRolls,
   );
-  const magickaLevels = magickaByLevel(byLevel.map((s) => s.intelligence));
+  const magickaLevels = magickaByLevel(byLevelScores.map((s) => s.intelligence));
   const baseMax: Pools = {
     health: healthLevels.reduce((a, b) => a + b, 0),
     magicka: maxMagicka(
@@ -458,16 +579,16 @@ export function deriveSheet(
     fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
   };
   const max: Pools = {
-    health: fortifiedMax(baseMax.health, state.effects, 'health'),
-    magicka: fortifiedMax(baseMax.magicka, state.effects, 'magicka'),
-    fatigue: fortifiedMax(baseMax.fatigue, state.effects, 'fatigue'),
+    health: fortifiedMax(baseMax.health, allEffects, 'health'),
+    magicka: fortifiedMax(baseMax.magicka, allEffects, 'magicka'),
+    fatigue: fortifiedMax(baseMax.fatigue, allEffects, 'fatigue'),
   };
   const now = currentPools(state.resources, max);
   const pool = (p: PoolName): PoolView => ({
     current: now[p],
     max: max[p],
     baseMax: baseMax[p],
-    fortify: fortifyBonus(state.effects, p),
+    fortify: fortifyBonus(allEffects, p),
   });
 
   const band = fatigueBand(now.fatigue, max.fatigue);
@@ -483,6 +604,33 @@ export function deriveSheet(
   const capacity = carryingCapacity(current.strength);
   const tier = encumbranceTier(weight, capacity);
 
+  // Gear the character can't use (class proficiencies) is ignored, even if equipped.
+  const shield = heldShield(items, catalog, profs);
+  const worn = wornPieces(items, catalog, profs);
+  const wornPoints = totalArmorPoints(worn);
+  const equipped = equippedEntries(items, catalog, profs);
+  const heldWeapons = equipped.filter(
+    (e) => e.entry.weapon && e.entry.category !== 'ammunition',
+  );
+  const emptyOffHand =
+    heldWeapons.length === 1 && heldWeapons[0].entry.weapon!.hands === 1 && !shield;
+  const blade = heldWeapons[0]?.entry.weapon;
+  const conditions: FeatureConditions = {
+    wearingArmor: worn.length > 0,
+    heavyArmor: worn.length > 0 && paysHeavyArmorFatigue(worn),
+    notHeavyLoad: tier !== 'Heavy' && tier !== 'Overloaded',
+    shield: !!shield,
+    dualWielding:
+      heldWeapons.length >= 2 && heldWeapons.every((e) => e.entry.weapon!.hands === 1),
+    emptyOffHand,
+    bladeDiscipline:
+      emptyOffHand &&
+      !!blade &&
+      (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
+    conscious: !conditionIds.includes('unconscious'),
+  };
+  const applied = appliedModifiers(features, toggles, conditions);
+
   const ctx: RollContext = {
     mods,
     proficiencyBonus: prof,
@@ -491,6 +639,7 @@ export function deriveSheet(
     modifiers,
   };
 
+  const saveBonus = bonusParts(applied, 'save');
   const attributes = data.skills.attributes.map((info): AttributeView => {
     const saveProficient = profs.saves.includes(info.id);
     return {
@@ -499,24 +648,41 @@ export function deriveSheet(
       abbr: info.abbr,
       normal: normal[info.id],
       damage: state.attributeDamage[info.id] ?? 0,
-      fortify: fortifyBonus(state.effects, info.id),
+      fortify: fortifyBonus(allEffects, info.id),
       current: current[info.id],
       mod: mods[info.id],
-      check: attributeCheckParts(info.id, ctx),
-      save: savingThrowParts(info.id, ctx, saveProficient),
+      check: attributeCheckParts(info.id, ctx, checkBonuses(applied, info.id)),
+      save: savingThrowParts(info.id, ctx, saveProficient, saveBonus),
       saveProficient,
       saveAutoFail: saveAutoFail(conditionIds, info.id, conditionRules),
+      saveNotes: notesFor(applied, 'save', { attribute: info.id }),
+      checkNotes: notesFor(applied, 'check', { attribute: info.id }),
     };
   });
 
+  const jack = ofType(applied, 'jackOfAllTrades')[0];
+  const floors = ofType(applied, 'skillFloor');
   const trainingOf = (skill: Skill) => {
     const expertise = profs.expertise.has(skill.id);
     return { proficient: expertise || profs.skills.has(skill.id), expertise };
   };
+  const skillExtra = (skill: Skill, proficient: boolean): RollPart[] => [
+    ...(jack && !proficient
+      ? [{ label: jack.feature.name, value: Math.floor(prof / 2) }]
+      : []),
+    ...checkBonuses(applied, bestAttribute(skill.attributes, mods)),
+  ];
   const skills = data.skills.skills.map((skill): SkillView => {
     const training = trainingOf(skill);
-    const parts = skillCheckParts(skill, ctx, training);
-    return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts) };
+    const parts = skillCheckParts(skill, ctx, training, skillExtra(skill, training.proficient));
+    const floor = floors
+      .filter((f) =>
+        f.modifier.skills === 'proficient'
+          ? training.proficient
+          : f.modifier.skills.includes(skill.id),
+      )
+      .reduce<number | null>((best, f) => Math.max(best ?? 0, f.modifier.value), null);
+    return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts), floor };
   });
 
   const alchemySkill = skills.find((s) => s.skill.id === 'alchemy');
@@ -529,18 +695,15 @@ export function deriveSheet(
   ).flatMap(([name, id]): PassiveView[] => {
     const skill = data.skills.skills.find((s) => s.id === id);
     if (!skill) return [];
-    const parts = passiveParts(skill, ctx, trainingOf(skill));
+    const training = trainingOf(skill);
+    // Jack of All Trades counts here too (decided with the player); check bonuses don't
+    // (nothing is rolled).
+    const extra =
+      jack && !training.proficient ? [{ label: jack.feature.name, value: Math.floor(prof / 2) }] : [];
+    const parts = passiveParts(skill, ctx, training, extra);
     return [{ name, parts, total: sumParts(parts) }];
   });
 
-  const fightingStyle: FightingStyle | undefined =
-    cls.levelOneChoice?.kind === 'fightingStyle'
-      ? cls.levelOneChoice.options.find((s) => s.name === character.fightingStyle)
-      : undefined;
-  // Gear the character can't use (class proficiencies) is ignored, even if equipped.
-  const shield = heldShield(items, catalog, profs);
-  const worn = wornPieces(items, catalog, profs);
-  const wornPoints = totalArmorPoints(worn);
   const acParts = armorClassParts({
     pieces: worn,
     attributeMods: mods,
@@ -549,7 +712,8 @@ export function deriveSheet(
     encumbrance: tier,
     unarmoredDefense: cls.unarmoredDefense,
     fightingStyle,
-    effects: fortifyBonus(state.effects, 'armorClass'),
+    effects: fortifyBonus(allEffects, 'armorClass'),
+    extra: bonusParts(applied, 'ac'),
   });
 
   const warwyrd =
@@ -562,31 +726,40 @@ export function deriveSheet(
     warwyrd,
   };
   // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
-  const attacks = equippedEntries(items, catalog, profs).flatMap(
-    ({ item, entry }): AttackView[] => {
-      const weapon = entry.weapon;
-      if (!weapon) return [];
-      const hitParts = weaponHitParts(weapon, attackCtx);
-      const damage = weaponDamage(weapon, mods);
-      return [
-        {
-          itemId: item.id,
-          weapon,
-          enchantment: entry.enchantment?.text ?? null,
-          strike: strikeOf(entry),
-          ammoKind: ammoKind(weapon),
-          coatable: canBeCoated(weapon, entry.category),
-          poison: state.weaponPoisons[item.id] ?? null,
-          hitParts,
-          hitBonus: sumParts(hitParts),
-          damage,
-          damageText: formatDamage(damage),
-          critMin: critMin(weapon),
-        },
-      ];
-    },
-  );
+  const attacks = equipped.flatMap(({ item, entry }): AttackView[] => {
+    const weapon = entry.weapon;
+    if (!weapon) return [];
+    const hitParts = weaponHitParts(weapon, attackCtx, weaponHitBonuses(applied, weapon));
+    const damage = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
+    const extraDamage = weaponDamageDice(applied, weapon).map((d) => ({
+      label: d.label,
+      formula: { dice: parseDice(d.dice), parts: [] },
+    }));
+    return [
+      {
+        itemId: item.id,
+        weapon,
+        enchantment: entry.enchantment?.text ?? null,
+        strike: strikeOf(entry),
+        ammoKind: ammoKind(weapon),
+        coatable: canBeCoated(weapon, entry.category),
+        poison: state.weaponPoisons[item.id] ?? null,
+        hitParts,
+        hitBonus: sumParts(hitParts),
+        damage,
+        extraDamage,
+        damageText: [formatDamage(damage), ...extraDamage.map((d) => formatDamage(d.formula))].join(
+          ' + ',
+        ),
+        critMin: critMin(weapon),
+      },
+    ];
+  });
 
+  const noCasting = ofType(applied, 'noCasting')[0];
+  const castingBlocked = noCasting ? `${noCasting.feature.name}: you can't cast spells` : null;
+  const spellCritMin = 20 - spellCritWidening(applied);
+  const devoted = levels.devotedSchools;
   const freeCastUsed = (state.powerUses[SPELL_MASTERY_KEY] ?? 0) > 0;
   const spells = state.knownSpells.flatMap((known): SpellView[] => {
     const spell = data.spells.spells.find((s) => s.id === known.spellId);
@@ -596,6 +769,7 @@ export function deriveSheet(
     const extras = {
       expertise: profs.expertise.has(spell.school.toLowerCase()),
       focus: levels.schoolFocus[spell.school] ?? 0,
+      dcExtra: saveDCBonuses(applied, spell.school),
     };
     const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient, extras) : null;
     const dcParts = spell.save
@@ -604,12 +778,46 @@ export function deriveSheet(
     const tooHigh = spellLevelProblem(spell, learner);
     const mastered = levels.spellMastery.includes(spell.id) && !tooHigh;
     const mastery = mastered ? (spell.levelRank <= 2 ? 'free' : 'shortRest') : null;
-    const cost = mastery === 'free' ? 0 : spell.magicka;
+    const costParts = spellCostParts(spell, applied, devoted);
+    const cost = mastery === 'free' ? 0 : sumParts(costParts);
+    const damageExtra = ofType(applied, 'spellDamage')
+      .filter((a) => spellMatches(spell, a.modifier.spells, devoted))
+      .map((a) => ({
+        label: `${a.feature.name} (${ATTRIBUTE_ABBR[a.modifier.attribute]})`,
+        value: mods[a.modifier.attribute],
+      }));
+    const healingBonus = ofType(applied, 'healingBonus').filter((a) =>
+      spellMatches(spell, a.modifier.spells, devoted),
+    );
+    const healingMax = ofType(applied, 'healingMax').some((a) =>
+      spellMatches(spell, a.modifier.spells, devoted),
+    );
+    let healing: SpellView['healing'] = null;
+    if (healingBonus.length && spell.magnitude && 'dice' in spell.magnitude) {
+      const formula: DamageFormula = {
+        dice: parseDice(spell.magnitude.dice),
+        parts: healingBonus.map((a) => ({
+          label: `${a.feature.name} (${ATTRIBUTE_ABBR[a.modifier.attribute]})`,
+          value: mods[a.modifier.attribute],
+        })),
+      };
+      healing = {
+        formula,
+        maxDice: healingMax,
+        text: `${formatDamage(formula)}${healingMax ? ' (dice at their maximum)' : ''}`,
+      };
+    }
+    const overchargeOk = ofType(applied, 'overcharge').some((a) =>
+      spellMatches(spell, a.modifier.spells, devoted),
+    );
     // Collapsed keeps its own message; then other conditions; then the level.
     const blocked =
       band === 'Collapsed'
         ? castProblem(now.magicka, 0, band)
-        : (cantAct ?? silenced ?? (tooHigh ? `Too high for your level: ${tooHigh}` : null));
+        : (cantAct ??
+          silenced ??
+          castingBlocked ??
+          (tooHigh ? `Too high for your level: ${tooHigh}` : null));
     return [
       {
         spell,
@@ -620,10 +828,16 @@ export function deriveSheet(
         saveDCParts: dcParts,
         saveDC: dcParts ? sumParts(dcParts) : null,
         damage: spell.damage.map((d) => {
-          const formula = spellDamage(d);
+          const base = spellDamage(d);
+          const formula = { ...base, parts: [...base.parts, ...damageExtra] };
           return { damage: d, formula, text: formatDamage(formula) };
         }),
         cost,
+        costParts,
+        critMin: spellCritMin,
+        healing,
+        overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
+        notes: notesFor(applied, 'spell', { spell }, devoted),
         mastery,
         freeCast:
           mastery === 'shortRest'
@@ -640,25 +854,6 @@ export function deriveSheet(
     ];
   });
 
-  const powers: PowerView[] = [
-    ...race.traits
-      .filter((t) => t.kind === 'power')
-      .map((t) => ({ source: 'race' as const, name: t.name, text: t.text, usesText: t.uses })),
-    ...birthsign.features
-      .filter((f) => f.kind === 'power')
-      .map((f) => ({ source: 'birthsign' as const, name: f.name, text: f.text, usesText: f.uses })),
-  ].map((p) => {
-    const key = `${p.source}:${p.name}`;
-    return {
-      key,
-      source: p.source,
-      name: p.name,
-      text: p.text,
-      uses: parsePowerUses(p.usesText),
-      used: state.powerUses[key] ?? 0,
-    };
-  });
-
   const labelOf = (id: string): string =>
     data.skills.skills.find((s) => s.id === id)?.name ??
     data.spells.spells.find((s) => s.id === id)?.name ??
@@ -668,25 +863,145 @@ export function deriveSheet(
     levels.picks
       .filter((p) => p.feature.level === featureLevel && p.feature.feature.name === name)
       .flatMap((p) => (p.values.length ? [p.values.map(labelOf).join(', ')] : []));
-  const features: FeatureView[] = [
-    ...race.traits
-      .filter((t) => t.kind !== 'power')
-      .map((t) => ({ source: race.name, name: t.name, text: t.text })),
-    ...birthsign.features
-      .filter((f) => f.kind !== 'power')
-      .map((f) => ({ source: birthsign.name, name: f.name, text: f.text })),
-    ...levels.features.map((g) => ({
-      source: g.owner,
-      name: g.feature.name,
-      text: g.feature.text,
-      level: g.level,
-      picks: picksText(g.level, g.feature.name),
-    })),
-  ];
+
+  // DCs: 8 + Prof + an attribute mod, or a school's Spell Save DC.
+  const schoolDC = (school: SpellSchool): RollPart[] => {
+    const attribute = schoolAttribute({ school } as Spell, data.spells.schools);
+    return spellSaveDCParts(attribute, mods[attribute], prof, profs.schools.includes(school), {
+      expertise: profs.expertise.has(school.toLowerCase()),
+      focus: levels.schoolFocus[school] ?? 0,
+      dcExtra: saveDCBonuses(applied, school),
+    });
+  };
+  const dcOf = (dc: { label: string; attribute?: AttributeId | 'weapon'; school?: SpellSchool }) => {
+    let parts: RollPart[];
+    if (dc.school) parts = schoolDC(dc.school);
+    else {
+      const attribute: AttributeId =
+        dc.attribute === 'weapon' || !dc.attribute
+          ? blade
+            ? blade.skill === 'Short Blade'
+              ? 'speed'
+              : 'strength'
+            : 'strength'
+          : dc.attribute;
+      parts = [
+        { label: 'Base', value: 8 },
+        { label: 'Prof', value: prof },
+        { label: ATTRIBUTE_ABBR[attribute], value: mods[attribute] },
+      ];
+    }
+    return { label: dc.label, value: sumParts(parts), parts };
+  };
+
+  const usesCtx: UsesContext = { level, proficiencyBonus: prof, mods };
+  const resolveDice = (r: FeatureResult): FeatureResult =>
+    r.type === 'roll' ? { ...r, dice: byLevel(r.dice, level) ?? '1d4' } : r;
+  const toggledOn = new Set(features.filter((f) => isToggleOn(f, toggles)).map((f) => f.id));
+  const featureViews = features.map((f): FeatureView => {
+    const e = f.effect;
+    const limits = featureUses(f, applied, usesCtx);
+    const used = state.powerUses[f.key] ?? 0;
+    const uses = limits
+      ? { max: limits.max, used, left: Math.max(0, limits.max - used), reset: limits.reset }
+      : null;
+    const cost = featureCost(f, applied);
+    const on = isToggleOn(f, toggles);
+    const results = (e.result ?? []).map(resolveDice);
+    const freeCast = results.find((r) => r.type === 'freeCast');
+    const freeCastSpells = freeCast
+      ? spells
+          .filter((s) => spellMatches(s.spell, freeCast.spells, devoted) && !s.tooHigh)
+          .map((s) => ({ id: s.spell.id, name: s.spell.name }))
+      : [];
+    const dcs = [
+      ...results.flatMap((r) => (r.type === 'dc' ? [dcOf(r.dc)] : [])),
+      ...(e.modifiers ?? []).flatMap((m) => (m.type === 'dc' ? [dcOf(m.dc)] : [])),
+    ];
+    const problem = (() => {
+      if (e.kind === 'inPlay' || e.kind === 'passive') return null;
+      if (e.kind === 'toggle' && on) return null;
+      if (e.kind !== 'reaction' && cantAct) return cantAct;
+      if (uses && uses.left <= 0) {
+        return `Used up until your next ${uses.reset === 'short' ? 'short or long' : 'long'} rest`;
+      }
+      if (e.action === 'shortRest') return 'Use it when you take a short rest';
+      if (cost.fatigue && now.fatigue < cost.fatigue) {
+        return `Not enough fatigue (needs ${cost.fatigue}, you have ${now.fatigue})`;
+      }
+      if (cost.magicka && now.magicka < cost.magicka) {
+        return `Not enough magicka (needs ${cost.magicka}, you have ${now.magicka})`;
+      }
+      if (e.requires && !e.requires.every((w) => w.startsWith('toggle:') ? toggledOn.has(w.slice(7)) : true)) {
+        return 'Not now: its condition isn’t met';
+      }
+      if (freeCast && !freeCastSpells.length) return 'You know no spell it can be used on';
+      return null;
+    })();
+    return {
+      key: f.key,
+      id: f.id,
+      source: f.source,
+      origin: f.origin,
+      name: f.name,
+      text: f.text,
+      ...(f.level !== null ? { level: f.level, picks: picksText(f.level, f.name) } : {}),
+      kind: e.kind,
+      automated: automated(e),
+      uses,
+      action: e.action ?? null,
+      cost,
+      on,
+      choice: on ? toggles[f.key] || null : null,
+      choiceKind: e.choice ?? null,
+      fortifies: (e.modifiers ?? []).flatMap((m) =>
+        m.type === 'fortify' && (m.target === 'health' || m.target === 'fatigue')
+          ? [{ target: m.target, amount: m.amount }]
+          : [],
+      ),
+      duration: e.duration ?? null,
+      trigger: e.trigger ?? null,
+      reason: e.reason ?? null,
+      results,
+      onEnd: e.onEnd ?? [],
+      dcs,
+      rollButtons: on
+        ? ofType(applied, 'rollButton')
+            .filter((a) => a.feature.key === f.key)
+            .map((a) => ({ label: a.modifier.label, dice: a.modifier.dice }))
+        : [],
+      freeCastSpells,
+      problem,
+    };
+  });
+
   const shouts: ShoutView[] = levels.shouts.flatMap((id) => {
     const shout = data.shouts.find((s) => s.id === id);
     return shout ? [{ shout }] : [];
   });
+
+  // Defenses: race and birthsign modifiers, then features.
+  const defenses: Defense[] = [
+    ...modifiers.flatMap((m): Defense[] =>
+      m.type === 'immunity' || m.type === 'resistance' || m.type === 'weakness'
+        ? [
+            {
+              defense: m.type,
+              to: m.to,
+              source: race.immunities.includes(m.to) || race.resistances.includes(m.to) || race.weaknesses.includes(m.to)
+                ? race.name
+                : birthsign.name,
+            },
+          ]
+        : [],
+    ),
+    ...featureDefenses(applied),
+  ];
+  const trollkinMod = birthsign.modifiers.find((m) => m.type === 'fireDamageTaken');
+  const conditionImmune: Partial<Record<ConditionId, string>> = {};
+  for (const a of ofType(applied, 'conditionImmune')) {
+    for (const c of a.modifier.conditions) conditionImmune[c] ??= a.feature.name;
+  }
 
   const initiative = initiativeParts(mods.agility);
   return {
@@ -698,10 +1013,26 @@ export function deriveSheet(
     healthByLevel: healthLevels,
     magickaByLevel: magickaLevels,
     shouts,
+    applied,
+    defenses,
+    trollkin: trollkinMod
+      ? { value: Math.floor(level / 2), label: `${birthsign.name} (half your level)` }
+      : null,
+    conditionImmune,
+    featureNotes: {
+      initiative: notesFor(applied, 'initiative'),
+      ac: notesFor(applied, 'ac'),
+      damage: notesFor(applied, 'damage'),
+      attack: notesFor(applied, 'attack'),
+      item: notesFor(applied, 'item'),
+      check: notesFor(applied, 'check'),
+    },
+    attacksPerAction: ofType(applied, 'attacks').reduce((n, a) => Math.max(n, a.modifier.count), 1),
+    tempHealth: state.tempHealth ?? 0,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,
     proficiencyBonus: prof,
-    movement: movementWithLoad(mods.speed, tier),
+    movement: movementWithLoad(mods.speed, tier, sumParts(bonusParts(applied, 'movement'))),
     modifiers,
     attributes,
     mods,
@@ -734,8 +1065,7 @@ export function deriveSheet(
     magicAccess,
     attacks,
     spells,
-    powers,
-    features,
+    features: featureViews,
     hitDice: {
       die: cls.hitDie,
       available: hitDiceAvailable(level, state.resources?.hitDiceSpent ?? 0),

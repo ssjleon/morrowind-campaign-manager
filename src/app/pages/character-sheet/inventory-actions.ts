@@ -684,6 +684,12 @@ export class InventoryActions {
   ): Promise<RollOutcome> {
     const name = attack.weapon.name;
     const weaponOption: DamageOption = { label: name, formula: attack.damage, onHit: true };
+    // Feature dice (Berserk +1d6) roll with the weapon and double on a critical.
+    const featureOptions: DamageOption[] = attack.extraDamage.map((d) => ({
+      label: d.label,
+      formula: d.formula,
+      onHit: true,
+    }));
     const doc = this.store.items().find((i) => i.id === attack.itemId);
     const catalog = this.store.catalog();
     let source: Parameters<typeof hitSpend>[0]['strike'] = null;
@@ -696,7 +702,9 @@ export class InventoryActions {
       if (entry) source = { entry, docs: [doc], strike: attack.strike };
     }
     const poison = this.store.state()?.weaponPoisons[attack.itemId] ?? null;
-    if (!source && !poison) return this.roller.rollDamageGroup(name, [weaponOption], critical);
+    if (!source && !poison) {
+      return this.roller.rollDamageGroup(name, [weaponOption, ...featureOptions], critical);
+    }
 
     const spend = hitSpend({
       characterName: this.characterName(),
@@ -708,7 +716,7 @@ export class InventoryActions {
     const problem = spend.commit
       ? await this.store.commitInventory({ commit: spend.commit })
       : null;
-    const options: DamageOption[] = [weaponOption];
+    const options: DamageOption[] = [weaponOption, ...featureOptions];
     const notes: string[] = [];
     const followUps: FollowUp[] = [];
     if (problem) {

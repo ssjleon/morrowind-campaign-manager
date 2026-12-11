@@ -48,7 +48,11 @@ export interface AttackContext extends RollContext {
  * + racial weapon bonus + fatigue band mod (Armory, "Attacking"), + the Warwyrd on melee
  * weapons (Basic Rules, The Warrior), + the encumbrance penalty for Agility (Marksman).
  */
-export function weaponHitParts(weapon: Weapon, ctx: AttackContext): RollPart[] {
+export function weaponHitParts(
+  weapon: Weapon,
+  ctx: AttackContext,
+  extra: readonly RollPart[] = [],
+): RollPart[] {
   const attribute = HIT_ATTRIBUTE[weapon.skill];
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
@@ -62,6 +66,7 @@ export function weaponHitParts(weapon: Weapon, ctx: AttackContext): RollPart[] {
       fatiguePart(ctx.fatigueMod),
       encumbrancePart(attribute, ctx.encumbrance),
       { label: 'Warwyrd', value: !isRanged(weapon) && ctx.warwyrd ? ctx.warwyrd : 0 },
+      ...extra,
     ],
     [abbr],
   );
@@ -71,7 +76,11 @@ export function weaponHitParts(weapon: Weapon, ctx: AttackContext): RollPart[] {
  * Weapon damage: the weapon's die + material bonus + the attribute mod the weapon uses
  * (Armory). Racial bonuses add to hit only.
  */
-export function weaponDamage(weapon: Weapon, mods: Record<AttributeId, number>): DamageFormula {
+export function weaponDamage(
+  weapon: Weapon,
+  mods: Record<AttributeId, number>,
+  extra: readonly RollPart[] = [],
+): DamageFormula {
   const attribute = damageAttribute(weapon);
   return {
     dice: parseDice(weapon.damageDie),
@@ -79,6 +88,7 @@ export function weaponDamage(weapon: Weapon, mods: Record<AttributeId, number>):
       [
         { label: 'Material', value: weapon.materialBonus },
         { label: ATTRIBUTE_ABBR[attribute], value: mods[attribute] },
+        ...extra,
       ],
       [ATTRIBUTE_ABBR[attribute]],
     ),

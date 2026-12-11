@@ -1,3 +1,4 @@
+import { useFeature } from './feature-actions';
 import { SheetState, deriveSheet } from './derive';
 import {
   ActionResult,
@@ -15,7 +16,6 @@ import {
   settle,
   takeLongRest,
   takeShortRest,
-  usePower,
 } from './actions';
 import { historyTo, sheetData, stateOf, testCharacter, testWarrior } from './testing';
 
@@ -163,23 +163,25 @@ describe('castSpell', () => {
   it('pays the magicka cost', () => {
     const view = viewOf(fresh);
     const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
+    // Firebite 6 - Efficient Casting 1 (Mage, Novice spells) = 5.
     const cast = ok(castSpell(fresh, view, firebite));
-    expect(cast.state.resources!.magicka).toBe(42);
+    expect(cast.state.resources!.magicka).toBe(43);
     expect(cast.log).toMatchObject({
       kind: 'cast',
-      text: 'Cast Firebite (6 magicka): Magicka 48 → 42',
+      text: 'Cast Firebite (5 magicka): Magicka 48 → 43',
+      detail: 'Magicka 6 + Efficient Casting -1',
     });
   });
 
   it('refuses with too little magicka, and spends nothing', () => {
     const low: SheetState = {
       ...fresh,
-      resources: { health: 9, magicka: 5, fatigue: 11, hitDiceSpent: 0 },
+      resources: { health: 9, magicka: 4, fatigue: 11, hitDiceSpent: 0 },
     };
     const view = viewOf(low);
     const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
     expect(castSpell(low, view, firebite)).toEqual({
-      problem: 'Not enough magicka (needs 6, you have 5)',
+      problem: 'Not enough magicka (needs 5, you have 4)',
     });
   });
 });
@@ -193,13 +195,15 @@ describe('rests and powers', () => {
   };
   const view = deriveSheet(warrior, tired, [], sheetData);
 
-  it('uses a power once per long rest', () => {
-    const northWind = view.powers.find((p) => p.name === 'North Wind')!;
-    const used = ok(usePower(tired, northWind));
+  it('turns a racial power on once per long rest', () => {
+    const used = useFeature(tired, view, 'race:North Wind');
+    if ('problem' in used) throw new Error(used.problem);
     expect(used.state.powerUses).toEqual({ 'race:Woad': 1, 'race:North Wind': 1 });
-    expect(used.log.text).toBe('Used North Wind (1 of 1)');
-    const woad = view.powers.find((p) => p.name === 'Woad')!;
-    expect(usePower(tired, woad)).toEqual({ problem: 'Woad is used up until your next long rest' });
+    expect(used.state.activeFeatures).toEqual({ 'race:North Wind': '' });
+    expect(used.log.text).toContain('Turned on North Wind');
+    expect(useFeature(tired, view, 'race:Woad')).toEqual({
+      problem: 'Used up until your next long rest',
+    });
   });
 
   it('short rest: fatigue back, a hit die heals roll + End, magicka and powers stay', () => {

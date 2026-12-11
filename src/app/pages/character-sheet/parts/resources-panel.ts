@@ -1,4 +1,5 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
+import { DAMAGE_TYPES, DamageType } from '../../../rules/features';
 import { POOLS, PoolName } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
 import { Panel } from '../../../shared/panel/panel';
@@ -7,6 +8,13 @@ import { ActionResult, damagePool, POOL_LABEL, restorePool } from '../logic/acti
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { AmountAction, AmountControl } from './amount-control';
+
+const DEFENSE_TEXT = {
+  immunity: 'immune to',
+  resistance: 'resists',
+  weakness: 'weak to',
+  criticalWeakness: 'critically weak to',
+} as const;
 
 /**
  * Health, Magicka and Fatigue: the bars, Damage / Restore with a typed amount, Fortify and
@@ -25,8 +33,25 @@ import { AmountAction, AmountControl } from './amount-control';
             @if (p.fortify) {
               <span class="note">max {{ p.baseMax }} + {{ p.fortify }} fortified</span>
             }
+            @if (pool === 'health' && view().tempHealth) {
+              <span class="note temp">+{{ view().tempHealth }} temporary</span>
+            }
           </div>
           <app-resource-bar [kind]="pool" [current]="p.current" [max]="p.max" />
+          @if (pool === 'health') {
+            <div class="type-row">
+              <label for="damage-type">Damage type</label>
+              <select id="damage-type" (change)="setType($any($event.target).value)">
+                <option value="" [selected]="!damageType()">Any (no defenses)</option>
+                @for (t of damageTypes; track t) {
+                  <option [value]="t" [selected]="t === damageType()">{{ t }}</option>
+                }
+              </select>
+            </div>
+            @if (defenses(); as text) {
+              <p class="note">Defenses: {{ text }}</p>
+            }
+          }
           <div class="controls">
             <app-amount-control [label]="label[pool]" [actions]="actions[pool]" />
             <span class="fortify-group">
@@ -43,6 +68,9 @@ import { AmountAction, AmountControl } from './amount-control';
               }
             </span>
           </div>
+          @if (pool === 'health' && lastDamage(); as text) {
+            <p class="note" role="status">{{ text }}</p>
+          }
         </section>
       }
     </app-panel>
@@ -65,6 +93,23 @@ import { AmountAction, AmountControl } from './amount-control';
     }
     .note {
       @include muted-small;
+      margin: $space-1 0 0;
+    }
+    .head .note {
+      margin: 0;
+    }
+    .temp {
+      color: $color-heading;
+    }
+    .type-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+      margin-top: $space-2;
+      select {
+        text-transform: capitalize;
+      }
     }
     .controls {
       display: flex;
@@ -115,6 +160,15 @@ export class ResourcesPanel {
   protected readonly pools = POOLS;
   protected readonly bonus = formatBonus;
   protected readonly label = POOL_LABEL;
+  protected readonly damageTypes = DAMAGE_TYPES;
+  protected readonly damageType = signal<DamageType | null>(null);
+  /** What the last Health damage did after defenses and temporary Health. */
+  protected readonly lastDamage = signal<string | null>(null);
+  protected readonly defenses = computed(() =>
+    this.view()
+      .defenses.map((d) => `${DEFENSE_TEXT[d.defense]} ${d.to} (${d.source})`)
+      .join('; '),
+  );
   protected readonly actions = Object.fromEntries(
     POOLS.map((pool) => [pool, this.poolActions(pool)]),
   ) as Record<PoolName, AmountAction[]>;
@@ -123,13 +177,31 @@ export class ResourcesPanel {
     return [
       {
         label: 'Damage',
-        run: (n) => this.run(() => damagePool(this.state(), this.view(), pool, n)),
+        run: (n) => {
+          const result = damagePool(
+            this.state(),
+            this.view(),
+            pool,
+            n,
+            pool === 'health' ? this.damageType() : null,
+          );
+          const problem = this.run(() => result);
+          if (pool === 'health' && !problem && 'log' in result) {
+            const log = result.log;
+            this.lastDamage.set(log.detail ? `${log.text} (${log.detail})` : log.text);
+          }
+          return problem;
+        },
       },
       {
         label: 'Restore',
         run: (n) => this.run(() => restorePool(this.state(), this.view(), pool, n)),
       },
     ];
+  }
+
+  protected setType(value: string): void {
+    this.damageType.set((value || null) as DamageType | null);
   }
 
   private state() {

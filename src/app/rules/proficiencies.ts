@@ -56,6 +56,8 @@ export interface ProficiencyInput {
    * with the label, e.g. "Fence's Eye (Thief)" (LevelState.featureExpertise).
    */
   featureExpertise?: readonly { value: string; source: string }[];
+  /** Saving throws from class features (Thief Slippery Mind: Willpower), with the label. */
+  featureSaves?: readonly { value: AttributeId; source: string }[];
 }
 
 /** "Blunt Weapon" → "blunt-weapon", "Hand-to-hand" → "hand-to-hand" (skills.json ids). */
@@ -181,10 +183,12 @@ export function proficiencySources(input: ProficiencyInput): ProficiencySources 
     (g) => g.expertise,
   );
   for (const e of input.featureExpertise ?? []) expertise.add([e.value], e.source);
-  const saves = fromGrants(
+  const saveCollector = fromGrants(
     new Collector<AttributeId>().add(cls.savingThrows, classSource),
     (g) => g.saves,
-  ).list();
+  );
+  for (const s of input.featureSaves ?? []) saveCollector.add([s.value], s.source);
+  const saves = saveCollector.list();
 
   return {
     armor,

@@ -177,9 +177,10 @@ describe('deriveSheet', () => {
     });
 
     it('counts the Nord powers', () => {
-      expect(view.powers.map((p) => [p.key, p.uses?.max, p.used])).toEqual([
-        ['race:North Wind', 1, 0],
-        ['race:Woad', 1, 0],
+      const powers = view.features.filter((f) => f.origin === 'race' && f.uses);
+      expect(powers.map((p) => [p.key, p.kind, p.uses?.max, p.uses?.used])).toEqual([
+        ['race:North Wind', 'toggle', 1, 0],
+        ['race:Woad', 'toggle', 1, 0],
       ]);
     });
   });
@@ -246,10 +247,11 @@ describe('deriveSheet', () => {
 
     it('disables Cast without enough magicka', () => {
       const mage = testCharacter();
-      const resources = { health: 9, magicka: 5, fatigue: 11, hitDiceSpent: 0 };
+      const resources = { health: 9, magicka: 4, fatigue: 11, hitDiceSpent: 0 };
       const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
       const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
-      expect(firebite.castProblem).toBe('Not enough magicka (needs 6, you have 5)');
+      // Firebite 6 - Efficient Casting 1 = 5.
+      expect(firebite.castProblem).toBe('Not enough magicka (needs 5, you have 4)');
     });
   });
 });
@@ -481,7 +483,8 @@ describe('deriveSheet: everything follows the level history', () => {
     expect([a.mastery, a.cost]).toEqual(['free', 0]);
     expect([j.mastery, j.cost, j.freeCast]).toEqual([
       'shortRest',
-      journeyman.magicka,
+      // Arcane Resilience (Mage 15): Journeyman spells -4.
+      journeyman.magicka - 4,
       { available: true, problem: null },
     ]);
     const used = deriveSheet(

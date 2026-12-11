@@ -1,5 +1,6 @@
 /** public/data/races.json: playable races. */
 import { AttributeId, NamedText, SourcedFile } from './common';
+import { WithFeatureEffect } from './feature-effect.model';
 
 export type Sex = 'male' | 'female';
 
@@ -14,7 +15,7 @@ export interface AttributeBonus {
   value: number;
 }
 
-export interface RaceTrait extends NamedText {
+export interface RaceTrait extends NamedText, WithFeatureEffect {
   /** Abilities are always on; powers are activated. */
   kind: 'ability' | 'power';
   /** How often a power can be used, e.g. "1 per long rest". */

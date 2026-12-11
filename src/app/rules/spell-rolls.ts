@@ -25,6 +25,8 @@ export function schoolAttribute(spell: Spell, schools: readonly SpellSchoolInfo[
 export interface SchoolExtras {
   expertise?: boolean;
   focus?: number;
+  /** Class feature bonuses to the Save DC (Enchanting Voice +1 to Illusion). */
+  dcExtra?: readonly RollPart[];
 }
 
 /** The proficiency part: Prof, doubled as "Expertise", or 0 when not proficient. */
@@ -79,6 +81,7 @@ export function spellSaveDCParts(
       profPart(proficient, proficiencyBonus, extras),
       { label: abbr, value: attributeMod },
       { label: 'School Focus', value: extras.focus ?? 0 },
+      ...(extras.dcExtra ?? []),
     ],
     ['Base', abbr],
   );

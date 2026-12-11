@@ -52,13 +52,18 @@ export function bestAttribute(
  * An attribute check: d20 + the attribute's mod + fatigue band mod (+ the encumbrance
  * penalty for Agility).
  */
-export function attributeCheckParts(attribute: AttributeId, ctx: RollContext): RollPart[] {
+export function attributeCheckParts(
+  attribute: AttributeId,
+  ctx: RollContext,
+  extra: readonly RollPart[] = [],
+): RollPart[] {
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
     [
       { label: abbr, value: ctx.mods[attribute] },
       fatiguePart(ctx.fatigueMod),
       encumbrancePart(attribute, ctx.encumbrance),
+      ...extra,
     ],
     [abbr],
   );
@@ -74,6 +79,7 @@ export function skillCheckParts(
   skill: Skill,
   ctx: RollContext,
   training: { proficient: boolean; expertise: boolean },
+  extra: readonly RollPart[] = [],
 ): RollPart[] {
   const attribute = bestAttribute(skill.attributes, ctx.mods);
   const abbr = ATTRIBUTE_ABBR[attribute];
@@ -89,6 +95,7 @@ export function skillCheckParts(
       { label: 'Racial', value: racialSkillBonus(ctx.modifiers, skill.name) },
       fatiguePart(ctx.fatigueMod),
       encumbrancePart(attribute, ctx.encumbrance),
+      ...extra,
     ],
     [abbr],
   );
@@ -104,6 +111,7 @@ export function passiveParts(
   skill: Skill,
   ctx: RollContext,
   training: { proficient: boolean; expertise: boolean },
+  extra: readonly RollPart[] = [],
 ): RollPart[] {
   const attribute = bestAttribute(skill.attributes, ctx.mods);
   const abbr = ATTRIBUTE_ABBR[attribute];
@@ -118,6 +126,7 @@ export function passiveParts(
       { label: abbr, value: ctx.mods[attribute] },
       { label: training.expertise ? 'Expertise' : 'Prof', value: prof },
       { label: 'Racial', value: racialSkillBonus(ctx.modifiers, skill.name) },
+      ...extra,
     ],
     ['Base', abbr],
   );
@@ -131,6 +140,7 @@ export function savingThrowParts(
   attribute: AttributeId,
   ctx: RollContext,
   proficient: boolean,
+  extra: readonly RollPart[] = [],
 ): RollPart[] {
   const abbr = ATTRIBUTE_ABBR[attribute];
   return withoutZeros(
@@ -139,6 +149,7 @@ export function savingThrowParts(
       { label: 'Prof', value: proficient ? ctx.proficiencyBonus : 0 },
       fatiguePart(ctx.fatigueMod),
       encumbrancePart(attribute, ctx.encumbrance),
+      ...extra,
     ],
     [abbr],
   );

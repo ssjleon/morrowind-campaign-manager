@@ -17,6 +17,8 @@ describe('normalizeCharacter', () => {
       notes: '',
       learnedIngredientEffects: {},
       weaponPoisons: {},
+      activeFeatures: {},
+      tempHealth: 0,
       levelHistory: {},
       rememberedLevels: {},
     });
@@ -51,6 +53,8 @@ describe('normalizeCharacter', () => {
       notes: 'Owes Caius 20 gold',
       learnedIngredientEffects: { 'alit-hide': [0, 3] },
       weaponPoisons: {},
+      activeFeatures: { 'race:Woad': '' },
+      tempHealth: 4,
       levelHistory: {},
       rememberedLevels: {},
     };

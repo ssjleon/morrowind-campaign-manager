@@ -103,6 +103,8 @@ export function stateOf(character: Character): SheetState {
     notes,
     learnedIngredientEffects: character.learnedIngredientEffects ?? {},
     weaponPoisons: character.weaponPoisons ?? {},
+    activeFeatures: character.activeFeatures ?? {},
+    tempHealth: character.tempHealth ?? 0,
   };
 }
 

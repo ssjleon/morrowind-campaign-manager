@@ -14,14 +14,9 @@ import {
   restoreResource,
 } from '../../../rules/resources';
 import { hitDieHealing, longRest, shortRest } from '../../../rules/rests';
-import {
-  currentPools,
-  PowerView,
-  SheetState,
-  SheetView,
-  SPELL_MASTERY_KEY,
-  SpellView,
-} from './derive';
+import { damageTaken, DamageType } from '../../../rules/features';
+import { formatParts } from '../../../rules/roll-parts';
+import { currentPools, SheetState, SheetView, SPELL_MASTERY_KEY, SpellView } from './derive';
 
 /** A log line without the fields the store fills in (author, character, time). */
 export type { LogLine };
@@ -43,7 +38,7 @@ function line(kind: LogLine['kind'], text: string, detail: string | null = null)
   return { kind, text, detail, flag: null };
 }
 
-function withPools(
+export function withPools(
   state: SheetState,
   view: SheetView,
   pools: Pools,
@@ -58,7 +53,7 @@ function withPools(
   };
 }
 
-function pools(state: SheetState, view: SheetView): Pools {
+export function pools(state: SheetState, view: SheetView): Pools {
   return currentPools(state.resources, {
     health: view.pools.health.max,
     magicka: view.pools.magicka.max,
@@ -66,23 +61,49 @@ function pools(state: SheetState, view: SheetView): Pools {
   });
 }
 
-/** Damage (Health), or spending / losing Magicka and Fatigue: never below 0. */
+/**
+ * Damage (Health), or spending / losing Magicka and Fatigue: never below 0. Health damage
+ * of a type goes through the character's defenses first (immunity, resistance, weakness,
+ * The Lord's Trollkin), then temporary Health takes it before Health.
+ */
 export function damagePool(
   state: SheetState,
   view: SheetView,
   pool: PoolName,
   amount: number,
+  type: DamageType | null = null,
 ): ActionResult {
   const problem = amountProblem(amount);
   if (problem) return { problem };
   const now = pools(state, view);
-  const after = damageResource(now[pool], amount);
   const label = POOL_LABEL[pool];
+  if (pool !== 'health') {
+    const after = damageResource(now[pool], amount);
+    return {
+      state: withPools(state, view, { ...now, [pool]: after }),
+      log: line('damage', `Lost ${amount} ${pool}: ${label} ${now[pool]} → ${after}`),
+    };
+  }
+  const taken = damageTaken(amount, type, view.defenses, type === 'fire' ? view.trollkin : null);
+  const temp = state.tempHealth ?? 0;
+  const fromTemp = Math.min(temp, taken.amount);
+  const after = damageResource(now.health, taken.amount - fromTemp);
+  const typed = type ? ` ${type}` : '';
+  const steps = [
+    ...taken.parts,
+    ...(fromTemp ? [`temporary Health took ${fromTemp} (${temp} → ${temp - fromTemp})`] : []),
+  ];
   const text =
-    pool === 'health'
-      ? `Took ${amount} damage: Health ${now.health} → ${after}`
-      : `Lost ${amount} ${pool}: ${label} ${now[pool]} → ${after}`;
-  return { state: withPools(state, view, { ...now, [pool]: after }), log: line('damage', text) };
+    taken.amount === amount
+      ? `Took ${amount}${typed} damage: Health ${now.health} → ${after}`
+      : `Took ${taken.amount} of ${amount}${typed} damage: Health ${now.health} → ${after}`;
+  return {
+    state: {
+      ...withPools(state, view, { ...now, health: after }),
+      tempHealth: temp - fromTemp,
+    },
+    log: line('damage', text, steps.length ? steps.join('; ') : null),
+  };
 }
 
 /** Restoring a pool: never above its (fortified) maximum. */
@@ -211,6 +232,8 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
 
 /** Adds a condition (Basic Rules, Conditions). Automatic ones are already on. */
 export function addCondition(state: SheetState, view: SheetView, id: ConditionId): ActionResult {
+  const immune = view.conditionImmune[id];
+  if (immune) return { problem: `${immune}: you can't be ${conditionName(view, id).toLowerCase()} now` };
   const rule = view.conditions.find((c) => c.id === id);
   if (rule) {
     return {
@@ -238,21 +261,35 @@ function conditionName(view: SheetView, id: ConditionId): string {
 }
 
 /** Casting pays the spell's magicka; it can't be cast without enough (or when collapsed). */
-export function castSpell(state: SheetState, view: SheetView, spell: SpellView): ActionResult {
+export function castSpell(
+  state: SheetState,
+  view: SheetView,
+  spell: SpellView,
+  overcharge = false,
+): ActionResult {
   if (spell.castProblem) return { problem: spell.castProblem };
+  if (overcharge && !spell.overcharge) return { problem: `${spell.spell.name} can't be overcharged` };
   const now = pools(state, view);
-  if (spell.cost === 0) {
-    return {
-      state,
-      log: line('cast', `Cast ${spell.spell.name} (Spell Mastery: no magicka)`),
-    };
+  const cost = spell.cost + (overcharge ? spell.overcharge!.extraCost : 0);
+  const how = overcharge ? ', overcharged' : '';
+  if (cost === 0) {
+    const source =
+      spell.mastery === 'free'
+        ? 'Spell Mastery'
+        : (spell.costParts.find((p) => p.value < 0)?.label ?? 'free');
+    return { state, log: line('cast', `Cast ${spell.spell.name} (${source}: no magicka)`) };
   }
-  const after = now.magicka - spell.cost;
+  if (cost > now.magicka) {
+    return { problem: `Not enough magicka (${now.magicka} of ${cost})` };
+  }
+  const after = now.magicka - cost;
+  const parts = spell.costParts.length > 1 ? formatParts(spell.costParts) : null;
   return {
     state: withPools(state, view, { ...now, magicka: after }),
     log: line(
       'cast',
-      `Cast ${spell.spell.name} (${spell.cost} magicka): Magicka ${now.magicka} → ${after}`,
+      `Cast ${spell.spell.name}${how} (${cost} magicka): Magicka ${now.magicka} → ${after}`,
+      parts,
     ),
   };
 }
@@ -269,25 +306,58 @@ export function castFree(state: SheetState, spell: SpellView): ActionResult {
   };
 }
 
-/** Uses one charge of a limited power. */
-export function usePower(state: SheetState, power: PowerView): ActionResult {
-  if (!power.uses) return { problem: `${power.name} has no uses to count` };
-  if (power.used >= power.uses.max) {
-    return { problem: `${power.name} is used up until your next ${power.uses.recharge} rest` };
+/** Short rest extras from features (Mage Meditation, Bard Song of Rest). */
+export interface ShortRestOptions {
+  /** Meditation: magicka 5 × level (none for The Atronach), once per long rest. */
+  meditate?: boolean;
+  /** Song of Rest: the extra Health die rolled. */
+  songOfRest?: number;
+}
+
+/** The Meditation feature, if the character has it. */
+export function meditationFeature(view: SheetView) {
+  return view.features.find((f) => f.results.some((r) => r.type === 'meditation')) ?? null;
+}
+
+/** Song of Rest's die for the level, if the character has it ("1d6"). */
+export function songOfRestDice(view: SheetView): string | null {
+  for (const a of view.applied) {
+    if (a.modifier.type === 'songOfRest') {
+      const dice = a.modifier.dice;
+      if (typeof dice === 'string') return dice;
+      let best: string | null = null;
+      let at = 0;
+      for (const [k, v] of Object.entries(dice.byLevel)) {
+        if (Number(k) <= view.level && Number(k) >= at) {
+          at = Number(k);
+          best = v;
+        }
+      }
+      return best;
+    }
   }
-  const used = power.used + 1;
-  return {
-    state: { ...state, powerUses: { ...state.powerUses, [power.key]: used } },
-    log: line('power', `Used ${power.name} (${used} of ${power.uses.max})`),
-  };
+  return null;
 }
 
 /**
  * Short rest: fatigue in full, and each hit die rolled (`rolls`) heals its roll + Endurance
- * mod. The caller rolls only as many dice as are available.
+ * mod. The caller rolls only as many dice as are available. Features that come back on a
+ * short rest are reset; Meditation and Song of Rest are options.
  */
-export function takeShortRest(state: SheetState, view: SheetView, rolls: number[]): ActionResult {
+export function takeShortRest(
+  state: SheetState,
+  view: SheetView,
+  rolls: number[],
+  options: ShortRestOptions = {},
+): ActionResult {
   if (rolls.length > view.hitDice.available) return { problem: 'Not enough hit dice left' };
+  const meditation = options.meditate ? meditationFeature(view) : null;
+  if (options.meditate) {
+    if (!meditation) return { problem: 'You don’t have Meditation' };
+    if (meditation.uses && meditation.uses.left <= 0) {
+      return { problem: 'Meditation is used until your next long rest' };
+    }
+  }
   const now = pools(state, view);
   const max = {
     health: view.pools.health.max,
@@ -295,7 +365,7 @@ export function takeShortRest(state: SheetState, view: SheetView, rolls: number[
     fatigue: view.pools.fatigue.max,
   };
   const shortRestPowers = [
-    ...view.powers.filter((p) => p.uses?.recharge === 'short').map((p) => p.key),
+    ...view.features.filter((f) => f.uses?.reset === 'short').map((f) => f.key),
     SPELL_MASTERY_KEY,
   ];
   const after = shortRest(
@@ -305,6 +375,27 @@ export function takeShortRest(state: SheetState, view: SheetView, rolls: number[
     view.mods.endurance,
     shortRestPowers,
   );
+  const extras: string[] = [];
+  let current = after.current;
+  let powerUses = after.powerUses;
+  if (options.songOfRest !== undefined) {
+    const health = Math.min(max.health, current.health + options.songOfRest);
+    extras.push(`Song of Rest +${health - current.health} Health`);
+    current = { ...current, health };
+  }
+  if (meditation) {
+    const atronach = view.modifiers.some((m) => m.type === 'noRestMagickaRecovery');
+    const perLevel = meditation.results.find((r) => r.type === 'meditation');
+    const gain = atronach ? 0 : (perLevel?.type === 'meditation' ? perLevel.perLevel : 5) * view.level;
+    const magicka = Math.min(max.magicka, current.magicka + gain);
+    extras.push(
+      atronach
+        ? 'Meditation: no magicka (The Atronach)'
+        : `Meditation: Magicka ${current.magicka} → ${magicka}`,
+    );
+    current = { ...current, magicka };
+    powerUses = { ...powerUses, [meditation.key]: (powerUses[meditation.key] ?? 0) + 1 };
+  }
   const dice = rolls.length
     ? `spent ${rolls.length} hit ${rolls.length === 1 ? 'die' : 'dice'}, healed ${after.healed} (Health ${now.health} → ${after.current.health})`
     : 'no hit dice spent';
@@ -318,10 +409,14 @@ export function takeShortRest(state: SheetState, view: SheetView, rolls: number[
     : null;
   return {
     state: {
-      ...withPools(state, view, after.current, after.hitDiceSpent),
-      powerUses: after.powerUses,
+      ...withPools(state, view, current, after.hitDiceSpent),
+      powerUses,
     },
-    log: line('rest', `Short rest: ${dice}; fatigue restored`, detail),
+    log: line(
+      'rest',
+      `Short rest: ${dice}; fatigue restored${extras.length ? '; ' + extras.join('; ') : ''}`,
+      detail,
+    ),
   };
 }
 
@@ -340,7 +435,13 @@ export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
   );
   const atronach = after.current.magicka < max.magicka;
   return {
-    state: { ...withPools(state, view, after.current, 0), powerUses: after.powerUses },
+    // Toggles end and temporary Health is lost; Fortify effects stay.
+    state: {
+      ...withPools(state, view, after.current, 0),
+      powerUses: after.powerUses,
+      activeFeatures: {},
+      tempHealth: 0,
+    },
     log: line(
       'rest',
       atronach

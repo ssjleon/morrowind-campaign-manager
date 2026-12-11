@@ -37,6 +37,8 @@ export interface ArmorClassInput {
   fightingStyle?: FightingStyle;
   /** Fortify AC effects the player added (e.g. Dragonskin +4), summed. */
   effects?: number;
+  /** Class feature bonuses (Armor Training +1, Dragonskin +4...), labelled by feature. */
+  extra?: RollPart[];
 }
 
 /** The armor type that decides AC, or 'Unarmored' when no armor is worn. */
@@ -163,6 +165,7 @@ export function armorClassParts(input: ArmorClassInput): RollPart[] {
         { label: 'Racial', value: racialBonus('Unarmored') },
         { label: 'Fighting style', value: styleBonus('Unarmored') },
         effects,
+        ...(input.extra ?? []),
       ],
       ['Base', 'Spd'],
     );
@@ -190,6 +193,7 @@ export function armorClassParts(input: ArmorClassInput): RollPart[] {
       { label: 'Birthsign', value: attributeAgain(type) },
       { label: 'Fighting style', value: styleBonus(type) },
       effects,
+      ...(input.extra ?? []),
     ],
     ['Base', attributeLabel],
   );

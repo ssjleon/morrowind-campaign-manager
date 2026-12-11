@@ -1,0 +1,116 @@
+import { inject, Injectable } from '@angular/core';
+import { rollDie } from '../../rules/dice';
+import { parseDice, rollDamage } from '../../rules/dice-expression';
+import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
+import { DICE_RANDOM } from '../../shared/dice-random';
+import { Spell } from '../../models';
+import { FeatureView } from './logic/derive';
+import { asAction, diceFor, endFeature, FeatureInput, useFeature } from './logic/feature-actions';
+import { refusal, RollOutcome, SheetRoller } from './roller';
+import { SheetStore } from './sheet-store';
+
+/**
+ * Uses features from the sheet: rolls their dice, applies the result through the store
+ * (saved and logged), and returns what the popover shows. Provided by the page.
+ */
+@Injectable()
+export class FeatureRunner {
+  private readonly store = inject(SheetStore);
+  private readonly roller = inject(SheetRoller);
+  private readonly random = inject(DICE_RANDOM);
+
+  /** Uses a power or reaction, or turns a toggle on. */
+  use(feature: FeatureView, input: Omit<FeatureInput, 'rolls'> = {}): RollOutcome {
+    const title = feature.name;
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!state || !view) return refusal(title, 'The sheet is still loading');
+    const rolls = diceFor(feature).map(
+      (d) => rollDamage({ dice: parseDice(d), parts: [] }, this.random).total,
+    );
+    const result = useFeature(state, view, feature.key, { ...input, rolls });
+    if ('problem' in result) return refusal(title, result.problem);
+    const problem = this.store.apply(asAction(result));
+    if (problem) return refusal(title, problem);
+    return {
+      title,
+      total: null,
+      detail: result.summary.length ? result.summary.join('. ') : result.log.text,
+      critical: false,
+      autoMiss: false,
+      note: this.note(feature),
+      followUps: this.followUps(feature),
+      headline: {
+        text:
+          feature.kind === 'toggle' && feature.automated
+            ? `${feature.name} is on`
+            : result.log.text,
+        tone: 'success',
+      },
+    };
+  }
+
+  /** Ends a toggle. */
+  end(feature: FeatureView): string | null {
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!state || !view) return 'The sheet is still loading';
+    return this.store.apply(asAction(endFeature(state, view, feature.key)));
+  }
+
+  /** Rolls a toggle's roll button (North Wind's frost damage each turn). */
+  rollButton(feature: FeatureView, button: { label: string; dice: string }): RollOutcome {
+    return this.roller.rollDamage(feature.name, {
+      label: button.label,
+      formula: { dice: parseDice(button.dice), parts: [] },
+      onHit: false,
+    });
+  }
+
+  /** Histskin: the hit dice rolled for `count` dice. */
+  rollHitDice(count: number): number[] {
+    const view = this.store.view();
+    const sides = view ? Number(view.hitDice.die.slice(1)) : 8;
+    return Array.from({ length: count }, () => rollDie(sides, this.random));
+  }
+
+  private note(feature: FeatureView): string | null {
+    const lines = [
+      ...feature.dcs.map((d) => `${d.label}: DC ${d.value}`),
+      ...(feature.duration && feature.kind === 'toggle'
+        ? [`Lasts ${feature.duration}: press End when it is over.`]
+        : []),
+    ];
+    return lines.length ? lines.join(' · ') : null;
+  }
+
+  /** A spell attack result (Star-Curse) offers its hit roll, then its damage on a hit. */
+  private followUps(feature: FeatureView) {
+    const view = this.store.view();
+    const data = this.store.data();
+    if (!view || !data) return [];
+    return feature.results.flatMap((r) => {
+      if (r.type !== 'spellAttack') return [];
+      const spell = { school: r.school } as Spell;
+      const attribute = schoolAttribute(spell, data.spells.schools);
+      const ctx = {
+        mods: view.mods,
+        proficiencyBonus: view.proficiencyBonus,
+        fatigueMod: view.fatigueMod,
+        encumbrance: view.encumbrance.tier,
+        modifiers: view.modifiers,
+      };
+      const proficient = view.proficiencies.schools.includes(r.school);
+      return [
+        this.roller.hitFollowUp({
+          title: `${feature.name} attack`,
+          parts: spellHitParts(spell, attribute, ctx, proficient),
+          hit: true,
+          damage: [
+            { label: r.label, formula: { dice: parseDice(r.dice), parts: [] }, onHit: true },
+          ],
+        }),
+      ];
+    });
+  }
+}

@@ -180,7 +180,12 @@ export class AttributesPanel {
   }
 
   protected checkRoll(a: AttributeView) {
-    return () => this.roller.rollD20({ title: `${a.name} check`, parts: a.check });
+    return () =>
+      this.roller.rollD20({
+        title: `${a.name} check`,
+        parts: a.check,
+        note: [...this.store.view()!.checkNotes, ...a.checkNotes].join('. ') || null,
+      });
   }
 
   protected actions(id: AttributeId): AmountAction[] {

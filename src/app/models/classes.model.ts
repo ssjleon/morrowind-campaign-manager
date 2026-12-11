@@ -10,6 +10,7 @@ import {
   SpellLevel,
   SpellSchool,
 } from './common';
+import { FeatureModifier, WithFeatureEffect } from './feature-effect.model';
 import { WeaponSkill } from './weapons.model';
 
 export type CasterTrackName = 'Full' | 'Half' | 'Minor';
@@ -68,7 +69,7 @@ export type FeatureChoice =
   | { id: string; kind: 'shout'; count: number; list: 'Tongue' | 'Graybeard' };
 
 /** A class or specialty feature, with the structured data the rules engine reads. */
-export interface ClassFeature extends LevelFeature {
+export interface ClassFeature extends LevelFeature, WithFeatureEffect {
   /** What the player picks when the feature is gained. */
   choices?: FeatureChoice[];
   /**
@@ -109,7 +110,7 @@ export interface ArmorProficiencies {
 }
 
 /** A Bard tale, picked at level 3, 6, 9, 11, 14, 17 or 19 instead of a subclass. */
-export interface BardTale extends NamedText {
+export interface BardTale extends NamedText, WithFeatureEffect {
   /** The earliest level it can be picked at. */
   level: number;
   /** Proficiencies it gives (Loremaster: expertise in Lore; Pilgrim: Road-Hardened). */
@@ -137,6 +138,8 @@ export interface WeaponProficiency {
 /** A Fighting Style option. `acBonus` is set for the styles that change AC. */
 export interface FightingStyle extends NamedText {
   acBonus?: { value: number; when: 'shield' | 'lightOrNoArmor' };
+  /** Hit, damage and off-hand effects of the style (Marksman, Duelist, Two-Handed, Twin Blades). */
+  modifiers?: FeatureModifier[];
 }
 
 /** A choice a class makes at level 1, besides skills. */

@@ -19,7 +19,8 @@ import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
 import { ConditionsPanel } from './parts/conditions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
-import { FeaturesTab, NotesTab } from './parts/features-notes';
+import { FeaturesTab, NotesTab, PowersPanel } from './parts/features-notes';
+import { FeatureRunner } from './feature-runner';
 import { InventoryActions } from './inventory-actions';
 import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
@@ -89,10 +90,11 @@ const PHONE_TABS: TabDef[] = [
     InventoryTab,
     ArmoryTab,
     FeaturesTab,
+    PowersPanel,
     NotesTab,
     SheetDrawers,
   ],
-  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState],
+  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState, FeatureRunner],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

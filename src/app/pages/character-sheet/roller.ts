@@ -192,6 +192,53 @@ export class SheetRoller {
   }
 
   /**
+   * A healing roll (Healer's Oath: + Wil mod; Saint's Hands: every die at its maximum),
+   * logged, with a follow-up that heals the caster by the total.
+   */
+  rollHealing(
+    title: string,
+    formula: DamageFormula,
+    maxDice: boolean,
+    healMe: (amount: number) => string | null,
+  ): RollOutcome {
+    const roll = rollDamage(formula, maxDice ? () => 0.999999 : this.random);
+    const detail = maxDice ? `${roll.detail} (Saint's Hands: dice at their maximum)` : roll.detail;
+    void this.store.writeLog({
+      kind: 'roll',
+      text: `${title} healing: ${roll.total}`,
+      detail,
+      flag: null,
+    });
+    return {
+      title: `${title} healing`,
+      total: roll.total,
+      detail,
+      critical: false,
+      autoMiss: false,
+      note: null,
+      followUps: [
+        {
+          label: `Heal me ${roll.total}`,
+          run: () => {
+            const problem = healMe(roll.total);
+            return problem
+              ? refusal(`${title} healing`, problem)
+              : {
+                  title: `${title} healing`,
+                  total: roll.total,
+                  detail: `You regain up to ${roll.total} Health.`,
+                  critical: false,
+                  autoMiss: false,
+                  note: null,
+                  followUps: [],
+                };
+          },
+        },
+      ],
+    };
+  }
+
+  /**
    * What a cast offers next: the spell attack (then its damage on a hit), or the damage
    * rolls straight away for spells without an attack roll.
    */
@@ -199,18 +246,26 @@ export class SheetRoller {
     spellName: string,
     hitParts: RollPart[] | null,
     damage: SpellDamageView[],
+    critMin = 20,
+    extraDie = false,
   ): FollowUp[] {
-    const options = damage.map((d): DamageOption => ({
-      label: damageLabel(d),
-      formula: d.formula,
-      onHit: d.damage.when === 'hit',
-    }));
+    const options = damage.map((d, i): DamageOption => {
+      // Overcharge: one more die on the spell's first damage roll.
+      const more = extraDie && i === 0;
+      const dice = more ? { ...d.formula.dice, count: d.formula.dice.count + 1 } : d.formula.dice;
+      return {
+        label: more ? `${damageLabel(d)} + 1 die (Overcharge)` : damageLabel(d),
+        formula: { ...d.formula, dice },
+        onHit: d.damage.when === 'hit',
+      };
+    });
     if (hitParts) {
       return [
         this.hitFollowUp({
           title: `${spellName} attack`,
           parts: hitParts,
           hit: true,
+          critMin,
           damage: options.filter((o) => o.onHit),
         }),
       ];
@@ -249,6 +304,8 @@ export class SheetRoller {
           "Couldn't join the initiative tracker (details in the browser console). The roll is in your log.";
       }
     }
+    const reminders = this.store.view()?.featureNotes.initiative ?? [];
+    if (reminders.length) note = [...reminders, note].filter(Boolean).join('. ');
     void this.store.writeLog({
       kind: 'initiative',
       text: `Initiative: ${roll.total}`,

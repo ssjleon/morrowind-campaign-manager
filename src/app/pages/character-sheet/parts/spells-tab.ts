@@ -3,7 +3,7 @@ import { RouterLink } from '@angular/router';
 import { formatParts } from '../../../rules/roll-parts';
 import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
-import { castFree, castSpell } from '../logic/actions';
+import { castFree, castSpell, restorePool } from '../logic/actions';
 import { SpellView } from '../logic/derive';
 import {
   emptySpellListFilters,
@@ -107,6 +107,20 @@ export { damageLabel };
               />
               @if (s.castProblem) {
                 <p status class="problem">{{ s.castProblem }}</p>
+              }
+              @if (costText(s); as text) {
+                <p status class="note">{{ text }}</p>
+              }
+              @if (s.overcharge && !s.castProblem) {
+                <p status class="note">
+                  Overcharge: +{{ s.overcharge.extraCost }} magicka
+                  <app-roll-button
+                    variant="action"
+                    text="Cast overcharged"
+                    [label]="'Cast ' + s.spell.name + ' overcharged'"
+                    [run]="overchargeRun(s)"
+                  />
+                </p>
               }
               @if (s.mastery === 'free') {
                 <p status class="note mastery">Spell Mastery: costs you no magicka</p>
@@ -279,35 +293,71 @@ export class SpellsTab {
   }
 
   protected cast(s: SpellView) {
-    return () => this.castNow(s);
+    return () => this.castNow(s, 'normal');
   }
 
   protected castFreeRun(s: SpellView) {
-    return () => this.castNow(s, true);
+    return () => this.castNow(s, 'free');
   }
 
-  private castNow(s: SpellView, free = false): RollOutcome {
+  protected overchargeRun(s: SpellView) {
+    return () => this.castNow(s, 'overcharge');
+  }
+
+  /** "Costs you 4 magicka (Magicka 5, Efficient Casting -1)" when a feature changes it. */
+  protected costText(s: SpellView): string | null {
+    if (s.costParts.length < 2 || s.mastery === 'free') return null;
+    return `Costs you ${s.cost} magicka (${formatParts(s.costParts)})`;
+  }
+
+  private castNow(s: SpellView, mode: 'normal' | 'free' | 'overcharge'): RollOutcome {
     const title = `Cast ${s.spell.name}`;
     const state = this.store.state();
     const view = this.store.view();
     if (!state || !view) return refusal(title, 'The sheet is still loading');
     // Use the latest numbers, not the ones the button was drawn with.
     const current = view.spells.find((v) => v.spell.id === s.spell.id) ?? s;
-    const result = free ? castFree(state, current) : castSpell(state, view, current);
+    const overcharged = mode === 'overcharge';
+    const result =
+      mode === 'free' ? castFree(state, current) : castSpell(state, view, current, overcharged);
     const problem = this.store.apply(result);
     if (problem || !('log' in result)) return refusal(title, problem ?? '');
 
-    const followUps = this.roller.spellFollowUps(s.spell.name, current.hitParts, current.damage);
-    const dc = current.saveDCParts
-      ? `Targets make a ${s.spell.save} save against DC ${current.saveDC} (${formatParts(current.saveDCParts)}).`
-      : null;
+    const followUps = this.roller.spellFollowUps(
+      s.spell.name,
+      current.hitParts,
+      current.damage,
+      current.critMin,
+      overcharged && current.damage.length > 0,
+    );
+    if (current.healing) {
+      const healing = current.healing;
+      followUps.push({
+        label: `Roll healing: ${healing.text}`,
+        run: () =>
+          this.roller.rollHealing(s.spell.name, healing.formula, healing.maxDice, (amount) =>
+            this.store.apply(
+              restorePool(this.store.state()!, this.store.view()!, 'health', amount),
+            ),
+          ),
+      });
+    }
+    const notes = [
+      current.saveDCParts
+        ? `Targets make a ${s.spell.save} save against DC ${current.saveDC} (${formatParts(current.saveDCParts)}).`
+        : null,
+      overcharged && !current.damage.length
+        ? 'Overcharge: double the duration or +2 to the save DC (your choice; say which).'
+        : null,
+      ...current.notes,
+    ].filter(Boolean);
     return {
       title,
       total: null,
       detail: result.log.text,
       critical: false,
       autoMiss: false,
-      note: dc,
+      note: notes.length ? notes.join(' ') : null,
       followUps,
     };
   }

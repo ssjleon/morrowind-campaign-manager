@@ -153,6 +153,8 @@ export class SheetStore {
       notes,
       learnedIngredientEffects,
       weaponPoisons,
+      activeFeatures,
+      tempHealth,
     } = character;
     this.data.set(data);
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
@@ -168,6 +170,8 @@ export class SheetStore {
       notes,
       learnedIngredientEffects,
       weaponPoisons,
+      activeFeatures,
+      tempHealth,
     });
     if (!this.view()) return this.status.set('error');
 

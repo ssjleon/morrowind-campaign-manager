@@ -3,7 +3,8 @@ import { FortifyEffect } from '../../../models';
 import { formatBonus } from '../../../rules/roll-parts';
 import { Panel } from '../../../shared/panel/panel';
 import { removeEffect, targetLabel } from '../logic/actions';
-import { AttackView } from '../logic/derive';
+import { AttackView, FeatureView } from '../logic/derive';
+import { FeatureRunner } from '../feature-runner';
 import { DamageOption, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
@@ -21,8 +22,18 @@ import { RollButton } from './roll-button';
   imports: [Panel],
   template: `
     <app-panel heading="Active effects">
-      @if (effects().length) {
+      @if (effects().length || toggles().length) {
         <ul class="badges">
+          @for (t of toggles(); track t.key) {
+            <li class="badge">
+              <span>{{ t.name }}</span>
+              <span class="source">{{ t.duration ? 'lasts ' + t.duration : t.source }}</span>
+              <button type="button" class="remove" (click)="end(t)">
+                <span aria-hidden="true">×</span>
+                <span class="visually-hidden">End {{ t.name }}</span>
+              </button>
+            </li>
+          }
           @for (e of effects(); track e.id) {
             <li class="badge">
               <span>Fortify {{ label(e) }} +{{ e.amount }}</span>
@@ -93,8 +104,17 @@ import { RollButton } from './roll-button';
 export class EffectsPanel {
   private readonly store = inject(SheetStore);
   protected readonly ui = inject(SheetUi);
+  private readonly runner = inject(FeatureRunner);
   protected readonly effects = computed(() => this.store.state()?.effects ?? []);
+  /** Toggles that are on (Dragonskin, Battle Fury...): their effects apply until End. */
+  protected readonly toggles = computed(() =>
+    (this.store.view()?.features ?? []).filter((f) => f.on),
+  );
   protected readonly problem = signal<string | null>(null);
+
+  protected end(feature: FeatureView): void {
+    this.problem.set(this.runner.end(feature));
+  }
 
   protected label(effect: FortifyEffect): string {
     return targetLabel(this.store.view()!, effect.target);
@@ -306,7 +326,7 @@ export class AttacksPanel {
         hit: true,
         critMin: a.critMin,
         damage: [this.option(a)],
-        note: this.view().attackNotes.join('. ') || null,
+        note: [...this.view().attackNotes, ...this.view().featureNotes.attack].join('. ') || null,
       });
   }
 

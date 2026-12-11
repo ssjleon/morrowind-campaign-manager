@@ -85,30 +85,77 @@
       ],
       "traits": [
         {
+          "id": "amphibious",
           "name": "Amphibious",
           "kind": "ability",
-          "text": "Can breathe underwater for as long as they like. Movement in water is the same as on land."
+          "text": "Can breathe underwater for as long as they like. Movement in water is the same as on land.",
+          "effect": {
+            "kind": "inPlay",
+            "reason": "Breathing underwater and swimming are played at the table"
+          }
         },
         {
+          "id": "poison-immunity",
           "name": "Poison Immunity",
           "kind": "ability",
-          "text": "Immune to all poisons."
+          "text": "Immune to all poisons.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "raceModifiers"
+          }
         },
         {
+          "id": "disease-resistance",
           "name": "Disease Resistance",
           "kind": "ability",
-          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saves against common diseases, and add your Prof to them"
+              }
+            ]
+          }
         },
         {
+          "id": "bite",
           "name": "Bite",
           "kind": "ability",
-          "text": "Unarmed strikes with the teeth deal 1d6 + Strength mod piercing damage."
+          "text": "Unarmed strikes with the teeth deal 1d6 + Strength mod piercing damage.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "unarmedAttack",
+                "label": "Bite",
+                "dice": "1d6",
+                "attribute": "strength"
+              }
+            ]
+          }
         },
         {
+          "id": "histskin",
           "name": "Histskin",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "As an action, expend any number of Hit Dice and regain Health equal to the result. Those Hit Dice cannot be used for short rests until the next long rest."
+          "text": "As an action, expend any number of Hit Dice and regain Health equal to the result. Those Hit Dice cannot be used for short rests until the next long rest.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "hitDiceHeal"
+              }
+            ]
+          }
         }
       ]
     },
@@ -197,15 +244,43 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "dragonskin",
           "name": "Dragonskin",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Gain +4 AC for 6 turns from a magical shield around the whole body."
+          "text": "Gain +4 AC for 6 turns from a magical shield around the whole body.",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "6 rounds",
+            "modifiers": [
+              {
+                "type": "ac",
+                "value": 4
+              }
+            ]
+          }
         },
         {
+          "id": "magicka-resistance",
           "name": "Magicka Resistance",
           "kind": "ability",
-          "text": "Advantage on saving throws against non-elemental (not fire, frost or shock) magical effects, and resists their effects. +50% to the total magicka pool."
+          "text": "Advantage on saving throws against non-elemental (not fire, frost or shock) magical effects, and resists their effects. +50% to the total magicka pool.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saves against non-elemental magic (not fire, frost or shock)"
+              }
+            ],
+            "handledBy": "raceModifiers"
+          }
         }
       ]
     },
@@ -282,15 +357,44 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "ashborn",
           "name": "Ashborn",
           "kind": "ability",
-          "text": "Resistance to fire: half damage from all fire attacks and advantage on saving throws against fire spells."
+          "text": "Resistance to fire: half damage from all fire attacks and advantage on saving throws against fire spells.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saving throws against fire spells"
+              }
+            ],
+            "handledBy": "raceModifiers"
+          }
         },
         {
+          "id": "ancestor-guardian",
           "name": "Ancestor Guardian",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "All physical attacks made against you have disadvantage for 6 rounds of combat."
+          "text": "All physical attacks made against you have disadvantage for 6 rounds of combat.",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "6 rounds",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "ac",
+                "text": "Physical attacks against you have disadvantage"
+              }
+            ]
+          }
         }
       ]
     },
@@ -367,14 +471,38 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "highborn",
           "name": "Highborn",
           "kind": "ability",
-          "text": "+150% to the total magicka pool. Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+          "text": "+150% to the total magicka pool. Advantage on saving throws against common diseases, and adds proficiency bonus to those saves.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saves against common diseases, and add your Prof to them"
+              }
+            ],
+            "handledBy": "raceModifiers"
+          }
         },
         {
+          "id": "weaknesses",
           "name": "Weaknesses",
           "kind": "ability",
-          "text": "Weakness and disadvantage on saving throws against non-elemental or poison spells. Weakness to fire, frost and shock damage."
+          "text": "Weakness and disadvantage on saving throws against non-elemental or poison spells. Weakness to fire, frost and shock damage.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Disadvantage on saves against non-elemental or poison spells"
+              }
+            ],
+            "handledBy": "raceModifiers"
+          }
         }
       ]
     },
@@ -449,21 +577,63 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "star-of-the-west",
           "name": "Star of the West",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Absorb all of a target's fatigue. Always works on a willing target; an unwilling target makes a Personality saving throw against your Illusion spell save DC."
+          "text": "Absorb all of a target's fatigue. Always works on a willing target; an unwilling target makes a Personality saving throw against your Illusion spell save DC.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "dc",
+                "dc": {
+                  "label": "Personality save (unwilling target)",
+                  "school": "Illusion"
+                }
+              },
+              {
+                "type": "amount",
+                "pool": "fatigue",
+                "direction": "gain"
+              }
+            ]
+          }
         },
         {
+          "id": "voice-of-the-emperor",
           "name": "Voice of the Emperor",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Automatically succeed on one Personality check (persuading, intimidating, haggling) or Personality saving throw."
+          "text": "Automatically succeed on one Personality check (persuading, intimidating, haggling) or Personality saving throw.",
+          "effect": {
+            "kind": "reaction",
+            "action": "free",
+            "trigger": "A Personality check (persuading, intimidating, haggling) or Personality save: succeed automatically",
+            "followUp": [
+              "check",
+              "save"
+            ],
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            }
+          }
         },
         {
+          "id": "imperial-luck",
           "name": "Imperial Luck",
           "kind": "ability",
-          "text": "Imperials naturally tend to find more gold in the world."
+          "text": "Imperials naturally tend to find more gold in the world.",
+          "effect": {
+            "kind": "inPlay",
+            "reason": "Finding gold is decided by the DM"
+          }
         }
       ]
     },
@@ -540,20 +710,55 @@
       ],
       "traits": [
         {
+          "id": "eye-of-fear",
           "name": "Eye of Fear",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Enemy creatures in a 30 ft cone in front of you gain the Fear condition unless they pass a Personality saving throw. They keep it until they succeed."
+          "text": "Enemy creatures in a 30 ft cone in front of you gain the Fear condition unless they pass a Personality saving throw. They keep it until they succeed.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "dc",
+                "dc": {
+                  "label": "Personality save (30 ft cone)",
+                  "attribute": "personality"
+                }
+              }
+            ]
+          }
         },
         {
+          "id": "eye-of-night",
           "name": "Eye of Night",
           "kind": "ability",
-          "text": "Permanent night vision in a 60 ft radius."
+          "text": "Permanent night vision in a 60 ft radius.",
+          "effect": {
+            "kind": "inPlay",
+            "reason": "Night vision is played at the table"
+          }
         },
         {
+          "id": "claws",
           "name": "Claws",
           "kind": "ability",
-          "text": "Unarmed strikes deal 2d6 + Speed mod slashing damage."
+          "text": "Unarmed strikes deal 2d6 + Speed mod slashing damage.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "unarmedAttack",
+                "label": "Claws",
+                "dice": "2d6",
+                "attribute": "speed"
+              }
+            ]
+          }
         }
       ]
     },
@@ -644,21 +849,68 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "blood-of-the-north",
           "name": "Blood of the North",
           "kind": "ability",
-          "text": "Immunity to frost and resistance to shock."
+          "text": "Immunity to frost and resistance to shock.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "raceModifiers"
+          }
         },
         {
+          "id": "north-wind",
           "name": "North Wind",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "A 30 ft circle of snowy wind centred on you for 6 rounds. Creatures starting or ending their turn in it make an Endurance saving throw (Destruction spell save DC): 4d6 frost damage on a fail, half on a success, and they can only see 5 ft while inside."
+          "text": "A 30 ft circle of snowy wind centred on you for 6 rounds. Creatures starting or ending their turn in it make an Endurance saving throw (Destruction spell save DC): 4d6 frost damage on a fail, half on a success, and they can only see 5 ft while inside.",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "6 rounds",
+            "result": [
+              {
+                "type": "dc",
+                "dc": {
+                  "label": "Endurance save",
+                  "school": "Destruction"
+                }
+              }
+            ],
+            "modifiers": [
+              {
+                "type": "rollButton",
+                "dice": "4d6",
+                "label": "North Wind frost damage (half on a save)"
+              }
+            ]
+          }
         },
         {
+          "id": "woad",
           "name": "Woad",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "+2 AC for 6 rounds from a magical barrier."
+          "text": "+2 AC for 6 rounds from a magical barrier.",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "6 rounds",
+            "modifiers": [
+              {
+                "type": "ac",
+                "value": 2
+              }
+            ]
+          }
         }
       ]
     },
@@ -757,16 +1009,63 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "thick-skin",
           "name": "Thick Skin",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Choose not to be affected by a non-elemental spell's effect."
+          "text": "Choose not to be affected by a non-elemental spell's effect.",
+          "effect": {
+            "kind": "reaction",
+            "action": "reaction",
+            "trigger": "A non-elemental spell would affect you: choose not to be affected",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            }
+          }
         },
         {
+          "id": "berserk",
           "name": "Berserk",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "For 10 rounds: +20 Health and Fatigue, +10 to all physical attack rolls and +1d6 to all damage rolls. Afterwards you lose 10 fatigue, which comes back after 3 rounds (only restoration spells, scrolls or enchanted items restore it; potions do not)."
+          "text": "For 10 rounds: +20 Health and Fatigue, +10 to all physical attack rolls and +1d6 to all damage rolls. Afterwards you lose 10 fatigue, which comes back after 3 rounds (only restoration spells, scrolls or enchanted items restore it; potions do not).",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "10 rounds",
+            "modifiers": [
+              {
+                "type": "fortify",
+                "target": "health",
+                "amount": 20
+              },
+              {
+                "type": "fortify",
+                "target": "fatigue",
+                "amount": 20
+              },
+              {
+                "type": "hit",
+                "value": 10
+              },
+              {
+                "type": "damage",
+                "dice": "1d6"
+              }
+            ],
+            "onEnd": [
+              {
+                "type": "spend",
+                "pool": "fatigue",
+                "amount": 10
+              }
+            ]
+          }
         }
       ]
     },
@@ -852,15 +1151,64 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "survivalist",
           "name": "Survivalist",
           "kind": "ability",
-          "text": "Resistance to common diseases and poison, with advantage on saving throws against both."
+          "text": "Resistance to common diseases and poison, with advantage on saving throws against both.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saves against common diseases and poison"
+              }
+            ],
+            "handledBy": "raceModifiers"
+          }
         },
         {
+          "id": "adrenaline-rush",
           "name": "Adrenaline Rush",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "For 10 rounds: +5 to Strength, Agility, Speed and Endurance, and +20 Health."
+          "text": "For 10 rounds: +5 to Strength, Agility, Speed and Endurance, and +20 Health.",
+          "effect": {
+            "kind": "toggle",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "duration": "10 rounds",
+            "modifiers": [
+              {
+                "type": "fortify",
+                "target": "strength",
+                "amount": 5
+              },
+              {
+                "type": "fortify",
+                "target": "agility",
+                "amount": 5
+              },
+              {
+                "type": "fortify",
+                "target": "speed",
+                "amount": 5
+              },
+              {
+                "type": "fortify",
+                "target": "endurance",
+                "amount": 5
+              },
+              {
+                "type": "fortify",
+                "target": "health",
+                "amount": 20
+              }
+            ]
+          }
         }
       ]
     },
@@ -943,15 +1291,35 @@
       "restrictions": [],
       "traits": [
         {
+          "id": "gift-of-nature",
           "name": "Gift of Nature",
           "kind": "ability",
-          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves."
+          "text": "Advantage on saving throws against common diseases, and adds proficiency bonus to those saves.",
+          "effect": {
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "note",
+                "on": "save",
+                "text": "Advantage on saves against common diseases, and add your Prof to them"
+              }
+            ]
+          }
         },
         {
+          "id": "beast-tongue",
           "name": "Beast Tongue",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Choose a creature you can see (not a humanoid). It must follow your orders and becomes a second playable character for you for 10 minutes."
+          "text": "Choose a creature you can see (not a humanoid). It must follow your orders and becomes a second playable character for you for 10 minutes.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action"
+          }
         }
       ]
     }

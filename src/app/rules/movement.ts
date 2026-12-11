@@ -14,8 +14,13 @@ export function movement(speedMod: number): number {
  * Movement with the load carried: Overloaded halves it (Basic Rules, Encumbrance), rounded
  * down to whole 5 ft squares, never below 5 ft.
  */
-export function movementWithLoad(speedMod: number, encumbrance: EncumbranceTierName): number {
-  const base = movement(speedMod);
+export function movementWithLoad(
+  speedMod: number,
+  encumbrance: EncumbranceTierName,
+  bonus = 0,
+): number {
+  // Class feature bonuses (+10 ft) count before Overloaded halves the movement.
+  const base = movement(speedMod) + bonus;
   if (encumbrance !== 'Overloaded') return base;
   return Math.max(MIN_FT, Math.floor(base / 2 / 5) * 5);
 }

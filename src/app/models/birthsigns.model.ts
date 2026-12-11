@@ -1,8 +1,9 @@
 /** public/data/birthsigns.json: birthsigns and their mechanical effects. */
 import { NamedText, SourcedFile } from './common';
+import { WithFeatureEffect } from './feature-effect.model';
 import { Modifier } from './modifier.model';
 
-export interface BirthsignFeature extends NamedText {
+export interface BirthsignFeature extends NamedText, WithFeatureEffect {
   /** Rules text shown on the sheet; the mechanics are in Birthsign.modifiers. */
   kind: 'ability' | 'spell' | 'power';
   uses?: string;

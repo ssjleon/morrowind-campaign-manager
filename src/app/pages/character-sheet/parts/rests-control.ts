@@ -2,7 +2,17 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { rollDie } from '../../../rules/dice';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../../shared/dice-random';
-import { ActionResult, hitDieSides, takeLongRest, takeShortRest } from '../logic/actions';
+import { parseDice, rollDamage } from '../../../rules/dice-expression';
+import { entryOf } from '../../../rules/equipment';
+import {
+  ActionResult,
+  hitDieSides,
+  meditationFeature,
+  songOfRestDice,
+  takeLongRest,
+  takeShortRest,
+} from '../logic/actions';
+import { meditationItemChange, meditationItems } from '../logic/armory-actions';
 import { SheetStore } from '../sheet-store';
 
 /**
@@ -27,6 +37,40 @@ import { SheetStore } from '../sheet-store';
         <button type="button" class="small" (click)="shortRest()">Short rest</button>
         <button type="button" class="small" (click)="longRest()">Long rest</button>
       </div>
+      @if (meditation(); as m) {
+        <div class="extra">
+          <label>
+            <input
+              type="checkbox"
+              [checked]="meditate()"
+              [disabled]="!m.ready"
+              (change)="meditate.set($any($event.target).checked)"
+            />
+            Meditate{{ m.ready ? '' : ' (used until a long rest)' }}
+          </label>
+          @if (meditate() && items().length) {
+            <label class="visually-hidden" for="meditate-item">Item to give a use back</label>
+            <select id="meditate-item" (change)="itemId.set($any($event.target).value || null)">
+              <option value="">No item</option>
+              @for (i of items(); track i.item.id) {
+                <option [value]="i.item.id" [selected]="i.item.id === itemId()">
+                  {{ i.name }} +1 use
+                </option>
+              }
+            </select>
+          }
+        </div>
+      }
+      @if (songDice(); as dice) {
+        <label class="extra">
+          <input
+            type="checkbox"
+            [checked]="song()"
+            (change)="song.set($any($event.target).checked)"
+          />
+          Song of Rest (+{{ dice }} Health)
+        </label>
+      }
       @if (message(); as m) {
         <p class="message" [class.field-error]="m.problem" role="status">{{ m.text }}</p>
       }
@@ -67,6 +111,13 @@ import { SheetStore } from '../sheet-store';
       field-sizing: content;
       font-size: $font-size-small;
     }
+    .extra {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-1;
+      align-items: center;
+      @include muted-small;
+    }
     .small {
       @include small-button;
     }
@@ -84,6 +135,20 @@ export class RestsControl {
   );
   protected readonly message = signal<{ text: string; problem: boolean } | null>(null);
 
+  /** Mage Meditation: an option of the short rest, once per long rest. */
+  protected readonly meditation = computed(() => {
+    const feature = meditationFeature(this.view());
+    return feature ? { feature, ready: !feature.uses || feature.uses.left > 0 } : null;
+  });
+  protected readonly meditate = signal(false);
+  protected readonly itemId = signal<string | null>(null);
+  protected readonly items = computed(() =>
+    meditationItems(this.store.items(), (item) => entryOf(item, this.store.catalog())),
+  );
+  /** Bard Song of Rest's die, or null. */
+  protected readonly songDice = computed(() => songOfRestDice(this.view()));
+  protected readonly song = signal(false);
+
   private state() {
     return this.store.state()!;
   }
@@ -92,12 +157,36 @@ export class RestsControl {
     this.dice.set(Number((event.target as HTMLSelectElement).value));
   }
 
-  protected shortRest(): void {
+  protected async shortRest(): Promise<void> {
     const count = Math.min(this.dice(), this.view().hitDice.available);
     const sides = hitDieSides(this.view());
     const rolls = Array.from({ length: count }, () => rollDie(sides, this.random));
-    this.finish(takeShortRest(this.state(), this.view(), rolls));
+    const songDice = this.song() ? this.songDice() : null;
+    const songOfRest = songDice
+      ? rollDamage({ dice: parseDice(songDice), parts: [] }, this.random).total
+      : undefined;
+    const meditate = this.meditate() && !!this.meditation()?.ready;
+    const result = takeShortRest(this.state(), this.view(), rolls, { meditate, songOfRest });
+    const item = meditate ? this.items().find((i) => i.item.id === this.itemId()) : undefined;
+    if (item && 'log' in result) {
+      // The rest and the item's use go out in one batch.
+      const change = meditationItemChange(item.item, entryOf(item.item, this.store.catalog()));
+      if ('problem' in change) {
+        this.message.set({ text: change.problem, problem: true });
+        return;
+      }
+      const log = { ...result.log, text: `${result.log.text}; ${item.name} +1 use` };
+      const problem = await this.store.commitInventory({
+        commit: { update: [change], state: result.state, log },
+      });
+      this.message.set(problem ? { text: problem, problem: true } : { text: log.text, problem: false });
+    } else {
+      this.finish(result);
+    }
     this.dice.set(0);
+    this.meditate.set(false);
+    this.itemId.set(null);
+    this.song.set(false);
   }
 
   protected async longRest(): Promise<void> {

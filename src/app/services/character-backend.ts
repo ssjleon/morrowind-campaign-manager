@@ -166,6 +166,8 @@ export type PlayStateToSave = Pick<
   | 'notes'
   | 'learnedIngredientEffects'
   | 'weaponPoisons'
+  | 'activeFeatures'
+  | 'tempHealth'
 >;
 
 @Injectable({ providedIn: 'root' })

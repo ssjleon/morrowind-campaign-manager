@@ -55,9 +55,12 @@ rules_version = '2';
 //     powerUses: map <= 40 keys, notes: string <= 10000
 //   - learnedIngredientEffects: map <= 100 keys (ingredient id -> learned effect indices)
 //   - weaponPoisons: map <= 20 keys (weapon inventory id -> { name, effects, dc })
+//   - activeFeatures: map <= 20 keys (feature toggles that are on: power key -> the option
+//     picked when turning it on, or ''), tempHealth: int 0-1000 (temporary Health)
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
-//   conditions, powerUses, notes, knownSpells, learnedIngredientEffects, weaponPoisons)
+//   conditions, powerUses, notes, knownSpells, learnedIngredientEffects, weaponPoisons,
+//   activeFeatures, tempHealth)
 //   and the level (level, levelHistory, rememberedLevels) change; the creation choices
 //   stay as they are. A level change is one batch: the character and a 'level' log entry.
 //   Older active documents may still hold knownSpellIds and no play state; the app
@@ -367,7 +370,8 @@ service cloud.firestore {
           'baseAttributes', 'attributeScoreImprovements', 'healthRolls',
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
-          'learnedIngredientEffects', 'weaponPoisons', 'createdAt', 'updatedAt'])
+          'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures', 'tempHealth',
+          'createdAt', 'updatedAt'])
         && data.keys().hasAll([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'level',
@@ -380,6 +384,9 @@ service cloud.firestore {
         && data.get('conditions', []) == []
         && data.get('learnedIngredientEffects', {}) == {}
         && data.get('weaponPoisons', {}) == {}
+        // activeFeatures and tempHealth came with the feature engine.
+        && data.get('activeFeatures', {}) == {}
+        && data.get('tempHealth', 0) == 0
         // The level history replaced four fields; an app loaded before it still writes
         // them (empty), a current one writes the empty history instead.
         && data.get('levelHistory', {}) == {}
@@ -415,7 +422,8 @@ service cloud.firestore {
       let changed = after.diff(before).affectedKeys();
       return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
-                              'learnedIngredientEffects', 'weaponPoisons', 'updatedAt',
+                              'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures',
+                              'tempHealth', 'updatedAt',
                               'level', 'levelHistory', 'rememberedLevels',
                               'subclassId', 'bardTales', 'attributeScoreImprovements',
                               'healthRolls'])
@@ -443,7 +451,12 @@ service cloud.firestore {
                 && after.learnedIngredientEffects.size() <= 100))
         // weapon inventory id -> { name, effects, dc }.
         && (!('weaponPoisons' in changed)
-            || (after.weaponPoisons is map && after.weaponPoisons.size() <= 20));
+            || (after.weaponPoisons is map && after.weaponPoisons.size() <= 20))
+        // feature toggles that are on: power key -> picked option or ''.
+        && (!('activeFeatures' in changed)
+            || (after.activeFeatures is map && after.activeFeatures.size() <= 20))
+        && (!('tempHealth' in changed)
+            || (after.tempHealth is int && after.tempHealth >= 0 && after.tempHealth <= 1000));
     }
 
     // Every allowed change of a character, by status (checked first, so the wrong branch

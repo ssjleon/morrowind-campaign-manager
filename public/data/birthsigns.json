@@ -10,9 +10,14 @@
       "description": "Those born under the sign of the Warrior are skilled with weapons of all kinds, but prone to short tempers.",
       "features": [
         {
+          "id": "warwyrd",
           "name": "Warwyrd",
           "kind": "ability",
-          "text": "When you choose this sign, roll 3d4 and keep the highest die. That number is permanently added to all your melee weapon hit rolls."
+          "text": "When you choose this sign, roll 3d4 and keep the highest die. That number is permanently added to all your melee weapon hit rolls.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -31,9 +36,14 @@
       "description": "Those born under the Mage have more magicka and talent for all kinds of spellcasting, but are often arrogant and absent-minded.",
       "features": [
         {
+          "id": "fay",
           "name": "Fay",
           "kind": "ability",
-          "text": "Fortifies your maximum magicka by 50%."
+          "text": "Fortifies your maximum magicka by 50%.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -51,9 +61,14 @@
       "description": "Those born under the sign of the Thief take risks more often and only rarely come to harm.",
       "features": [
         {
+          "id": "akaviri-danger-sense",
           "name": "Akaviri Danger-sense",
           "kind": "ability",
-          "text": "Add your Agility mod to your armor class a second time. Only applies to light armor users, since Agility only governs light armor."
+          "text": "Add your Agility mod to your armor class a second time. Only applies to light armor users, since Agility only governs light armor.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -72,9 +87,27 @@
       "description": "The Serpent wanders the sky and has no Season. Those born under this sign are the most blessed and the most cursed.",
       "features": [
         {
+          "id": "star-curse",
           "name": "Star-Curse",
           "kind": "spell",
-          "text": "Costs 0 magicka. Poison a target in melee range for 3d4 damage on hit and at the end of every turn for 3 turns. You also take 1d4 damage at the end of every turn for 3 turns."
+          "text": "Costs 0 magicka. Poison a target in melee range for 3d4 damage on hit and at the end of every turn for 3 turns. You also take 1d4 damage at the end of every turn for 3 turns.",
+          "effect": {
+            "kind": "power",
+            "action": "action",
+            "result": [
+              {
+                "type": "spellAttack",
+                "school": "Destruction",
+                "dice": "3d4",
+                "label": "Star-Curse poison (on a hit, and at the end of each turn for 3 turns)"
+              },
+              {
+                "type": "roll",
+                "dice": "1d4",
+                "label": "You take (at the end of each turn for 3 turns)"
+              }
+            ]
+          }
         }
       ],
       "modifiers": []
@@ -87,14 +120,24 @@
       "description": "Those born under the sign of the Lady are kind and tolerant.",
       "features": [
         {
+          "id": "ladys-favor",
           "name": "Lady's Favor",
           "kind": "ability",
-          "text": "Fortifies your Personality by 2 points permanently."
+          "text": "Fortifies your Personality by 2 points permanently.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         },
         {
+          "id": "ladys-grace",
           "name": "Lady's Grace",
           "kind": "ability",
-          "text": "Fortifies your Endurance by 2 points permanently."
+          "text": "Fortifies your Endurance by 2 points permanently.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -118,9 +161,14 @@
       "description": "Those born under the sign of the Steed are impatient and always hurrying from one place to another.",
       "features": [
         {
+          "id": "charioteer",
           "name": "Charioteer",
           "kind": "ability",
-          "text": "Fortifies your Speed by 2 points permanently."
+          "text": "Fortifies your Speed by 2 points permanently.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -139,15 +187,37 @@
       "description": "Those born under the sign of the Lord are stronger and healthier than those born under other signs.",
       "features": [
         {
+          "id": "blood-of-the-north",
           "name": "Blood of the North",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Regain Health equal to twice your level + your Endurance mod. Any excess over your maximum becomes temporary Health for up to 1 hour or 20 rounds of combat."
+          "text": "Regain Health equal to twice your level + your Endurance mod. Any excess over your maximum becomes temporary Health for up to 1 hour or 20 rounds of combat.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "heal",
+                "perLevel": 2,
+                "attribute": "endurance",
+                "excessToTemp": true
+              }
+            ]
+          }
         },
         {
+          "id": "trollkin",
           "name": "Trollkin",
           "kind": "ability",
-          "text": "Fire damage you take is increased by half your level. A fire resistance is nullified instead; an existing weakness stacks with this."
+          "text": "Fire damage you take is increased by half your level. A fire resistance is nullified instead; an existing weakness stacks with this.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -165,9 +235,14 @@
       "description": "Those born under the sign of the Apprentice have a special affinity for magick of all kinds, but are more vulnerable to magick as well.",
       "features": [
         {
+          "id": "elfborn",
           "name": "Elfborn",
           "kind": "ability",
-          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to non-elemental or poison magicka effects (a critical weakness if you already had a weakness to magicka)."
+          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to non-elemental or poison magicka effects (a critical weakness if you already had a weakness to magicka).",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         }
       ],
       "modifiers": [
@@ -189,9 +264,28 @@
       "description": "Those born under this sign are natural sorcerers with deep reserves of magicka, but they cannot generate magicka of their own.",
       "features": [
         {
+          "id": "wombburn",
           "name": "Wombburn",
           "kind": "ability",
-          "text": "Your magicka is fortified by 200%, but you cannot regenerate magicka from resting, only through potions or spell absorption. When an enemy spell hits you, roll a d20: below 11 you take the spell's effects; 11 or higher you absorb it and turn its damage or effect points into magicka."
+          "text": "Your magicka is fortified by 200%, but you cannot regenerate magicka from resting, only through potions or spell absorption. When an enemy spell hits you, roll a d20: below 11 you take the spell's effects; 11 or higher you absorb it and turn its damage or effect points into magicka.",
+          "effect": {
+            "kind": "reaction",
+            "action": "free",
+            "trigger": "An enemy spell hits you: on 11+ you absorb it as magicka",
+            "handledBy": "birthsignModifiers",
+            "result": [
+              {
+                "type": "roll",
+                "dice": "1d20",
+                "label": "Absorbed on 11+"
+              },
+              {
+                "type": "amount",
+                "pool": "magicka",
+                "direction": "gain"
+              }
+            ]
+          }
         }
       ],
       "modifiers": [
@@ -212,16 +306,49 @@
       "description": "Those born under this sign have a variety of abilities depending on the aspects of the moons and the Divines.",
       "features": [
         {
+          "id": "maras-gift",
           "name": "Mara's Gift",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Fully restores your Health."
+          "text": "Fully restores your Health.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "heal",
+                "full": true
+              }
+            ]
+          }
         },
         {
+          "id": "blessed-word",
           "name": "Blessed Word",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Undead in a 30 ft circle around you make a Willpower saving throw or gain the Fear condition, repeating the save every turn until they succeed."
+          "text": "Undead in a 30 ft circle around you make a Willpower saving throw or gain the Fear condition, repeating the save every turn until they succeed.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "dc",
+                "dc": {
+                  "label": "Willpower save (undead within 30 ft)",
+                  "attribute": "willpower"
+                }
+              }
+            ]
+          }
         }
       ],
       "modifiers": []
@@ -234,15 +361,35 @@
       "description": "Those born under the sign of the Lover are graceful and passionate.",
       "features": [
         {
+          "id": "mooncalf",
           "name": "Mooncalf",
           "kind": "ability",
-          "text": "Fortifies your Agility by 2 points permanently."
+          "text": "Fortifies your Agility by 2 points permanently.",
+          "effect": {
+            "kind": "passive",
+            "handledBy": "birthsignModifiers"
+          }
         },
         {
+          "id": "lovers-kiss",
           "name": "Lover's Kiss",
           "kind": "power",
           "uses": "1 per day",
-          "text": "Paralyze a target in melee range instantly for 5 rounds, but lose half your fatigue points."
+          "text": "Paralyze a target in melee range instantly for 5 rounds, but lose half your fatigue points.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "spendFatigue",
+                "fraction": "halfCurrentUp"
+              }
+            ]
+          }
         }
       ],
       "modifiers": [
@@ -261,10 +408,25 @@
       "description": "The Shadow grants those born under her sign the ability to hide in shadows.",
       "features": [
         {
+          "id": "moonshadow",
           "name": "Moonshadow",
           "kind": "power",
           "uses": "1 per day",
-          "text": "Become completely invisible for 1 hour or 60 rounds of combat, until you interact with anything or attack."
+          "text": "Become completely invisible for 1 hour or 60 rounds of combat, until you interact with anything or attack.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action",
+            "result": [
+              {
+                "type": "addCondition",
+                "condition": "invisible"
+              }
+            ]
+          }
         }
       ],
       "modifiers": []
@@ -277,16 +439,34 @@
       "description": "Those born under the sign of the Tower have a knack for finding gold and can open locks of all kinds.",
       "features": [
         {
+          "id": "beggars-nose",
           "name": "Beggar's Nose",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Detect all animals, enchanted items and keys within 200 ft, carried, in containers or on the ground. Lasts until you move."
+          "text": "Detect all animals, enchanted items and keys within 200 ft, carried, in containers or on the ground. Lasts until you move.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action"
+          }
         },
         {
+          "id": "tower-key",
           "name": "Tower Key",
           "kind": "power",
           "uses": "1 per day",
-          "text": "Unlock any lock in melee range. Trapped locks stay trapped."
+          "text": "Unlock any lock in melee range. Trapped locks stay trapped.",
+          "effect": {
+            "kind": "power",
+            "uses": {
+              "count": 1,
+              "reset": "long"
+            },
+            "action": "action"
+          }
         }
       ],
       "modifiers": []

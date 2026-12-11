@@ -1,6 +1,7 @@
 // Barrel file: lets other code write `import { Race, Spell } from '../models';`
 export * from './common';
 export * from './modifier.model';
+export * from './feature-effect.model';
 export * from './rules.model';
 export * from './skills.model';
 export * from './races.model';

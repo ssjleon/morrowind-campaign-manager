@@ -1,54 +1,47 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { Shout } from '../../../models';
 import { SHOUT_WORD_LEVELS } from '../../../rules/levels';
-import { usePower } from '../logic/actions';
-import { PowerView } from '../logic/derive';
+import { FeatureView } from '../logic/derive';
+import { Panel } from '../../../shared/panel/panel';
 import { SheetStore } from '../sheet-store';
+import { FeatureRow } from './feature-row';
 
-/** Race and birthsign powers with use counters, then traits and class features. */
+const USABLE_GROUPS = [
+  { kind: 'power', heading: 'Powers' },
+  { kind: 'toggle', heading: 'Toggles' },
+  { kind: 'reaction', heading: 'Reactions' },
+] as const;
+
+/** Powers, toggles and reactions with their buttons, then the other features and shouts. */
 @Component({
   selector: 'app-features-tab',
+  imports: [FeatureRow],
   template: `
-    @if (view().powers.length) {
-      <h3 class="heading">Powers</h3>
+    @for (group of groups(); track group.heading) {
+      <h3 class="heading">{{ group.heading }}</h3>
       <ul class="list">
-        @for (p of view().powers; track p.key) {
+        @for (f of group.features; track f.key) {
           <li class="entry">
-            <div class="row">
-              <span class="name">{{ p.name }}</span>
-              @if (p.uses; as uses) {
-                <span class="muted"
-                  >{{ p.used }} of {{ uses.max }} used · per {{ uses.recharge }} rest</span
-                >
-                <button
-                  type="button"
-                  class="small"
-                  [attr.aria-disabled]="p.used >= uses.max ? 'true' : null"
-                  (click)="use(p)"
-                >
-                  Use<span class="visually-hidden"> {{ p.name }}</span>
-                </button>
-              }
-            </div>
-            <p class="text">{{ p.text }}</p>
-            @if (problems()[p.key]; as problem) {
-              <p class="field-error" role="alert">{{ problem }}</p>
-            }
+            <app-feature-row [feature]="f" />
+            <p class="muted">{{ sourceText(f) }}</p>
           </li>
         }
       </ul>
     }
     <h3 class="heading">Features and traits</h3>
     <ul class="list">
-      @for (f of view().features; track $index) {
+      @for (f of passives(); track f.key) {
         <li class="entry">
           <div class="row">
             <span class="name">{{ f.name }}</span>
-            <span class="muted">{{ f.source }}{{ f.level ? ' · level ' + f.level : '' }}</span>
+            <span class="muted">{{ sourceText(f) }}</span>
           </div>
           <p class="text">{{ f.text }}</p>
-          @for (pick of f.picks; track $index) {
+          @for (pick of f.picks ?? []; track $index) {
             <p class="pick">Your pick: {{ pick }}</p>
+          }
+          @if (f.kind === 'inPlay' && f.reason) {
+            <p class="muted">At the table: {{ f.reason }}</p>
           }
         </li>
       }
@@ -120,13 +113,14 @@ import { SheetStore } from '../sheet-store';
     }
     .muted {
       @include muted-small;
+      margin: $space-1 0 0;
+    }
+    .row .muted {
+      margin: 0;
     }
     .text {
       margin: $space-1 0 0;
       white-space: pre-line;
-    }
-    .small {
-      @include small-button;
     }
     .pick {
       margin: $space-1 0 0;
@@ -151,7 +145,20 @@ import { SheetStore } from '../sheet-store';
 export class FeaturesTab {
   private readonly store = inject(SheetStore);
   protected readonly view = computed(() => this.store.view()!);
-  protected readonly problems = signal<Record<string, string | null>>({});
+
+  protected readonly groups = computed(() =>
+    USABLE_GROUPS.map((g) => ({
+      heading: g.heading,
+      features: this.view().features.filter((f) => f.kind === g.kind),
+    })).filter((g) => g.features.length),
+  );
+  protected readonly passives = computed(() =>
+    this.view().features.filter((f) => f.kind === 'passive' || f.kind === 'inPlay'),
+  );
+
+  protected sourceText(f: FeatureView): string {
+    return f.source + (f.level ? ' · level ' + f.level : '');
+  }
 
   /** The three word counts, with the level each can first be spoken at. */
   protected words(shout: Shout): { label: string; count: number; from: number; text: string }[] {
@@ -162,14 +169,55 @@ export class FeaturesTab {
       { label: 'Three words', count: 3, from: three, text: shout.effects.threeWords },
     ];
   }
+}
 
-  protected use(power: PowerView): void {
-    const state = this.store.state();
-    if (!state) return;
-    const cantAct = this.view().actProblem;
-    const problem = cantAct ?? this.store.apply(usePower(state, power));
-    this.problems.update((all) => ({ ...all, [power.key]: problem }));
-  }
+/**
+ * The powers and toggles used most in a fight (bonus actions, reactions, anything with
+ * uses or a cost), next to Resources. Empty characters show nothing.
+ */
+@Component({
+  selector: 'app-powers-panel',
+  imports: [FeatureRow, Panel],
+  template: `
+    @if (quick().length) {
+      <app-panel heading="Powers">
+        <ul class="list">
+          @for (f of quick(); track f.key) {
+            <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>
+          }
+        </ul>
+        <p class="muted">Every feature, with its text, is in the Features tab.</p>
+      </app-panel>
+    }
+  `,
+  styles: `
+    @use 'tokens' as *;
+    @use 'sheet' as *;
+    .list {
+      @include plain-list;
+    }
+    .entry {
+      padding: $space-2 0;
+    }
+    .entry + .entry {
+      border-top: 1px solid $color-brass-dark;
+    }
+    .muted {
+      @include muted-small;
+      margin: $space-1 0 0;
+    }
+  `,
+})
+export class PowersPanel {
+  private readonly store = inject(SheetStore);
+  protected readonly quick = computed(() =>
+    (this.store.view()?.features ?? []).filter(
+      (f) =>
+        (f.kind === 'power' || f.kind === 'toggle' || f.kind === 'reaction') &&
+        (f.uses !== null || !!f.cost.fatigue || !!f.cost.magicka || f.on) &&
+        f.action !== 'shortRest',
+    ),
+  );
 }
 
 /** Free-text notes, saved with the rest of the sheet (not logged). */

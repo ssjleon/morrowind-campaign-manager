@@ -23,6 +23,7 @@ import {
   usesSpentAfterLongRest,
 } from '../../../rules/enchantment';
 import { LogLine } from './actions';
+import type { SheetState } from './derive';
 import { useVerb } from './items';
 
 /** Firestore rules cap a stack at 999. */
@@ -39,6 +40,11 @@ export interface InventoryCommit {
   learned?: LearnedEffects;
   /** The weapon poisons after the action (coating, a hit, wiping, sheathing). */
   poisons?: Record<string, WeaponPoison>;
+  /**
+   * The whole play state after the action, when it changes more than the fields above
+   * (Meditation: the short rest and the item's use go out in one batch).
+   */
+  state?: SheetState;
   log: LogLine;
 }
 
@@ -245,6 +251,36 @@ export function longRestCharges(
       ),
     },
   };
+}
+
+/**
+ * Meditation's item: one use back on a carried enchanted item that has spent some (charge
+ * items: + the cost per use, never above full; counted items: one use fewer spent).
+ */
+export function meditationItemChange(
+  item: WithId<InventoryItem>,
+  entry: CatalogEntry | undefined,
+): { id: string; change: InventoryItemChange } | { problem: string } {
+  const uses = itemUses(entry, item);
+  if (!uses) return { problem: 'That item has no uses' };
+  if (!isSpent(uses)) return { problem: `${entry?.name ?? 'That item'} is already full` };
+  const change =
+    uses.kind === 'charge'
+      ? chargeChange(Math.min(uses.full, uses.charge + uses.cost), uses.full)
+      : { usesSpent: Math.max(0, item.usesSpent - 1) };
+  return { id: item.id, change };
+}
+
+/** The carried enchanted items Meditation can give a use back to. */
+export function meditationItems(
+  items: readonly WithId<InventoryItem>[],
+  entryOf: (item: InventoryItem) => CatalogEntry | undefined,
+): { item: WithId<InventoryItem>; name: string }[] {
+  return items.flatMap((item) => {
+    const entry = entryOf(item);
+    const uses = itemUses(entry, item);
+    return uses && isSpent(uses) ? [{ item, name: item.customName ?? entry?.name ?? item.catalogId }] : [];
+  });
 }
 
 /**
