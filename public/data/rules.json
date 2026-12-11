@@ -62,7 +62,7 @@
   },
   "magicka": {
     "level1": "Intelligence score + Intelligence mod",
-    "perLevel": "Intelligence score + Intelligence mod (minimum 1), added to the base pool",
+    "perLevel": "half the Intelligence score (rounded down) + Intelligence mod (minimum 1), added to the base pool; each level uses the score it had at that level",
     "percentBonuses": "Racial, birthsign and other percentage bonuses are added together and applied once to the base pool: max = base × (1 + sum of percents / 100). Permanent class bonuses count as base. Temporary Fortify Magicka is added after and not multiplied.",
     "example": "High Elf (+150%) with The Mage (+50%): base 20 becomes 20 × (1 + 2.0) = 60",
     "longRest": "restores all magicka",

@@ -160,6 +160,34 @@ describe('levelling up, page by page', () => {
   });
 });
 
+describe('the magicka line on a level page', () => {
+  const mage = testCharacter();
+  const picks = {
+    3: { subclassId: 'wizard', choices: { 'arcane-devotion': ['Destruction', 'Illusion'] } },
+    4: { asi: { kind: 'single' as const, attribute: 'intelligence' as const } },
+  };
+
+  it('half Int (rounded down) + Int mod, with the page ASI and Arcane Devotion', () => {
+    const list = drafts(1, 4, picks);
+    const int = view(mage).attributes.find((a) => a.id === 'intelligence')!.normal;
+    const mod = (n: number) => Math.floor((n - 10) / 2);
+    const [two, three, four] = list.map((_, i) => levelPage(inputOf(mage), list, i).magicka);
+    expect(two).toEqual({
+      intelligence: int,
+      half: Math.floor(int / 2),
+      intMod: mod(int),
+      bonus: 0,
+      total: Math.max(1, Math.floor(int / 2) + mod(int)),
+    });
+    // Arcane Devotion (2 × level) gained at 3: 6 at once, then 2 a level.
+    expect(three.bonus).toBe(6);
+    expect(three.total).toBe(two.total + 6);
+    expect(four.bonus).toBe(2);
+    expect(four.intelligence).toBe(int + 2);
+    expect(four.total).toBe(Math.floor((int + 2) / 2) + mod(int + 2) + 2);
+  });
+});
+
 describe('the summary and the level up', () => {
   const mage = testCharacter();
   const picks = {
@@ -192,6 +220,13 @@ describe('the summary and the level up', () => {
     expect(row('Max Health').after).toBe(String(after.pools.health.max));
     expect(row('Max Magicka').after).toBe(String(after.pools.magicka.max));
     expect(summary.features).toContain('Level 3: Arcane Devotion (Wizard)');
+    // Half Int + mod per level; Arcane Devotion 2 × level from 3 (+6, then +2); Int +2 at 4.
+    const half = (n: number) => Math.floor(n / 2) + Math.floor((n - 10) / 2);
+    expect(summary.magicka).toEqual([
+      `Level 2: base magicka +${half(int)}`,
+      `Level 3: base magicka +${half(int) + 6}`,
+      `Level 4: base magicka +${half(int + 2) + 2}`,
+    ]);
     expect(summary.choices).toEqual([
       'Level 3: Specialty: Wizard',
       'Level 3: Arcane Devotion: Destruction, Illusion',

@@ -48,6 +48,7 @@ import {
 import { attributeModifier } from '../../../rules/attribute-modifier';
 import { ATTRIBUTE_MAX } from '../../../rules/final-attributes';
 import { levelHealth } from '../../../rules/max-health';
+import { levelMagicka } from '../../../rules/magicka';
 import { effectiveAttribute } from '../../../rules/resources';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { averageRoll } from '../../../rules/rolls';
@@ -227,6 +228,26 @@ export interface FeatureSlotView {
   problem: string | null;
 }
 
+/**
+ * What this level adds to the base magicka pool: half the Intelligence the character has at
+ * this level (with this page's ASI), rounded down, + its mod, minimum 1, + what the per-level
+ * class bonus grows by (Arcane Devotion, 2 × level: 6 when gained at 3, then 2 a level).
+ */
+export interface MagickaGainView {
+  intelligence: number;
+  half: number;
+  intMod: number;
+  /** Growth of the per-level class bonus at this level, 0 without one. */
+  bonus: number;
+  total: number;
+}
+
+/** How much the per-level class bonus (Arcane Devotion: 2 × level) grows at `level`. */
+function magickaBonusGain(cls: CharacterClass, history: LevelHistory, level: number): number {
+  const at = (l: number) => (l < 1 ? 0 : levelState(cls, history, l).magickaPerLevel * l);
+  return at(level) - at(level - 1);
+}
+
 export interface LevelPage {
   level: number;
   /** 1-based position and the number of level pages. */
@@ -235,6 +256,7 @@ export interface LevelPage {
   remembered: boolean;
   gains: LevelGains;
   health: HealthSlotView;
+  magicka: MagickaGainView;
   /** ASI levels: the normal scores before it. */
   asi: { scores: AttributeScores; problem: string | null } | null;
   subclass: { options: Subclass[]; title: string; problem: string | null } | null;
@@ -324,6 +346,22 @@ export function levelPage(
       endurance.fortify,
     ),
   );
+  // Intelligence at this level, the same way (this page's ASI counts from this level).
+  const intel = view.attributes.find((a) => a.id === 'intelligence')!;
+  const asiIntelligence = draft.asi ? (asiBonus(draft.asi).intelligence ?? 0) : 0;
+  const intelligence = effectiveAttribute(
+    Math.min(ATTRIBUTE_MAX, intel.normal + asiIntelligence),
+    intel.damage,
+    intel.fortify,
+  );
+  const bonus = magickaBonusGain(cls, history, level);
+  const magicka: MagickaGainView = {
+    intelligence,
+    half: Math.floor(intelligence / 2),
+    intMod: attributeModifier(intelligence),
+    bonus,
+    total: levelMagicka(intelligence, level) + bonus,
+  };
   const healthIssue = healthProblem(draft.health, cls.hitDie);
   const health: HealthSlotView = {
     die: cls.hitDie,
@@ -408,6 +446,7 @@ export function levelPage(
     remembered: isRemembered(input.character, level),
     gains,
     health,
+    magicka,
     asi,
     subclass,
     tale,
@@ -457,6 +496,8 @@ export interface LevelUpSummary {
   /** "Level 4: Attribute Score Improvement: Intelligence +2". */
   choices: string[];
   spellLevels: string[];
+  /** "Level 5: base magicka +11". */
+  magicka: string[];
 }
 
 function numberRows(before: SheetView, after: SheetView): SummaryRow[] {
@@ -528,7 +569,10 @@ export function levelUpSummary(input: LevelInput, drafts: readonly DraftEntry[])
   const features: string[] = [];
   const choices: string[] = [];
   const spellLevels: string[] = [];
+  const magicka: string[] = [];
   for (let level = from + 1; level <= to; level++) {
+    const gain = (after.magickaByLevel[level - 1] ?? 0) + magickaBonusGain(cls, history, level);
+    magicka.push(`Level ${level}: base magicka +${gain}`);
     for (const g of featuresAt(cls, history, level)) {
       features.push(`Level ${level}: ${g.feature.name} (${g.owner})`);
     }
@@ -537,7 +581,7 @@ export function levelUpSummary(input: LevelInput, drafts: readonly DraftEntry[])
       spellLevels.push(`Level ${level}: ${text}`);
     }
   }
-  return { rows: numberRows(before, after), features, choices, spellLevels };
+  return { rows: numberRows(before, after), features, choices, spellLevels, magicka };
 }
 
 /** Current resources after a level change: maximums that rose raise the current values. */
@@ -640,6 +684,8 @@ export interface LostLevel {
   choices: string[];
   /** Health the level added (its roll + End mod, min 1). */
   health: number;
+  /** Base magicka the level added (half Int + Int mod, min 1, + Arcane Devotion's growth). */
+  magicka: number;
 }
 
 export interface LevelDownPlan {
@@ -671,6 +717,7 @@ export function levelDownPlan(input: LevelInput, to: number): LevelDownPlan {
       features: featuresAt(cls, history, level).map((g) => `${g.feature.name} (${g.owner})`),
       choices: pickTexts(input, level, history),
       health: entry ? (before.healthByLevel[level - 1] ?? 0) : 0,
+      magicka: (before.magickaByLevel[level - 1] ?? 0) + magickaBonusGain(cls, history, level),
     });
   }
   const spellsTooHigh = after.spells

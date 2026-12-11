@@ -8,7 +8,7 @@
  *   3 and gives features at 3, 6, 9, 11, 14, 17, 19; the Bard picks a Tale at those levels
  *   instead. Levels 4, 8, 12, 16, 20 give an Attribute Score Improvement.
  * - Each level from 2 adds one hit die roll + Endurance mod (min 1) to max Health
- *   (max-health.ts), Int + Int mod to base magicka (magicka.ts) and one hit die.
+ *   (max-health.ts), half Int (rounded down) + Int mod to base magicka (magicka.ts) and one hit die.
  * - Features with `choices` (classes.json) store the picks in the entry's `choices`.
  *
  * Pure: no Angular.

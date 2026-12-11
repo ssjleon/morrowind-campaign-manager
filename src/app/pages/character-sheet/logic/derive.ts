@@ -66,7 +66,7 @@ import {
 import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
-import { baseMagicka, maxMagicka } from '../../../rules/magicka';
+import { magickaByLevel, maxMagicka } from '../../../rules/magicka';
 import { healthByLevel } from '../../../rules/max-health';
 import { movementWithLoad } from '../../../rules/movement';
 import {
@@ -278,6 +278,12 @@ export interface SheetView {
    * character had at that level.
    */
   healthByLevel: number[];
+  /**
+   * What each level adds to base magicka, before percentages (index 0 = level 1): level 1
+   * Int + Int mod, later levels half Int + Int mod, with the Int of that level. Without the
+   * per-level class bonus (Arcane Devotion: `levels.magickaPerLevel` × level).
+   */
+  magickaByLevel: number[];
   shouts: ShoutView[];
   sexLabel: string;
   level: number;
@@ -442,13 +448,11 @@ export function deriveSheet(
     attributeModifier(byLevel[0].strength),
     levels.healthRolls,
   );
+  const magickaLevels = magickaByLevel(byLevel.map((s) => s.intelligence));
   const baseMax: Pools = {
     health: healthLevels.reduce((a, b) => a + b, 0),
     magicka: maxMagicka(
-      baseMagicka(
-        byLevel.map((s) => s.intelligence),
-        levels.magickaPerLevel,
-      ),
+      magickaLevels.reduce((a, b) => a + b, 0) + levels.magickaPerLevel * level,
       modifiers,
     ),
     fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
@@ -692,6 +696,7 @@ export function deriveSheet(
     subclass,
     levels,
     healthByLevel: healthLevels,
+    magickaByLevel: magickaLevels,
     shouts,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,

@@ -68,6 +68,15 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
             <h3 id="gains-title">Level {{ p.level }} gives</h3>
             <ul class="gains">
               <li>One more hit die ({{ p.health.die }})</li>
+              <li>
+                Base magicka +{{ p.magicka.total }}: half your Intelligence
+                {{ p.magicka.intelligence }} ({{ p.magicka.half }}) + Int mod ({{
+                  bonus(p.magicka.intMod)
+                }}), minimum 1{{
+                  p.magicka.bonus ? ', + ' + p.magicka.bonus + ' (Arcane Devotion)' : ''
+                }}
+                <span class="muted"> · race and birthsign percentages apply on top</span>
+              </li>
               @if (p.gains.proficiency; as prof) {
                 <li>Proficiency bonus {{ bonus(prof.before) }} → {{ bonus(prof.after) }}</li>
               }
@@ -310,7 +319,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
           @for (l of d.levels; track l.level) {
             <h3>Level {{ l.level }}</h3>
             <ul class="gains">
-              <li>One hit die; Health +{{ l.health }}</li>
+              <li>One hit die; Health +{{ l.health }}; base magicka +{{ l.magicka }}</li>
               @for (f of l.features; track f) {
                 <li>{{ f }}</li>
               }
@@ -538,6 +547,7 @@ export class LevelDialog {
       { title: 'New features', items: s.features },
       { title: 'Your choices', items: s.choices },
       { title: 'Newly learnable spells', items: s.spellLevels },
+      { title: 'Magicka', items: s.magicka },
     ];
   });
 

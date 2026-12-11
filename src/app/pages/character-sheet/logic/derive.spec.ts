@@ -364,7 +364,13 @@ describe('deriveSheet: everything follows the level history', () => {
       5 + endAfter,
     ]);
     expect(five.pools.health.max).toBe(first + 2 * (5 + endBefore) + 2 * (5 + endAfter));
-    expect(five.pools.magicka.max).toBeGreaterThan(one.pools.magicka.max * 4);
+    // Level 1 Int + mod, levels 2-5 half Int + mod each (Int unchanged by the ASI).
+    const int = one.attributes.find((a) => a.id === 'intelligence')!.normal;
+    expect(five.magickaByLevel).toEqual([
+      levelMagicka(int, 1),
+      ...Array(4).fill(levelMagicka(int, 2)),
+    ]);
+    expect(five.pools.magicka.max).toBeGreaterThan(one.pools.magicka.max * 2);
     expect(five.features.map((f) => f.name)).toContain('War Wizard');
     expect(five.features.map((f) => f.name)).toContain('School Focus');
     expect(five.hitDice.total).toBe(5);
@@ -387,13 +393,20 @@ describe('deriveSheet: everything follows the level history', () => {
     const eight = view(8);
     const int = one.attributes.find((a) => a.id === 'intelligence')!.normal;
     expect(eight.attributes.find((a) => a.id === 'intelligence')!.normal).toBe(int + 2);
-    const percent = one.pools.magicka.baseMax / levelMagicka(int);
-    expect(seven.pools.magicka.baseMax).toBe(7 * levelMagicka(int) * percent);
-    expect(eight.pools.magicka.baseMax).toBe(
-      Math.floor((7 * levelMagicka(int) + levelMagicka(int + 2)) * percent),
+    const percent = one.pools.magicka.baseMax / levelMagicka(int, 1);
+    const later = levelMagicka(int, 2);
+    expect(seven.magickaByLevel).toEqual([levelMagicka(int, 1), ...Array(6).fill(later)]);
+    expect(eight.magickaByLevel[7]).toBe(levelMagicka(int + 2, 8));
+    expect(seven.pools.magicka.baseMax).toBe(
+      Math.floor((levelMagicka(int, 1) + 6 * later) * percent),
     );
-    // Not 8 × the new score's share.
-    expect(eight.pools.magicka.baseMax).toBeLessThan(8 * levelMagicka(int + 2) * percent);
+    expect(eight.pools.magicka.baseMax).toBe(
+      Math.floor((levelMagicka(int, 1) + 6 * later + levelMagicka(int + 2, 8)) * percent),
+    );
+    // Not 7 × the new score's share.
+    expect(eight.pools.magicka.baseMax).toBeLessThan(
+      Math.floor((levelMagicka(int + 2, 1) + 7 * levelMagicka(int + 2, 8)) * percent),
+    );
   });
 
   it('attribute damage shifts every level by the same amount (Spellbook: recalculated)', () => {

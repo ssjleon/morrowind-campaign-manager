@@ -30,8 +30,8 @@ describe('maxHealth with the Endurance mod of each level', () => {
 });
 
 describe('baseMagicka by level', () => {
-  it('adds Intelligence + Intelligence mod again at each level', () => {
+  it('adds half Intelligence + Intelligence mod at each level after the first', () => {
     expect(baseMagicka(16)).toBe(19);
-    expect(baseMagicka([16, 16, 16])).toBe(57);
+    expect(baseMagicka([16, 16, 16])).toBe(19 + 11 + 11);
   });
 });

@@ -1,7 +1,7 @@
 import birthsignsJson from '../../../public/data/birthsigns.json';
 import racesJson from '../../../public/data/races.json';
 import { BirthsignsData, RacesData } from '../models';
-import { baseMagicka, magickaPercent, maxMagicka } from './magicka';
+import { baseMagicka, levelMagicka, magickaByLevel, magickaPercent, maxMagicka } from './magicka';
 import { raceModifiers } from './race-modifiers';
 
 const races = (racesJson as RacesData).races;
@@ -44,27 +44,47 @@ describe('maxMagicka', () => {
 });
 
 describe('baseMagicka per level', () => {
-  it('adds Int + Int mod for every level', () => {
-    expect(baseMagicka([16, 16, 16, 16, 16])).toBe(5 * 19);
+  it('level 1 is Int + Int mod; every later level half Int (rounded down) + Int mod', () => {
+    expect(levelMagicka(16, 1)).toBe(19);
+    expect(levelMagicka(16, 2)).toBe(8 + 3);
+    expect(levelMagicka(17, 2)).toBe(8 + 3); // 8.5 rounds down
+    expect(levelMagicka(9, 5)).toBe(4 - 1);
+  });
+
+  it('Int 16 (+3): level 1 = 19, level 5 = 63, level 10 = 118', () => {
+    expect(baseMagicka([16])).toBe(19);
+    expect(baseMagicka(Array(5).fill(16))).toBe(63);
+    expect(baseMagicka(Array(10).fill(16))).toBe(118);
+  });
+
+  it('High Elf + The Mage (x3), Int 16: level 10 = 354', () => {
+    const modifiers = [...race('high-elf'), ...sign('the-mage')];
+    expect(maxMagicka(baseMagicka(Array(10).fill(16)), modifiers)).toBe(354);
+  });
+
+  it('lists what each level adds', () => {
+    expect(magickaByLevel([16, 16, 18])).toEqual([19, 11, 13]);
+    expect(magickaByLevel([16, 16], 2)).toEqual([21, 13]);
   });
 
   it('an Intelligence increase at level 8 (16 -> 18) counts from level 8 only', () => {
-    // Levels 1-7: 16 + 3 = 19 each; level 8: 18 + 4 = 22. Not 8 × 22 = 176.
+    // Level 1: 19; levels 2-7: 8 + 3 = 11 each; level 8: 9 + 4 = 13. Not 7 × 13 + 22.
     const ints = [16, 16, 16, 16, 16, 16, 16, 18];
-    expect(baseMagicka(ints)).toBe(7 * 19 + 22);
-    expect(baseMagicka(ints)).toBe(155);
-    expect(baseMagicka(ints.slice(0, 7))).toBe(133);
+    expect(baseMagicka(ints)).toBe(19 + 6 * 11 + 13);
+    expect(baseMagicka(ints)).toBe(98);
+    expect(baseMagicka(ints.slice(0, 7))).toBe(85);
   });
 
   it('every level is at least 1', () => {
     expect(baseMagicka([1, 1, 3])).toBe(1 + 1 + 1);
+    expect(levelMagicka(3, 2)).toBe(1); // 1 - 4 → 1
   });
 
   it('Arcane Devotion: 2 × level more in the base pool, so percentages apply to it', () => {
-    // Int 16 at level 3: 3 × 19 + 2 × 3 = 63; High Elf + The Mage (+200%) → 189.
-    expect(baseMagicka([16, 16, 16], 2)).toBe(63);
+    // Int 16 at level 3: 19 + 11 + 11 + 2 × 3 = 47; High Elf + The Mage (+200%) → 141.
+    expect(baseMagicka([16, 16, 16], 2)).toBe(47);
     expect(
       maxMagicka(baseMagicka([16, 16, 16], 2), [...race('high-elf'), ...sign('the-mage')]),
-    ).toBe(189);
+    ).toBe(141);
   });
 });
