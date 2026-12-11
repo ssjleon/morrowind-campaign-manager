@@ -5,7 +5,8 @@ import { Panel } from '../../../shared/panel/panel';
 import { removeEffect, targetLabel } from '../logic/actions';
 import { AttackView, FeatureView } from '../logic/derive';
 import { FeatureRunner } from '../feature-runner';
-import { DamageOption, SheetRoller } from '../roller';
+import { DamageOption, refusal, SheetRoller } from '../roller';
+import { spendExertion } from '../logic/feature-actions';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { itemUses } from '../../../rules/enchantment';
@@ -138,6 +139,9 @@ export class EffectsPanel {
   imports: [Panel, RollButton],
   template: `
     <app-panel heading="Attacks">
+      @if (view().attacksPerAction > 1) {
+        <p class="note">Attack action: {{ view().attacksPerAction }} attacks</p>
+      }
       @if (view().attacks.length) {
         <ul class="list">
           @for (a of view().attacks; track a.itemId) {
@@ -146,6 +150,9 @@ export class EffectsPanel {
                 {{ a.weapon.name }}
                 @if (a.critMin < 20) {
                   <span class="note">crit {{ a.critMin }}-20</span>
+                }
+                @if (a.offHand) {
+                  <span class="note">off-hand (bonus action)</span>
                 }
                 @if (a.enchantment) {
                   <span class="note enchant"
@@ -171,7 +178,35 @@ export class EffectsPanel {
                   [blocked]="view().actProblem"
                   [run]="damage(a)"
                 />
+                <app-roll-button
+                  variant="action"
+                  [text]="'Power (' + a.powerAttack.cost + ')'"
+                  [label]="a.weapon.name + ' power attack: +1 damage die, ' + a.powerAttack.cost + ' fatigue'"
+                  [blocked]="a.powerAttack.problem"
+                  [run]="powerHit(a)"
+                />
               </span>
+              @if (a.damageOptions.length) {
+                <fieldset class="options">
+                  <legend class="note">On a hit, add</legend>
+                  @for (o of a.damageOptions; track o.key) {
+                    <label>
+                      <input
+                        type="checkbox"
+                        [checked]="isPicked(a, o.key)"
+                        [disabled]="!!o.problem && !isPicked(a, o.key)"
+                        (change)="pick(a, o.key, $any($event.target).checked)"
+                      />
+                      {{ o.label }} +{{ o.dice }}
+                      @if (o.problem) {
+                        <span class="note">({{ o.problem }})</span>
+                      } @else if (o.note) {
+                        <span class="note">({{ o.note }})</span>
+                      }
+                    </label>
+                  }
+                </fieldset>
+              }
               @if (a.ammoKind && ammoOptions(a.ammoKind).length) {
                 <label class="ammo">
                   <span class="note">{{ a.ammoKind }}s</span>
@@ -232,8 +267,21 @@ export class EffectsPanel {
       gap: $space-2;
     }
     .ammo,
-    .poison {
+    .poison,
+    .options {
       flex-basis: 100%;
+    }
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-1 $space-3;
+      margin: 0;
+      padding: 0;
+      border: 0;
+      font-size: $font-size-small;
+      legend {
+        padding: 0;
+      }
     }
     .ammo select {
       min-height: $touch-target-compact;
@@ -309,29 +357,74 @@ export class AttacksPanel {
       : `Uses ${u.left}/${u.max}`;
   }
 
-  private option(a: AttackView): DamageOption {
+  /** Damage options ticked per weapon, used (and cleared) by the next damage roll. */
+  private readonly picked = signal<Record<string, string[]>>({});
+
+  protected isPicked(a: AttackView, key: string): boolean {
+    return (this.picked()[a.itemId] ?? []).includes(key);
+  }
+
+  protected pick(a: AttackView, key: string, on: boolean): void {
+    this.picked.update((all) => {
+      const now = (all[a.itemId] ?? []).filter((k) => k !== key);
+      return { ...all, [a.itemId]: on ? [...now, key] : now };
+    });
+  }
+
+  /** Rolls the damage with the ticked options, then clears them. */
+  private rollDamage(a: AttackView, critical: boolean, powerAttack = false) {
+    const optionKeys = this.picked()[a.itemId] ?? [];
+    this.picked.update((all) => ({ ...all, [a.itemId]: [] }));
+    return this.actions.weaponDamage(a, this.ammoOf(a) || null, critical, {
+      powerAttack,
+      optionKeys,
+    });
+  }
+
+  private option(a: AttackView, powerAttack = false): DamageOption {
     return {
-      label: a.damageText,
+      label: powerAttack ? `${a.damageText} + 1 die` : a.damageText,
       formula: a.damage,
       onHit: true,
-      run: (critical) => this.actions.weaponDamage(a, this.ammoOf(a) || null, critical),
+      run: (critical) => this.rollDamage(a, critical, powerAttack),
     };
   }
 
+  private hitRoll(a: AttackView, powerAttack: boolean, note: string | null = null) {
+    return this.roller.rollD20({
+      title: `${a.weapon.name} ${powerAttack ? 'power attack' : 'attack'}`,
+      parts: a.hitParts,
+      hit: true,
+      critMin: a.critMin,
+      damage: [this.option(a, powerAttack)],
+      note:
+        [note, ...this.view().attackNotes, ...this.view().featureNotes.attack]
+          .filter(Boolean)
+          .join('. ') || null,
+    });
+  }
+
   protected hit(a: AttackView) {
-    return () =>
-      this.roller.rollD20({
-        title: `${a.weapon.name} attack`,
-        parts: a.hitParts,
-        hit: true,
-        critMin: a.critMin,
-        damage: [this.option(a)],
-        note: [...this.view().attackNotes, ...this.view().featureNotes.attack].join('. ') || null,
-      });
+    return () => this.hitRoll(a, false);
+  }
+
+  /** A power attack: pays its fatigue, then rolls to hit; the damage adds one weapon die. */
+  protected powerHit(a: AttackView) {
+    return () => {
+      const state = this.store.state();
+      const view = this.store.view();
+      const title = `${a.weapon.name} power attack`;
+      if (!state || !view) return refusal(title, 'The sheet is still loading');
+      const current = view.attacks.find((x) => x.itemId === a.itemId) ?? a;
+      const result = spendExertion(state, view, current.powerAttack, `Power attack with ${a.weapon.name}`);
+      const problem = this.store.apply(result);
+      if (problem || !('log' in result)) return refusal(title, problem ?? '');
+      return this.hitRoll(current, true, result.log.text);
+    };
   }
 
   protected damage(a: AttackView) {
-    return () => this.actions.weaponDamage(a, this.ammoOf(a) || null, false);
+    return () => this.rollDamage(a, false);
   }
 
   protected async wipe(a: AttackView): Promise<void> {

@@ -76,10 +76,33 @@ import {
   weaponDamageBonuses,
   weaponDamageDice,
   weaponHitBonuses,
+  attacksPerAction,
+  damageOptionSources,
+  DamageOptionSource,
+  hasModifier,
+  rerollLowFor,
+  weaponCritWidening,
+  weaponMatches,
 } from '../../../rules/features';
+import {
+  canDualWield,
+  EXERTION_BASE_COST,
+  EXERTION_LABEL,
+  ExertionId,
+  exertionCost,
+  exertionProblem,
+  powerAttackCost,
+  shieldBashDice,
+} from '../../../rules/exertions';
 import { canBeCoated } from '../../../rules/poisons';
 import { ammoKind, Strike, strikeOf } from '../../../rules/strikes';
-import { critMin, weaponDamage, weaponHitParts, AttackContext } from '../../../rules/attacks';
+import {
+  critMin,
+  damageAttribute,
+  weaponDamage,
+  weaponHitParts,
+  AttackContext,
+} from '../../../rules/attacks';
 import { attributeModifier } from '../../../rules/attribute-modifier';
 import {
   attributeCheckParts,
@@ -126,7 +149,7 @@ import {
   Pools,
 } from '../../../rules/resources';
 import { hitDiceAvailable } from '../../../rules/rests';
-import { ATTRIBUTE_ABBR, sumParts } from '../../../rules/roll-parts';
+import { ATTRIBUTE_ABBR, sumParts, withoutZeros } from '../../../rules/roll-parts';
 import {
   castProblem,
   schoolAttribute,
@@ -254,6 +277,36 @@ export interface AttackView {
   extraDamage: { label: string; formula: DamageFormula }[];
   damageText: string;
   critMin: number;
+  /** The off-hand weapon when dual wielding: a bonus action, no attribute mod to damage. */
+  offHand: boolean;
+  /** Power attack: one more weapon damage die, for fatigue (Basic Rules, Fatigue Costs). */
+  powerAttack: ExertionView;
+  /** Extra damage the player can add when the damage is rolled (Charged Steel, Feint...). */
+  damageOptions: DamageOptionView[];
+}
+
+/** An exertion with its fatigue cost (after features) and why it can't be taken now. */
+export interface ExertionView {
+  id: ExertionId;
+  label: string;
+  cost: number;
+  costParts: RollPart[];
+  problem: string | null;
+}
+
+/** A damage option of an attack: "+1d8 Charged Steel (2 left)". */
+export interface DamageOptionView {
+  key: string;
+  featureKey: string;
+  label: string;
+  dice: string;
+  formula: DamageFormula;
+  /** "2 of 3 left", "5 magicka". */
+  note: string | null;
+  spendsUse: boolean;
+  cost: FeatureCost;
+  endsToggle: boolean;
+  problem: string | null;
 }
 
 export interface SpellDamageView {
@@ -350,6 +403,8 @@ export interface FeatureView {
   rollButtons: { label: string; dice: string }[];
   /** Known spells a free cast can be used on (Curing Touch, Saint's Path, Grand Working). */
   freeCastSpells: { id: string; name: string }[];
+  /** Roll results it is offered on (Indomitable: saves). */
+  followUp: ('attack' | 'save' | 'check')[];
   /** Why Use / Turn on is refused now; null when it can be used. */
   problem: string | null;
 }
@@ -385,6 +440,17 @@ export interface SheetView {
   featureNotes: { initiative: string[]; ac: string[]; damage: string[]; attack: string[]; item: string[]; check: string[] };
   /** Attacks per Attack action (Extra Attack). */
   attacksPerAction: number;
+  /** Sprint, Leap, and with a shield Block and Shield bash (Basic Rules, Fatigue Costs). */
+  exertions: ExertionView[];
+  /**
+   * With a shield: the Block roll (the Block skill check: Agility, Prof, racial Block bonus,
+   * fatigue), the shield bash hit roll (Str + Prof in Block + fatigue) and its damage.
+   */
+  block: { parts: RollPart[]; bashHit: RollPart[]; bash: DamageFormula } | null;
+  /** Heavy armor costs 1 fatigue per round you move or attack; null when it doesn't apply. */
+  heavyArmorFatigue: { cost: number; source: string } | null;
+  /** Potent Draughts: potions you drink restore this much more (the proficiency bonus). */
+  potionBonus: { value: number; label: string } | null;
   tempHealth: number;
   sexLabel: string;
   level: number;
@@ -620,8 +686,10 @@ export function deriveSheet(
     heavyArmor: worn.length > 0 && paysHeavyArmorFatigue(worn),
     notHeavyLoad: tier !== 'Heavy' && tier !== 'Overloaded',
     shield: !!shield,
-    dualWielding:
-      heldWeapons.length >= 2 && heldWeapons.every((e) => e.entry.weapon!.hands === 1),
+    dualWielding: canDualWield(
+      heldWeapons.map((e) => e.entry.weapon!),
+      features.some((f) => (f.effect.modifiers ?? []).some((m) => m.type === 'dualWieldAny')),
+    ),
     emptyOffHand,
     bladeDiscipline:
       emptyOffHand &&
@@ -725,16 +793,71 @@ export function deriveSheet(
     weaponProficiencies: profs.weapons,
     warwyrd,
   };
+  const usesCtx: UsesContext = { level, proficiencyBonus: prof, mods };
+  const exertion = (id: ExertionId, base: number): ExertionView => {
+    const { cost, parts } = exertionCost(id, base, applied);
+    return {
+      id,
+      label: EXERTION_LABEL[id],
+      cost,
+      costParts: parts,
+      problem: cantAct ?? exertionProblem(id, cost, now.fatigue, band),
+    };
+  };
+  const optionSources = damageOptionSources(features, applied, level);
+  const optionView = (o: DamageOptionSource): DamageOptionView => {
+    const limits = o.spendsUse ? featureUses(o.feature, applied, usesCtx) : null;
+    const left = limits ? Math.max(0, limits.max - (state.powerUses[o.feature.key] ?? 0)) : null;
+    const notes = [
+      ...(limits ? [`${left} of ${limits.max} left`] : []),
+      ...(o.cost.magicka ? [`${o.cost.magicka} magicka`] : []),
+      ...(o.cost.fatigue ? [`${o.cost.fatigue} fatigue`] : []),
+    ];
+    const problem =
+      left === 0
+        ? `${o.feature.name} is used up until your next ${limits!.reset === 'short' ? 'short or long' : 'long'} rest`
+        : o.cost.magicka && now.magicka < o.cost.magicka
+          ? `Not enough magicka for ${o.feature.name} (needs ${o.cost.magicka}, you have ${now.magicka})`
+          : o.cost.fatigue && now.fatigue < o.cost.fatigue
+            ? `Not enough fatigue for ${o.feature.name} (needs ${o.cost.fatigue}, you have ${now.fatigue})`
+            : null;
+    return {
+      key: o.key,
+      featureKey: o.feature.key,
+      label: o.label,
+      dice: o.dice,
+      formula: { dice: parseDice(o.dice), parts: [] },
+      note: notes.length ? notes.join(', ') : null,
+      spendsUse: o.spendsUse,
+      cost: o.cost,
+      endsToggle: o.endsToggle,
+      problem,
+    };
+  };
+  const dualWielding = conditions.dualWielding;
+  const offHandMod = hasModifier(applied, 'offHandMod');
   // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
-  const attacks = equipped.flatMap(({ item, entry }): AttackView[] => {
+  const mainWeapons = equipped.filter(({ entry }) => entry.weapon);
+  const attacks = mainWeapons.flatMap(({ item, entry }): AttackView[] => {
     const weapon = entry.weapon;
     if (!weapon) return [];
+    // The second of two dual-wielded weapons is the off-hand attack (a bonus action).
+    const offHand = dualWielding && heldWeapons[1]?.item.id === item.id;
     const hitParts = weaponHitParts(weapon, attackCtx, weaponHitBonuses(applied, weapon));
-    const damage = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
+    const full = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
+    const attribute = ATTRIBUTE_ABBR[damageAttribute(weapon)];
+    const keepMod = !offHand || !!offHandMod;
+    const reroll = rerollLowFor(applied, weapon);
+    const damage: DamageFormula = {
+      ...full,
+      parts: keepMod ? full.parts : full.parts.filter((p) => p.label !== attribute),
+      ...(reroll ? { rerollLow: reroll } : {}),
+    };
     const extraDamage = weaponDamageDice(applied, weapon).map((d) => ({
       label: d.label,
       formula: { dice: parseDice(d.dice), parts: [] },
     }));
+    const isAmmoWeapon = entry.category === 'ammunition';
     return [
       {
         itemId: item.id,
@@ -751,10 +874,34 @@ export function deriveSheet(
         damageText: [formatDamage(damage), ...extraDamage.map((d) => formatDamage(d.formula))].join(
           ' + ',
         ),
-        critMin: critMin(weapon),
+        critMin: Math.max(2, critMin(weapon) - weaponCritWidening(applied, weapon)),
+        offHand,
+        powerAttack: dualWielding
+          ? exertion('dualPowerAttack', EXERTION_BASE_COST.dualPowerAttack)
+          : exertion('powerAttack', powerAttackCost(weapon)),
+        damageOptions: isAmmoWeapon
+          ? []
+          : optionSources.filter((o) => weaponMatches(weapon, o.weapons)).map(optionView),
       },
     ];
   });
+  const exertions: ExertionView[] = [
+    exertion('sprint', EXERTION_BASE_COST.sprint),
+    exertion('leap', EXERTION_BASE_COST.leap),
+    ...(shield
+      ? [
+          exertion('block', EXERTION_BASE_COST.block),
+          exertion('shieldBash', EXERTION_BASE_COST.shieldBash),
+        ]
+      : []),
+  ];
+  const heavyFree = hasModifier(applied, 'noHeavyArmorFatigue');
+  const heavyArmorFatigue = conditions.heavyArmor
+    ? heavyFree
+      ? { cost: 0, source: heavyFree.feature.name }
+      : { cost: 1, source: 'Heavy armor' }
+    : null;
+  const potent = hasModifier(applied, 'potionBonus');
 
   const noCasting = ofType(applied, 'noCasting')[0];
   const castingBlocked = noCasting ? `${noCasting.feature.name}: you can't cast spells` : null;
@@ -877,12 +1024,11 @@ export function deriveSheet(
     let parts: RollPart[];
     if (dc.school) parts = schoolDC(dc.school);
     else {
+      // 'weapon': the attribute the held weapon uses (Disarming Strike).
       const attribute: AttributeId =
         dc.attribute === 'weapon' || !dc.attribute
           ? blade
-            ? blade.skill === 'Short Blade'
-              ? 'speed'
-              : 'strength'
+            ? damageAttribute(blade)
             : 'strength'
           : dc.attribute;
       parts = [
@@ -894,7 +1040,6 @@ export function deriveSheet(
     return { label: dc.label, value: sumParts(parts), parts };
   };
 
-  const usesCtx: UsesContext = { level, proficiencyBonus: prof, mods };
   const resolveDice = (r: FeatureResult): FeatureResult =>
     r.type === 'roll' ? { ...r, dice: byLevel(r.dice, level) ?? '1d4' } : r;
   const toggledOn = new Set(features.filter((f) => isToggleOn(f, toggles)).map((f) => f.id));
@@ -936,6 +1081,12 @@ export function deriveSheet(
         return 'Not now: its condition isn’t met';
       }
       if (freeCast && !freeCastSpells.length) return 'You know no spell it can be used on';
+      if (e.followUp?.length && results.some((r) => r.type === 'reroll' || r.type === 'succeed')) {
+        return `Use it from a ${e.followUp.join(' or ')} result`;
+      }
+      if (results.length && results.every((r) => r.type === 'damageOption')) {
+        return 'Add it to a hit’s damage in Attacks';
+      }
       return null;
     })();
     return {
@@ -971,6 +1122,7 @@ export function deriveSheet(
             .map((a) => ({ label: a.modifier.label, dice: a.modifier.dice }))
         : [],
       freeCastSpells,
+      followUp: e.followUp ?? [],
       problem,
     };
   });
@@ -1027,7 +1179,27 @@ export function deriveSheet(
       item: notesFor(applied, 'item'),
       check: notesFor(applied, 'check'),
     },
-    attacksPerAction: ofType(applied, 'attacks').reduce((n, a) => Math.max(n, a.modifier.count), 1),
+    attacksPerAction: attacksPerAction(applied),
+    exertions,
+    block: shield
+      ? {
+          parts: skills.find((sk) => sk.skill.id === 'block')?.parts ?? [],
+          bashHit: withoutZeros(
+            [
+              { label: 'Str', value: mods.strength },
+              { label: 'Prof', value: profs.skills.has('block') ? prof : 0 },
+              { label: 'Fatigue', value: fatigueMod ?? 0 },
+            ],
+            ['Str'],
+          ),
+          bash: {
+            dice: parseDice(shieldBashDice(shield.shield!.type)),
+            parts: [{ label: 'Str', value: mods.strength }],
+          },
+        }
+      : null,
+    heavyArmorFatigue,
+    potionBonus: potent ? { value: prof, label: potent.feature.name } : null,
     tempHealth: state.tempHealth ?? 0,
     sexLabel: character.sex === 'male' ? 'Male' : 'Female',
     level,

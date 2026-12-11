@@ -300,6 +300,11 @@
             },
             "followUp": [
               "save"
+            ],
+            "result": [
+              {
+                "type": "reroll"
+              }
             ]
           }
         },
@@ -1972,6 +1977,11 @@
                 "trigger": "Once per turn, you miss with a melee attack: reroll it",
                 "followUp": [
                   "attack"
+                ],
+                "result": [
+                  {
+                    "type": "reroll"
+                  }
                 ]
               }
             },
@@ -4253,6 +4263,11 @@
                 "followUp": [
                   "check",
                   "save"
+                ],
+                "result": [
+                  {
+                    "type": "succeed"
+                  }
                 ]
               }
             },

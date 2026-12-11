@@ -121,7 +121,12 @@ export class SavesList {
     return () =>
       a.saveAutoFail
         ? this.roller.autoFail(title, a.saveAutoFail)
-        : this.roller.rollD20({ title, parts: a.save, note: a.saveNotes.join('. ') || null });
+        : this.roller.rollD20({
+            title,
+            parts: a.save,
+            note: a.saveNotes.join('. ') || null,
+            followUpKind: { kind: 'save', attribute: a.id },
+          });
   }
 }
 
@@ -212,6 +217,7 @@ export class SkillsPanel {
       this.roller.rollD20({
         title: `${s.skill.name} check`,
         parts: s.parts,
+        followUpKind: { kind: 'check', attribute: s.skill.attributes[0] ?? null },
         note:
           [...this.view().checkNotes, ...this.view().featureNotes.check].join('. ') || null,
       });

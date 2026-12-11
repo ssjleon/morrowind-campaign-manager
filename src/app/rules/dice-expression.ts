@@ -29,6 +29,8 @@ export interface DamageFormula {
   dice: DiceExpression;
   /** Modifiers added once (also on a critical hit). */
   parts: RollPart[];
+  /** Dice that roll `max` or less are rolled again once (Two-Handed fighting style). */
+  rerollLow?: { max: number; label: string };
   /** The result is never below this (e.g. "1d4-1 points (minimum 1)"). */
   minimum?: number;
 }
@@ -58,7 +60,10 @@ export function rollDamage(
 ): DamageRoll {
   const { count, sides, modifier } = formula.dice;
   const n = critical ? count * 2 : count;
-  const dice = Array.from({ length: n }, () => rollDie(sides, random));
+  const first = Array.from({ length: n }, () => rollDie(sides, random));
+  const reroll = formula.rerollLow;
+  const dice = first.map((d) => (reroll && d <= reroll.max ? rollDie(sides, random) : d));
+  const rerolled = first.flatMap((d, i) => (reroll && d <= reroll.max ? [`${d}→${dice[i]}`] : []));
   const parts =
     modifier === 0 ? formula.parts : [{ label: 'Mod', value: modifier }, ...formula.parts];
   const raw = dice.reduce((a, b) => a + b, 0) + sumParts(parts);
@@ -66,10 +71,11 @@ export function rollDamage(
   const rolled = `${n}d${sides} (${dice.join(', ')})`;
   const sum = parts.length ? `${rolled} + ${formatParts(parts)}` : rolled;
   const minimumNote = total !== raw ? ` (minimum ${formula.minimum})` : '';
+  const rerollNote = rerolled.length ? ` (${reroll!.label}: rerolled ${rerolled.join(', ')})` : '';
   return {
     dice,
     critical,
     total,
-    detail: `${critical ? 'Critical: ' : ''}${sum} = ${total}${minimumNote}`,
+    detail: `${critical ? 'Critical: ' : ''}${sum} = ${total}${minimumNote}${rerollNote}`,
   };
 }

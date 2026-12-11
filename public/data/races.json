@@ -622,7 +622,13 @@
             "uses": {
               "count": 1,
               "reset": "long"
-            }
+            },
+            "result": [
+              {
+                "type": "succeed",
+                "attribute": "personality"
+              }
+            ]
           }
         },
         {

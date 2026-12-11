@@ -5,7 +5,9 @@
  */
 import { AttributeId, FeatureResult, LogLine } from '../../../models';
 import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
-import { FeatureView, SheetState, SheetView } from './derive';
+import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
+import { DamageFormula } from '../../../rules/dice-expression';
+import { formatParts } from '../../../rules/roll-parts';
 
 /** What the player gave or the dice gave for one use. */
 export interface FeatureInput {
@@ -365,4 +367,103 @@ export function endFeature(state: SheetState, view: SheetView, key: string): Fea
 /** For the sheet store, which takes plain action results. */
 export function asAction(result: FeatureResultAction): ActionResult {
   return 'problem' in result ? result : { state: result.state, log: result.log };
+}
+
+/** Spends an exertion's fatigue (a power attack, a sprint...), logged. */
+export function spendExertion(
+  state: SheetState,
+  view: SheetView,
+  exertion: ExertionView,
+  what: string,
+): ActionResult {
+  if (exertion.problem) return { problem: exertion.problem };
+  const now = pools(state, view);
+  const after = now.fatigue - exertion.cost;
+  const parts = exertion.costParts.length > 1 ? formatParts(exertion.costParts) : null;
+  return {
+    state: exertion.cost ? withPools(state, view, { ...now, fatigue: after }) : state,
+    log: line(
+      exertion.cost
+        ? `${what} (${exertion.cost} fatigue): Fatigue ${now.fatigue} → ${after}`
+        : `${what} (no fatigue)`,
+      parts,
+    ),
+  };
+}
+
+/**
+ * The damage options picked for a hit (Charged Steel, Holy Strike, Feint): each spends its
+ * use or cost, a Feint-like toggle ends, one log line. Returns the extra damage to roll.
+ */
+export function spendDamageOptions(
+  state: SheetState,
+  view: SheetView,
+  attack: AttackView,
+  keys: readonly string[],
+):
+  | { state: SheetState; log: LogLine; options: { label: string; formula: DamageFormula }[] }
+  | { problem: string } {
+  const picked = attack.damageOptions.filter((o) => keys.includes(o.key));
+  const problem = picked.find((o) => o.problem)?.problem;
+  if (problem) return { problem };
+  let next = state;
+  const spent: string[] = [];
+  for (const o of picked) {
+    if (o.spendsUse) {
+      next = {
+        ...next,
+        powerUses: { ...next.powerUses, [o.featureKey]: (next.powerUses[o.featureKey] ?? 0) + 1 },
+      };
+    }
+    const now = pools(next, view);
+    const fatigue = o.cost.fatigue ?? 0;
+    const magicka = o.cost.magicka ?? 0;
+    if (fatigue > now.fatigue || magicka > now.magicka) {
+      return { problem: `Not enough fatigue or magicka for ${o.label}` };
+    }
+    if (fatigue || magicka) {
+      next = withPools(next, view, {
+        ...now,
+        fatigue: now.fatigue - fatigue,
+        magicka: now.magicka - magicka,
+      });
+    }
+    if (o.endsToggle && o.featureKey in next.activeFeatures) {
+      const activeFeatures = { ...next.activeFeatures };
+      delete activeFeatures[o.featureKey];
+      next = { ...next, activeFeatures };
+    }
+    const paid = [
+      ...(o.spendsUse ? ['1 use'] : []),
+      ...(magicka ? [`${magicka} magicka`] : []),
+      ...(fatigue ? [`${fatigue} fatigue`] : []),
+    ];
+    spent.push(`${o.label} +${o.dice}${paid.length ? ` (${paid.join(', ')})` : ''}`);
+  }
+  return {
+    state: next,
+    log: line(`${attack.weapon.name}: ${spent.join('; ')}`),
+    options: picked.map((o) => ({ label: o.label, formula: o.formula })),
+  };
+}
+
+/** A save or check follow-up (Indomitable, Voice of the Emperor): spends a use, logged. */
+export function useFollowUp(
+  state: SheetState,
+  view: SheetView,
+  key: string,
+  what: string,
+): ActionResult {
+  const feature = view.features.find((f) => f.key === key);
+  if (!feature) return { problem: 'You don’t have that feature' };
+  if (feature.uses && feature.uses.left <= 0) {
+    return {
+      problem: `${feature.name} is used up until your next ${feature.uses.reset === 'short' ? 'short or long' : 'long'} rest`,
+    };
+  }
+  const used = (state.powerUses[key] ?? 0) + 1;
+  return {
+    state: feature.uses ? { ...state, powerUses: { ...state.powerUses, [key]: used } } : state,
+    log: line(`${feature.name}: ${what}${usesText(feature, used)}`),
+  };
 }

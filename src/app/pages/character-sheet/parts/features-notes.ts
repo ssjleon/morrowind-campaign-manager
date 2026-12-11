@@ -40,6 +40,9 @@ const USABLE_GROUPS = [
           @for (pick of f.picks ?? []; track $index) {
             <p class="pick">Your pick: {{ pick }}</p>
           }
+          @for (dc of f.dcs; track dc.label) {
+            <p class="muted">{{ dc.label }}: DC {{ dc.value }}</p>
+          }
           @if (f.kind === 'inPlay' && f.reason) {
             <p class="muted">At the table: {{ f.reason }}</p>
           }

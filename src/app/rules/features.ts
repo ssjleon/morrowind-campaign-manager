@@ -350,6 +350,117 @@ export function weaponDamageDice(
     .map((a) => ({ label: a.feature.name, dice: a.modifier.dice! }));
 }
 
+/** How much a weapon's critical range widens (Blade Discipline 1, Master's Precision 1 more). */
+export function weaponCritWidening(applied: readonly AppliedModifier[], weapon: Weapon): number {
+  return ofType(applied, 'critRange')
+    .filter((a) => !a.modifier.spells && weaponMatches(weapon, a.modifier.weapons))
+    .reduce((sum, a) => sum + a.modifier.value, 0);
+}
+
+/** Two-Handed: damage dice of this weapon that roll `max` or less are rerolled once. */
+export function rerollLowFor(
+  applied: readonly AppliedModifier[],
+  weapon: Weapon,
+): { max: number; label: string } | null {
+  const found = ofType(applied, 'rerollLow').find((a) => weaponMatches(weapon, a.modifier.weapons));
+  return found ? { max: found.modifier.max, label: found.feature.name } : null;
+}
+
+/** Whether a modifier of this type applies (Twin Blades' offHandMod, Conditioned...). */
+export function hasModifier(
+  applied: readonly AppliedModifier[],
+  type: FeatureModifier['type'],
+): AppliedModifier | null {
+  return applied.find((a) => a.modifier.type === type) ?? null;
+}
+
+/** Attacks per Attack action: the highest Extra Attack count, else 1. */
+export function attacksPerAction(applied: readonly AppliedModifier[]): number {
+  return Math.max(1, ...ofType(applied, 'attacks').map((a) => a.modifier.count));
+}
+
+/**
+ * An extra damage roll offered when a hit's damage is rolled: from a power that spends a use
+ * or a cost (Charged Steel, Holy Strike), or from a modifier that applies now (Feint while it is
+ * on, Sneak Attack).
+ */
+export interface DamageOptionSource {
+  /** Unique: "<feature key>#<index>". */
+  key: string;
+  feature: ActiveFeature;
+  label: string;
+  dice: string;
+  weapons?: WeaponFilter;
+  cost: FeatureCost;
+  /** A power's option: spends one of the feature's uses. */
+  spendsUse: boolean;
+  /** Ends the feature's toggle when used (Feint). */
+  endsToggle: boolean;
+}
+
+/** The dice of a feature's damage option after upgrades (Paragon: Charged Steel 2d8). */
+function optionDice(
+  feature: ActiveFeature,
+  index: number,
+  base: ByLevel<string> | undefined,
+  applied: readonly AppliedModifier[],
+  level: number,
+): string | null {
+  const upgrade = ofType(applied, 'dice')
+    .filter((a) => a.modifier.feature === feature.id && (a.modifier.option ?? 0) === index)
+    .at(-1);
+  if (upgrade) return upgrade.modifier.dice;
+  return base === undefined ? null : byLevel(base, level);
+}
+
+export function damageOptionSources(
+  features: readonly ActiveFeature[],
+  applied: readonly AppliedModifier[],
+  level: number,
+): DamageOptionSource[] {
+  const fromPowers = features.flatMap((feature) => {
+    if (feature.effect.kind !== 'power' && feature.effect.kind !== 'reaction') return [];
+    const options = (feature.effect.result ?? []).filter((r) => r.type === 'damageOption');
+    return options.flatMap((r, i): DamageOptionSource[] => {
+      if (r.type !== 'damageOption') return [];
+      const dice = optionDice(feature, i, r.dice, applied, level);
+      if (!dice) return [];
+      return [
+        {
+          key: `${feature.key}#${i}`,
+          feature,
+          label: r.label,
+          dice,
+          weapons: r.weapons,
+          cost: featureCost(feature, applied),
+          spendsUse: !!feature.effect.uses,
+          endsToggle: false,
+        },
+      ];
+    });
+  });
+  const fromModifiers = ofType(applied, 'damageOption').flatMap((a, i): DamageOptionSource[] => {
+    const index = (a.feature.effect.modifiers ?? [])
+      .filter((m) => m.type === 'damageOption')
+      .indexOf(a.modifier);
+    const dice = optionDice(a.feature, Math.max(0, index), a.modifier.dice, applied, level);
+    if (!dice) return [];
+    return [
+      {
+        key: `${a.feature.key}~${i}`,
+        feature: a.feature,
+        label: a.modifier.label,
+        dice,
+        weapons: a.modifier.weapons,
+        cost: a.modifier.cost ?? {},
+        spendsUse: false,
+        endsToggle: !!a.modifier.endsToggle,
+      },
+    ];
+  });
+  return [...fromPowers, ...fromModifiers];
+}
+
 /** Spell Save DC bonuses for a school (Enchanting Voice +1 to Illusion). */
 export function saveDCBonuses(
   applied: readonly AppliedModifier[],
@@ -534,6 +645,16 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'featureCost',
   'dc',
   'rollButton',
+  'critRange',
+  'rerollLow',
+  'offHandMod',
+  'dualWieldAny',
+  'attacks',
+  'exertionCost',
+  'noHeavyArmorFatigue',
+  'potionBonus',
+  'damageOption',
+  'dice',
 ]);
 
 /** Result types the sheet carries out (later batches add the rest). */
@@ -554,16 +675,19 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'meditation',
   'spendUse',
   'dc',
+  'damageOption',
+  'reroll',
+  'succeed',
 ]);
 
 function modifierSupported(m: FeatureModifier): boolean {
   if (!SUPPORTED_MODIFIERS.has(m.type)) return false;
-  // Unarmed strikes come with batch 4; critical ranges of weapons with batch 2.
+  // Unarmed strikes come with batch 4.
   if ((m.type === 'hit' || m.type === 'damage') && m.weapons?.unarmed) return false;
   if (
     m.when?.some((w) => w === 'dualWielding' || w === 'bladeDiscipline' || w === 'emptyOffHand')
   ) {
-    return m.type === 'hit' || m.type === 'damage' || m.type === 'ac';
+    return ['hit', 'damage', 'ac', 'critRange'].includes(m.type);
   }
   return true;
 }
@@ -574,7 +698,8 @@ function modifierSupported(m: FeatureModifier): boolean {
  */
 export function automated(effect: FeatureEffect): boolean {
   if (effect.kind === 'inPlay') return false;
-  if (effect.followUp?.length) return false;
+  // Follow-ups on save and check results come with batch 2; attack ones with batch 3.
+  if (effect.followUp?.some((f) => f === 'attack')) return false;
   if (effect.requires?.length || effect.refusedWhen?.length) return false;
   return (
     (effect.modifiers ?? []).every(modifierSupported) &&

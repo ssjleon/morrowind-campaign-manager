@@ -42,6 +42,18 @@ describe('rollDamage', () => {
     ],
   };
 
+  it('Two-Handed: rerolls dice of 1 or 2 once and keeps the new roll', () => {
+    const claymore = {
+      dice: parseDice('2d6'),
+      parts: [],
+      rerollLow: { max: 2, label: 'Fighting Style: Two-Handed' },
+    };
+    // d6 rolls: 1 (rerolled -> 1, kept), 5.
+    const roll = rollDamage(claymore, dice([1, 6], [5, 6], [1, 6]));
+    expect(roll.dice).toEqual([1, 5]);
+    expect(roll.detail).toBe('2d6 (1, 5) = 6 (Fighting Style: Two-Handed: rerolled 1→1)');
+  });
+
   it('adds the labelled modifiers to the dice', () => {
     const roll = rollDamage(longsword, dice([5, 8]));
     expect(roll.total).toBe(12);

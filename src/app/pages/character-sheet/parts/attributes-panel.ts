@@ -184,6 +184,7 @@ export class AttributesPanel {
       this.roller.rollD20({
         title: `${a.name} check`,
         parts: a.check,
+        followUpKind: { kind: 'check', attribute: a.id },
         note: [...this.store.view()!.checkNotes, ...a.checkNotes].join('. ') || null,
       });
   }

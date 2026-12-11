@@ -21,6 +21,7 @@ import { ConditionsPanel } from './parts/conditions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab, PowersPanel } from './parts/features-notes';
 import { FeatureRunner } from './feature-runner';
+import { ExertionsPanel } from './parts/exertions-panel';
 import { InventoryActions } from './inventory-actions';
 import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
@@ -86,6 +87,7 @@ const PHONE_TABS: TabDef[] = [
     EffectsPanel,
     ConditionsPanel,
     AttacksPanel,
+    ExertionsPanel,
     SpellsTab,
     InventoryTab,
     ArmoryTab,

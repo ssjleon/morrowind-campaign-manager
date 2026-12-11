@@ -66,6 +66,7 @@ import { scrollCast } from './logic/spell-text';
 import { EnchantDialogService } from './parts/enchant-dialog';
 import { RechargeDialogService } from './parts/recharge-dialog';
 import { refusal, RollOutcome, SheetRoller } from './roller';
+import { spendDamageOptions } from './logic/feature-actions';
 import { SheetStore } from './sheet-store';
 
 /** The class feature that makes reading scrolls never fail (Sorcerer, level 2). */
@@ -421,9 +422,27 @@ export class InventoryActions {
       detail: effects || 'Drunk.',
       critical: false,
       autoMiss: false,
-      note: 'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
+      note: [
+        'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
+        ...this.drinkNotes(),
+      ].join(' '),
       followUps: [],
     };
+  }
+
+  /** Feature reminders for drinking (Potent Draughts: + Prof to each restore). */
+  private drinkNotes(): string[] {
+    const view = this.store.view();
+    if (!view) return [];
+    const bonus = view.potionBonus;
+    return [
+      ...(bonus
+        ? [
+            `${bonus.label}: each Restore Health, Magicka or Fatigue effect restores ${bonus.value} more.`,
+          ]
+        : []),
+      ...view.featureNotes.item,
+    ];
   }
 
   /**
@@ -681,13 +700,34 @@ export class InventoryActions {
     attack: AttackView,
     ammoKey: string | null,
     critical: boolean,
+    extras: { powerAttack?: boolean; optionKeys?: readonly string[] } = {},
   ): Promise<RollOutcome> {
     const name = attack.weapon.name;
-    const weaponOption: DamageOption = { label: name, formula: attack.damage, onHit: true };
+    // A power attack (paid when it was made) adds one weapon damage die.
+    const dice = extras.powerAttack
+      ? { ...attack.damage.dice, count: attack.damage.dice.count + 1 }
+      : attack.damage.dice;
+    const weaponOption: DamageOption = {
+      label: extras.powerAttack ? `${name} (power attack, +1 die)` : name,
+      formula: { ...attack.damage, dice },
+      onHit: true,
+    };
     // Feature dice (Berserk +1d6) roll with the weapon and double on a critical.
     const featureOptions: DamageOption[] = attack.extraDamage.map((d) => ({
       label: d.label,
       formula: d.formula,
+      onHit: true,
+    }));
+    // Damage options picked for this hit (Charged Steel, Holy Strike, Feint): uses and costs.
+    const state = this.store.state();
+    const view = this.store.view();
+    const keys = extras.optionKeys ?? [];
+    const picked =
+      keys.length && state && view ? spendDamageOptions(state, view, attack, keys) : null;
+    if (picked && 'problem' in picked) return refusal(`${name} damage`, picked.problem);
+    const pickedOptions: DamageOption[] = (picked?.options ?? []).map((o) => ({
+      label: o.label,
+      formula: o.formula,
       onHit: true,
     }));
     const doc = this.store.items().find((i) => i.id === attack.itemId);
@@ -701,9 +741,17 @@ export class InventoryActions {
       const entry = entryOf(doc, catalog);
       if (entry) source = { entry, docs: [doc], strike: attack.strike };
     }
-    const poison = this.store.state()?.weaponPoisons[attack.itemId] ?? null;
+    const poison = state?.weaponPoisons[attack.itemId] ?? null;
     if (!source && !poison) {
-      return this.roller.rollDamageGroup(name, [weaponOption, ...featureOptions], critical);
+      if (picked) {
+        const problem = this.store.apply({ state: picked.state, log: picked.log });
+        if (problem) return refusal(`${name} damage`, problem);
+      }
+      return this.roller.rollDamageGroup(
+        name,
+        [weaponOption, ...featureOptions, ...pickedOptions],
+        critical,
+      );
     }
 
     const spend = hitSpend({
@@ -713,10 +761,24 @@ export class InventoryActions {
       strike: source,
       poisons: this.store.state()?.weaponPoisons ?? {},
     });
-    const problem = spend.commit
-      ? await this.store.commitInventory({ commit: spend.commit })
-      : null;
-    const options: DamageOption[] = [weaponOption, ...featureOptions];
+    // The picked options' uses and costs go out in the same batch as the strike or poison.
+    const commit = spend.commit && picked
+      ? {
+          ...spend.commit,
+          state: picked.state,
+          log: {
+            ...spend.commit.log,
+            detail: [spend.commit.log.detail, picked.log.text].filter(Boolean).join('; '),
+          },
+        }
+      : spend.commit;
+    let problem = commit ? await this.store.commitInventory({ commit }) : null;
+    if (!commit && picked) problem = this.store.apply({ state: picked.state, log: picked.log });
+    const options: DamageOption[] = [
+      weaponOption,
+      ...featureOptions,
+      ...(problem ? [] : pickedOptions),
+    ];
     const notes: string[] = [];
     const followUps: FollowUp[] = [];
     if (problem) {

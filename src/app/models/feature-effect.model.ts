@@ -256,6 +256,10 @@ export type FeatureResult =
   | { type: 'halveDamage' }
   /** The hit becomes a critical (Silent Death). */
   | { type: 'critical' }
+  /** A follow-up on a roll result: roll the same d20 roll again and use the new one. */
+  | { type: 'reroll' }
+  /** A follow-up on a roll result: it succeeds instead (only rolls of `attribute`, if given). */
+  | { type: 'succeed'; attribute?: AttributeId }
   /** Spends one use of another feature (Cutting Words: a Bardic Tale use). */
   | { type: 'spendUse'; feature: string }
   /** Monk techniques: pick one, pay its fatigue. */

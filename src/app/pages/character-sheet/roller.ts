@@ -2,7 +2,8 @@ import { SpellDamageView } from './logic/derive';
 import { damageLabel } from './logic/spell-text';
 import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
-import { RollPart } from '../../models';
+import { AttributeId, RollPart } from '../../models';
+import { useFollowUp } from './logic/feature-actions';
 import { rollD20 } from '../../rules/d20';
 import { DamageFormula, rollDamage } from '../../rules/dice-expression';
 import { formatBonus } from '../../rules/roll-parts';
@@ -57,6 +58,11 @@ export interface D20Request {
   damage?: DamageOption[];
   /** A reminder shown with the result, e.g. "Prone: your attack rolls have disadvantage". */
   note?: string | null;
+  /**
+   * Saves and checks offer the follow-ups of features that work on them (Indomitable:
+   * reroll; Voice of the Emperor: succeed), for rolls of `attribute`.
+   */
+  followUpKind?: { kind: 'save' | 'check'; attribute: AttributeId | null };
 }
 
 /** A refusal shown in the popover instead of a roll. */
@@ -107,15 +113,71 @@ export class SheetRoller {
       critical: roll.critical,
       autoMiss: roll.autoMiss,
       note: request.note ?? null,
-      followUps: damage.map((option) => {
-        const critical = roll.critical && option.onHit;
-        return {
-          label: `Roll damage: ${option.label}${critical ? ' (critical, dice doubled)' : ''}`,
-          run: () =>
-            option.run ? option.run(critical) : this.rollDamage(baseTitle, option, critical),
-        };
-      }),
+      followUps: [
+        ...damage.map((option) => {
+          const critical = roll.critical && option.onHit;
+          return {
+            label: `Roll damage: ${option.label}${critical ? ' (critical, dice doubled)' : ''}`,
+            run: () =>
+              option.run ? option.run(critical) : this.rollDamage(baseTitle, option, critical),
+          };
+        }),
+        ...this.featureFollowUps(request, roll.total),
+      ],
     };
+  }
+
+  /** Indomitable, Contingency, Voice of the Emperor... on a save or check result. */
+  private featureFollowUps(request: D20Request, total: number): FollowUp[] {
+    const on = request.followUpKind;
+    const view = this.store.view();
+    if (!on || !view) return [];
+    return view.features.flatMap((f): FollowUp[] => {
+      if (!f.followUp.includes(on.kind) || (f.uses && f.uses.left <= 0)) return [];
+      const left = f.uses ? `, ${f.uses.left} left` : '';
+      return f.results.flatMap((r): FollowUp[] => {
+        if (r.type === 'reroll') {
+          return [
+            {
+              label: `Reroll (${f.name}${left})`,
+              run: () => {
+                const problem = this.spendFollowUp(f.key, `rerolled ${request.title} (was ${total})`);
+                return problem ? refusal(request.title, problem) : this.rollD20(request);
+              },
+            },
+          ];
+        }
+        if (r.type === 'succeed' && (!r.attribute || r.attribute === on.attribute)) {
+          return [
+            {
+              label: `Succeed instead (${f.name}${left})`,
+              run: () => {
+                const problem = this.spendFollowUp(f.key, `${request.title} succeeds (rolled ${total})`);
+                if (problem) return refusal(request.title, problem);
+                return {
+                  title: request.title,
+                  total: null,
+                  detail: `${f.name}: it succeeds whatever was rolled.`,
+                  critical: false,
+                  autoMiss: false,
+                  note: null,
+                  followUps: [],
+                  headline: { text: `Success – ${f.name}`, tone: 'success' },
+                };
+              },
+            },
+          ];
+        }
+        return [];
+      });
+    });
+  }
+
+  private spendFollowUp(key: string, what: string): string | null {
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!state || !view) return 'The sheet is still loading';
+    return this.store.apply(useFollowUp(state, view, key, what));
   }
 
   /**
