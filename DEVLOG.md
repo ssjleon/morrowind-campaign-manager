@@ -172,3 +172,93 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
  
 **AI**
 - Claude Code can't sign in to my account, so it can't test the live site. I have to click through everything myself after each change.
+
+## 2026-12-11: Journal, scrolls and levelling up
+
+**Worked on**
+- Scroll results now show in the roll result. Added a Journal page with every logged change, poison damage on hits, and searching ingredients by effect.
+- Level-up done step by step:
+  - Health: roll, type your own number, or take the average.
+  - Then new features, attribute increases and spells.
+- Going down a level and back up reuses the earlier choices as defaults.
+- A Damage/Fortify tab for attributes.
+
+**Decisions**
+- Spells you can't use after a level change stay on the sheet, marked unusable, instead of being deleted.
+- Health and magicka for each level use that level's scores, not today's. Current Drain, Damage and Fortify still shift them.
+
+**AI**
+- It got wrong: its first version recalculated every past level with my current modifiers, so raising Endurance raised all my old levels too. This was caught when checking the plan.
+- I didn't understand one of its questions about Spell Mastery and had to get it explained before I could answer.
+
+## 2026-12-11 to 12-12: Magicka rebalance and "permission denied"
+
+**Worked on**
+- New magicka rule: level 1 is Int + Int mod, and each later level adds half Int + Int mod (at least 1).
+- Automated Firestore rules tests that run before every rules deploy.
+
+**Decisions**
+- The old rule was far too strong: a High Elf born under The Mage went from 75 to 150 magicka at level 2. Out of the options I picked the half-Int one, because it keeps Intelligence important without doubling every level.
+- The emulator is only used for these automated tests, not for testing by hand.
+
+**AI**
+- It got wrong: a hand-made table I checked against said 189 magicka for a level 5 Wizard while the app said 219. The app was right; the table forgot Arcane Devotion.
+
+**Stuck**
+- Levelling up on the live site failed with "permission denied". It was the same cause as the emulator problem earlier: Firestore rules have a 1000-expression limit and mine went over it. The rules now only check the shape of the data and the app checks the values.
+
+## 2026-12-12: Class features that do something
+
+**Worked on**
+- Many class features were only text. They now work as powers, toggles and reactions:
+  - Uses reset on short or long rests.
+  - Bonuses apply to the sheet's numbers.
+  - Temporary Health.
+- Examples: Battle Fury, Meditation, shouts, racial toggles, Scroll Hoard.
+- Enchanter's Overcharge on Used and Strikes items.
+
+**Decisions**
+- I answered 13 questions from the plan. Several became new rules my books need:
+  - Temporary Health.
+  - Unarmed damage is 1 + the higher of Strength or Speed mod.
+  - Battle Fury in heavy armor needs Iron Hide.
+  - Overcharge and critical hits stack.
+- Features like summons that are run at the table only show their text.
+- The app never tracks rounds or turns. Initiative only shows the order, and durations are text that the player ends by hand. I rejected a round counter because running combat is the DM's job at the table, not the app's.
+
+**AI**
+- It got wrong: it had built durations that counted down by rounds. I had it remove them.
+- It got wrong: a Used item had no overcharge option. I found it while testing.
+
+## 2026-12-12 (evening): Afflictions, selling and shouts
+
+**Worked on**
+- An Effects & Afflictions panel. You can add:
+  - conditions;
+  - weaknesses, resistances and immunities;
+  - an optional source and duration on each.
+- They show as badges under the header.
+- A quantity picker for drop, drink and eat, so a stack isn't used one at a time or all at once.
+- Selling items. Players need more ways to earn gold.
+- Every block on the sheet folds by clicking its title, and the browser remembers it.
+- A three-word shout now locks "Voice ready" until a short rest, like my book says.
+
+**Decisions**
+- Combining defenses, based on my Trollkin rule:
+  - Each resistance cancels one weakness.
+  - One leftover weakness doubles damage; two or more triple it.
+  - Immunity always wins.
+- Rejected for combining defenses:
+  - Any resistance cancels every weakness (what the code did before).
+  - A ×1.5 result.
+- A Resist spell or potion on someone already resistant makes them immune, because my Spellbook says so.
+- Sell prices: half the list price, a quarter for harmful potions. Homemade enchanted items sell at half their base item's price, because the book's charge × 10 would make every soul gem worth thousands.
+- The folded or open state is kept in the browser, not saved to the database.
+
+**AI**
+- Its plan found two things I'd assumed were there: selling, and Silenced blocking features that cast a free spell.
+
+**Stuck**
+- I sent the wrong answer into one of Claude Code's plan questions and had to send a correction before approving.
+- I thought Scroll Hoard was missing on a level 17 Sorcerer. It was at the top with the usable powers. Claude Code's tests found no bug.
+- My books are behind the app again. The defense rules, sell prices, magicka rule and the new class feature rules all need adding.
