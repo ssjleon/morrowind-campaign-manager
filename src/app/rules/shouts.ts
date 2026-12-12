@@ -7,7 +7,7 @@
  * The Voice's state is kept in the play state's `powerUses` (no new field): `shout:voice` =
  * the words of the last shout while the Voice recovers (absent = ready), and `shout:<id>` = 1
  * for a once-per-long-rest shout that was used. A short rest clears the Voice; a long rest
- * clears every counter. Rounds aren't counted yet, so the player marks the Voice ready when
+ * clears every counter. The app never counts rounds, so the player marks the Voice ready when
  * the turns have passed.
  */
 import { Shout } from '../models';

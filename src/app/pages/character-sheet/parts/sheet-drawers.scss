@@ -67,10 +67,6 @@
   display: flex;
   gap: $space-3;
   align-items: baseline;
-  &.current {
-    border-left-color: $color-brass-light;
-    background: $color-highlight;
-  }
 }
 .value {
   min-width: 2rem;

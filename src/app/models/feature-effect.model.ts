@@ -291,7 +291,7 @@ export interface FeatureEffect {
   trigger?: string;
   /** Reactions offered as a follow-up on these roll results (Indomitable on saves). */
   followUp?: ('attack' | 'save' | 'check')[];
-  /** A duration the app can't count yet ("1 minute"): shown on the badge. */
+  /** A duration ("1 minute"), shown as text only: the player ends the effect. */
   duration?: string;
   /** Toggles that ask for a pick when turned on (Seven Graces: an attribute). */
   choice?: 'attribute';

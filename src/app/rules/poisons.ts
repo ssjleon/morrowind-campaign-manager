@@ -16,7 +16,10 @@ export const POISON_DC: Record<PotionQuality, number> = {
   Exclusive: 14,
 };
 
-/** A coating lasts until a hit, a wipe, sheathing, or 10 rounds. */
+/**
+ * A coating lasts until a hit, a wipe, sheathing, or 10 rounds. The rounds are only shown as
+ * text: the players count them and press Wipe.
+ */
 export const POISON_ROUNDS = 10;
 
 /** The Assassin feature (level 1): coating is a bonus action and the DC goes up by Prof. */

@@ -68,16 +68,9 @@
     @if (order().length) {
       <ol class="entries">
         @for (e of order(); track e.id) {
-          <li
-            class="entry order"
-            [class.current]="e.id === tracker().currentEntryId()"
-            [attr.aria-current]="e.id === tracker().currentEntryId() ? 'true' : null"
-          >
+          <li class="entry order">
             <span class="value">{{ e.value }}</span>
             <span class="text">{{ e.name }}</span>
-            @if (e.id === tracker().currentEntryId()) {
-              <span class="muted">Current turn</span>
-            }
           </li>
         }
       </ol>

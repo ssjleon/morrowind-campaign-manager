@@ -4,6 +4,7 @@
  *
  * Players can only add themselves (with the result of an in-app initiative roll) and leave.
  * The DM (later) adds creatures and players who rolled physical dice, and reorders.
+ * It is the turn order only: no current turn and no round counter (tracked at the table).
  */
 export interface InitiativeEntry {
   kind: 'player' | 'creature';

@@ -57,6 +57,7 @@ export interface CombatLog {
   close(): void;
 }
 
+/** The turn order only: rounds and whose turn it is are tracked at the table, never here. */
 export interface InitiativeTracker {
   /** False outside a campaign: the drawer says "Join a campaign to use initiative". */
   readonly available: boolean;
@@ -64,8 +65,6 @@ export interface InitiativeTracker {
   readonly entries: Signal<WithId<InitiativeEntry>[]>;
   /** Whether the DM has started an encounter: only then does a roll add the character. */
   readonly encounterActive: Signal<boolean>;
-  /** The entry whose turn it is, if any. */
-  readonly currentEntryId: Signal<string | null>;
   /**
    * Adds the character with the result of an in-app roll (or updates their own entry).
    * Players can't type a number: the value always comes from the roll.
@@ -169,7 +168,6 @@ export class NoInitiative implements InitiativeTracker {
   readonly available = false;
   readonly entries = signal<WithId<InitiativeEntry>[]>([]).asReadonly();
   readonly encounterActive = signal(false).asReadonly();
-  readonly currentEntryId = signal<string | null>(null).asReadonly();
   async addSelf(): Promise<void> {}
   async leave(): Promise<void> {}
   close(): void {}
@@ -177,7 +175,7 @@ export class NoInitiative implements InitiativeTracker {
 
 /**
  * The encounter tracker of a campaign: campaigns/{id}/initiative/{entryId}, plus the
- * campaign document's `encounter` field ({ active, currentEntryId }), which the DM sets.
+ * campaign document's `encounter` field ({ active }), which the DM sets.
  * A player's entry id is their character id, so rolling again replaces it.
  * Not reachable until campaigns exist.
  */
@@ -185,10 +183,8 @@ export class CampaignInitiative implements InitiativeTracker {
   readonly available = true;
   private readonly list = signal<WithId<InitiativeEntry>[]>([]);
   private readonly active = signal(false);
-  private readonly current = signal<string | null>(null);
   readonly entries = this.list.asReadonly();
   readonly encounterActive = this.active.asReadonly();
-  readonly currentEntryId = this.current.asReadonly();
   private readonly stops: (() => void)[] = [];
 
   constructor(private readonly campaignId: string) {
@@ -220,10 +216,8 @@ export class CampaignInitiative implements InitiativeTracker {
           onSnapshot(
             doc(db, 'campaigns', campaignId),
             (snapshot) => {
-              const encounter = snapshot.get('encounter') as
-                { active?: boolean; currentEntryId?: string | null } | undefined;
+              const encounter = snapshot.get('encounter') as { active?: boolean } | undefined;
               this.active.set(encounter?.active === true);
-              this.current.set(encounter?.currentEntryId ?? null);
             },
             ignore,
           ),
