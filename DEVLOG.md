@@ -262,3 +262,4 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - I sent the wrong answer into one of Claude Code's plan questions and had to send a correction before approving.
 - I thought Scroll Hoard was missing on a level 17 Sorcerer. It was at the top with the usable powers. Claude Code's tests found no bug.
 - My books are behind the app again. The defense rules, sell prices, magicka rule and the new class feature rules all need adding.
+- I thought that something was wrong with the Master Artificer feature, but it turns out it works perfectly fine after testing it a bit more.
