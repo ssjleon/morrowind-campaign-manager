@@ -23,7 +23,7 @@ import { RollButton } from './roll-button';
   selector: 'app-effects-panel',
   imports: [Panel],
   template: `
-    <app-panel heading="Active effects">
+    <app-panel heading="Fortify & toggles" collapseKey="fortify">
       @if (effects().length || toggles().length) {
         <ul class="badges">
           @for (t of toggles(); track t.key) {
@@ -48,12 +48,12 @@ import { RollButton } from './roll-button';
           }
         </ul>
       } @else {
-        <p class="empty">No active effects.</p>
+        <p class="empty">No Fortify effects or toggles are on.</p>
       }
       @if (problem(); as p) {
         <p class="field-error" role="alert">{{ p }}</p>
       }
-      <button type="button" class="small" (click)="ui.openFortify('health')">Add effect</button>
+      <button type="button" class="small" (click)="ui.openFortify('health')">Add Fortify</button>
     </app-panel>
   `,
   styles: `
@@ -139,7 +139,7 @@ export class EffectsPanel {
   selector: 'app-attacks-panel',
   imports: [Panel, RollButton],
   template: `
-    <app-panel heading="Attacks">
+    <app-panel heading="Attacks" collapseKey="attacks">
       @if (view().attacksPerAction > 1) {
         <p class="note">Attack action: {{ view().attacksPerAction }} attacks</p>
       }
@@ -192,6 +192,9 @@ export class EffectsPanel {
                   [run]="powerHit(a)"
                 />
               </span>
+              @for (note of view().attackNotes; track note) {
+                <span class="note condition">{{ note }}</span>
+              }
               @if (a.damageOptions.length) {
                 <fieldset class="options">
                   <legend class="note">On a hit, add</legend>
@@ -286,6 +289,7 @@ export class EffectsPanel {
       align-items: center;
       gap: $space-2;
     }
+    .condition,
     .ammo,
     .poison,
     .options {

@@ -99,13 +99,13 @@ export class FeatureRunner {
    * Shouts with 1-3 words: the Voice starts recovering, the effect and the Voice DC show in
    * the result, which offers the effect's damage dice when it has any.
    */
-  shout(shoutId: string, words: 1 | 2 | 3): RollOutcome {
+  shout(shoutId: string, words: 1 | 2 | 3, keepVoice = false): RollOutcome {
     const state = this.store.state();
     const view = this.store.view();
     const found = view?.shouts.find((s) => s.shout.id === shoutId);
     const title = found?.shout.name ?? 'Shout';
     if (!state || !view) return refusal(title, 'The sheet is still loading');
-    const result = shout(state, view, shoutId, words);
+    const result = shout(state, view, shoutId, words, keepVoice);
     if ('problem' in result) return refusal(title, result.problem);
     const problem = this.store.apply(asAction(result));
     if (problem) return refusal(title, problem);
@@ -135,7 +135,7 @@ export class FeatureRunner {
     };
   }
 
-  /** The Voice is ready again (the player says its turns or rounds have passed). */
+  /** The Voice is ready again (the player says its turns have passed; not after 3 words). */
   voiceReady(): string | null {
     const state = this.store.state();
     if (!state) return 'The sheet is still loading';

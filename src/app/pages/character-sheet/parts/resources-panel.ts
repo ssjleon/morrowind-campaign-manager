@@ -1,5 +1,10 @@
 import { Component, computed, inject, signal } from '@angular/core';
-import { DAMAGE_TYPES, DamageType } from '../../../rules/features';
+import {
+  DAMAGE_TYPES,
+  DamageType,
+  netDefenseReason,
+  netDefenseTitle,
+} from '../../../rules/defenses';
 import { POOLS, PoolName } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
 import { Panel } from '../../../shared/panel/panel';
@@ -9,13 +14,6 @@ import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { AmountAction, AmountControl } from './amount-control';
 
-const DEFENSE_TEXT = {
-  immunity: 'immune to',
-  resistance: 'resists',
-  weakness: 'weak to',
-  criticalWeakness: 'critically weak to',
-} as const;
-
 /**
  * Health, Magicka and Fatigue: the bars, Damage / Restore with a typed amount, Fortify and
  * the fatigue band. The hit dice and rests are in the header (`app-rests-control`).
@@ -24,7 +22,7 @@ const DEFENSE_TEXT = {
   selector: 'app-resources-panel',
   imports: [Panel, ResourceBar, AmountControl],
   template: `
-    <app-panel heading="Resources">
+    <app-panel heading="Resources" collapseKey="resources">
       @for (pool of pools; track pool) {
         @let p = view().pools[pool];
         <section class="pool" [attr.aria-label]="label[pool]">
@@ -58,8 +56,14 @@ const DEFENSE_TEXT = {
                 Halve it ({{ name }}, your reaction)
               </label>
             }
-            @if (defenses(); as text) {
-              <p class="note">Defenses: {{ text }}</p>
+            @if (defenses().length) {
+              <ul class="defenses" aria-label="Defenses by damage type">
+                @for (d of defenses(); track d.title) {
+                  <li>
+                    <strong>{{ d.title }}</strong> {{ d.reason }}
+                  </li>
+                }
+              </ul>
             }
             @for (n of view().featureNotes.ac; track n) {
               <p class="note">{{ n }}</p>
@@ -107,6 +111,14 @@ const DEFENSE_TEXT = {
     .note {
       @include muted-small;
       margin: $space-1 0 0;
+    }
+    .defenses {
+      @include plain-list;
+      @include muted-small;
+      margin-top: $space-2;
+      strong {
+        color: $color-text;
+      }
     }
     .head .note {
       margin: 0;
@@ -179,9 +191,10 @@ export class ResourcesPanel {
   /** What the last Health damage did after defenses and temporary Health. */
   protected readonly lastDamage = signal<string | null>(null);
   protected readonly defenses = computed(() =>
-    this.view()
-      .defenses.map((d) => `${DEFENSE_TEXT[d.defense]} ${d.to} (${d.source})`)
-      .join('; '),
+    this.view().netDefenses.map(({ type, net }) => ({
+      title: netDefenseTitle(type, net),
+      reason: netDefenseReason(net),
+    })),
   );
   protected readonly actions = Object.fromEntries(
     POOLS.map((pool) => [pool, this.poolActions(pool)]),

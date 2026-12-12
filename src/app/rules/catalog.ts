@@ -36,6 +36,7 @@ import {
   WeaponSkill,
   WeaponsData,
 } from '../models';
+import { DefenseKind } from './defenses';
 import {
   capacityFromMaterial,
   capacityFromQuality,
@@ -112,6 +113,8 @@ export interface CatalogEnchantment {
   strikeDamage: StrikeDamage[] | null;
   /** Used: the dice the effect rolls (empty: nothing rolled). */
   usedDice: UsedDice[] | null;
+  /** Constant: damage defenses while worn (Ebony Mail: resistance to fire). */
+  defenses: { defense: DefenseKind; to: string }[];
 }
 
 /** A potion or poison: what drinking or applying it does. */
@@ -254,6 +257,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     spellAttack: e.spellAttack ?? null,
     strikeDamage: e.kind === 'strikes' ? (e.strikeDamage ?? []) : null,
     usedDice: e.kind === 'used' ? (e.usedDice ?? []) : null,
+    defenses: e.defenses ?? [],
   };
 }
 

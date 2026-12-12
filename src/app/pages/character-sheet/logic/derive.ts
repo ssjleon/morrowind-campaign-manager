@@ -60,7 +60,6 @@ import {
   bonusParts,
   byLevel,
   checkBonuses,
-  Defense,
   featureCost,
   featureDefenses,
   featureFortifyEffects,
@@ -90,6 +89,14 @@ import {
   unarmedDie,
   whenHolds,
 } from '../../../rules/features';
+import {
+  DAMAGE_TYPES,
+  DamageType,
+  Defense,
+  NetDefense,
+  netDefense,
+  Trollkin,
+} from '../../../rules/defenses';
 import { isUnarmed, unarmedStrikes } from '../../../rules/unarmed';
 import {
   oncePerLongRest,
@@ -97,6 +104,7 @@ import {
   shoutKey,
   shoutText,
   VOICE_TEXT,
+  voiceAfterShout,
   VoiceState,
   voiceState,
 } from '../../../rules/shouts';
@@ -208,6 +216,7 @@ export type SheetState = Pick<
   | 'attributeDamage'
   | 'effects'
   | 'conditions'
+  | 'addedDefenses'
   | 'powerUses'
   | 'notes'
   | 'learnedIngredientEffects'
@@ -252,6 +261,9 @@ export interface ConditionView {
   text: string;
   /** 'player' when added by the player (removable); otherwise what causes it. */
   source: ConditionSource;
+  /** What the player typed when adding it: where it comes from and how long it lasts. */
+  from: string | null;
+  duration: string | null;
 }
 
 export interface SkillView {
@@ -408,7 +420,13 @@ export interface ShoutView {
   /** Voice DC: 8 + Prof + End mod (null when the shout has no save). */
   dc: FeatureDCView | null;
   /** What it does with 1, 2 or 3 words, up to the words the character can speak. */
-  options: { words: 1 | 2 | 3; text: string; dice: string | null }[];
+  options: {
+    words: 1 | 2 | 3;
+    text: string;
+    dice: string | null;
+    /** The Voice afterwards (3 = locked until a short rest). */
+    voice: VoiceState;
+  }[];
   /** Why it can't be shouted now. */
   problem: string | null;
 }
@@ -459,6 +477,8 @@ export interface FeatureView {
   rollButtons: { label: string; dice: string }[];
   /** Known spells a free cast can be used on (Curing Touch, Saint's Path, Grand Working). */
   freeCastSpells: { id: string; name: string }[];
+  /** Dragon Aspect: turning it on frees a recovering Voice at the start of the next turn. */
+  freesVoice: boolean;
   /** Roll results it is offered on (Indomitable: saves). */
   followUp: ('attack' | 'save' | 'check')[];
   /** Why Use / Turn on is refused now; null when it can be used. */
@@ -486,10 +506,15 @@ export interface SheetView {
   shouts: ShoutView[];
   /** The feature modifiers that apply now (rules/features.ts). */
   applied: AppliedModifier[];
-  /** Immunities, resistances and weaknesses (race, birthsign, features). */
+  /**
+   * Immunities, resistances and weaknesses: race, birthsign, features, worn items and the
+   * ones the player added.
+   */
   defenses: Defense[];
+  /** Every damage type something applies to, with the net result and its sources. */
+  netDefenses: { type: DamageType; net: NetDefense }[];
   /** The Lord's Trollkin: fire damage taken + this (half the level), or null. */
-  trollkin: { value: number; label: string } | null;
+  trollkin: Trollkin | null;
   /** Conditions a feature keeps off (Unstoppable while furious...): id -> feature name. */
   conditionImmune: Partial<Record<ConditionId, string>>;
   /** Feature reminders by where they show. */
@@ -506,6 +531,8 @@ export interface SheetView {
   priceDiscount: PriceDiscount | null;
   /** The shouting Voice (rules/shouts.ts): ready, or recovering after a shout. */
   voice: { state: VoiceState; text: string };
+  /** Master of the Way with its use left: a three-word shout may leave the Voice ready. */
+  voiceKeeper: { key: string; name: string } | null;
   /** Attacks per Attack action (Extra Attack). */
   attacksPerAction: number;
   /** Sprint, Leap, and with a shield Block and Shield bash (Basic Rules, Fatigue Costs). */
@@ -587,6 +614,15 @@ export function currentPools(resources: CurrentResources | null, max: Pools): Po
 /** The catalog of the plain weapons and armor (without items.json). */
 export function baseCatalog(data: SheetData): CatalogIndex {
   return indexCatalog(buildCatalog(data.weapons, data.armor, null));
+}
+
+/** The immunities, resistances and weaknesses among a race's or birthsign's modifiers. */
+function modifierDefenses(modifiers: readonly Modifier[], source: string): Defense[] {
+  return modifiers.flatMap((m) =>
+    m.type === 'immunity' || m.type === 'resistance' || m.type === 'weakness'
+      ? [{ defense: m.type, to: m.to, source }]
+      : [],
+  );
 }
 
 const SNEAK_ATTACK = 'sneak-attack';
@@ -1269,6 +1305,8 @@ export function deriveSheet(
       if (cost.magicka && now.magicka < cost.magicka) {
         return `Not enough magicka (needs ${cost.magicka}, you have ${now.magicka})`;
       }
+      // A free cast is still a spell.
+      if (freeCast && silenced) return silenced;
       if (e.requires?.length && !whenHolds(e.requires, conditions, toggledOn)) {
         return `Only ${e.requires.map(whenText).join(' and ')}`;
       }
@@ -1290,6 +1328,9 @@ export function deriveSheet(
       }
       if (results.some((r) => r.type === 'bindFromScroll')) {
         return 'Use it when you enchant: Enchant… on a filled soul gem offers your scrolls’ spells';
+      }
+      if (results.some((r) => r.type === 'voiceKept')) {
+        return 'Tick it when you shout three words';
       }
       if (results.some((r) => r.type === 'halveDamage')) {
         return 'Use it from the Health Damage control';
@@ -1332,12 +1373,15 @@ export function deriveSheet(
             .map((a) => ({ label: a.modifier.label, dice: a.modifier.dice }))
         : [],
       freeCastSpells,
+      freesVoice: (e.modifiers ?? []).some((m) => m.type === 'voiceEachTurn'),
       followUp: e.followUp ?? [],
       problem,
     };
   });
 
   const voice = voiceState(state.powerUses);
+  const voiceEachTurn = !!hasModifier(applied, 'voiceEachTurn');
+  const keeper = featureViews.find((f) => f.results.some((r) => r.type === 'voiceKept'));
   const voiceDC = (save: string): FeatureDCView => {
     const parts: RollPart[] = [
       { label: 'Base', value: 8 },
@@ -1360,7 +1404,12 @@ export function deriveSheet(
         dc: shout.save && shout.save !== '—' ? voiceDC(shout.save) : null,
         options: words.map((w) => {
           const text = shoutText(shout, w);
-          return { words: w, text, dice: shoutDice(text) };
+          return {
+            words: w,
+            text,
+            dice: shoutDice(text),
+            voice: voiceAfterShout(shout, w, voiceEachTurn),
+          };
         }),
         // Not Silence: a shout isn't a spell. Gagged or underwater is for the table.
         problem:
@@ -1371,24 +1420,31 @@ export function deriveSheet(
     ];
   });
 
-  // Defenses: race and birthsign modifiers, then features.
+  // Defenses: race, birthsign, features, worn items, then what the player added.
   const defenses: Defense[] = [
-    ...modifiers.flatMap((m): Defense[] =>
-      m.type === 'immunity' || m.type === 'resistance' || m.type === 'weakness'
-        ? [
-            {
-              defense: m.type,
-              to: m.to,
-              source: race.immunities.includes(m.to) || race.resistances.includes(m.to) || race.weaknesses.includes(m.to)
-                ? race.name
-                : birthsign.name,
-            },
-          ]
-        : [],
-    ),
+    ...modifierDefenses(raceModifiers(race, character.sex), race.name),
+    ...modifierDefenses(birthsign.modifiers, birthsign.name),
     ...featureDefenses(applied),
+    ...equipped.flatMap(({ entry }) =>
+      (entry.enchantment?.defenses ?? []).map((d) => ({ ...d, source: entry.name })),
+    ),
+    ...state.addedDefenses.map(
+      (d): Defense => ({
+        defense: d.defense,
+        to: d.type,
+        source: d.source ?? 'added by you',
+        resistEffect: d.resistEffect,
+      }),
+    ),
   ];
   const trollkinMod = birthsign.modifiers.find((m) => m.type === 'fireDamageTaken');
+  const trollkin: Trollkin | null = trollkinMod
+    ? { value: Math.floor(level / 2), label: 'Trollkin' }
+    : null;
+  const netDefenses = DAMAGE_TYPES.map((type) => ({
+    type,
+    net: netDefense(type, defenses, trollkin),
+  })).filter(({ net }) => net.sources.length || net.notes.length);
   const conditionImmune: Partial<Record<ConditionId, string>> = {};
   for (const a of ofType(applied, 'conditionImmune')) {
     for (const c of a.modifier.conditions) conditionImmune[c] ??= a.feature.name;
@@ -1406,9 +1462,8 @@ export function deriveSheet(
     shouts,
     applied,
     defenses,
-    trollkin: trollkinMod
-      ? { value: Math.floor(level / 2), label: `${birthsign.name} (half your level)` }
-      : null,
+    netDefenses,
+    trollkin,
     conditionImmune,
     featureNotes: {
       initiative: notesFor(applied, 'initiative'),
@@ -1420,6 +1475,10 @@ export function deriveSheet(
       shout: notesFor(applied, 'shout'),
     },
     voice: { state: voice, text: VOICE_TEXT[voice] },
+    voiceKeeper:
+      keeper && (!keeper.uses || keeper.uses.left > 0)
+        ? { key: keeper.key, name: keeper.name }
+        : null,
     priceDiscount: priceDiscountOf(features),
     attacksPerAction: attacksPerAction(applied),
     exertions,
@@ -1494,7 +1553,14 @@ export function deriveSheet(
     actProblem: cantAct,
     conditions: active.map((c) => {
       const rule = conditionRules.find((r) => r.id === c.id);
-      return { id: c.id, name: rule?.name ?? c.id, text: rule?.text ?? '', source: c.source };
+      return {
+        id: c.id,
+        name: rule?.name ?? c.id,
+        text: rule?.text ?? '',
+        source: c.source,
+        from: c.from,
+        duration: c.duration,
+      };
     }),
     conditionRules,
     attackNotes: attackNotes(conditionIds),

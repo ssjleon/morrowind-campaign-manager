@@ -236,5 +236,56 @@ describe('shouts', () => {
     const used = ok(useFeature(state, viewOf(c, [], state), key('kynareths-breath')));
     expect(used.state.powerUses[VOICE_KEY]).toBe(2);
     expect(used.state.resources!.fatigue).toBe(7);
+    // Two words, one word: ready at once.
+    for (const words of [1, 2]) {
+      const now = { ...state, powerUses: { [VOICE_KEY]: words } };
+      const quick = ok(useFeature(now, viewOf(c, [], now), key('kynareths-breath')));
+      expect(quick.state.powerUses[VOICE_KEY]).toBeUndefined();
+    }
+  });
+
+  it('three words lock the Voice until a short rest', () => {
+    const c = tongue(14);
+    const done = ok(shout(stateOf(c), viewOf(c), 'fire-breath', 3));
+    expect(done.state.powerUses[VOICE_KEY]).toBe(3);
+    expect(markVoiceReady(done.state)).toEqual({ problem: 'Recovers on a short rest' });
+    const rested = ok(takeShortRest(done.state, viewOf(c, [], done.state), []));
+    expect(rested.state.powerUses[VOICE_KEY]).toBeUndefined();
+  });
+
+  it('Master of the Way: three words without recovery, once per long rest', () => {
+    const c = of('monk', 19, 'nord', {
+      3: {
+        subclassId: 'graybeard',
+        choices: { 'graybeard-way-of-the-voice': ['unrelenting-force', 'cyclone'] },
+      },
+    });
+    const view = viewOf(c);
+    expect(view.voiceKeeper!.name).toBe('Master of the Way');
+    expect('problem' in shout(stateOf(c), view, 'cyclone', 2, true)).toBe(true);
+    const kept = ok(shout(stateOf(c), view, 'cyclone', 3, true));
+    expect(kept.state.powerUses[VOICE_KEY]).toBeUndefined();
+    expect(kept.state.powerUses[key('master-of-the-way')]).toBe(1);
+    const after = viewOf(c, [], kept.state);
+    expect(after.voiceKeeper).toBeNull();
+    expect('problem' in shout(kept.state, after, 'cyclone', 3, true)).toBe(true);
+    // Without it, the same shout locks the Voice.
+    expect(ok(shout(kept.state, after, 'cyclone', 3)).state.powerUses[VOICE_KEY]).toBe(3);
+  });
+
+  it('Dragon Aspect: releases a locked Voice, then every shout is back next turn', () => {
+    const c = tongue(19);
+    const locked = { ...stateOf(c), powerUses: { [VOICE_KEY]: 3 } };
+    const on = ok(useFeature(locked, viewOf(c, [], locked), key('dragon-aspect')));
+    expect(on.state.powerUses[VOICE_KEY]).toBe(4);
+    const ready = ok(markVoiceReady(on.state)).state;
+    const again = ok(shout(ready, viewOf(c, [], ready), 'fire-breath', 3));
+    expect(again.state.powerUses[VOICE_KEY]).toBe(4);
+    // Storm Call stays once per long rest.
+    const storm = ok(shout(ready, viewOf(c, [], ready), 'storm-call', 3));
+    const free = ok(markVoiceReady(storm.state)).state;
+    expect(viewOf(c, [], free).shouts.find((s) => s.shout.id === 'storm-call')!.problem).toBe(
+      'Used: again after a long rest',
+    );
   });
 });

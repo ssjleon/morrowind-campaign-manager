@@ -28,7 +28,7 @@ const TABS: TabDef[] = [
   selector: 'app-attributes-panel',
   imports: [Panel, RollButton, AmountControl, SavesList, TabBlock],
   template: `
-    <app-panel heading="Attributes">
+    <app-panel heading="Attributes" collapseKey="attributes">
       <app-tab-block
         #block
         prefix="attributes"

@@ -33,6 +33,10 @@ const SHARED_STYLES = `
     @include muted-small;
     min-width: 4.5rem;
   }
+  .mark.auto-fail {
+    min-width: 0;
+    color: $color-error-text;
+  }
   .legend {
     @include muted-small;
     margin: 0 0 $space-2;
@@ -95,6 +99,9 @@ const SHARED_STYLES = `
       @for (a of view().attributes; track a.id) {
         <li class="row">
           <span class="name">{{ a.name }}</span>
+          @if (a.saveAutoFail) {
+            <span class="mark auto-fail" [title]="a.saveAutoFail">auto-fail</span>
+          }
           <span class="mark">{{ a.saveProficient ? 'Proficient' : '' }}</span>
           <app-roll-button
             [text]="bonus(a.save)"
@@ -147,7 +154,7 @@ const SKILL_TABS: TabDef[] = SKILL_GROUPS.map(({ id, label }) => ({ id, label })
   selector: 'app-skills-panel',
   imports: [Panel, RollButton, TabBlock],
   template: `
-    <app-panel heading="Skills">
+    <app-panel heading="Skills" collapseKey="skills">
       <div class="passives">
         @for (p of view().passives; track p.name) {
           <div class="passive">

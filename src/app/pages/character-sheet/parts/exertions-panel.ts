@@ -16,7 +16,7 @@ import { RollButton } from './roll-button';
   selector: 'app-exertions-panel',
   imports: [Panel, RollButton],
   template: `
-    <app-panel heading="Exertions">
+    <app-panel heading="Exertions" collapseKey="exertions">
       <ul class="list">
         @for (e of view().exertions; track e.id) {
           <li class="row">

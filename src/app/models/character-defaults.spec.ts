@@ -13,6 +13,7 @@ describe('normalizeCharacter', () => {
       attributeDamage: {},
       effects: [],
       conditions: [],
+      addedDefenses: [],
       powerUses: {},
       notes: '',
       learnedIngredientEffects: {},
@@ -48,7 +49,17 @@ describe('normalizeCharacter', () => {
       knownSpells: [{ spellId: 'fireball', source: 'bought', pricePaid: 70 }],
       attributeDamage: { strength: 2 },
       effects: [{ id: 'e1', source: 'Potion', target: 'health', amount: 5 }],
-      conditions: ['prone'],
+      conditions: [{ id: 'prone', source: 'Trip', duration: null }],
+      addedDefenses: [
+        {
+          id: 'd1',
+          defense: 'weakness',
+          type: 'fire',
+          source: null,
+          duration: '10 rounds',
+          resistEffect: false,
+        },
+      ],
       powerUses: { 'race:Adrenaline Rush': 1 },
       notes: 'Owes Caius 20 gold',
       learnedIngredientEffects: { 'alit-hide': [0, 3] },
@@ -59,6 +70,16 @@ describe('normalizeCharacter', () => {
       rememberedLevels: {},
     };
     expect(normalizeCharacter(current)).toEqual(current);
+  });
+
+  it('turns conditions saved as plain ids into entries with a source and duration', () => {
+    const old = { status: 'active', knownSpells: [], conditions: ['prone', 'silenced'] };
+    expect(normalizeCharacter(old)).toMatchObject({
+      conditions: [
+        { id: 'prone', source: null, duration: null },
+        { id: 'silenced', source: null, duration: null },
+      ],
+    });
   });
 
   it('leaves drafts alone', () => {

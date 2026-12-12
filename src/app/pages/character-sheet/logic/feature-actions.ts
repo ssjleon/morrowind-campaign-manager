@@ -11,7 +11,9 @@ import { formatParts } from '../../../rules/roll-parts';
 import {
   shoutKey,
   VOICE_KEY,
+  VOICE_LOCKED,
   VOICE_TEXT,
+  VoiceState,
   voiceState,
   voiceStepped,
 } from '../../../rules/shouts';
@@ -202,19 +204,20 @@ function runResults(
         break;
       }
       case 'addCondition': {
-        if (!next.conditions.includes(r.condition)) {
-          next = { ...next, conditions: [...next.conditions, r.condition] };
+        if (!next.conditions.some((c) => c.id === r.condition)) {
+          const added = { id: r.condition, source: feature.name, duration: feature.duration };
+          next = { ...next, conditions: [...next.conditions, added] };
         }
         const name = view.conditionRules.find((c) => c.id === r.condition)?.name ?? r.condition;
         summary.push(`Condition: ${name}`);
         break;
       }
       case 'removeCondition': {
-        const removed = next.conditions.filter((c) => r.conditions.includes(c));
-        next = { ...next, conditions: next.conditions.filter((c) => !r.conditions.includes(c)) };
+        const removed = next.conditions.filter((c) => r.conditions.includes(c.id));
+        next = { ...next, conditions: next.conditions.filter((c) => !r.conditions.includes(c.id)) };
         summary.push(
           removed.length
-            ? `Ended: ${removed.map((c) => view.conditionRules.find((x) => x.id === c)?.name ?? c).join(', ')}`
+            ? `Ended: ${removed.map((c) => view.conditionRules.find((x) => x.id === c.id)?.name ?? c.id).join(', ')}`
             : 'No such condition on you',
         );
         break;
@@ -318,23 +321,9 @@ function runResults(
       case 'voiceStep': {
         const voice = voiceState(next.powerUses);
         const stepped = voiceStepped(voice);
-        if (stepped === null) {
-          return {
-            problem: voice
-              ? 'Your Voice is already ready at the start of your next turn'
-              : 'Your Voice is ready',
-          };
-        }
-        next = { ...next, powerUses: { ...next.powerUses, [VOICE_KEY]: stepped } };
+        if (stepped === null) return { problem: 'Your Voice is ready' };
+        next = { ...next, powerUses: withVoice(next.powerUses, stepped) };
         summary.push(`Voice: ${VOICE_TEXT[voice].toLowerCase()} → ${VOICE_TEXT[stepped].toLowerCase()}`);
-        break;
-      }
-      case 'voiceReady': {
-        if (!voiceState(next.powerUses)) return { problem: 'Your Voice is ready' };
-        const powerUses = { ...next.powerUses };
-        delete powerUses[VOICE_KEY];
-        next = { ...next, powerUses };
-        summary.push('Your Voice is ready again');
         break;
       }
       default:
@@ -346,6 +335,14 @@ function runResults(
     next = withPools(next, view, now, hitDiceSpent);
   }
   return { state: next, summary };
+}
+
+/** The powerUses with the Voice in this state (ready = no key). */
+function withVoice(powerUses: Record<string, number>, voice: VoiceState): Record<string, number> {
+  const next = { ...powerUses };
+  if (voice) next[VOICE_KEY] = voice;
+  else delete next[VOICE_KEY];
+  return next;
 }
 
 function usesText(feature: FeatureView, used: number): string {
@@ -397,6 +394,10 @@ export function useFeature(
       return { problem: 'Pick an attribute' };
     }
     next = { ...next, activeFeatures: { ...next.activeFeatures, [key]: input.choice ?? '' } };
+    // Dragon Aspect: a recovering (or locked) Voice is back at the start of the next turn.
+    if (feature.freesVoice && voiceState(next.powerUses)) {
+      next = { ...next, powerUses: withVoice(next.powerUses, 4) };
+    }
     // Fortify Health / Fatigue from the toggle raise the current value with the maximum
     // (as a Fortify effect does); a full character (resources null) stays full.
     if (next.resources) {
@@ -575,7 +576,7 @@ export function useFollowUp(
 
 /**
  * Shouts (Classes, "Shout rules"): with 1-3 words, up to what the character can speak. The
- * Voice then recovers (`shout:voice` = the words); a once-per-long-rest shout is counted.
+ * Voice then recovers (`shout:voice`); a once-per-long-rest shout is counted.
  * The summary has the effect for the words and the Voice DC; damage dice are rolled from the
  * result.
  */
@@ -584,22 +585,31 @@ export function shout(
   view: SheetView,
   shoutId: string,
   words: 1 | 2 | 3,
+  /** Master of the Way: the Voice stays ready after these three words (spends its use). */
+  keepVoice = false,
 ): FeatureResultAction {
   const found = view.shouts.find((s) => s.shout.id === shoutId);
   if (!found) return { problem: 'You don’t know that shout' };
   if (found.problem) return { problem: found.problem };
   const option = found.options.find((o) => o.words === words);
   if (!option) return { problem: `You can speak up to ${view.levels.shoutWords} words` };
-  const powerUses = {
-    ...state.powerUses,
-    [VOICE_KEY]: words,
-    ...(found.oncePerLongRest ? { [shoutKey(shoutId)]: 1 } : {}),
-  };
+  const keeper = keepVoice ? view.voiceKeeper : null;
+  if (keepVoice && words !== 3) return { problem: 'Only a three-word shout' };
+  if (keepVoice && !keeper) return { problem: 'Used up until your next long rest' };
+  const voice = keeper ? 0 : option.voice;
+  const powerUses = withVoice(
+    {
+      ...state.powerUses,
+      ...(found.oncePerLongRest ? { [shoutKey(shoutId)]: 1 } : {}),
+      ...(keeper ? { [keeper.key]: (state.powerUses[keeper.key] ?? 0) + 1 } : {}),
+    },
+    voice,
+  );
   const spoken = found.shout.words.split(' (')[0].split(' ').slice(0, words).join(' ');
   const summary = [
     option.text,
     ...(found.dc ? [`${found.dc.label} ${found.dc.value}`] : []),
-    `Voice: ${VOICE_TEXT[words].toLowerCase()}`,
+    `Voice: ${VOICE_TEXT[voice].toLowerCase()}${keeper ? ` (${keeper.name})` : ''}`,
   ];
   return {
     state: { ...state, powerUses },
@@ -613,10 +623,10 @@ export function shout(
 
 /** The player marks the Voice ready again (its turns or rounds have passed). */
 export function markVoiceReady(state: SheetState): ActionResult {
-  if (!voiceState(state.powerUses)) return { problem: 'Your Voice is ready' };
-  const powerUses = { ...state.powerUses };
-  delete powerUses[VOICE_KEY];
-  return { state: { ...state, powerUses }, log: line('Voice ready again') };
+  const voice = voiceState(state.powerUses);
+  if (!voice) return { problem: 'Your Voice is ready' };
+  if (voice === 3) return { problem: VOICE_LOCKED };
+  return { state: { ...state, powerUses: withVoice(state.powerUses, 0) }, log: line('Voice ready again') };
 }
 
 /**

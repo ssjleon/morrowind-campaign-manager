@@ -4,8 +4,6 @@ import {
   ActiveFeature,
   appliedModifiers,
   byLevel,
-  damageTaken,
-  Defense,
   featureUses,
   FeatureConditions,
   spellCostParts,
@@ -192,42 +190,5 @@ describe('appliedModifiers', () => {
     expect(appliedModifiers([training], {}, conditions)).toHaveLength(1);
     expect(appliedModifiers([training], {}, { ...conditions, wearingArmor: false })).toEqual([]);
     expect(appliedModifiers([training], {}, null)).toEqual([]);
-  });
-});
-
-describe('damageTaken', () => {
-  const fire = (defense: Defense['defense'], source = 'Dark Elf'): Defense => ({
-    defense,
-    to: 'fire',
-    source,
-  });
-
-  it('applies nothing without a damage type', () => {
-    expect(damageTaken(10, null, [fire('immunity')]).amount).toBe(10);
-  });
-
-  it('immunity 0, resistance half rounded down, weakness x2', () => {
-    expect(damageTaken(9, 'fire', [fire('immunity')]).amount).toBe(0);
-    expect(damageTaken(9, 'fire', [fire('resistance')]).amount).toBe(4);
-    expect(damageTaken(9, 'fire', [fire('weakness')]).amount).toBe(18);
-    expect(damageTaken(9, 'frost', [fire('resistance')]).amount).toBe(9);
-  });
-
-  it('two weaknesses are a critical weakness (x3); weakness and resistance cancel', () => {
-    expect(damageTaken(5, 'fire', [fire('weakness', 'A'), fire('weakness', 'B')]).amount).toBe(15);
-    expect(damageTaken(5, 'fire', [fire('criticalWeakness')]).amount).toBe(15);
-    expect(damageTaken(5, 'fire', [fire('weakness'), fire('resistance')]).amount).toBe(5);
-  });
-
-  it('explains each step', () => {
-    expect(damageTaken(9, 'fire', [fire('resistance')]).parts).toEqual([
-      'Resistance to fire (Dark Elf): half, rounded down',
-    ]);
-  });
-
-  it('Trollkin adds half the level to fire damage and nullifies a fire resistance', () => {
-    const trollkin = { value: 3, label: 'Trollkin' };
-    expect(damageTaken(8, 'fire', [], trollkin).amount).toBe(11);
-    expect(damageTaken(8, 'fire', [fire('resistance')], trollkin).amount).toBe(8);
   });
 });

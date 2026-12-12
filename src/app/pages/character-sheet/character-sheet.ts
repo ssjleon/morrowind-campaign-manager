@@ -17,7 +17,8 @@ import { Panel } from '../../shared/panel/panel';
 import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
-import { ConditionsPanel } from './parts/conditions-panel';
+import { AfflictionStrip } from './parts/affliction-strip';
+import { AfflictionsPanel } from './parts/afflictions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab, PowersPanel } from './parts/features-notes';
 import { FeatureRunner } from './feature-runner';
@@ -85,7 +86,8 @@ const PHONE_TABS: TabDef[] = [
     ProficienciesPanel,
     ResourcesPanel,
     EffectsPanel,
-    ConditionsPanel,
+    AfflictionsPanel,
+    AfflictionStrip,
     AttacksPanel,
     ExertionsPanel,
     SpellsTab,

@@ -28,7 +28,7 @@ import { nameProblem } from '../../../rules/enchanting';
 import { coatAction, coatProblem, coatWeapon, withoutPoison } from '../../../rules/poisons';
 import { spendStrike, Strike } from '../../../rules/strikes';
 import { hasSave, OverchargeChoice, overchargeText } from '../../../rules/overcharge';
-import { InventoryCommit, InventoryResult, takeFrom } from './armory-actions';
+import { countedName, countProblem, InventoryCommit, InventoryResult, takeFrom } from './armory-actions';
 
 type Docs = readonly WithId<InventoryItem>[];
 
@@ -49,7 +49,7 @@ function merged(
 // ---------------------------------------------------------------- eating
 
 /**
- * Eating an ingredient (a bonus action): one goes, its first effect works at Bargain
+ * Eating an ingredient (a bonus action each): `count` go, its first effect works at Bargain
  * strength (the player applies it) and is learned.
  */
 export function eatIngredient(
@@ -58,21 +58,24 @@ export function eatIngredient(
   learned: LearnedEffects,
   table: PotionTable,
   characterName: string,
+  count = 1,
 ): { result: InventoryResult; effect: PotionEffect | null } {
   const first = entry.ingredientEffects?.[0];
   if (!first) return { result: { problem: `${entry.name} isn't an ingredient` }, effect: null };
   if (!docs.some((d) => d.quantity > 0)) {
     return { result: { problem: `No ${entry.name} left` }, effect: null };
   }
+  const problem = countProblem('Eat', docs, count);
+  if (problem) return { result: { problem }, effect: null };
   const effect = eatenEffect(first, table);
   return {
     effect,
     result: {
       commit: {
-        ...takeFrom(docs, 1),
+        ...takeFrom(docs, count),
         learned: learnByEating(learned, entry.id),
         log: itemLine(
-          `${characterName} ate ${entry.name}: ${first} (Bargain)`,
+          `${characterName} ate ${countedName(count, entry.name)}: ${first} (Bargain)`,
           potionEffectText(effect),
         ),
       },

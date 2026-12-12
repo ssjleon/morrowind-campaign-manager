@@ -1,5 +1,5 @@
 import rulesJson from '../../../public/data/rules.json';
-import { CONDITION_IDS, RulesData } from '../models';
+import { CONDITION_IDS, ConditionId, RulesData } from '../models';
 import {
   actProblem,
   activeConditions,
@@ -19,26 +19,29 @@ describe('conditions data', () => {
   });
 });
 
+const added = (id: ConditionId) => ({ id, source: null, duration: null });
+const none = { from: null, duration: null };
+
 describe('activeConditions', () => {
   it('lists the added ones in the book order', () => {
-    expect(activeConditions(['silenced', 'blinded'], full)).toEqual([
-      { id: 'blinded', source: 'player' },
-      { id: 'silenced', source: 'player' },
+    expect(activeConditions([added('silenced'), { id: 'blinded', source: 'Blind spell', duration: '1 turn' }], full)).toEqual([
+      { id: 'blinded', source: 'player', from: 'Blind spell', duration: '1 turn' },
+      { id: 'silenced', source: 'player', ...none },
     ]);
   });
 
   it('adds Collapsed and Prone at Fatigue 0', () => {
     expect(activeConditions([], { health: 10, fatigue: 0 })).toEqual([
-      { id: 'collapsed', source: 'fatigue' },
-      { id: 'prone', source: 'fatigue' },
+      { id: 'collapsed', source: 'fatigue', ...none },
+      { id: 'prone', source: 'fatigue', ...none },
     ]);
   });
 
   it('adds Unconscious, Paralyzed and Prone at Health 0, once each', () => {
-    expect(activeConditions(['prone'], { health: 0, fatigue: 10 })).toEqual([
-      { id: 'paralyzed', source: 'health' },
-      { id: 'prone', source: 'health' },
-      { id: 'unconscious', source: 'health' },
+    expect(activeConditions([added('prone')], { health: 0, fatigue: 10 })).toEqual([
+      { id: 'paralyzed', source: 'health', ...none },
+      { id: 'prone', source: 'health', ...none },
+      { id: 'unconscious', source: 'health', ...none },
     ]);
   });
 });

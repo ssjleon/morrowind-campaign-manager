@@ -12,13 +12,16 @@
  * - Advantage and disadvantage aren't rolled (players roll again and read the log), so the
  *   sheet only reminds: notes on attack rolls and checks.
  */
-import { AttributeId, CONDITION_IDS, ConditionId, ConditionRule } from '../models';
+import { AddedCondition, AttributeId, CONDITION_IDS, ConditionId, ConditionRule } from '../models';
 
 export type ConditionSource = 'player' | 'fatigue' | 'health';
 
 export interface ActiveCondition {
   id: ConditionId;
   source: ConditionSource;
+  /** What the player typed when adding it; null for automatic ones. */
+  from: string | null;
+  duration: string | null;
 }
 
 /** Conditions the player can't add by hand: they follow from Fatigue / Health 0. */
@@ -30,17 +33,18 @@ const FROM_HEALTH: ConditionId[] = ['unconscious', 'paralyzed', 'prone'];
  * with its cause, even when the player added it too.
  */
 export function activeConditions(
-  added: readonly ConditionId[],
+  added: readonly AddedCondition[],
   pools: { health: number; fatigue: number },
 ): ActiveCondition[] {
   const source = new Map<ConditionId, ConditionSource>();
-  for (const id of added) source.set(id, 'player');
+  for (const { id } of added) source.set(id, 'player');
   if (pools.fatigue <= 0) for (const id of FROM_FATIGUE) source.set(id, 'fatigue');
   if (pools.health <= 0) for (const id of FROM_HEALTH) source.set(id, 'health');
-  return CONDITION_IDS.filter((id) => source.has(id)).map((id) => ({
-    id,
-    source: source.get(id)!,
-  }));
+  return CONDITION_IDS.filter((id) => source.has(id)).map((id) => {
+    const by = source.get(id)!;
+    const own = by === 'player' ? added.find((c) => c.id === id) : undefined;
+    return { id, source: by, from: own?.source ?? null, duration: own?.duration ?? null };
+  });
 }
 
 /** In this order, the first one found names the reason. */

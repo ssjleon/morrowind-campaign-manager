@@ -10,6 +10,7 @@ import {
   longRestCharges,
   readScroll,
   recharge,
+  sell,
   takeFrom,
   useCharge,
   useItem,
@@ -114,8 +115,44 @@ describe('takeFrom / drop / useItem', () => {
     const doc = item('bargain-restore-health', { quantity: 3 });
     const commit = commitOf(drop('Bargain Restore Health', [doc], 2));
     expect(commit.update).toEqual([{ id: doc.id, change: { quantity: 1 } }]);
-    expect(commit.log.text).toBe('Dropped 2 × Bargain Restore Health');
+    expect(commit.log.text).toBe('Dropped 2× Bargain Restore Health');
     expect(problemOf(drop('Bargain Restore Health', [doc], 4))).toBe('Drop between 1 and 3');
+  });
+
+  it('drinks three at once across two documents: one journal line', () => {
+    const small = item('bargain-restore-health', { quantity: 1 });
+    const big = item('bargain-restore-health', { quantity: 2 });
+    const potion = get('bargain-restore-health');
+    const commit = commitOf(useItem(potion, [small, big], 'Manami', 3));
+    expect(commit.remove).toEqual([big.id, small.id]);
+    expect(commit.log.text).toBe('Manami drank 3× Bargain Restore Health');
+    expect(problemOf(useItem(potion, [small, big], 'Manami', 4))).toContain('between 1 and 3');
+    expect(problemOf(useItem(potion, [small, big], 'Manami', 0))).toContain('between 1 and 3');
+    expect(problemOf(useItem(potion, [small, big], 'Manami', 1.5))).toContain('between 1 and 3');
+  });
+
+  it('sells some of a stack: half price, the gold and the log line in one commit', () => {
+    const doc = item('bargain-restore-health', { quantity: 4 });
+    const input = {
+      entry: get('bargain-restore-health'),
+      docs: [doc],
+      price: 5,
+      count: 3,
+      gold: 10,
+      characterName: 'Manami',
+      bonus: null,
+    };
+    const commit = commitOf(sell(input));
+    expect(commit.gold).toBe(17);
+    expect(commit.update).toEqual([{ id: doc.id, change: { quantity: 1 } }]);
+    expect(commit.log.text).toBe('Manami sold 3× Bargain Restore Health (7 gold)');
+    const bonus = { percent: 10, label: "Trader's Eye" };
+    expect(commitOf(sell({ ...input, bonus })).log.text).toContain("8 gold, Trader's Eye +10%");
+    expect(problemOf(sell({ ...input, count: 5 }))).toBe('Sell between 1 and 4');
+    expect(problemOf(sell({ ...input, price: null }))).toContain('has no price');
+    expect(problemOf(sell({ ...input, price: 1, count: 1 }))).toContain('less than 1 gold');
+    const worn = item('bargain-restore-health', { equipped: true });
+    expect(problemOf(sell({ ...input, docs: [worn], count: 1 }))).toBe('Unequip it first');
   });
 
   it('drinks a potion: one goes, logged with its effect', () => {

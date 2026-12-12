@@ -3,6 +3,7 @@
  * current shape, so the rest of the app only ever sees `Character`:
  * - `knownSpellIds: string[]` (before the character sheet) becomes `knownSpells`, all
  *   counted as starting spells (only starting spells could be known then).
+ * - `conditions: ConditionId[]` becomes objects with a source and a duration.
  * - Missing play-state fields get their defaults.
  * - `subclassId`, `bardTales`, `attributeScoreImprovements` and `healthRolls` (before
  *   levelling, always empty: nobody could level) are dropped; `levelHistory` and
@@ -11,7 +12,7 @@
  * The next save writes the new shape (and removes `knownSpellIds`), see SheetStore; the
  * first level change removes the four old level fields (CharacterBackend.saveLevel).
  */
-import { KnownSpell, PlayState } from './character.model';
+import { AddedCondition, KnownSpell, PlayState } from './character.model';
 
 /** A new character's play state: no damage, no effects or conditions, no powers used, no notes. */
 export function defaultPlayState(): PlayState {
@@ -19,6 +20,7 @@ export function defaultPlayState(): PlayState {
     attributeDamage: {},
     effects: [],
     conditions: [],
+    addedDefenses: [],
     powerUses: {},
     notes: '',
     learnedIngredientEffects: {},
@@ -26,6 +28,16 @@ export function defaultPlayState(): PlayState {
     activeFeatures: {},
     tempHealth: 0,
   };
+}
+
+/** Conditions used to be saved as plain ids, without source and duration. */
+function addedConditions(saved: unknown): AddedCondition[] {
+  if (!Array.isArray(saved)) return [];
+  return (saved as (string | AddedCondition)[]).map((c) =>
+    typeof c === 'string'
+      ? { id: c as AddedCondition['id'], source: null, duration: null }
+      : c,
+  );
 }
 
 /**
@@ -53,7 +65,8 @@ export function normalizeCharacter<T extends Record<string, unknown>>(data: T): 
     knownSpells,
     attributeDamage: rest['attributeDamage'] ?? defaults.attributeDamage,
     effects: rest['effects'] ?? defaults.effects,
-    conditions: rest['conditions'] ?? defaults.conditions,
+    conditions: addedConditions(rest['conditions']),
+    addedDefenses: rest['addedDefenses'] ?? defaults.addedDefenses,
     powerUses: rest['powerUses'] ?? defaults.powerUses,
     notes: rest['notes'] ?? defaults.notes,
     learnedIngredientEffects: rest['learnedIngredientEffects'] ?? defaults.learnedIngredientEffects,

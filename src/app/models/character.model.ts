@@ -106,6 +106,31 @@ export interface FortifyEffect {
 }
 
 /**
+ * A condition the player has added, with where it comes from and how long it lasts. Both are
+ * labels only: the player removes it when it is over.
+ */
+export interface AddedCondition {
+  id: ConditionId;
+  /** e.g. "Paralyze poison". */
+  source: string | null;
+  /** e.g. "10 rounds". Never counted. */
+  duration: string | null;
+}
+
+/** A weakness, resistance or immunity the player has added (a spell, a potion, a curse). */
+export interface AddedDefense {
+  /** Unique within the character, made by the app. */
+  id: string;
+  defense: 'weakness' | 'resistance' | 'immunity';
+  /** A damage type (rules/defenses.ts DAMAGE_TYPES). */
+  type: string;
+  source: string | null;
+  duration: string | null;
+  /** A resistance from a Resist X spell or potion: immunity when already resistant. */
+  resistEffect: boolean;
+}
+
+/**
  * The play state saved on the character (besides `resources` and `gold`). Older documents
  * may lack it; normalizeCharacter() fills in the defaults.
  */
@@ -114,7 +139,9 @@ export interface PlayState {
   attributeDamage: Partial<Record<AttributeId, number>>;
   effects: FortifyEffect[];
   /** Conditions the player has added (Basic Rules, Conditions); the automatic ones aren't saved. */
-  conditions: ConditionId[];
+  conditions: AddedCondition[];
+  /** Weaknesses, resistances and immunities the player has added. */
+  addedDefenses: AddedDefense[];
   /**
    * Uses spent of limited powers and features, by key: "feature:<feature id>" (class,
    * specialty, tale), "race:<trait name>", "birthsign:<feature name>" (rules/features.ts).

@@ -51,7 +51,10 @@ rules_version = '2';
 //     can't look inside list items.
 //   - resources: null (= full) or map of health, magicka, fatigue, hitDiceSpent
 //   - attributeDamage: map with attribute ids as keys, ints 0-30
-//   - effects: list <= 50 (Fortify effects), conditions: list <= 13 (condition ids),
+//   - effects: list <= 50 (Fortify effects), conditions: list <= 13 ({ id, source,
+//     duration }; older documents: plain ids), addedDefenses: list <= 20 (weaknesses,
+//     resistances and immunities the player added: { id, defense, type, source, duration,
+//     resistEffect }),
 //     powerUses: map <= 40 keys, notes: string <= 10000
 //   - learnedIngredientEffects: map <= 100 keys (ingredient id -> learned effect indices)
 //   - weaponPoisons: map <= 20 keys (weapon inventory id -> { name, effects, dc })
@@ -59,8 +62,8 @@ rules_version = '2';
 //     picked when turning it on, or ''), tempHealth: int 0-1000 (temporary Health)
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
-//   conditions, powerUses, notes, knownSpells, learnedIngredientEffects, weaponPoisons,
-//   activeFeatures, tempHealth)
+//   conditions, addedDefenses, powerUses, notes, knownSpells, learnedIngredientEffects,
+//   weaponPoisons, activeFeatures, tempHealth)
 //   and the level (level, levelHistory, rememberedLevels) change; the creation choices
 //   stay as they are. A level change is one batch: the character and a 'level' log entry.
 //   Older active documents may still hold knownSpellIds and no play state; the app
@@ -373,7 +376,7 @@ service cloud.firestore {
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
           'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures', 'tempHealth',
-          'createdAt', 'updatedAt'])
+          'addedDefenses', 'createdAt', 'updatedAt'])
         && data.keys().hasAll([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'level',
@@ -381,11 +384,12 @@ service cloud.firestore {
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'powerUses', 'notes',
           'createdAt', 'updatedAt'])
-        // conditions, learnedIngredientEffects and weaponPoisons came later: an app loaded
-        // before them finishes without the fields.
+        // conditions, learnedIngredientEffects, weaponPoisons and addedDefenses came later:
+        // an app loaded before them finishes without the fields.
         && data.get('conditions', []) == []
         && data.get('learnedIngredientEffects', {}) == {}
         && data.get('weaponPoisons', {}) == {}
+        && data.get('addedDefenses', []) == []
         // activeFeatures and tempHealth came with the feature engine.
         && data.get('activeFeatures', {}) == {}
         && data.get('tempHealth', 0) == 0
@@ -425,7 +429,7 @@ service cloud.firestore {
       return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
                               'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures',
-                              'tempHealth', 'updatedAt',
+                              'tempHealth', 'addedDefenses', 'updatedAt',
                               'level', 'levelHistory', 'rememberedLevels',
                               'subclassId', 'bardTales', 'attributeScoreImprovements',
                               'healthRolls'])
@@ -444,6 +448,7 @@ service cloud.firestore {
         && (!('attributeDamage' in changed) || isValidAttributeDamage(after.attributeDamage))
         && (!('effects' in changed) || isListUpTo(after.effects, 50))
         && (!('conditions' in changed) || isListUpTo(after.conditions, 13))
+        && (!('addedDefenses' in changed) || isListUpTo(after.addedDefenses, 20))
         && (!('powerUses' in changed) || (after.powerUses is map && after.powerUses.size() <= 40))
         && (!('notes' in changed) || isShortString(after.notes, 10000))
         && (!('knownSpells' in changed) || isListUpTo(after.knownSpells, 200))

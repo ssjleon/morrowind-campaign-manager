@@ -163,6 +163,7 @@ export type PlayStateToSave = Pick<
   | 'attributeDamage'
   | 'effects'
   | 'conditions'
+  | 'addedDefenses'
   | 'powerUses'
   | 'notes'
   | 'learnedIngredientEffects'

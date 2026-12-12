@@ -6,6 +6,7 @@ import { magickaToFill } from '../logic/armory-actions';
 import { InventoryRow } from '../logic/items';
 import { SheetStore } from '../sheet-store';
 import { IngredientEffects } from './ingredient-effects';
+import { QuantityDialogService, QuantityRequest } from './quantity-dialog';
 import { RollButton } from './roll-button';
 import { RollResultDialogService } from './roll-result-dialog';
 import { ScrollDetails } from './scroll-details';
@@ -21,7 +22,8 @@ let nextId = 0;
 
 /**
  * One inventory line with what can be done to it: equip, use (potions, poisons,
- * ingredients), read (scrolls), spend an enchantment use, fill or use a soul gem, drop.
+ * ingredients), read (scrolls), spend an enchantment use, fill or use a soul gem, sell, drop.
+ * Drink, Eat, Sell and Drop ask how many when the row is a stack.
  * Equipped enchanted items show their enchantment and uses; the player applies the
  * effects themselves (e.g. with Fortify or Restore).
  */
@@ -187,15 +189,20 @@ let nextId = 0;
           />
         }
       }
-      <button type="button" class="small" [disabled]="busy()" (click)="drop(1)">
-        {{ row().quantity > 1 ? 'Drop 1' : 'Drop'
-        }}<span class="visually-hidden"> {{ row().name }}</span>
+      <button
+        type="button"
+        class="small"
+        [class.blocked]="!!sellBlocked()"
+        [attr.aria-disabled]="sellBlocked() ? 'true' : null"
+        [attr.title]="sellBlocked()"
+        [disabled]="busy()"
+        (click)="sell()"
+      >
+        Sell<span class="visually-hidden"> {{ row().name }}</span>
       </button>
-      @if (row().quantity > 1) {
-        <button type="button" class="small" [disabled]="busy()" (click)="drop(row().quantity)">
-          Drop all<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
-      }
+      <button type="button" class="small" [disabled]="busy()" (click)="drop()">
+        Drop<span class="visually-hidden"> {{ row().name }}</span>
+      </button>
     </div>
     @if (filling()) {
       <form class="fill" (submit)="$event.preventDefault(); fill()">
@@ -307,6 +314,10 @@ let nextId = 0;
     .small {
       @include small-button;
     }
+    .blocked {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
     .field-error {
       flex-basis: 100%;
       margin: 0;
@@ -319,6 +330,7 @@ export class InventoryItemRow {
   private readonly store = inject(SheetStore);
   private readonly actions = inject(InventoryActions);
   private readonly confirm = inject(ConfirmService);
+  private readonly quantity = inject(QuantityDialogService);
   private readonly resultDialog = inject(RollResultDialogService);
 
   protected readonly busy = signal(false);
@@ -392,8 +404,22 @@ export class InventoryItemRow {
       return problem;
     });
   }
-  protected readonly drink = () => this.actions.drink(this.row());
-  protected readonly eat = () => this.actions.eat(this.row());
+  protected readonly drink = async () => {
+    const row = this.row();
+    const count = await this.howMany({ title: `Drink ${row.name}`, confirmLabel: 'Drink' });
+    return count === null ? null : this.actions.drink(row, count);
+  };
+  protected readonly eat = async () => {
+    const row = this.row();
+    const count = await this.howMany({ title: `Eat ${row.name}`, confirmLabel: 'Eat' });
+    return count === null ? null : this.actions.eat(row, count);
+  };
+
+  /** How many of the stack (null when cancelled); a single item isn't asked about. */
+  private async howMany(request: Omit<QuantityRequest, 'max'>): Promise<number | null> {
+    const max = this.row().quantity;
+    return max > 1 ? this.quantity.pick({ ...request, max }) : 1;
+  }
   protected readonly coat = () => this.actions.coat(this.row());
 
   /** A scroll is being read (one at a time, so a double click can't read two). */
@@ -464,14 +490,46 @@ export class InventoryItemRow {
     });
   }
 
-  protected async drop(count: number): Promise<void> {
+  protected async drop(): Promise<void> {
     const row = this.row();
-    const what = count > 1 ? `${count} × ${row.name}` : row.name;
-    const ok = await this.confirm.ask({
-      title: `Drop ${what}?`,
-      message: 'Dropped items are gone from your inventory.',
-      confirmLabel: 'Drop',
-    });
-    if (ok) await this.run(() => this.actions.drop(row, count));
+    const message = 'Dropped items are gone from your inventory.';
+    const count =
+      row.quantity > 1
+        ? await this.howMany({ title: `Drop ${row.name}`, confirmLabel: 'Drop', hint: message })
+        : (await this.confirm.ask({ title: `Drop ${row.name}?`, message, confirmLabel: 'Drop' }))
+          ? 1
+          : null;
+    if (count !== null) await this.run(() => this.actions.drop(row, count));
+  }
+
+  protected readonly sellBlocked = computed(() => this.actions.sellBlocked(this.row()));
+
+  /** Sells some of the row for gold; a single item asks with its price. */
+  protected async sell(): Promise<void> {
+    const row = this.row();
+    const blocked = this.sellBlocked();
+    if (blocked) return this.problem.set(`Can't sell it: ${blocked}`);
+    const value = (count: number) => this.actions.sellValue(row, count);
+    if (row.quantity === 1 && value(1) < 1) {
+      return this.problem.set("Can't sell it: worth less than 1 gold");
+    }
+    const count =
+      row.quantity > 1
+        ? await this.howMany({
+            title: `Sell ${row.name}`,
+            confirmLabel: 'Sell',
+            result: (n) =>
+              value(n) < 1
+                ? { text: 'Worth less than 1 gold: sell more at once', problem: true }
+                : { text: `You get ${value(n)} gold` },
+          })
+        : (await this.confirm.ask({
+              title: `Sell ${row.name}?`,
+              message: `You get ${value(1)} gold.`,
+              confirmLabel: 'Sell',
+            }))
+          ? 1
+          : null;
+    if (count !== null) await this.run(() => this.actions.sell(row, count));
   }
 }

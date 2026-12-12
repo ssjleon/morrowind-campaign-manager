@@ -1,5 +1,5 @@
 import { levelMagicka } from '../../../rules/magicka';
-import { FortifyEffect } from '../../../models';
+import { ConditionId, FortifyEffect } from '../../../models';
 import { deriveSheet } from './derive';
 import {
   fullCatalog,
@@ -22,6 +22,8 @@ const effect = (target: FortifyEffect['target'], amount: number): FortifyEffect 
   target,
   amount,
 });
+
+const added = (id: ConditionId) => ({ id, source: null, duration: null });
 
 describe('deriveSheet', () => {
   describe('a new High Elf Mage', () => {
@@ -303,7 +305,7 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
 
   it('lists conditions and blocks acting while Stunned; Str and Agi saves fail', () => {
     const mage = testCharacter();
-    const view = deriveSheet(mage, { ...stateOf(mage), conditions: ['stunned'] }, [], sheetData);
+    const view = deriveSheet(mage, { ...stateOf(mage), conditions: [added('stunned')] }, [], sheetData);
     expect(view.conditions).toEqual([
       expect.objectContaining({ id: 'stunned', name: 'Stunned', source: 'player' }),
     ]);
@@ -316,7 +318,7 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
 
   it('Silenced stops casting but not acting', () => {
     const mage = testCharacter();
-    const view = deriveSheet(mage, { ...stateOf(mage), conditions: ['silenced'] }, [], sheetData);
+    const view = deriveSheet(mage, { ...stateOf(mage), conditions: [added('silenced')] }, [], sheetData);
     expect(view.actProblem).toBeNull();
     expect(view.spells[0].castProblem).toBe("Silenced: you can't cast spells");
   });

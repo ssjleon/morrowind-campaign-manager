@@ -4,6 +4,7 @@ import {
   shoutDice,
   shoutText,
   VOICE_KEY,
+  voiceAfterShout,
   voiceState,
   voiceStepped,
 } from './shouts';
@@ -19,11 +20,19 @@ describe('shouts', () => {
     expect(voiceState({ [VOICE_KEY]: 7 })).toBe(0);
   });
 
-  it("Kynareth's Breath: 3 words -> 1d4 rounds -> next turn; nothing faster", () => {
+  it("Kynareth's Breath: 3 words -> 1d4 rounds; anything shorter is ready at once", () => {
     expect(voiceStepped(3)).toBe(2);
-    expect(voiceStepped(2)).toBe(1);
-    expect(voiceStepped(1)).toBeNull();
+    expect(voiceStepped(2)).toBe(0);
+    expect(voiceStepped(1)).toBe(0);
+    expect(voiceStepped(4)).toBe(0);
     expect(voiceStepped(0)).toBeNull();
+  });
+
+  it('three words lock the Voice, except with Dragon Aspect on or Throw Voice', () => {
+    const fire = byId('fire-breath');
+    expect([1, 2, 3].map((w) => voiceAfterShout(fire, w as 1 | 2 | 3, false))).toEqual([1, 2, 3]);
+    expect(voiceAfterShout(fire, 3, true)).toBe(4);
+    expect(voiceAfterShout(byId('throw-voice'), 3, false)).toBe(4);
   });
 
   it('finds the dice of each word count (Fire Breath 2d6 / 4d6 / 8d6)', () => {

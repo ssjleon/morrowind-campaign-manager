@@ -56,6 +56,8 @@ interface EnchantmentBase {
    * when nothing is rolled or the dice are a chance (a d10 to reflect) or a distance.
    */
   usedDice?: UsedDice[];
+  /** Constant only: the damage defenses the text gives while worn (rules/defenses.ts). */
+  defenses?: { defense: 'immunity' | 'resistance' | 'weakness'; to: string }[];
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

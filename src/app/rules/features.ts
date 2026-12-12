@@ -28,6 +28,7 @@ import {
   Weapon,
   WeaponFilter,
 } from '../models';
+import { Defense } from './defenses';
 import { LevelState } from './levels';
 
 export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign';
@@ -579,27 +580,6 @@ export function checkBonuses(
     .map((a) => ({ label: a.feature.name, value: a.modifier.value }));
 }
 
-export const DAMAGE_TYPES = ['physical', 'fire', 'frost', 'shock', 'poison', 'magic'] as const;
-export type DamageType = (typeof DAMAGE_TYPES)[number];
-
-/** A defense against a damage type, with where it comes from. */
-export interface Defense {
-  defense: 'immunity' | 'resistance' | 'weakness' | 'criticalWeakness';
-  to: string;
-  source: string;
-}
-
-/**
- * Which damage type a defense's `to` text covers ("magicka (non-elemental)" and "poison
- * spells" count as magic and poison; "common disease" is not a damage type).
- */
-export function defenseDamageType(to: string): DamageType | null {
-  const t = to.toLowerCase();
-  if (t.startsWith('magic')) return 'magic';
-  if (t.startsWith('poison')) return 'poison';
-  return (DAMAGE_TYPES as readonly string[]).includes(t) ? (t as DamageType) : null;
-}
-
 /** Feature defenses (Battle Fury: resistance to physical damage). */
 export function featureDefenses(applied: readonly AppliedModifier[]): Defense[] {
   return ofType(applied, 'defense').map((a) => ({
@@ -607,70 +587,6 @@ export function featureDefenses(applied: readonly AppliedModifier[]): Defense[] 
     to: a.modifier.to,
     source: a.feature.name,
   }));
-}
-
-export interface DamageTaken {
-  amount: number;
-  /** "Resistance to fire (Ashborn): half, rounded down"... */
-  parts: string[];
-}
-
-/**
- * Damage after defenses against its type (Basic Rules, Immunities, Resistances and
- * Weaknesses): immunity takes none, resistance half (round down), weakness double, a
- * critical weakness triple (two weaknesses to the same type, e.g. a High Elf born under The
- * Apprentice: "a critical weakness if you already had a weakness"). A weakness and a
- * resistance cancel out. `trollkin` (The Lord: fire damage + half your level) nullifies a
- * resistance instead of adding, and adds after a weakness ("stacks").
- */
-export function damageTaken(
-  amount: number,
-  type: DamageType | null,
-  defenses: readonly Defense[],
-  trollkin: { value: number; label: string } | null = null,
-): DamageTaken {
-  if (!type) return { amount, parts: [] };
-  const relevant = defenses.filter((d) => defenseDamageType(d.to) === type);
-  const describe = (d: Defense) =>
-    `${{ immunity: 'Immunity', resistance: 'Resistance', weakness: 'Weakness', criticalWeakness: 'Critical weakness' }[d.defense]} to ${type} (${d.source})`;
-  const immune = relevant.find((d) => d.defense === 'immunity');
-  if (immune) return { amount: 0, parts: [`${describe(immune)}: no damage`] };
-  const resist = relevant.find((d) => d.defense === 'resistance');
-  const weaknesses = relevant.filter((d) => d.defense === 'weakness');
-  const critical =
-    relevant.find((d) => d.defense === 'criticalWeakness') ??
-    (weaknesses.length >= 2
-      ? {
-          defense: 'criticalWeakness' as const,
-          to: type,
-          source: weaknesses.map((w) => w.source).join(' + '),
-        }
-      : undefined);
-  const weak = weaknesses[0];
-  const extra = trollkin && trollkin.value > 0 ? trollkin : null;
-  const parts: string[] = [];
-  let result = amount;
-  if (resist && extra) {
-    parts.push(`${describe(resist)}: nullified by ${extra.label}`);
-    return { amount, parts };
-  }
-  if (critical && !resist) {
-    result = amount * 3;
-    parts.push(`${describe(critical)}: ×3`);
-  } else if (weak && resist) {
-    parts.push(`${describe(resist)} and ${describe(weak)} cancel out`);
-  } else if (resist) {
-    result = Math.floor(amount / 2);
-    parts.push(`${describe(resist)}: half, rounded down`);
-  } else if (weak) {
-    result = amount * 2;
-    parts.push(`${describe(weak)}: ×2`);
-  }
-  if (extra) {
-    result += extra.value;
-    parts.push(`${extra.label}: +${extra.value}`);
-  }
-  return { amount: result, parts };
 }
 
 /** Modifier types the sheet applies (later batches add the rest). */
@@ -724,6 +640,7 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'songOfRest',
   'durationMultiplier',
   'priceDiscount',
+  'voiceEachTurn',
   'enchantCharge',
   'constantSoulMin',
   'makerBonus',
@@ -757,7 +674,7 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'techniques',
   'escalatingSave',
   'voiceStep',
-  'voiceReady',
+  'voiceKept',
   'freeScroll',
   'bindFromScroll',
 ]);

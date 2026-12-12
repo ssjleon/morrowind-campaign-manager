@@ -46,6 +46,21 @@ describe('Armory and inventory', () => {
     input.dispatchEvent(new Event('input'));
   }
 
+  /** Types a number in the quantity picker and confirms it. */
+  async function pick(
+    fixture: { whenStable(): Promise<unknown> },
+    count: number,
+    confirm: string,
+  ) {
+    await fixture.whenStable();
+    const dialog = document.querySelector('app-quantity-dialog')!;
+    type(dialog.querySelector('input')!, String(count));
+    await fixture.whenStable();
+    button(dialog, confirm).click();
+    await new Promise((done) => setTimeout(done));
+    await fixture.whenStable();
+  }
+
   async function search(
     fixture: { whenStable(): Promise<unknown> },
     el: HTMLElement,
@@ -132,7 +147,7 @@ describe('Armory and inventory', () => {
     );
   });
 
-  it('groups a stack in the inventory and drinks one potion from it', async () => {
+  it('groups a stack in the inventory and drinks two of it at once, through the picker', async () => {
     setup();
     backend.items = [
       item('bargain-restore-health', { quantity: 1 }),
@@ -143,10 +158,29 @@ describe('Armory and inventory', () => {
     expect(rows.length).toBe(1);
     expect(rows[0].textContent).toContain('3');
     button(rows[0], 'Drink').click();
-    await fixture.whenStable();
-    expect(backend.items.reduce((n, i) => n + i.quantity, 0)).toBe(2);
+    await pick(fixture, 2, 'Drink');
+    expect(backend.items.reduce((n, i) => n + i.quantity, 0)).toBe(1);
     expect(log.append).toHaveBeenCalledWith(
-      expect.objectContaining({ text: 'Manami drank Bargain Restore Health' }),
+      expect.objectContaining({ text: 'Manami drank 2× Bargain Restore Health' }),
+    );
+    // A single one is drunk at once, without the picker.
+    button(el.querySelector('app-inventory-item')!, 'Drink').click();
+    await fixture.whenStable();
+    expect(document.querySelector('app-quantity-dialog')).toBeNull();
+    expect(backend.items).toEqual([]);
+  });
+
+  it('sells part of a stack: the gold, the stack and one journal line', async () => {
+    setup(20);
+    backend.items = [item('bargain-restore-health', { quantity: 5 })];
+    const { fixture, el } = await openTab('Inventory');
+    button(el.querySelector('app-inventory-item')!, 'Sell').click();
+    await pick(fixture, 4, 'Sell');
+    expect(backend.items.map((i) => i.quantity)).toEqual([1]);
+    const [, change] = backend.commitInventory.mock.calls[0];
+    expect(change.playState?.gold).toBe(30);
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Manami sold 4× Bargain Restore Health (10 gold)' }),
     );
   });
 

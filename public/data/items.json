@@ -9070,6 +9070,12 @@
         "kind": "constant",
         "text": "Immunity to fire.",
         "usesText": "—",
+        "defenses": [
+          {
+            "defense": "immunity",
+            "to": "fire"
+          }
+        ],
         "uses": null,
         "saveDC": 17,
         "spellAttack": 9
@@ -9090,6 +9096,12 @@
         "kind": "constant",
         "text": "Resistance to fire, +3 AC (Shield), and advantage on saving throws against spells.",
         "usesText": "—",
+        "defenses": [
+          {
+            "defense": "resistance",
+            "to": "fire"
+          }
+        ],
         "uses": null,
         "saveDC": 17,
         "spellAttack": 9
@@ -14733,6 +14745,12 @@
         "text": "+1 AC and resistance to fire.",
         "charge": null,
         "costPerUse": null,
+        "defenses": [
+          {
+            "defense": "resistance",
+            "to": "fire"
+          }
+        ],
         "uses": null,
         "saveDC": 15,
         "spellAttack": 7

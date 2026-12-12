@@ -3,6 +3,7 @@ import { SheetState, deriveSheet } from './derive';
 import {
   ActionResult,
   addCondition,
+  addDefense,
   addEffect,
   castFree,
   castSpell,
@@ -10,6 +11,7 @@ import {
   damageAttribute,
   damagePool,
   removeCondition,
+  removeDefense,
   removeEffect,
   restoreAttribute,
   restorePool,
@@ -252,6 +254,8 @@ describe('changeGold', () => {
   });
 });
 
+const BLINDED = { id: 'blinded' as const, source: null, duration: null };
+
 describe('conditions', () => {
   const mage = testCharacter();
   const state = stateOf(mage);
@@ -259,12 +263,30 @@ describe('conditions', () => {
 
   it('adds a condition and logs it', () => {
     const result = addCondition(state, view, 'blinded');
-    expect('state' in result && result.state.conditions).toEqual(['blinded']);
+    expect('state' in result && result.state.conditions).toEqual([
+      { id: 'blinded', source: null, duration: null },
+    ]);
     expect('log' in result && result.log.text).toBe('Gained a condition: Blinded');
   });
 
+  it('keeps an optional source and duration as text, trimmed', () => {
+    const label = { source: ' Blind spell ', duration: '10 rounds' };
+    const result = ok(addCondition(state, view, 'blinded', label));
+    expect(result.state.conditions).toEqual([
+      { id: 'blinded', source: 'Blind spell', duration: '10 rounds' },
+    ]);
+    expect(result.log.text).toContain('Blind spell');
+    expect(result.log.text).toContain('10 rounds');
+  });
+
+  it("Collapsed can't be added by hand", () => {
+    expect(addCondition(state, view, 'collapsed')).toEqual({
+      problem: 'Collapsed comes by itself at Fatigue 0',
+    });
+  });
+
   it("doesn't add one twice, or one that applies on its own", () => {
-    const blinded = { ...state, conditions: ['blinded' as const] };
+    const blinded = { ...state, conditions: [BLINDED] };
     const blindView = deriveSheet(mage, blinded, [], sheetData);
     expect(addCondition(blinded, blindView, 'blinded')).toEqual({ problem: 'Already Blinded' });
     const resources = { health: 9, magicka: 48, fatigue: 0, hitDiceSpent: 0 };
@@ -275,13 +297,66 @@ describe('conditions', () => {
   });
 
   it('removes a condition and logs it', () => {
-    const blinded = { ...state, conditions: ['blinded' as const] };
+    const blinded = { ...state, conditions: [BLINDED] };
     const result = removeCondition(blinded, view, 'blinded');
     expect('state' in result && result.state.conditions).toEqual([]);
     expect('log' in result && result.log.text).toBe('Condition ended: Blinded');
     expect(removeCondition(state, view, 'blinded')).toEqual({
       problem: 'That condition is already gone',
     });
+  });
+});
+
+describe('added weaknesses, resistances and immunities', () => {
+  const mage = testCharacter(); // High Elf
+  const state = stateOf(mage);
+  const weak = (id: string) => ({
+    id,
+    defense: 'weakness' as const,
+    type: 'frost' as const,
+    resistEffect: true,
+  });
+
+  it('adds a weakness with its source, logs it, and it changes the damage taken', () => {
+    const added = ok(addDefense(state, weak('a'), { source: 'Weakness to Frost spell' }));
+    expect(added.state.addedDefenses).toEqual([
+      {
+        id: 'a',
+        defense: 'weakness',
+        type: 'frost',
+        source: 'Weakness to Frost spell',
+        duration: null,
+        resistEffect: false,
+      },
+    ]);
+    expect(added.log.text).toContain('Gained Weakness to Frost');
+    const before = deriveSheet(mage, state, [], sheetData);
+    const after = deriveSheet(mage, added.state, [], sheetData);
+    const frost = (v: typeof after) => v.netDefenses.find((d) => d.type === 'frost');
+    expect(frost(before)).not.toEqual(frost(after));
+    expect(frost(after)!.net.sources.map((s) => s.source)).toContain('Weakness to Frost spell');
+    const hit = ok(damagePool(added.state, after, 'health', 2, 'frost'));
+    expect(hit.state.resources!.health).toBeLessThan(
+      ok(damagePool(state, before, 'health', 2, 'frost')).state.resources!.health,
+    );
+  });
+
+  it('takes the same weakness twice, at most 20 in all, and removes one', () => {
+    let now = state;
+    for (let i = 0; i < 20; i++) now = ok(addDefense(now, weak('d' + i))).state;
+    expect(now.addedDefenses).toHaveLength(20);
+    expect(addDefense(now, weak('one more'))).toEqual({ problem: 'At most 20: remove one first' });
+    const removed = ok(removeDefense(now, 'd3'));
+    expect(removed.state.addedDefenses.map((d) => d.id)).not.toContain('d3');
+    expect(removed.log.text).toContain('Weakness to Frost ended');
+    expect(removeDefense(state, 'd3')).toEqual({ problem: 'That effect is already gone' });
+  });
+
+  it('rests do not clear afflictions', () => {
+    const sick = { ...ok(addDefense(state, weak('a'))).state, conditions: [BLINDED] };
+    const rested = ok(takeLongRest(sick, deriveSheet(mage, sick, [], sheetData))).state;
+    expect(rested.conditions).toEqual([BLINDED]);
+    expect(rested.addedDefenses).toHaveLength(1);
   });
 });
 

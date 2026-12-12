@@ -24,6 +24,7 @@ import {
   poisonDamage,
   poisonHitText,
 } from '../../rules/poisons';
+import { listPrice, sellTotal } from '../../rules/selling';
 import { strikeOf } from '../../rules/strikes';
 import {
   BrewIngredient,
@@ -51,11 +52,14 @@ import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../..
 import {
   add,
   buy,
+  countedName,
   drop,
   fillGem,
   readScroll,
   recharge,
   magickaRecharge,
+  sell,
+  sellProblem,
   takeFrom,
   useCharge,
   useItem,
@@ -116,13 +120,41 @@ export class InventoryActions {
     return this.store.commitInventory(add(entry, quantity, this.characterName()));
   }
 
-  use(row: InventoryRow): Promise<string | null> {
-    if (!row.entry) return Promise.resolve('This item is still loading');
-    return this.store.commitInventory(useItem(row.entry, row.docs, this.characterName()));
-  }
-
   drop(row: InventoryRow, count: number): Promise<string | null> {
     return this.store.commitInventory(drop(row.name, row.docs, count));
+  }
+
+  /** What one of this row is worth (rules/selling.ts), or null. */
+  private priceOf(row: InventoryRow): number | null {
+    return row.entry ? listPrice(row.entry, row.docs[0], this.store.catalog()) : null;
+  }
+
+  /** Why Sell is disabled for this row, or null. */
+  sellBlocked(row: InventoryRow): string | null {
+    if (!row.entry) return 'This item is still loading';
+    return sellProblem(row.entry, row.docs, this.priceOf(row));
+  }
+
+  /** The gold `count` of this row bring, Trader's Eye included. */
+  sellValue(row: InventoryRow, count: number): number {
+    const price = this.priceOf(row);
+    if (!row.entry || !price) return 0;
+    return sellTotal(row.entry, price, count, this.store.view()?.priceDiscount ?? null);
+  }
+
+  sell(row: InventoryRow, count: number): Promise<string | null> {
+    if (!row.entry) return Promise.resolve('This item is still loading');
+    return this.store.commitInventory(
+      sell({
+        entry: row.entry,
+        docs: row.docs,
+        price: this.priceOf(row),
+        count,
+        gold: this.store.state()?.gold ?? 0,
+        characterName: this.characterName(),
+        bonus: this.store.view()?.priceDiscount ?? null,
+      }),
+    );
   }
 
   /** Spells on carried scrolls the character doesn't know, Expert or lower (Master Artificer). */
@@ -580,13 +612,13 @@ export class InventoryActions {
 
   // ---------------------------------------------------------------- potions and ingredients
 
-  /** Drinks a potion (a bonus action): one goes; the result lists its effects to apply. */
-  async drink(row: InventoryRow): Promise<RollOutcome> {
+  /** Drinks potions (a bonus action each): the result lists their effects to apply. */
+  async drink(row: InventoryRow, count = 1): Promise<RollOutcome> {
     const entry = row.entry;
-    const title = `Drink ${row.name}`;
+    const title = `Drink ${countedName(count, row.name)}`;
     if (!entry) return refusal(title, 'This item is still loading');
     const problem = await this.store.commitInventory(
-      useItem(entry, row.docs, this.characterName()),
+      useItem(entry, row.docs, this.characterName(), count),
     );
     if (problem) return refusal(title, problem);
     const effects = entry.potion?.effects.length
@@ -599,7 +631,9 @@ export class InventoryActions {
       critical: false,
       autoMiss: false,
       note: [
-        'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
+        count > 1
+          ? `${count} potions, a bonus action each. Apply the effects ${count} times (Restore, Fortify, conditions...).`
+          : 'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
         ...this.drinkNotes(),
       ].join(' '),
       followUps: [],
@@ -622,16 +656,23 @@ export class InventoryActions {
   }
 
   /**
-   * Eats an ingredient (a bonus action): one goes, its first effect works at Bargain
-   * strength and is learned.
+   * Eats ingredients (a bonus action each): the first effect works at Bargain strength and
+   * is learned.
    */
-  async eat(row: InventoryRow): Promise<RollOutcome> {
+  async eat(row: InventoryRow, count = 1): Promise<RollOutcome> {
     const entry = row.entry;
-    const title = `Eat ${row.name}`;
+    const title = `Eat ${countedName(count, row.name)}`;
     const table = this.store.potionTable();
     const learned = this.store.state()?.learnedIngredientEffects ?? {};
     if (!entry || !table) return refusal(title, 'The item details are still loading');
-    const { result, effect } = eatIngredient(entry, row.docs, learned, table, this.characterName());
+    const { result, effect } = eatIngredient(
+      entry,
+      row.docs,
+      learned,
+      table,
+      this.characterName(),
+      count,
+    );
     const problem = await this.store.commitInventory(result);
     if (problem || !effect) return refusal(title, problem ?? 'Nothing to eat');
     return {
@@ -640,7 +681,7 @@ export class InventoryActions {
       detail: `${potionEffectText(effect)}${effect.harmful ? ' (harmful)' : ''}.`,
       critical: false,
       autoMiss: false,
-      note: `A bonus action. You now know ${row.name}'s first effect: ${effect.effect}. Apply it yourself.`,
+      note: `${count > 1 ? `${count} eaten, a bonus action each` : 'A bonus action'}. You now know ${row.name}'s first effect: ${effect.effect}. Apply it ${count > 1 ? `${count} times` : 'yourself'}.`,
       followUps: [],
     };
   }

@@ -24,6 +24,7 @@
   @case ('ready') {
     <div class="sheet" [class]="layout()">
       <app-sheet-header />
+      <app-affliction-strip />
 
       @if (store.notice(); as notice) {
         <p class="notice" role="status">
@@ -64,17 +65,17 @@
                 <ng-container [ngTemplateOutlet]="combat" />
               }
               @case ('spells') {
-                <app-panel heading="Spells"><app-spells-tab /></app-panel>
+                <app-panel heading="Spells" collapseKey="spells"><app-spells-tab /></app-panel>
               }
               @case ('inventory') {
-                <app-panel heading="Inventory"><app-inventory-tab /></app-panel>
+                <app-panel heading="Inventory" collapseKey="inventory"><app-inventory-tab /></app-panel>
               }
               @case ('armory') {
-                <app-panel heading="Armory"><app-armory-tab /></app-panel>
+                <app-panel heading="Armory" collapseKey="armory"><app-armory-tab /></app-panel>
               }
               @case ('features') {
-                <app-panel heading="Features"><app-features-tab /></app-panel>
-                <app-panel heading="Notes"><app-notes-tab /></app-panel>
+                <app-panel heading="Features" collapseKey="features"><app-features-tab /></app-panel>
+                <app-panel heading="Notes" collapseKey="notes"><app-notes-tab /></app-panel>
               }
             }
           </div>
@@ -114,7 +115,7 @@
   <app-attacks-panel />
   <app-exertions-panel />
   <app-effects-panel />
-  <app-conditions-panel />
+  <app-afflictions-panel />
 </ng-template>
 
 <ng-template #book>
@@ -129,19 +130,29 @@
     >
       @switch (bookTab()) {
         @case ('spells') {
-          <app-spells-tab />
+          <app-panel heading="Spells" collapseKey="spells" [plain]="true">
+            <app-spells-tab />
+          </app-panel>
         }
         @case ('inventory') {
-          <app-inventory-tab />
+          <app-panel heading="Inventory" collapseKey="inventory" [plain]="true">
+            <app-inventory-tab />
+          </app-panel>
         }
         @case ('armory') {
-          <app-armory-tab />
+          <app-panel heading="Armory" collapseKey="armory" [plain]="true">
+            <app-armory-tab />
+          </app-panel>
         }
         @case ('features') {
-          <app-features-tab />
+          <app-panel heading="Features" collapseKey="features" [plain]="true">
+            <app-features-tab />
+          </app-panel>
         }
         @case ('notes') {
-          <app-notes-tab />
+          <app-panel heading="Notes" collapseKey="notes" [plain]="true">
+            <app-notes-tab />
+          </app-panel>
         }
       }
     </div>

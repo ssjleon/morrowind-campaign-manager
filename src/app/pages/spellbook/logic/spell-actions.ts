@@ -138,6 +138,7 @@ export function learnWrite(
       attributeDamage: character.attributeDamage,
       effects: character.effects,
       conditions: character.conditions,
+      addedDefenses: character.addedDefenses,
       powerUses: character.powerUses,
       notes: character.notes,
       learnedIngredientEffects: character.learnedIngredientEffects,

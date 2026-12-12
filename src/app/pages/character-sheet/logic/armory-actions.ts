@@ -15,6 +15,7 @@ import { OverchargeChoice, overchargeText, usedOf } from '../../../rules/overcha
 import { LearnedEffects } from '../../../rules/alchemy';
 import { CatalogEntry } from '../../../rules/catalog';
 import { discountedPrice, PriceDiscount } from '../../../rules/features';
+import { sellTotal } from '../../../rules/selling';
 import { CHARGE_PER_MAGICKA } from '../../../rules/enchanting';
 import {
   chargeAfterLongRest,
@@ -37,7 +38,7 @@ export interface InventoryCommit {
   create?: NewInventoryItem[];
   update?: { id: string; change: InventoryItemChange }[];
   remove?: string[];
-  /** The character's gold after the action (Buy). */
+  /** The character's gold after the action (Buy, Sell). */
   gold?: number;
   /** The learned ingredient effects after the action (eating, brewing). */
   learned?: LearnedEffects;
@@ -55,6 +56,11 @@ export type InventoryResult = { commit: InventoryCommit } | { problem: string };
 
 function itemLine(text: string, detail: string | null = null): LogLine {
   return { kind: 'item', text, detail, flag: null };
+}
+
+/** "3× Standard Restore Health", or just the name for one. */
+export function countedName(count: number, name: string): string {
+  return count > 1 ? `${count}× ${name}` : name;
 }
 
 function times(quantity: number): string {
@@ -181,31 +187,86 @@ export function drop(
   docs: readonly WithId<InventoryItem>[],
   count: number,
 ): InventoryResult {
-  const quantity = total(docs);
-  if (!Number.isInteger(count) || count < 1 || count > quantity) {
-    return { problem: `Drop between 1 and ${quantity}` };
-  }
+  const problem = countProblem('Drop', docs, count);
+  if (problem) return { problem };
   return {
     commit: {
       ...takeFrom(docs, count),
-      log: itemLine(count > 1 ? `Dropped ${count} × ${entryName}` : `Dropped ${entryName}`),
+      log: itemLine(`Dropped ${countedName(count, entryName)}`),
     },
   };
 }
 
-/** Use a potion, poison or ingredient: one goes. The player applies the effect. */
+/** Why this row can't be sold, or null. */
+export function sellProblem(
+  entry: CatalogEntry,
+  docs: readonly WithId<InventoryItem>[],
+  price: number | null,
+): string | null {
+  if (docs.some((d) => d.equipped)) return 'Unequip it first';
+  if (!price) return `${entry.name} has no price`;
+  return null;
+}
+
+/** Sell some or all of a row: the items go and the gold comes in, in one batch. */
+export function sell(input: {
+  entry: CatalogEntry;
+  docs: readonly WithId<InventoryItem>[];
+  /** The worth of one (rules/selling.ts listPrice). */
+  price: number | null;
+  count: number;
+  gold: number;
+  characterName: string;
+  bonus: PriceDiscount | null;
+}): InventoryResult {
+  const { entry, docs, price, count, bonus } = input;
+  const problem = sellProblem(entry, docs, price) ?? countProblem('Sell', docs, count);
+  if (problem) return { problem };
+  const earned = sellTotal(entry, price!, count, bonus);
+  if (earned < 1) return { problem: 'Worth less than 1 gold: sell more at once' };
+  const extra = bonus ? `, ${bonus.label} +${bonus.percent}%` : '';
+  return {
+    commit: {
+      ...takeFrom(docs, count),
+      gold: input.gold + earned,
+      log: itemLine(
+        `${input.characterName} sold ${countedName(count, entry.name)} (${earned} gold${extra})`,
+      ),
+    },
+  };
+}
+
+/** Why this many can't be taken from a row, or null. */
+export function countProblem(
+  verb: string,
+  docs: readonly WithId<InventoryItem>[],
+  count: number,
+): string | null {
+  const owned = total(docs);
+  return Number.isInteger(count) && count >= 1 && count <= owned
+    ? null
+    : `${verb} between 1 and ${owned}`;
+}
+
+/** Use a potion, poison or ingredient: `count` go. The player applies the effect. */
 export function useItem(
   entry: CatalogEntry,
   docs: readonly WithId<InventoryItem>[],
   characterName: string,
+  count = 1,
 ): InventoryResult {
   const verb = useVerb(entry);
   if (!verb) return { problem: `${entry.name} can't be used like that` };
   if (total(docs) < 1) return { problem: `No ${entry.name} left` };
+  const problem = countProblem(verb.button, docs, count);
+  if (problem) return { problem };
   return {
     commit: {
-      ...takeFrom(docs, 1),
-      log: itemLine(`${characterName} ${verb.past} ${entry.name}`, entry.description),
+      ...takeFrom(docs, count),
+      log: itemLine(
+        `${characterName} ${verb.past} ${countedName(count, entry.name)}`,
+        entry.description,
+      ),
     },
   };
 }

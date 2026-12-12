@@ -176,6 +176,8 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     | { type: 'songOfRest'; dice: ByLevel<string> }
     /** Armory and Spellbook purchases cost `percent` less, rounded down (Trader's Eye). */
     | { type: 'priceDiscount'; percent: number }
+    /** Dragon Aspect: the Voice recovers at the start of each turn, whatever the words. */
+    | { type: 'voiceEachTurn' }
     /** Enchanting: full charge = soul × `times` (Deep Charge). */
     | { type: 'enchantCharge'; times: number }
     /** Using a Used or Strikes enchantment can spend one more use to overcharge it. */
@@ -267,7 +269,8 @@ export type FeatureResult =
   /** Escalating save: DC `dc` + `step` per use since the last long rest; success sets Health 1. */
   | { type: 'escalatingSave'; attribute: AttributeId; dc: number; step: number }
   | { type: 'voiceStep' }
-  | { type: 'voiceReady' }
+  /** Master of the Way: a three-word shout after which the Voice stays ready (picked when shouting). */
+  | { type: 'voiceKept' }
   /** Scroll Hoard: a free scroll of a known spell up to `maxLevel`, fading at the long rest. */
   | { type: 'freeScroll'; maxLevel: SpellLevel }
   /** Master Artificer: enchant with an unknown spell up to `maxLevel` from a scroll. */

@@ -3,6 +3,7 @@ import { FeatureRunner } from '../feature-runner';
 import { ShoutView } from '../logic/derive';
 import { RollOutcome } from '../roller';
 import { SheetStore } from '../sheet-store';
+import { VOICE_LOCKED } from '../../../rules/shouts';
 import { RollButton } from './roll-button';
 
 let nextId = 0;
@@ -24,6 +25,16 @@ let nextId = 0;
             <option [value]="o.words" [selected]="o.words === picked()">{{ o.words }}</option>
           }
         </select>
+      }
+      @if (keeper(); as k) {
+        <label>
+          <input
+            type="checkbox"
+            [checked]="keep()"
+            (change)="keep.set($any($event.target).checked)"
+          />
+          {{ k.name }}: the Voice stays ready
+        </label>
       }
       <app-roll-button
         variant="action"
@@ -67,11 +78,25 @@ export class ShoutControls {
     return (chosen ?? options[options.length - 1])?.words ?? 1;
   });
 
-  protected readonly run = (): RollOutcome =>
-    this.runner.shout(this.shout().shout.id, this.picked());
+  /** Master of the Way: ticked for this shout (offered when three words would lock the Voice). */
+  protected readonly keep = signal(false);
+  private readonly store = inject(SheetStore);
+  protected readonly keeper = computed(() => {
+    const option = this.shout().options.find((o) => o.words === this.picked());
+    return option?.voice === 3 ? (this.store.view()?.voiceKeeper ?? null) : null;
+  });
+
+  protected readonly run = (): RollOutcome => {
+    const keep = this.keep() && !!this.keeper();
+    this.keep.set(false);
+    return this.runner.shout(this.shout().shout.id, this.picked(), keep);
+  };
 }
 
-/** The Voice: ready, or recovering after a shout, with "Voice ready" once its turns pass. */
+/**
+ * The Voice: ready, or recovering after a shout, with "Voice ready" once its turns pass
+ * (disabled after three words: only a short rest frees it).
+ */
 @Component({
   selector: 'app-voice-status',
   template: `
@@ -80,7 +105,18 @@ export class ShoutControls {
       <div class="row">
         <span>Voice: {{ voice.text }}</span>
         @if (voice.state) {
-          <button type="button" class="small" (click)="ready()">Voice ready</button>
+          <button
+            type="button"
+            class="small"
+            [disabled]="voice.state === 3"
+            [attr.aria-describedby]="voice.state === 3 ? id : null"
+            (click)="ready()"
+          >
+            Voice ready
+          </button>
+          @if (voice.state === 3) {
+            <span class="muted" [id]="id">{{ locked }}</span>
+          }
         }
       </div>
       @if (problem(); as text) {
@@ -100,9 +136,14 @@ export class ShoutControls {
     .small {
       @include small-button;
     }
+    .muted {
+      @include muted-small;
+    }
   `,
 })
 export class VoiceStatus {
+  protected readonly id = `voice-locked-${nextId++}`;
+  protected readonly locked = VOICE_LOCKED;
   protected readonly store = inject(SheetStore);
   private readonly runner = inject(FeatureRunner);
   protected readonly problem = signal<string | null>(null);

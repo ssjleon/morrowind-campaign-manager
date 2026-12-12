@@ -19,6 +19,7 @@ import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell, InventoryItem
 import { BrewedPotion, Spell, SpellDamage, SpellLevel, StrikeDamage, UsedDice } from '../models';
 import { potionEffectsText } from './alchemy';
 import { CatalogEntry, CatalogIndex } from './catalog';
+import { SPELL_DEFENSES } from './defenses';
 import { DiceExpression, parseDice } from './dice-expression';
 
 /** Enchant check and scroll read DC by spell level rank (1 Novice ... 5 Master). */
@@ -612,6 +613,10 @@ export function customEntry(
       spellAttack: enchantment.spellAttack,
       strikeDamage: enchantment.kind === 'strikes' ? strikeDamageOf(spells) : null,
       usedDice: enchantment.kind === 'used' ? usedDiceOf(spells) : null,
+      defenses:
+        enchantment.kind === 'constant'
+          ? spells.flatMap(({ spell }) => SPELL_DEFENSES[spell.id] ?? [])
+          : [],
     },
   };
 }

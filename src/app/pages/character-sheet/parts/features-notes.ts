@@ -191,7 +191,7 @@ export class FeaturesTab {
   template: `
     @let shouts = store.view()?.shouts ?? [];
     @if (quick().length || shouts.length) {
-      <app-panel heading="Powers">
+      <app-panel heading="Powers" collapseKey="powers">
         <ul class="list">
           @for (f of quick(); track f.key) {
             <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>

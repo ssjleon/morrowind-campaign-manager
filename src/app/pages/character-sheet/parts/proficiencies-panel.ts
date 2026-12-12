@@ -13,7 +13,7 @@ import { SheetStore } from '../sheet-store';
   selector: 'app-proficiencies-panel',
   imports: [Panel],
   template: `
-    <app-panel heading="Proficiencies">
+    <app-panel heading="Proficiencies" collapseKey="proficiencies">
       @for (group of groups(); track group.id) {
         <details class="group" [open]="!compact()">
           <summary>{{ group.title }}</summary>

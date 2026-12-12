@@ -2764,6 +2764,9 @@
                     "to": "physical"
                   },
                   {
+                    "type": "voiceEachTurn"
+                  },
+                  {
                     "type": "note",
                     "on": "shout",
                     "text": "Your Voice recovers at the start of each of your turns; Fire Breath and Frost Breath deal +2d6"
@@ -5337,7 +5340,7 @@
                 "action": "free",
                 "result": [
                   {
-                    "type": "voiceReady"
+                    "type": "voiceKept"
                   }
                 ],
                 "modifiers": [

@@ -14,6 +14,7 @@ import {
   longRestCharges,
   readScroll,
   recharge,
+  sell,
   useCharge,
   useItem,
 } from '../src/app/pages/character-sheet/logic/armory-actions';
@@ -100,6 +101,33 @@ describe('the Inventory', () => {
     character = await commit(backend, character, drop(row.name, row.docs, 2));
     row = await rowOf(backend, character.id, potion.id);
     character = await commit(backend, character, drop(row.name, row.docs, 1));
+    expect(await inventoryOf(backend, character.id)).toEqual([]);
+  });
+
+  it('drinks three at once and sells two: one batch each', async () => {
+    let character = await createActiveCharacter(backend);
+    const potion = entry('standard-restore-health');
+    character = await commit(backend, character, add(potion, 6, character.name));
+    let row = await rowOf(backend, character.id, potion.id);
+    character = await commit(backend, character, useItem(potion, row.docs, character.name, 3));
+    row = await rowOf(backend, character.id, potion.id);
+    expect(row.quantity).toBe(3);
+    const gold = character.gold;
+    const sale = (count: number) =>
+      sell({
+        entry: potion,
+        docs: row.docs,
+        price: potion.price,
+        count,
+        gold: character.gold,
+        characterName: character.name,
+        bonus: null,
+      });
+    character = await commit(backend, character, sale(2));
+    expect(character.gold).toBe(gold + 35);
+    row = await rowOf(backend, character.id, potion.id);
+    expect(row.quantity).toBe(1);
+    character = await commit(backend, character, sale(1));
     expect(await inventoryOf(backend, character.id)).toEqual([]);
   });
 

@@ -4,7 +4,7 @@
  * the player, nothing changes). Tested without Angular.
  */
 import { VOICE_KEY } from '../../../rules/shouts';
-import { AttributeId, ConditionId, FortifyEffect, FortifyTarget, LogLine } from '../../../models';
+import { AddedDefense, AttributeId, ConditionId, FortifyEffect, FortifyTarget, LogLine } from '../../../models';
 import { addFortify } from '../../../rules/resources';
 import {
   damageAttributeScore,
@@ -15,7 +15,12 @@ import {
   restoreResource,
 } from '../../../rules/resources';
 import { hitDieHealing, longRest, shortRest } from '../../../rules/rests';
-import { damageTaken, DamageType } from '../../../rules/features';
+import {
+  damageTaken,
+  damageTypeLabel,
+  DamageType,
+  DefenseKind,
+} from '../../../rules/defenses';
 import { formatParts } from '../../../rules/roll-parts';
 import { currentPools, SheetState, SheetView, SPELL_MASTERY_KEY, SpellView } from './derive';
 
@@ -253,8 +258,78 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
   };
 }
 
+/** Optional texts of a condition or defense: where it comes from, how long it lasts. */
+export interface AfflictionLabel {
+  source?: string | null;
+  duration?: string | null;
+}
+
+export const DURATION_MAX = 30;
+/** Firestore rules cap the list too. */
+export const MAX_ADDED_DEFENSES = 20;
+
+/** The texts as saved: trimmed, cut to length, null when empty. */
+function cleanLabel(label: AfflictionLabel): { source: string | null; duration: string | null } {
+  return {
+    source: label.source?.trim().slice(0, EFFECT_SOURCE_MAX) || null,
+    duration: label.duration?.trim().slice(0, DURATION_MAX) || null,
+  };
+}
+
+/** " (Paralyze poison, 10 rounds)", or "". */
+function labelText(label: { source: string | null; duration: string | null }): string {
+  const parts = [label.source, label.duration].filter(Boolean);
+  return parts.length ? ` (${parts.join(', ')})` : '';
+}
+
+const DEFENSE_NAME: Record<DefenseKind, string> = {
+  weakness: 'Weakness',
+  resistance: 'Resistance',
+  immunity: 'Immunity',
+};
+
+/** "Weakness to Fire". */
+export function defenseName(d: Pick<AddedDefense, 'defense' | 'type'>): string {
+  return `${DEFENSE_NAME[d.defense]} to ${damageTypeLabel(d.type as DamageType)}`;
+}
+
+/** Adds a weakness, resistance or immunity; the same one may be added again (it stacks). */
+export function addDefense(
+  state: SheetState,
+  added: Pick<AddedDefense, 'id' | 'defense' | 'resistEffect'> & { type: DamageType },
+  label: AfflictionLabel = {},
+): ActionResult {
+  if (state.addedDefenses.length >= MAX_ADDED_DEFENSES) {
+    return { problem: `At most ${MAX_ADDED_DEFENSES}: remove one first` };
+  }
+  const defense: AddedDefense = {
+    ...added,
+    ...cleanLabel(label),
+    resistEffect: added.defense === 'resistance' && added.resistEffect,
+  };
+  return {
+    state: { ...state, addedDefenses: [...state.addedDefenses, defense] },
+    log: line('condition', `Gained ${defenseName(defense)}${labelText(defense)}`),
+  };
+}
+
+export function removeDefense(state: SheetState, id: string): ActionResult {
+  const defense = state.addedDefenses.find((d) => d.id === id);
+  if (!defense) return { problem: 'That effect is already gone' };
+  return {
+    state: { ...state, addedDefenses: state.addedDefenses.filter((d) => d.id !== id) },
+    log: line('condition', `${defenseName(defense)} ended${labelText(defense)}`),
+  };
+}
+
 /** Adds a condition (Basic Rules, Conditions). Automatic ones are already on. */
-export function addCondition(state: SheetState, view: SheetView, id: ConditionId): ActionResult {
+export function addCondition(
+  state: SheetState,
+  view: SheetView,
+  id: ConditionId,
+  label: AfflictionLabel = {},
+): ActionResult {
+  if (id === 'collapsed') return { problem: 'Collapsed comes by itself at Fatigue 0' };
   const immune = view.conditionImmune[id];
   if (immune) return { problem: `${immune}: you can't be ${conditionName(view, id).toLowerCase()} now` };
   const rule = view.conditions.find((c) => c.id === id);
@@ -264,17 +339,20 @@ export function addCondition(state: SheetState, view: SheetView, id: ConditionId
     };
   }
   if (!view.conditionRules.some((r) => r.id === id)) return { problem: 'Unknown condition' };
+  const added = { id, ...cleanLabel(label) };
   return {
-    state: { ...state, conditions: [...state.conditions, id] },
-    log: line('condition', `Gained a condition: ${conditionName(view, id)}`),
+    state: { ...state, conditions: [...state.conditions, added] },
+    log: line('condition', `Gained a condition: ${conditionName(view, id)}${labelText(added)}`),
   };
 }
 
 /** Removes a condition the player added (automatic ones end with their cause). */
 export function removeCondition(state: SheetState, view: SheetView, id: ConditionId): ActionResult {
-  if (!state.conditions.includes(id)) return { problem: 'That condition is already gone' };
+  if (!state.conditions.some((c) => c.id === id)) {
+    return { problem: 'That condition is already gone' };
+  }
   return {
-    state: { ...state, conditions: state.conditions.filter((c) => c !== id) },
+    state: { ...state, conditions: state.conditions.filter((c) => c.id !== id) },
     log: line('condition', `Condition ended: ${conditionName(view, id)}`),
   };
 }

@@ -8,7 +8,13 @@ import { collection, deleteDoc, doc, getDocs, updateDoc } from 'firebase/firesto
 import { buildCharacter } from '../src/app/pages/character-creation/logic/finish';
 import { emptyChoices } from '../src/app/pages/character-creation/logic/creation-data';
 import { completeChoices, testData } from '../src/app/pages/character-creation/logic/testing';
-import { stateOf } from '../src/app/pages/character-sheet/logic/testing';
+import {
+  addCondition,
+  addDefense,
+  removeDefense,
+} from '../src/app/pages/character-sheet/logic/actions';
+import { deriveSheet, SheetState } from '../src/app/pages/character-sheet/logic/derive';
+import { sheetData, stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { add } from '../src/app/pages/character-sheet/logic/armory-actions';
 import { CharacterBackend } from '../src/app/services/character-backend';
 import { closeAll, countAsAdmin, emulatorFirebase, resetDatabase, signInAs } from './emulator';
@@ -120,6 +126,11 @@ describe('character creation', () => {
 });
 
 describe('playing', () => {
+  const ok = (result: { state: SheetState } | { problem: string }): SheetState => {
+    if ('problem' in result) throw new Error(result.problem);
+    return result.state;
+  };
+
   it('autosaves the play state (SheetStore -> savePlayState)', async () => {
     const character = await createActiveCharacter(backend);
     const state = {
@@ -127,12 +138,45 @@ describe('playing', () => {
       resources: { health: 3, magicka: 10, fatigue: 5, hitDiceSpent: 1 },
       attributeDamage: { strength: 2 },
       effects: [{ id: 'e1', source: 'Fortify', target: 'health' as const, amount: 5 }],
-      conditions: ['prone' as const],
+      conditions: [{ id: 'prone' as const, source: 'Trip', duration: null }],
       powerUses: { 'race:Dragon Skin': 1 },
       notes: 'Owes Fargoth 5 gold.',
     };
     await assertSucceeds(backend.savePlayState(character.id, state));
     expect((await readCharacter(backend, character.id)).notes).toBe('Owes Fargoth 5 gold.');
+  });
+
+  it('adds and removes afflictions; at most 20 added defenses', async () => {
+    const character = await createActiveCharacter(backend);
+    const weakness = (id: string) => ({
+      id,
+      defense: 'weakness' as const,
+      type: 'fire' as const,
+      resistEffect: false,
+    });
+    const view = deriveSheet(character, stateOf(character), [], sheetData);
+    const label = { source: 'Weakness to Fire spell', duration: '10 rounds' };
+    let state = ok(addDefense(stateOf(character), weakness('w1'), label));
+    state = ok(addCondition(state, view, 'silenced', label));
+    await assertSucceeds(backend.savePlayState(character.id, state));
+    const saved = await readCharacter(backend, character.id);
+    expect(saved.addedDefenses).toEqual(state.addedDefenses);
+    expect(saved.conditions).toEqual([{ id: 'silenced', ...label }]);
+
+    await assertSucceeds(backend.savePlayState(character.id, ok(removeDefense(state, 'w1'))));
+    expect((await readCharacter(backend, character.id)).addedDefenses).toEqual([]);
+
+    const many = (count: number) => ({
+      ...state,
+      addedDefenses: Array.from({ length: count }, (_, i) => ({
+        ...state.addedDefenses[0],
+        id: `w${i}`,
+      })),
+    });
+    await assertSucceeds(backend.savePlayState(character.id, many(20)));
+    await assertFails(backend.savePlayState(character.id, many(21)));
+    signInAs(MALLORY);
+    await assertFails(backend.savePlayState(character.id, many(1)));
   });
 
   it('refuses changing a creation choice while playing', async () => {

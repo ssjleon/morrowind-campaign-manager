@@ -97,19 +97,19 @@ describe('CharacterSheetPage', () => {
     expect(el.querySelector('app-attributes-panel .hint')!.textContent).toContain('Fresh +1');
   });
 
-  it('opens the combat column with Resources, then Attacks, effects and conditions', async () => {
+  it('opens the combat column with Resources, then Attacks, effects and afflictions', async () => {
     setup();
     const { el } = await render();
     const order = [
       ...el.querySelectorAll(
-        'app-resources-panel, app-attacks-panel, app-effects-panel, app-conditions-panel',
+        'app-resources-panel, app-attacks-panel, app-effects-panel, app-afflictions-panel',
       ),
     ].map((e) => e.tagName.toLowerCase());
     expect(order).toEqual([
       'app-resources-panel',
       'app-attacks-panel',
       'app-effects-panel',
-      'app-conditions-panel',
+      'app-afflictions-panel',
     ]);
     expect(el.querySelector('app-defense-panel')).toBeNull();
   });
@@ -288,12 +288,12 @@ describe('CharacterSheetPage', () => {
   it('adds and removes a condition, logged, and blocks acting while Stunned', async () => {
     setup();
     const { fixture, el } = await render();
-    const panel = el.querySelector('app-conditions-panel')!;
+    const panel = el.querySelector('app-afflictions-panel')!;
     const select = panel.querySelector('select')!;
-    select.value = 'stunned';
+    select.value = 'condition:stunned';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    button(panel, 'Add condition').click();
+    button(panel, 'Add').click();
     await fixture.whenStable();
     expect(panel.querySelector('.badges')!.textContent).toContain('Stunned');
     expect(log.append).toHaveBeenCalledWith(
@@ -306,7 +306,7 @@ describe('CharacterSheetPage', () => {
 
     panel.querySelector<HTMLButtonElement>('.remove')!.click();
     await fixture.whenStable();
-    expect(panel.textContent).toContain('No conditions.');
+    expect(panel.textContent).toContain('No effects or afflictions.');
   });
 
   it('shows the result of reading the last scroll in a dialog that stays after its row goes', async () => {

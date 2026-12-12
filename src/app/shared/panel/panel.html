@@ -1,8 +1,28 @@
-<section class="panel" [attr.aria-labelledby]="titleId">
+<section
+  class="panel"
+  [class.plain]="plain()"
+  [class.collapsed]="collapsed()"
+  [attr.aria-labelledby]="titleId"
+>
   <div class="panel-tab" role="heading" [attr.aria-level]="level()" [id]="titleId">
-    {{ heading() }}
+    @if (collapseKey()) {
+      <button
+        type="button"
+        class="toggle"
+        [attr.aria-expanded]="!collapsed()"
+        [attr.aria-controls]="bodyId"
+        (click)="toggle()"
+      >
+        {{ heading() }}
+        <svg class="chevron" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
+          <path d="M2 4l4 4 4-4" />
+        </svg>
+      </button>
+    } @else {
+      {{ heading() }}
+    }
   </div>
-  <div class="panel-body">
+  <div class="panel-body" [id]="bodyId" [hidden]="collapsed()">
     <ng-content />
   </div>
 </section>
