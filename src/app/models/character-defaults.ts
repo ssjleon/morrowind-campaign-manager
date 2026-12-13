@@ -27,6 +27,7 @@ export function defaultPlayState(): PlayState {
     weaponPoisons: {},
     activeFeatures: {},
     tempHealth: 0,
+    deathSaves: { successes: 0, failures: 0, massive: false },
   };
 }
 
@@ -73,6 +74,7 @@ export function normalizeCharacter<T extends Record<string, unknown>>(data: T): 
     weaponPoisons: rest['weaponPoisons'] ?? defaults.weaponPoisons,
     activeFeatures: rest['activeFeatures'] ?? defaults.activeFeatures,
     tempHealth: rest['tempHealth'] ?? defaults.tempHealth,
+    deathSaves: rest['deathSaves'] ?? defaults.deathSaves,
     levelHistory: rest['levelHistory'] ?? {},
     rememberedLevels: rest['rememberedLevels'] ?? {},
   } as unknown as T;

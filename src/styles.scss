@@ -96,6 +96,30 @@ input[type='radio'] {
 }
 
 // Modal dialogs (shared/confirm-dialog), drawn by the CDK overlay outside any component.
+// The dice roller's pointer to its button (its popover is anchored under it).
+.dice-pointer-start,
+.dice-pointer-end {
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 1;
+    top: -0.45rem;
+    width: 0.9rem;
+    height: 0.9rem;
+    transform: rotate(45deg);
+    border: 1px solid $color-brass;
+    border-right: 0;
+    border-bottom: 0;
+    background: $color-panel;
+  }
+}
+.dice-pointer-start::before {
+  left: 1.15rem;
+}
+.dice-pointer-end::before {
+  right: 1.15rem;
+}
+
 .app-dialog-backdrop {
   background: $color-dialog-backdrop;
 }

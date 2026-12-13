@@ -124,6 +124,7 @@ export function stateOf(character: Character): SheetState {
     addedDefenses: character.addedDefenses ?? [],
     activeFeatures: character.activeFeatures ?? {},
     tempHealth: character.tempHealth ?? 0,
+    deathSaves: character.deathSaves ?? { successes: 0, failures: 0, massive: false },
   };
 }
 

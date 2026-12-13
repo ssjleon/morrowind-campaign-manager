@@ -89,6 +89,139 @@ describe('CharacterSheetPage', () => {
     );
   });
 
+  describe('at 0 Health', () => {
+    async function renderDown(successes = 0, failures = 0, random = 0.65) {
+      setup();
+      TestBed.overrideProvider(DICE_RANDOM, { useValue: () => random });
+      backend.docs.set(
+        'char-1',
+        {
+          ...testCharacter({ name: 'Nerevar' }),
+          resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+          deathSaves: { successes, failures, massive: false },
+        },
+      );
+      const { fixture, el } = await render();
+      const panel = el.querySelector('app-death-saves-panel')!;
+      const ticked = () =>
+        [...panel.querySelectorAll<HTMLInputElement>('input')].map((i) => i.checked);
+      return { fixture, el, panel, ticked };
+    }
+    const dialog = () => document.querySelector('app-roll-result-dialog')!;
+
+    it('hides Death Saves and the critical hit box above 0', async () => {
+      setup();
+      const { el } = await render();
+      expect(el.querySelector('app-death-saves-panel')!.textContent!.trim()).toBe('');
+      expect(el.querySelector('app-resources-panel')!.textContent).not.toContain('Critical hit');
+    });
+
+    it('ticks by hand and rolls into the right box', async () => {
+      const { fixture, panel, ticked } = await renderDown();
+      panel.querySelectorAll<HTMLInputElement>('input')[3].click();
+      await fixture.whenStable();
+      expect(ticked()).toEqual([false, false, false, true, false, false]);
+      button(panel, 'Roll death save').click(); // 14
+      await fixture.whenStable();
+      expect(ticked()).toEqual([true, false, false, true, false, false]);
+      expect(dialog().querySelector('.headline')!.textContent).toContain('Success');
+      button(dialog(), 'Close').click();
+      await fixture.whenStable();
+      expect(log.append).toHaveBeenCalledTimes(2);
+    });
+
+    it('a natural 20 removes the panel and keeps the result', async () => {
+      const { fixture, el, panel } = await renderDown(1, 2, 0.99);
+      button(panel, 'Roll death save').click();
+      await fixture.whenStable();
+      expect(panel.textContent!.trim()).toBe('');
+      expect(el.querySelector('app-resources-panel [role="meter"]')!.getAttribute('aria-valuenow')).toBe('1');
+      expect(dialog().textContent).toContain('back with 1 Health');
+      button(dialog(), 'Close').click();
+      await fixture.whenStable();
+    });
+
+    it('adds two failures for a critical hit, then clears the box', async () => {
+      const { fixture, el, ticked } = await renderDown();
+      const health = el.querySelector('app-resources-panel section')!;
+      const critical = health.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+      critical.click();
+      await fixture.whenStable();
+      const field = health.querySelector<HTMLInputElement>('input[type="number"]')!;
+      field.value = '4';
+      field.dispatchEvent(new Event('input'));
+      button(health, 'Damage').click();
+      await fixture.whenStable();
+      expect(ticked()).toEqual([false, false, false, true, true, false]);
+      expect(critical.checked).toBe(false);
+    });
+
+    it('says Stable and Dead, and stops rolling', async () => {
+      const { fixture, panel } = await renderDown(3, 0);
+      expect(panel.textContent).toContain('Stable.');
+      button(panel, 'Roll death save').click();
+      await fixture.whenStable();
+      expect(log.append).not.toHaveBeenCalled();
+      panel.querySelectorAll<HTMLInputElement>('input')[5].click();
+      await fixture.whenStable();
+      expect(panel.textContent).toContain('Dead.');
+    });
+  });
+
+  it('warns about massive damage on the result and in the Death Saves panel', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const health = el.querySelector('app-resources-panel section')!;
+    const field = health.querySelector<HTMLInputElement>('input[type="number"]')!;
+    field.value = '18';
+    field.dispatchEvent(new Event('input'));
+    button(health, 'Damage').click();
+    await fixture.whenStable();
+    expect(health.textContent).toContain('the DM decides');
+    expect(el.querySelector('app-death-saves-panel .massive')!.textContent).toContain(
+      'this is instant death',
+    );
+    expect(el.querySelectorAll('app-death-saves-panel input:checked')).toHaveLength(0);
+  });
+
+  it('rolls custom dice: only a journal line, kept in the popup for this visit', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const open = el.querySelector<HTMLButtonElement>('button[aria-label="Roll dice"]')!;
+    const roller = () => document.querySelector('app-dice-roller-dialog')!;
+    open.click();
+    await fixture.whenStable();
+    const d6 = [...roller().querySelectorAll<HTMLButtonElement>('.die')].find((b) =>
+      b.textContent!.includes('d6'),
+    )!;
+    d6.click();
+    d6.click();
+    const modifier = roller().querySelector<HTMLInputElement>('.modifier')!;
+    modifier.value = '1';
+    modifier.dispatchEvent(new Event('input'));
+    await fixture.whenStable();
+    expect(d6.getAttribute('aria-pressed')).toBe('true');
+    button(roller(), 'Roll 2d6 + 1').click();
+    await fixture.whenStable();
+    expect(log.append).toHaveBeenCalledTimes(1);
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ kind: 'roll', text: 'Custom roll: 2d6 + 1 → 4, 4 + 1 = 9' }),
+    );
+    expect(backend.savePlayState).not.toHaveBeenCalled();
+
+    button(roller(), 'Close').click();
+    await fixture.whenStable();
+    expect(document.querySelector('app-dice-roller-dialog')).toBeNull();
+    open.click();
+    await fixture.whenStable();
+    expect(roller().querySelector('.latest')!.textContent).toContain('2d6 + 1 → 4, 4 + 1 = 9');
+    button(roller(), 'Clear rolls').click();
+    await fixture.whenStable();
+    expect(roller().querySelector('.latest')!.textContent!.trim()).toBe('');
+    button(roller(), 'Close').click();
+    await fixture.whenStable();
+  });
+
   it('rolls a skill check with its breakdown and logs it', async () => {
     setup();
     const { fixture, el } = await render();
@@ -158,6 +291,11 @@ describe('CharacterSheetPage', () => {
     const header = el.querySelector('app-sheet-header')!;
     const parts = [...header.querySelector('header')!.children].map((e) => e.classList[0]);
     expect(parts).toEqual(['identity', 'rests', 'defense', 'stats', 'session', 'save']);
+    // The dice roller sits left of the hit dice and rests.
+    expect([...header.querySelector('.rests')!.children].map((e) => e.tagName)).toEqual([
+      'BUTTON',
+      'APP-RESTS-CONTROL',
+    ]);
     expect(header.querySelector('app-ac-shield')!.textContent).toContain('Armor class');
     expect(header.textContent).toContain('Fortify AC');
     // The fatigue band moved next to the Fatigue buttons.

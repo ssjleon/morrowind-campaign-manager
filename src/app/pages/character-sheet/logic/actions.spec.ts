@@ -10,15 +10,21 @@ import {
   changeGold,
   damageAttribute,
   damagePool,
+  deathSaveRoll,
   removeCondition,
   removeDefense,
   removeEffect,
+  resetDeathSaves,
   restoreAttribute,
   restorePool,
   settle,
   takeLongRest,
   takeShortRest,
+  tickDeathSaves,
 } from './actions';
+import { MASSIVE_DAMAGE, noDeathSaves } from '../../../rules/death-saves';
+import { inventoryWrite } from './inventory-write';
+import { levelWrite } from './level-write';
 import { historyTo, sheetData, stateOf, testCharacter, testWarrior } from './testing';
 
 // Mage fixture maximums: Health 9, Magicka 48, Fatigue 11 (see derive.spec.ts).
@@ -65,6 +71,106 @@ describe('health, magicka and fatigue', () => {
         problem: 'Enter a whole number above 0',
       });
     }
+  });
+});
+
+describe('death saves', () => {
+  const down = (successes = 0, failures = 0, extra: Partial<SheetState> = {}): SheetState => ({
+    ...fresh,
+    resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+    deathSaves: { successes, failures, massive: false },
+    ...extra,
+  });
+
+  it('damage at 0 Health is a failure, two on a critical hit', () => {
+    const hit = ok(damagePool(down(1, 0), viewOf(down()), 'health', 3));
+    expect(hit.state.deathSaves).toEqual({ successes: 1, failures: 1, massive: false });
+    expect(hit.log.text).toBe('Took 3 damage: Health 0 → 0. 1 failed death save (1/3)');
+    const crit = ok(damagePool(down(), viewOf(down()), 'health', 3, null, false, true));
+    expect(crit.state.deathSaves.failures).toBe(2);
+    expect(crit.log.text).toContain('Critical hit: 2 failed death saves (2/3)');
+  });
+
+  it('is no failure when temporary Health or an immunity takes it all', () => {
+    const temp = down(0, 0, { tempHealth: 5 });
+    expect(ok(damagePool(temp, viewOf(temp), 'health', 5)).state.deathSaves.failures).toBe(0);
+    expect(ok(damagePool(temp, viewOf(temp), 'health', 6)).state.deathSaves.failures).toBe(1);
+    const immune = down(0, 0, {
+      addedDefenses: [
+        { id: 'i', defense: 'immunity', type: 'fire', source: null, duration: null, resistEffect: false },
+      ],
+    });
+    expect(
+      ok(damagePool(immune, viewOf(immune), 'health', 9, 'fire')).state.deathSaves.failures,
+    ).toBe(0);
+  });
+
+  it('dropping to 0 starts with no saves; a critical hit adds none', () => {
+    const stale = { ...fresh, deathSaves: { successes: 2, failures: 2, massive: false } };
+    const hit = ok(damagePool(stale, viewOf(stale), 'health', 9, null, false, true));
+    expect(hit.state.deathSaves).toEqual(noDeathSaves());
+  });
+
+  it('warns about massive damage when the leftover reaches the maximum Health', () => {
+    const hit = ok(damagePool(fresh, viewOf(fresh), 'health', 18)); // 9 + 9 left over
+    expect(hit.state.deathSaves).toEqual({ successes: 0, failures: 0, massive: true });
+    expect(hit.log.text).toBe(`Took 18 damage: Health 9 → 0. ${MASSIVE_DAMAGE}`);
+    const less = ok(damagePool(fresh, viewOf(fresh), 'health', 17));
+    expect(less.state.deathSaves.massive).toBe(false);
+    const temp = { ...fresh, tempHealth: 1 };
+    expect(ok(damagePool(temp, viewOf(temp), 'health', 18)).state.deathSaves.massive).toBe(false);
+  });
+
+  it('ticks by hand, logged, and says Stable or Dead', () => {
+    const one = ok(tickDeathSaves(down(), viewOf(down()), 'successes', 1));
+    expect(one.log).toMatchObject({
+      kind: 'condition',
+      text: 'Death saves ticked by hand (1/3 successes, 0/3 failures)',
+    });
+    expect(ok(tickDeathSaves(down(2, 0), viewOf(down()), 'successes', 3)).log.text).toMatch(/: Stable$/);
+    expect(ok(tickDeathSaves(down(0, 2), viewOf(down()), 'failures', 3)).log.text).toMatch(/: Dead$/);
+    // Nothing is locked: a dead character's boxes can be unticked.
+    const back = ok(tickDeathSaves(down(0, 3), viewOf(down()), 'failures', 2));
+    expect(back.state.deathSaves.failures).toBe(2);
+    expect(back.log.text).toContain('unticked');
+    expect(tickDeathSaves(fresh, viewOf(fresh), 'failures', 1)).toHaveProperty('problem');
+  });
+
+  it('rolls: a natural 20 is back with 1 Health, a natural 1 two failures', () => {
+    const up = ok(deathSaveRoll(down(2, 2), viewOf(down()), 20));
+    expect(up.state.resources).toMatchObject({ health: 1, magicka: 48 });
+    expect(up.state.deathSaves).toEqual(noDeathSaves());
+    const one = ok(deathSaveRoll(down(), viewOf(down()), 1));
+    expect(one.log).toMatchObject({
+      kind: 'roll',
+      text: 'Death save: 1, natural 1, two failures (0/3 successes, 2/3 failures)',
+    });
+    expect(deathSaveRoll(down(3, 0), viewOf(down()), 12)).toEqual({
+      problem: 'Stable: no more death saves to roll',
+    });
+  });
+
+  it('any healing above 0 clears them and says so, on every write path', () => {
+    const state = down(1, 2);
+    const healed = ok(restorePool(state, viewOf(state), 'health', 4));
+    const reset = resetDeathSaves(healed.state, healed.log);
+    expect(reset.state.deathSaves).toEqual(noDeathSaves());
+    expect(reset.log.text).toBe('Restored 4 health: Health 0 → 4; death saves reset');
+    // Other changes at 0 Health keep them.
+    expect(resetDeathSaves(state, healed.log).state.deathSaves).toEqual(state.deathSaves);
+
+    const character = { ...mage, id: 'c1' };
+    const batch = inventoryWrite(character, state, { state: healed.state, log: healed.log }, 'u');
+    expect(batch.batch.playState!.deathSaves).toEqual(noDeathSaves());
+    expect(batch.log.entry.text).toContain('death saves reset');
+    const level = levelWrite(
+      character,
+      state,
+      { level: 2, levelHistory: {}, rememberedLevels: {}, state: healed.state, log: healed.log },
+      'u',
+    );
+    expect(level.save.playState.deathSaves).toEqual(noDeathSaves());
+    expect(level.log.entry.text).toContain('death saves reset');
   });
 });
 

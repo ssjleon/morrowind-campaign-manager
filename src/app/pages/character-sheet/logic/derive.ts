@@ -224,6 +224,7 @@ export type SheetState = Pick<
   | 'weaponPoisons'
   | 'activeFeatures'
   | 'tempHealth'
+  | 'deathSaves'
 >;
 
 export const COLLAPSED_PROBLEM = "Collapsed: you can't act";

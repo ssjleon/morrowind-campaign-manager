@@ -170,6 +170,7 @@ export type PlayStateToSave = Pick<
   | 'weaponPoisons'
   | 'activeFeatures'
   | 'tempHealth'
+  | 'deathSaves'
 >;
 
 @Injectable({ providedIn: 'root' })

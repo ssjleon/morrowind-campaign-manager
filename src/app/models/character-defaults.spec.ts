@@ -20,6 +20,7 @@ describe('normalizeCharacter', () => {
       weaponPoisons: {},
       activeFeatures: {},
       tempHealth: 0,
+      deathSaves: { successes: 0, failures: 0, massive: false },
       levelHistory: {},
       rememberedLevels: {},
     });
@@ -66,6 +67,7 @@ describe('normalizeCharacter', () => {
       weaponPoisons: {},
       activeFeatures: { 'race:Woad': '' },
       tempHealth: 4,
+      deathSaves: { successes: 1, failures: 2, massive: true },
       levelHistory: {},
       rememberedLevels: {},
     };

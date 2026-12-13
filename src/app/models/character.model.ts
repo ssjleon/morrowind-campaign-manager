@@ -154,6 +154,8 @@ export interface PlayState {
   activeFeatures: Record<string, string>;
   /** Temporary Health (Rallying Banner, The Lord): lost first, cleared by a long rest. */
   tempHealth: number;
+  /** Death saves at 0 Health (rules/death-saves.ts); healing above 0 clears them. */
+  deathSaves: DeathSaves;
   notes: string;
   /**
    * Ingredient effects learned by eating or brewing (Armory, "Knowing an ingredient"):
@@ -163,6 +165,16 @@ export interface PlayState {
   learnedIngredientEffects: Record<string, number[]>;
   /** Poisons on weapons (Armory, "Poisons"): weapon inventory document id -> the coating. */
   weaponPoisons: Record<string, WeaponPoison>;
+}
+
+/** Death saving throws so far (Basic Rules, "Dropping to 0 Health"). */
+export interface DeathSaves {
+  /** 0-3. */
+  successes: number;
+  /** 0-3. */
+  failures: number;
+  /** The hit that dropped the character was massive damage: the sheet warns, the DM decides. */
+  massive: boolean;
 }
 
 /** A poison coating a melee weapon until it hits, is wiped or the weapon is sheathed. */

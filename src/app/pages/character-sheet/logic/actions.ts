@@ -21,6 +21,17 @@ import {
   DamageType,
   DefenseKind,
 } from '../../../rules/defenses';
+import {
+  DEATH_SAVES_NEEDED,
+  DeathSaveResult,
+  deathSaveStatus,
+  failDeathSave,
+  hasDeathSaves,
+  isMassiveDamage,
+  MASSIVE_DAMAGE,
+  noDeathSaves,
+  rollDeathSave,
+} from '../../../rules/death-saves';
 import { formatParts } from '../../../rules/roll-parts';
 import { currentPools, SheetState, SheetView, SPELL_MASTERY_KEY, SpellView } from './derive';
 
@@ -70,7 +81,8 @@ export function pools(state: SheetState, view: SheetView): Pools {
 /**
  * Damage (Health), or spending / losing Magicka and Fatigue: never below 0. Health damage
  * of a type goes through the character's defenses first (immunity, resistance, weakness,
- * The Lord's Trollkin), then temporary Health takes it before Health.
+ * The Lord's Trollkin), then temporary Health takes it before Health. What still gets
+ * through at 0 Health is a failed death save, two on a critical hit.
  */
 export function damagePool(
   state: SheetState,
@@ -80,12 +92,14 @@ export function damagePool(
   type: DamageType | null = null,
   /** Uncanny Dodge: the attack's damage is halved (rounded down) first. */
   halve = false,
+  /** A critical hit: only matters at 0 Health. */
+  critical = false,
 ): ActionResult {
   const problem = amountProblem(amount);
   if (problem) return { problem };
   if (halve && pool === 'health' && view.halveDamage) {
     const half = Math.floor(amount / 2);
-    const result = damagePool(state, view, pool, half, type);
+    const result = damagePool(state, view, pool, half, type, false, critical);
     if ('problem' in result) {
       // Halved to 0: nothing is lost, but the reaction is logged.
       return {
@@ -115,12 +129,24 @@ export function damagePool(
   const taken = damageTaken(amount, type, view.defenses, type === 'fire' ? view.trollkin : null);
   const temp = state.tempHealth ?? 0;
   const fromTemp = Math.min(temp, taken.amount);
-  const after = damageResource(now.health, taken.amount - fromTemp);
+  const lost = taken.amount - fromTemp;
+  const after = damageResource(now.health, lost);
   const typed = type ? ` ${type}` : '';
   const steps = [
     ...taken.parts,
     ...(fromTemp ? [`temporary Health took ${fromTemp} (${temp} → ${temp - fromTemp})`] : []),
   ];
+  const atZero = now.health <= 0;
+  // Dropping from above 0 always starts with no saves.
+  let deathSaves = atZero ? state.deathSaves : noDeathSaves();
+  let deathText = '';
+  if (atZero && lost > 0) {
+    deathSaves = failDeathSave(deathSaves, critical);
+    deathText = `. ${critical ? 'Critical hit: 2 failed death saves' : '1 failed death save'} (${deathSaves.failures}/${DEATH_SAVES_NEEDED})`;
+  } else if (isMassiveDamage(lost, now.health, view.pools.health.max)) {
+    deathSaves = { ...deathSaves, massive: true };
+    deathText = `. ${MASSIVE_DAMAGE}`;
+  }
   const text =
     taken.amount === amount
       ? `Took ${amount}${typed} damage: Health ${now.health} → ${after}`
@@ -129,8 +155,88 @@ export function damagePool(
     state: {
       ...withPools(state, view, { ...now, health: after }),
       tempHealth: temp - fromTemp,
+      deathSaves,
     },
-    log: line('damage', text, steps.length ? steps.join('; ') : null),
+    log: line('damage', text + deathText, steps.length ? steps.join('; ') : null),
+  };
+}
+
+/**
+ * Clears the death saves once Health is above 0, and says so in the journal line. Every path
+ * that writes the play state ends here (SheetStore.apply, inventoryWrite, levelWrite), so no
+ * source of healing is missed.
+ */
+export function resetDeathSaves(
+  state: SheetState,
+  log: LogLine,
+): { state: SheetState; log: LogLine } {
+  const awake = !state.resources || state.resources.health > 0;
+  if (!awake || !hasDeathSaves(state.deathSaves)) return { state, log };
+  return {
+    state: { ...state, deathSaves: noDeathSaves() },
+    log: { ...log, text: `${log.text}; death saves reset` },
+  };
+}
+
+const DEATH_SAVE_TEXT: Record<Exclude<DeathSaveResult, 'revived'>, string> = {
+  success: 'success',
+  failure: 'failure',
+  twoFailures: 'natural 1, two failures',
+};
+
+/** "1/3 successes, 2/3 failures". */
+function deathSaveCount({ successes, failures }: SheetState['deathSaves']): string {
+  return `${successes}/${DEATH_SAVES_NEEDED} successes, ${failures}/${DEATH_SAVES_NEEDED} failures`;
+}
+
+function deathSaveEnd(before: SheetState['deathSaves'], after: SheetState['deathSaves']): string {
+  const status = deathSaveStatus(after);
+  if (status === 'dying' || status === deathSaveStatus(before)) return '';
+  return status === 'dead' ? ': Dead' : ': Stable';
+}
+
+/** The player ticks or unticks the boxes of one row: `count` are ticked now. */
+export function tickDeathSaves(
+  state: SheetState,
+  view: SheetView,
+  row: 'successes' | 'failures',
+  count: number,
+): ActionResult {
+  if (view.pools.health.current > 0) return { problem: 'Death saves are only for 0 Health' };
+  const before = state.deathSaves;
+  const deathSaves = { ...before, [row]: Math.max(0, Math.min(DEATH_SAVES_NEEDED, count)) };
+  const how = deathSaves[row] < before[row] ? 'unticked' : 'ticked';
+  return {
+    state: { ...state, deathSaves },
+    log: line(
+      'condition',
+      `Death saves ${how} by hand (${deathSaveCount(deathSaves)})${deathSaveEnd(before, deathSaves)}`,
+    ),
+  };
+}
+
+/** A rolled death save: a plain d20, no modifiers (Basic Rules). */
+export function deathSaveRoll(state: SheetState, view: SheetView, d20: number): ActionResult {
+  if (view.pools.health.current > 0) return { problem: 'Death saves are only for 0 Health' };
+  const before = state.deathSaves;
+  const status = deathSaveStatus(before);
+  if (status !== 'dying') {
+    return { problem: `${status === 'dead' ? 'Dead' : 'Stable'}: no more death saves to roll` };
+  }
+  const { result, saves } = rollDeathSave(before, d20);
+  if (result === 'revived') {
+    const now = pools(state, view);
+    return {
+      state: { ...withPools(state, view, { ...now, health: 1 }), deathSaves: saves },
+      log: line('roll', 'Death save: 20 (natural 20), back with 1 Health; death saves reset'),
+    };
+  }
+  return {
+    state: { ...state, deathSaves: saves },
+    log: line(
+      'roll',
+      `Death save: ${d20}, ${DEATH_SAVE_TEXT[result]} (${deathSaveCount(saves)})${deathSaveEnd(before, saves)}`,
+    ),
   };
 }
 

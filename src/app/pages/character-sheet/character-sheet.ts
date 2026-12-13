@@ -19,6 +19,8 @@ import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
 import { AfflictionStrip } from './parts/affliction-strip';
+import { DeathSavesPanel } from './parts/death-saves-panel';
+import { DiceRoller } from './parts/dice-roller-dialog';
 import { AfflictionsPanel } from './parts/afflictions-panel';
 import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
 import { FeaturesTab, NotesTab, PowersPanel } from './parts/features-notes';
@@ -89,6 +91,7 @@ const PHONE_TABS: TabDef[] = [
     EffectsPanel,
     AfflictionsPanel,
     AfflictionStrip,
+    DeathSavesPanel,
     AttacksPanel,
     ExertionsPanel,
     SpellsTab,
@@ -99,7 +102,7 @@ const PHONE_TABS: TabDef[] = [
     NotesTab,
     SheetDrawers,
   ],
-  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState, FeatureRunner],
+  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState, FeatureRunner, DiceRoller],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },

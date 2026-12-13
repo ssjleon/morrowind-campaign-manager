@@ -4,6 +4,7 @@
  */
 import type { LevelSave } from '../../../services/character-backend';
 import { Character, journalWrite, NewLogEntry, WithId } from '../../../models';
+import { resetDeathSaves } from './actions';
 import { SheetState } from './derive';
 import { LevelChange } from './level-wizard';
 
@@ -17,13 +18,18 @@ export function levelWrite(
   change: LevelChange,
   uid: string,
 ): { save: LevelSave; log: { path: [string, ...string[]]; entry: NewLogEntry } } {
+  // Levelling up at 0 Health raises it above 0: the death saves go.
+  const { state: playState, log } = resetDeathSaves(
+    { ...stateBefore, resources: change.state.resources },
+    change.log,
+  );
   return {
     save: {
       level: change.level,
       levelHistory: change.levelHistory,
       rememberedLevels: change.rememberedLevels,
-      playState: { ...stateBefore, resources: change.state.resources },
+      playState,
     },
-    log: journalWrite(character, change.log, uid),
+    log: journalWrite(character, log, uid),
   };
 }

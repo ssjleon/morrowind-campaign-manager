@@ -19,7 +19,7 @@ import {
   SessionChannelsFactory,
 } from '../../services/session-channels';
 import { Autosaver } from './autosave';
-import { ActionResult, LogLine, settle } from './logic/actions';
+import { ActionResult, LogLine, resetDeathSaves, settle } from './logic/actions';
 import { InventoryResult, longRestCharges } from './logic/armory-actions';
 import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
 import { LevelChange, LevelInput } from './logic/level-wizard';
@@ -156,6 +156,7 @@ export class SheetStore {
       weaponPoisons,
       activeFeatures,
       tempHealth,
+      deathSaves,
     } = character;
     this.data.set(data);
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
@@ -174,6 +175,7 @@ export class SheetStore {
       weaponPoisons,
       activeFeatures,
       tempHealth,
+      deathSaves,
     });
     if (!this.view()) return this.status.set('error');
 
@@ -251,9 +253,10 @@ export class SheetStore {
     if (!character || !data) return 'The sheet is still loading';
     const next = result.state;
     const view = deriveSheet(character, next, this.items(), data, this.catalog());
-    this.state.set(settle(next, view));
+    const { state, log } = resetDeathSaves(settle(next, view), result.log);
+    this.state.set(state);
     this.autosaver.touch();
-    void this.writeLog(result.log);
+    void this.writeLog(log);
     return null;
   }
 
@@ -398,7 +401,8 @@ export class SheetStore {
       return null;
     } catch (error) {
       this.character.set(character);
-      this.state.set({ ...this.state()!, resources: stateBefore.resources });
+      const { resources, deathSaves } = stateBefore;
+      this.state.set({ ...this.state()!, resources, deathSaves });
       return `Couldn't change the level: ${reportWriteError('Changing the level', error)}`;
     }
   }

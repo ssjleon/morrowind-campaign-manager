@@ -60,10 +60,12 @@ rules_version = '2';
 //   - weaponPoisons: map <= 20 keys (weapon inventory id -> { name, effects, dc })
 //   - activeFeatures: map <= 20 keys (feature toggles that are on: power key -> the option
 //     picked when turning it on, or ''), tempHealth: int 0-1000 (temporary Health)
+//   - deathSaves: { successes: int 0-3, failures: int 0-3, massive: bool } (at 0 Health;
+//     missing on older documents)
 //   - createdAt: timestamp (= request.time when the draft becomes active, then immutable)
 //   While playing, only the play state (gold, resources, attributeDamage, effects,
 //   conditions, addedDefenses, powerUses, notes, knownSpells, learnedIngredientEffects,
-//   weaponPoisons, activeFeatures, tempHealth)
+//   weaponPoisons, activeFeatures, tempHealth, deathSaves)
 //   and the level (level, levelHistory, rememberedLevels) change; the creation choices
 //   stay as they are. A level change is one batch: the character and a 'level' log entry.
 //   Older active documents may still hold knownSpellIds and no play state; the app
@@ -304,6 +306,15 @@ service cloud.firestore {
       );
     }
 
+    // Death saves at 0 Health: exactly these fields (keys() is sorted).
+    function isValidDeathSaves(s) {
+      return s is map
+        && s.keys() == ['failures', 'massive', 'successes']
+        && isIntBetween(s.successes, 0, 3)
+        && isIntBetween(s.failures, 0, 3)
+        && s.massive is bool;
+    }
+
     // ---------------------------------------------------------------
     // Levels: one level history entry (character.model.ts LevelEntry).
     // ---------------------------------------------------------------
@@ -376,7 +387,7 @@ service cloud.firestore {
           'chosenSkillProficiencies', 'expertiseSkillIds', 'knownSpells', 'knownShoutIds',
           'gold', 'resources', 'attributeDamage', 'effects', 'conditions', 'powerUses', 'notes',
           'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures', 'tempHealth',
-          'addedDefenses', 'createdAt', 'updatedAt'])
+          'addedDefenses', 'deathSaves', 'createdAt', 'updatedAt'])
         && data.keys().hasAll([
           'status', 'ownerId', 'campaignId', 'name', 'raceId', 'sex', 'classId',
           'fightingStyle', 'birthsignId', 'birthsignRoll', 'level',
@@ -393,6 +404,7 @@ service cloud.firestore {
         // activeFeatures and tempHealth came with the feature engine.
         && data.get('activeFeatures', {}) == {}
         && data.get('tempHealth', 0) == 0
+        && data.get('deathSaves', null) in [null, { 'successes': 0, 'failures': 0, 'massive': false }]
         // The level history replaced four fields; an app loaded before it still writes
         // them (empty), a current one writes the empty history instead.
         && data.get('levelHistory', {}) == {}
@@ -429,7 +441,7 @@ service cloud.firestore {
       return changed.hasOnly(['gold', 'resources', 'attributeDamage', 'effects', 'conditions',
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
                               'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures',
-                              'tempHealth', 'addedDefenses', 'updatedAt',
+                              'tempHealth', 'addedDefenses', 'deathSaves', 'updatedAt',
                               'level', 'levelHistory', 'rememberedLevels',
                               'subclassId', 'bardTales', 'attributeScoreImprovements',
                               'healthRolls'])
@@ -463,7 +475,8 @@ service cloud.firestore {
         && (!('activeFeatures' in changed)
             || (after.activeFeatures is map && after.activeFeatures.size() <= 20))
         && (!('tempHealth' in changed)
-            || (after.tempHealth is int && after.tempHealth >= 0 && after.tempHealth <= 1000));
+            || (after.tempHealth is int && after.tempHealth >= 0 && after.tempHealth <= 1000))
+        && (!('deathSaves' in changed) || isValidDeathSaves(after.deathSaves));
     }
 
     // Every allowed change of a character, by status (checked first, so the wrong branch

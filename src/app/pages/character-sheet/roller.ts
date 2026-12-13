@@ -3,8 +3,11 @@ import { damageLabel } from './logic/spell-text';
 import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { AttributeId, RollPart } from '../../models';
+import { deathSaveRoll } from './logic/actions';
 import { initiativeTriggers, useFollowUp } from './logic/feature-actions';
 import { D20Roll, rollD20 } from '../../rules/d20';
+import { deathSaveStatus } from '../../rules/death-saves';
+import { rollDie } from '../../rules/dice';
 import { DamageFormula, rollDamage } from '../../rules/dice-expression';
 import { D20Choice, ModeSource, modeText, RollMode } from '../../rules/roll-mode';
 import { formatBonus, sumParts } from '../../rules/roll-parts';
@@ -307,6 +310,44 @@ export class SheetRoller {
       autoMiss: false,
       note: null,
       followUps: [],
+    };
+  }
+
+  /**
+   * A death save (Basic Rules): a plain d20, no modifiers and no advantage choice. It ticks
+   * the boxes (a natural 20: back with 1 Health) with one journal line.
+   */
+  rollDeathSave(): RollOutcome {
+    const title = 'Death save';
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!state || !view) return refusal(title, 'The sheet is still loading');
+    const d20 = rollDie(20, this.random);
+    const problem = this.store.apply(deathSaveRoll(state, view, d20));
+    if (problem) return refusal(title, problem);
+    const saves = this.store.state()!.deathSaves;
+    const status = deathSaveStatus(saves);
+    const text =
+      d20 === 20
+        ? 'Natural 20 – back with 1 Health'
+        : status === 'dead'
+          ? 'Failure – Dead'
+          : status === 'stable'
+            ? 'Success – Stable'
+            : d20 >= 10
+              ? 'Success'
+              : d20 === 1
+                ? 'Natural 1 – two failures'
+                : 'Failure';
+    return {
+      title,
+      total: d20,
+      detail: `d20 (${d20}), no modifiers`,
+      critical: false,
+      autoMiss: false,
+      note: d20 === 20 ? null : `Successes ${saves.successes}/3, failures ${saves.failures}/3`,
+      followUps: [],
+      headline: { text, tone: d20 >= 10 ? 'success' : 'failure' },
     };
   }
 

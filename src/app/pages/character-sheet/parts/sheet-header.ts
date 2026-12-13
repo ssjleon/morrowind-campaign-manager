@@ -7,18 +7,20 @@ import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { DrawerId, DrawerState, drawerToggleId } from '../drawer-state';
 import { AcShield } from './ac-shield';
+import { DiceRoller } from './dice-roller-dialog';
+import { DieIcon } from './die-icon';
 import { RestsControl } from './rests-control';
 import { RollButton } from './roll-button';
 
 /**
- * The header bar: who the character is, the hit dice and rests, the defense (AC shield,
+ * The header bar: who the character is, the dice roller, the hit dice and rests, the defense (AC shield,
  * initiative, Fortify AC), Proficiency and Movement, the Journal and Initiative drawer
  * buttons (with unread badges) and the save status. It wraps: on phones the name takes
  * its own line, then rests and defense, then the stats and the drawer buttons.
  */
 @Component({
   selector: 'app-sheet-header',
-  imports: [AcShield, RestsControl, RollButton],
+  imports: [AcShield, DieIcon, RestsControl, RollButton],
   template: `
     @let v = view();
     <header class="bar">
@@ -61,7 +63,20 @@ import { RollButton } from './roll-button';
           </p>
         </div>
       </div>
-      <app-rests-control class="rests" />
+      <div class="rests">
+        <button
+          #diceButton
+          type="button"
+          class="dice"
+          aria-haspopup="dialog"
+          aria-label="Roll dice"
+          title="Roll dice"
+          (click)="dice.open(diceButton)"
+        >
+          <app-die-icon [sides]="20" />
+        </button>
+        <app-rests-control />
+      </div>
       <section class="defense" aria-label="Defense">
         <app-ac-shield />
         <div class="defense-side">
@@ -199,6 +214,26 @@ import { RollButton } from './roll-button';
     .small {
       @include small-button;
     }
+    // The dice roller stays left of the hit dice on every width.
+    .rests {
+      display: flex;
+      align-items: center;
+      gap: $space-3;
+      min-width: 0;
+    }
+    app-rests-control {
+      min-width: 0;
+    }
+    .dice {
+      @include button;
+      flex: none;
+      display: inline-grid;
+      place-items: center;
+      width: 3.25rem;
+      height: 3.25rem;
+      padding: 0;
+      border-radius: 50%;
+    }
     .session {
       display: flex;
       flex-wrap: wrap;
@@ -259,6 +294,7 @@ export class SheetHeader {
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
   protected readonly drawers = inject(DrawerState);
+  protected readonly dice = inject(DiceRoller);
   protected readonly toggleId = drawerToggleId;
   /** `hidden` tells the Initiative drawer apart from the Initiative roll for screen readers. */
   protected readonly drawerButtons: { id: DrawerId; label: string; hidden: string }[] = [

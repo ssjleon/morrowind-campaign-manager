@@ -63,6 +63,16 @@ import { AmountAction, AmountControl } from './amount-control';
                 Halve it ({{ name }}, your reaction)
               </label>
             }
+            @if (view().pools.health.current === 0) {
+              <label class="type-row">
+                <input
+                  type="checkbox"
+                  [checked]="critical()"
+                  (change)="critical.set($any($event.target).checked)"
+                />
+                Critical hit (2 failed death saves)
+              </label>
+            }
             @if (defenses().length) {
               <ul class="defenses" aria-label="Defenses by damage type">
                 @for (d of defenses(); track d.title) {
@@ -209,6 +219,8 @@ export class ResourcesPanel {
   protected readonly damageTypes = DAMAGE_TYPES;
   protected readonly damageType = signal<DamageType | null>(null);
   protected readonly halve = signal(false);
+  /** Damage at 0 Health from a critical hit: two failed death saves. */
+  protected readonly critical = signal(false);
   /** What the last Health damage did after defenses and temporary Health. */
   protected readonly lastDamage = signal<string | null>(null);
   protected readonly defenses = computed(() =>
@@ -238,10 +250,12 @@ export class ResourcesPanel {
             n,
             pool === 'health' ? this.damageType() : null,
             pool === 'health' && this.halve(),
+            pool === 'health' && this.critical(),
           );
           if (pool === 'health') this.halve.set(false);
           const problem = this.run(() => result);
           if (pool === 'health' && !problem && 'log' in result) {
+            this.critical.set(false);
             const log = result.log;
             this.lastDamage.set(log.detail ? `${log.text} (${log.detail})` : log.text);
           }
@@ -250,7 +264,11 @@ export class ResourcesPanel {
       },
       {
         label: 'Restore',
-        run: (n) => this.run(() => restorePool(this.state(), this.view(), pool, n)),
+        run: (n) => {
+          const problem = this.run(() => restorePool(this.state(), this.view(), pool, n));
+          if (pool === 'health' && !problem) this.critical.set(false);
+          return problem;
+        },
       },
     ];
   }

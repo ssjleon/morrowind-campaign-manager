@@ -145,6 +145,7 @@ export function learnWrite(
       weaponPoisons: character.weaponPoisons,
       activeFeatures: character.activeFeatures,
       tempHealth: character.tempHealth,
+      deathSaves: character.deathSaves,
     },
     log: journalWrite(character, learned.log, uid),
   };

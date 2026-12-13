@@ -5,6 +5,7 @@
  */
 import type { InventoryBatch } from '../../../services/character-backend';
 import { Character, journalWrite, NewLogEntry, WithId } from '../../../models';
+import { resetDeathSaves } from './actions';
 import { InventoryCommit } from './armory-actions';
 import { SheetState } from './derive';
 
@@ -31,9 +32,12 @@ export function inventoryWrite(
   uid: string,
 ): { batch: InventoryBatch; log: { path: [string, ...string[]]; entry: NewLogEntry } } {
   const patch = inventoryPatch(commit);
-  const playState = Object.keys(patch).length ? { ...state, ...patch } : undefined;
+  // Healing in the batch (Meditation's short rest) clears the death saves.
+  const after = Object.keys(patch).length
+    ? resetDeathSaves({ ...state, ...patch }, commit.log)
+    : { state: undefined, log: commit.log };
   return {
-    batch: { create: commit.create, update: commit.update, remove: commit.remove, playState },
-    log: journalWrite(character, commit.log, uid),
+    batch: { create: commit.create, update: commit.update, remove: commit.remove, playState: after.state },
+    log: journalWrite(character, after.log, uid),
   };
 }
