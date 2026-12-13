@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { CharacterClass, FightingStyle } from '../../../models';
+import { classColor } from '../../../shared/class-color';
 import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
 import { CreationData, findClass, skillName } from '../logic/creation-data';
@@ -9,7 +10,7 @@ import { restoreRadios } from './restore-input';
 @Component({
   selector: 'app-class-step',
   templateUrl: './class-step.html',
-  styleUrls: ['./step.scss'],
+  styleUrls: ['./step.scss', './class-step.scss'],
 })
 export class ClassStep {
   private readonly store = inject(DraftStore);
@@ -17,6 +18,7 @@ export class ClassStep {
   readonly data = input.required<CreationData>();
 
   protected readonly choices = this.store.choices;
+  protected readonly classColor = classColor;
   protected readonly cls = computed(() => findClass(this.data(), this.choices().classId));
   protected readonly styles = computed((): FightingStyle[] => {
     const choice = this.cls()?.levelOneChoice;

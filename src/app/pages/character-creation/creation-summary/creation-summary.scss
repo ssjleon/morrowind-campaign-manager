@@ -29,6 +29,10 @@ dd {
   font-variant-numeric: tabular-nums;
 }
 
+.class-name {
+  @include class-color;
+}
+
 .attributes {
   width: 100%;
   margin-bottom: $space-4;

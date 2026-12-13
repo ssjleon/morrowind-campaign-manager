@@ -1,5 +1,6 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Race, Sex } from '../../../models';
+import { portraitAlt, racePortrait } from '../../../shared/art/art';
 import { DraftStore } from '../draft-store';
 import { CreationData, findRace } from '../logic/creation-data';
 import { formatBonuses, formatMod } from './format';
@@ -8,7 +9,7 @@ import { formatBonuses, formatMod } from './format';
 @Component({
   selector: 'app-race-step',
   templateUrl: './race-step.html',
-  styleUrls: ['./step.scss'],
+  styleUrls: ['./step.scss', './race-step.scss'],
 })
 export class RaceStep {
   private readonly store = inject(DraftStore);
@@ -21,6 +22,8 @@ export class RaceStep {
     { id: 'female', label: 'Female' },
   ];
   protected readonly formatMod = formatMod;
+  protected readonly racePortrait = racePortrait;
+  protected readonly portraitAlt = portraitAlt;
 
   // Race and sex change nothing that comes later, so no confirmation is needed.
   protected pickRace(id: string): void {

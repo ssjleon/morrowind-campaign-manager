@@ -5,6 +5,19 @@
   margin-top: $space-4;
 }
 
+// The chosen sign's disc, large, beside its name.
+.sign-head {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  margin-bottom: $space-3;
+
+  h3,
+  p {
+    margin: 0;
+  }
+}
+
 .warwyrd {
   margin-top: $space-6;
   padding-top: $space-4;

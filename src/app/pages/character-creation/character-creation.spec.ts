@@ -99,6 +99,26 @@ describe('CharacterCreationPage', () => {
     expect(replaceState).toHaveBeenCalledWith('/characters/new-id/create');
   });
 
+  it('shows both portraits of the race, whichever sex is chosen', async () => {
+    const portraits = () =>
+      [...el.querySelectorAll('.sex-card')].map((card) => [
+        card.querySelector('input')!.value,
+        card.querySelector('img')?.getAttribute('src'),
+      ]);
+    expect(portraits()).toEqual([
+      ['male', undefined],
+      ['female', undefined],
+    ]);
+    const both = [
+      ['male', '/images/races/Dark_Elf_male.svg'],
+      ['female', '/images/races/Dark_Elf_female.svg'],
+    ];
+    await pick('race', 'dark-elf');
+    expect(portraits()).toEqual(both);
+    await pick('sex', 'female');
+    expect(portraits()).toEqual(both);
+  });
+
   it('lets the player jump back to a completed step', async () => {
     await pick('race', 'nord');
     await pick('sex', 'male');

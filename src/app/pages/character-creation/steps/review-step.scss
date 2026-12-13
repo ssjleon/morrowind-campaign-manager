@@ -84,3 +84,7 @@
   font-style: italic;
   color: $color-text-muted;
 }
+
+.class-name {
+  @include class-color;
+}

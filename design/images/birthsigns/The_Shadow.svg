@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><mask id="dshadow" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/>
+<g fill="#000" transform="translate(50 50) scale(.62) translate(-50 -50)"><path d="M58,6 C74,6 86,20 86,40 C86,58 80,70 88,94 L16,94 C22,80 28,70 30,60 C24,58 20,52 22,44 L28,28 C33,14 44,6 58,6 Z"/></g>
+<g transform="translate(50 50) scale(.62) translate(-50 -50)"><g fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M44,66 L36,94 M62,58 L58,94 M76,52 C78,70 80,82 84,94 M56,10 C66,14 74,24 76,38"/></g><g fill="#fff"><path d="M28,29 C38,27 47,35 47,46 C47,55 41,61 31,61 C33,56 32,52 29,49 L33,46 C31,41 29,35 28,29 Z"/></g></g>
+<g fill="#000"><path d="M20,25.2 L21.2,28.8 L24.8,30 L21.2,31.2 L20,34.8 L18.8,31.2 L15.2,30 L18.8,28.8 Z"/><path d="M80,20.4 L80.9,23.1 L83.6,24 L80.9,24.9 L80,27.6 L79.1,24.9 L76.4,24 L79.1,23.1 Z"/><path d="M84,65.6 L85.1,68.9 L88.4,70 L85.1,71.1 L84,74.4 L82.9,71.1 L79.6,70 L82.9,68.9 Z"/><path d="M18,68.8 L18.8,71.2 L21.2,72 L18.8,72.8 L18,75.2 L17.2,72.8 L14.8,72 L17.2,71.2 Z"/></g><circle cx="50" cy="50" r="42" fill="none" stroke="#000" stroke-width="2.4"/></mask></defs>
+<circle cx="50" cy="50" r="48" fill="#004F5B" mask="url(#dshadow)"/></svg>

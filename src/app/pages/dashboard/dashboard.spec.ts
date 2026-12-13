@@ -104,6 +104,20 @@ describe('DashboardPage', () => {
     expect(row.textContent).toContain('Level 1 High Elf Mage');
   });
 
+  it('shows the portrait of the race and sex, and the class in its colour', async () => {
+    const { el } = await render();
+    const portrait = rows(el)[2].querySelector('img')!;
+    expect(portrait.getAttribute('src')).toBe('/images/races/High_Elf_male.svg');
+    expect(portrait.alt).toBe('High Elf, male');
+    expect(rows(el)[2].querySelector('.class-mage')?.textContent).toContain('Mage');
+  });
+
+  it('leaves the portrait out while a draft has no race or sex', async () => {
+    backend.listMine.mockResolvedValueOnce([{ ...draft('d', 'D', '2026-01-02'), sex: null }]);
+    const { el } = await render();
+    expect(rows(el)[0].querySelector('img')).toBeNull();
+  });
+
   it('deletes a draft (and its inventory) after a simple confirm', async () => {
     const { fixture, el } = await render();
     rows(el)[1].querySelector<HTMLButtonElement>('button')!.click();

@@ -176,3 +176,72 @@ $school-colors: (
 );
 $spell-school-bar: 4px; // the coloured bar left of each spell
 $school-heading-underline: 3px;
+
+// Classes, the colours of the Classes book headings (Dragon Shouts included). The exact
+// colours are the reference; on screen everything (names, headings, bars, borders) uses the
+// -text version: the same hue, lightened to at least 4.8:1 on $color-panel and 4.5:1 on
+// $color-panel-raised. Not for text on $color-highlight (only 3.4:1 there), and never for
+// body or rules text. class-color.spec.ts checks the contrasts.
+$color-class-warrior: #35506b;
+$color-class-mage: #1f4e9c;
+$color-class-thief: #3d3d3d;
+$color-class-barbarian: #9c4a12;
+$color-class-sorcerer: #5b2a86;
+$color-class-bard: #8c6d00;
+$color-class-assassin: #7a1010;
+$color-class-monk: #2e7d5b;
+$color-class-archer: #556b2f;
+$color-class-dragon-shouts: #3f6e8c;
+$color-class-warrior-text: #5d86af; // 4.9:1
+$color-class-mage-text: #4a81db; // 4.9:1
+// Lighter than needed on purpose: never to be taken for $color-text-disabled.
+$color-class-thief-text: #a8a8a8; // 7.9:1
+$color-class-barbarian-text: #d06318; // 4.9:1
+$color-class-sorcerer-text: #a06ad0; // 4.9:1
+$color-class-bard-text: #a07d00; // 4.9:1
+$color-class-assassin-text: #e74949; // 4.9:1
+$color-class-monk-text: #36926a; // 4.9:1
+$color-class-archer-text: #6f8b3d; // 4.9:1
+$color-class-dragon-shouts-text: #4e88ad; // 4.9:1
+// Class id → on-screen colour, for the `.class-<id>` classes (the class-color mixin).
+$class-colors: (
+  warrior: $color-class-warrior-text,
+  mage: $color-class-mage-text,
+  thief: $color-class-thief-text,
+  barbarian: $color-class-barbarian-text,
+  sorcerer: $color-class-sorcerer-text,
+  bard: $color-class-bard-text,
+  assassin: $color-class-assassin-text,
+  monk: $color-class-monk-text,
+  archer: $color-class-archer-text,
+  dragon-shouts: $color-class-dragon-shouts-text,
+);
+$class-bar: 4px; // the coloured bar left of a class or one of its features
+
+// Art (design/images/). The exact colours are the ones in the original SVGs; `npm run art`
+// swaps each for its -art version, where there is one, in public/images/. Below 4:1 on
+// $color-panel they are lightened to it (the birthsigns a little more, for 3:1 on a
+// selected row). The red eyes of the Dark Elves are never changed.
+$color-race-argonian: #00b050; // 6.6:1
+$color-race-breton: #007789;
+$color-race-breton-art: #008093; // 4:1
+$color-race-dark-elf: #7030a0;
+$color-race-dark-elf-art: #9854cc; // 4:1
+$color-race-dark-elf-eyes: #e01010; // 3.8:1
+$color-race-high-elf: #ffc000; // 11.5:1
+$color-race-imperial: #c00000;
+$color-race-imperial-art: #e90000; // 4:1
+$color-race-khajiit: #c48b01; // 6.3:1
+$color-race-nord: #007deb; // 4.6:1
+$color-race-orc: #92d050; // 10.2:1
+$color-race-redguard: #673a37;
+$color-race-redguard-art: #a7605b; // 4:1
+$color-race-wood-elf: #d96d01; // 5.5:1
+$color-birthsign: #004f5b;
+$color-birthsign-art: #00879b; // 4.4:1
+$color-attribute: #d4479e; // 4.7:1
+$color-resource-health: #ee0000; // 4.2:1
+$color-resource-magicka: #007deb; // 4.6:1
+$color-resource-fatigue: #00b050; // 6.6:1
+$art-icon: 1.75rem; // attribute icons in character creation
+$art-icon-phone: 1.5rem;

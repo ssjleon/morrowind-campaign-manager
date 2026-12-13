@@ -7,7 +7,7 @@
     <dt>Sex</dt>
     <dd>{{ sex() ?? '—' }}</dd>
     <dt>Class</dt>
-    <dd>{{ cls()?.name ?? '—' }}</dd>
+    <dd class="class-name" [class]="classColor(cls()?.id)">{{ cls()?.name ?? '—' }}</dd>
     <dt>Birthsign</dt>
     <dd>{{ birthsign() ?? '—' }}</dd>
   </dl>

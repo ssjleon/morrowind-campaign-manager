@@ -47,6 +47,27 @@ describe('CharacterSheetPage', () => {
     expect(el.querySelector('[role="tablist"]')).not.toBeNull();
   });
 
+  it('shows the art, and colours class features but not race or birthsign ones', async () => {
+    setup();
+    const { fixture, el } = await render();
+    const header = el.querySelector('app-sheet-header')!;
+    expect(header.querySelector('img')!.getAttribute('src')).toBe(
+      '/images/races/High_Elf_male.svg',
+    );
+    expect(header.querySelector('.class-mage')!.textContent).toContain('Mage');
+    expect(el.querySelectorAll('app-attributes-panel img')).toHaveLength(8);
+    expect(el.querySelectorAll('app-resources-panel img')).toHaveLength(3);
+
+    button(el, 'Features').click();
+    await fixture.whenStable();
+    const entry = (name: string) =>
+      [...el.querySelectorAll('app-features-tab .entry')].find(
+        (e) => e.querySelector('.name')?.textContent === name,
+      )!;
+    expect(entry('Efficient Casting').classList).toContain('class-mage');
+    expect(entry('Fay').classList).not.toContain('class-mage'); // The Mage, the birthsign
+  });
+
   it('says when the character is not found', async () => {
     setup();
     const { el } = await render('nope');

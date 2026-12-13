@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="tmagickam" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2a221c"/><stop offset="1" stop-color="#1c1714"/></radialGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="8" fill="url(#tmagickam)" stroke="#007DEB" stroke-width="3"/>
+<rect x="8.5" y="8.5" width="83" height="83" rx="4.5" fill="none" stroke="#007DEB" stroke-width="1" opacity=".55"/>
+<svg x="14" y="14" width="72" height="72" viewBox="0 0 100 100">
+<defs><mask id="mmagickam" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M26,32 L74,32 M50,8 L42,32 L50,92 L58,32 Z"/></g>
+<g fill="#000"></g>
+</mask></defs>
+<g fill="#007DEB" mask="url(#mmagickam)"><path d="M50,8 L74,32 L62,92 L38,92 L26,32 Z"/><path d="M84,10 L86,17 L93,19 L86,21 L84,28 L82,21 L75,19 L82,17 Z M14,52 L16,58 L22,60 L16,62 L14,68 L12,62 L6,60 L12,58 Z"/></g>
+</svg>
+</svg>

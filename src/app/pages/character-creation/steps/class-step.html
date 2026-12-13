@@ -9,7 +9,11 @@
     <legend class="visually-hidden">Class</legend>
     <div class="options">
       @for (c of data().classes; track c.id) {
-        <label class="option" [class.selected]="c.id === choices().classId">
+        <label
+          class="option class-option"
+          [class]="classColor(c.id)"
+          [class.selected]="c.id === choices().classId"
+        >
           <input
             type="radio"
             name="class"
@@ -17,7 +21,7 @@
             [checked]="c.id === choices().classId"
             (change)="pickClass($event, c.id)"
           />
-          {{ c.name }}
+          <span class="class-name" [class]="classColor(c.id)">{{ c.name }}</span>
           <span class="extra">{{ c.specialization }}</span>
         </label>
       }
@@ -26,7 +30,7 @@
 
   <div class="details">
     @if (cls(); as c) {
-      <h3>{{ c.name }}</h3>
+      <h3 class="class-name" [class]="classColor(c.id)">{{ c.name }}</h3>
       <p>{{ c.description }}</p>
       <dl class="facts">
         <dt>Specialization</dt>
@@ -45,11 +49,11 @@
         <dd>{{ c.casterTrack ?? 'None (Novice spells only, without proficiency)' }}</dd>
       </dl>
 
-      <h3>Level 1 features</h3>
+      <h3 class="class-name" [class]="classColor(c.id)">Level 1 features</h3>
       <ul class="features">
         @for (f of levelOneFeatures(c); track f.name) {
           <li>
-            <span class="feature-name">{{ f.name }}.</span>
+            <span class="feature-name class-name" [class]="classColor(c.id)">{{ f.name }}.</span>
             {{ f.text }}
           </li>
         }
@@ -69,7 +73,7 @@
 
 @if (styles().length) {
   <fieldset class="fighting-style">
-    <legend>Fighting Style</legend>
+    <legend class="class-name" [class]="classColor(choices().classId)">Fighting Style</legend>
     <div class="options">
       @for (s of styles(); track s.name) {
         <label class="option" [class.selected]="s.name === choices().fightingStyle">

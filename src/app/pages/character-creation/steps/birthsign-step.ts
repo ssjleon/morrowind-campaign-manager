@@ -11,6 +11,7 @@ import {
 import { Birthsign, BirthsignGroup, RollMethod } from '../../../models';
 import { rollWarwyrd, warwyrdValue } from '../../../rules/dice';
 import { averageRoll, isValidRoll } from '../../../rules/rolls';
+import { birthsignIcon } from '../../../shared/art/art';
 import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
 import { CreationData, findBirthsign, WARRIOR_SIGN } from '../logic/creation-data';
@@ -34,6 +35,7 @@ export class BirthsignStep {
   readonly data = input.required<CreationData>();
 
   protected readonly choices = this.store.choices;
+  protected readonly birthsignIcon = birthsignIcon;
   protected readonly sign = computed(() => findBirthsign(this.data(), this.choices().birthsignId));
   protected readonly groups = computed(() =>
     GROUPS.map((name) => ({

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="tagilitym" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2a221c"/><stop offset="1" stop-color="#1c1714"/></radialGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="8" fill="url(#tagilitym)" stroke="#D4479E" stroke-width="3"/>
+<rect x="8.5" y="8.5" width="83" height="83" rx="4.5" fill="none" stroke="#D4479E" stroke-width="1" opacity=".55"/>
+<svg x="14" y="14" width="72" height="72" viewBox="0 0 100 100">
+<defs><mask id="magilitym" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M76,16 C60,34 44,56 28,80"/></g>
+<g fill="#000"><path d="M74,40 L62,40 L70,34 Z M64,54 L52,56 L60,48 Z M50,66 L40,70 L46,62 Z"/></g>
+</mask></defs>
+<g fill="#D4479E" mask="url(#magilitym)"><path d="M80,10 C56,14 34,30 26,58 C24,66 24,74 26,80 C44,76 64,62 74,42 C80,30 82,18 80,10 Z"/><path d="M28,78 L14,94 L18,96 L31,81 Z"/></g>
+</svg>
+</svg>

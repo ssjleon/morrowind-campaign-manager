@@ -1,5 +1,6 @@
 import { Component, computed, input } from '@angular/core';
 import { CreationChoices } from '../../../models';
+import { classColor } from '../../../shared/class-color';
 import { CreationData, findBirthsign, findClass, findRace } from '../logic/creation-data';
 import { summarize } from '../logic/summary';
 import { formatMod } from '../steps/format';
@@ -30,4 +31,5 @@ export class CreationSummaryPanel {
   });
 
   protected readonly formatMod = formatMod;
+  protected readonly classColor = classColor;
 }

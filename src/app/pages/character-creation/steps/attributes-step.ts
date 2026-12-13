@@ -3,6 +3,7 @@ import { Component, computed, inject, input } from '@angular/core';
 import { AttributeId } from '../../../models';
 import { attributeTips } from '../../../rules/attribute-tips';
 import { attributeSetScore, rollAttributePool } from '../../../rules/dice';
+import { attributeIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
@@ -38,6 +39,7 @@ import { formatMod } from './format';
 })
 export class AttributesStep {
   private readonly store = inject(DraftStore);
+  protected readonly attributeIcon = attributeIcon;
   private readonly actions = inject(CreationActions);
   readonly data = input.required<CreationData>();
 

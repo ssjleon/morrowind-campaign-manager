@@ -6,6 +6,7 @@ import { rollDie } from '../../../rules/dice';
 import { FeatureChoice } from '../../../models';
 import { choiceCount } from '../../../rules/levels';
 import { formatBonus } from '../../../rules/roll-parts';
+import { classColor, SHOUT_COLOR } from '../../../shared/class-color';
 import { DICE_RANDOM } from '../../../shared/dice-random';
 import {
   DraftEntry,
@@ -84,11 +85,13 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
                 <li>You can now learn {{ s }}</li>
               }
               @for (s of p.gains.shouts; track s) {
-                <li>You learn the shout {{ s }}</li>
+                <li>
+                  You learn the shout <strong class="tint class-dragon-shouts">{{ s }}</strong>
+                </li>
               }
               @for (g of p.gains.features; track g.feature.name) {
                 <li>
-                  <strong>{{ g.feature.name }}</strong>
+                  <strong class="tint" [class]="classTint">{{ g.feature.name }}</strong>
                   <span class="muted"> ({{ g.owner }})</span>
                   <p class="text">{{ g.feature.text }}</p>
                 </li>
@@ -149,7 +152,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
 
           @if (p.subclass; as sub) {
             <fieldset>
-              <legend>{{ sub.title }}: choose one</legend>
+              <legend class="tint" [class]="classTint">{{ sub.title }}: choose one</legend>
               @for (s of sub.options; track s.id) {
                 <label class="option top">
                   <input
@@ -159,7 +162,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
                     (change)="patch({ subclassId: s.id })"
                   />
                   <span>
-                    <strong>{{ s.name }}</strong>
+                    <strong class="tint" [class]="classTint">{{ s.name }}</strong>
                     <span class="block">{{ s.description }}</span>
                     <span class="block muted">{{ s.grants }}</span>
                   </span>
@@ -169,7 +172,8 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
                   <ul class="gains">
                     @for (f of s.features; track f.name) {
                       <li>
-                        <strong>{{ f.name }}</strong> (level {{ f.level }}): {{ f.text }}
+                        <strong class="tint" [class]="classTint">{{ f.name }}</strong> (level
+                        {{ f.level }}): {{ f.text }}
                       </li>
                     }
                   </ul>
@@ -180,7 +184,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
 
           @if (p.tale; as tale) {
             <fieldset>
-              <legend>Bardic Tale: choose one</legend>
+              <legend class="tint" [class]="classTint">Bardic Tale: choose one</legend>
               @if (tale.taken.length) {
                 <p class="muted">Already yours: {{ tale.taken.join(', ') }}</p>
               }
@@ -193,7 +197,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
                     (change)="patch({ tale: t.name })"
                   />
                   <span>
-                    <strong>{{ t.name }}</strong>
+                    <strong class="tint" [class]="classTint">{{ t.name }}</strong>
                     <span class="block">{{ t.text }}</span>
                   </span>
                 </label>
@@ -203,7 +207,7 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
 
           @if (p.asi; as asi) {
             <fieldset>
-              <legend>Attribute Score Improvement</legend>
+              <legend class="tint" [class]="classTint">Attribute Score Improvement</legend>
               <label class="option">
                 <input
                   type="radio"
@@ -243,7 +247,9 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
 
           @for (f of p.features; track f.slot.choice.id) {
             <fieldset>
-              <legend>{{ f.slot.feature.feature.name }}: {{ choiceText(f.slot.choice) }}</legend>
+              <legend class="tint" [class]="f.slot.choice.kind === 'shout' ? shoutTint : classTint">
+                {{ f.slot.feature.feature.name }}: {{ choiceText(f.slot.choice) }}
+              </legend>
               @if (f.slot.choice.kind === 'spellMastery') {
                 @for (group of ['Apprentice', 'Journeyman']; track group) {
                   <p class="muted">{{ group }} spell</p>
@@ -421,6 +427,10 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
       margin-bottom: $space-1;
       font-weight: $font-weight-bold;
     }
+    // Names and headings of the class's features and choices, and of shouts.
+    .tint {
+      @include class-color;
+    }
     .option {
       display: flex;
       gap: $space-2;
@@ -487,6 +497,8 @@ export class LevelDialog {
   protected readonly targets = levelTargets(this.from);
   protected readonly attributes = this.input.data.skills.attributes;
   protected readonly bonus = formatBonus;
+  protected readonly classTint = classColor(this.input.character.classId);
+  protected readonly shoutTint = SHOUT_COLOR;
   protected readonly spellsNote = SPELLS_STAY_NOTE;
 
   protected readonly target = signal(this.from < 20 ? this.from + 1 : this.from - 1);

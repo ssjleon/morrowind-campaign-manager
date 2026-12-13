@@ -1,0 +1,25 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.class-name {
+  @include class-color;
+}
+
+// A class to pick: its colour as a bar, and as the whole border once selected. Not the usual
+// $color-highlight background: the class colours aren't readable enough on it.
+.option.class-option {
+  border-left-width: $class-bar;
+
+  &:hover,
+  &:focus-within,
+  &.selected {
+    background: $color-panel-raised;
+    border-color: $color-brass-dark;
+  }
+
+  @include class-color(border-left-color);
+
+  &.selected {
+    @include class-color(border-color);
+  }
+}

@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, output } from '@angular/core';
 import { CreationStep } from '../../../models';
 import { startingSpells } from '../../../rules/starting-spells';
+import { classColor } from '../../../shared/class-color';
 import { DraftStore } from '../draft-store';
 import {
   CreationData,
@@ -38,6 +39,7 @@ export class ReviewStep {
   protected readonly isWarrior = computed(() => this.choices().birthsignId === WARRIOR_SIGN);
   protected readonly labels = STEP_LABELS;
   protected readonly formatMod = formatMod;
+  protected readonly classColor = classColor;
 
   protected skills(ids: string[]): string {
     return ids.length ? ids.map((id) => skillName(this.data(), id)).join(', ') : 'None';

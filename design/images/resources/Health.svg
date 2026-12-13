@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="thealthm" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2a221c"/><stop offset="1" stop-color="#1c1714"/></radialGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="8" fill="url(#thealthm)" stroke="#EE0000" stroke-width="3"/>
+<rect x="8.5" y="8.5" width="83" height="83" rx="4.5" fill="none" stroke="#EE0000" stroke-width="1" opacity=".55"/>
+<svg x="14" y="14" width="72" height="72" viewBox="0 0 100 100">
+<defs><mask id="mhealthm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16,48 L36,48 L42,36 L50,62 L58,42 L62,48 L84,48"/><path d="M24,30 C26,24 30,21 35,20"/></g>
+<g fill="#000"></g>
+</mask></defs>
+<g fill="#EE0000" mask="url(#mhealthm)"><path d="M50,88 C30,72 10,58 10,36 C10,22 20,12 33,12 C41,12 47,17 50,24 C53,17 59,12 67,12 C80,12 90,22 90,36 C90,58 70,72 50,88 Z"/></g>
+</svg>
+</svg>

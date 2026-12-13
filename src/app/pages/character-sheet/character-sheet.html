@@ -37,11 +37,14 @@
         @case ('phone') {
           <div class="pinned" aria-label="Resources">
             @for (pool of pools; track pool) {
-              <app-resource-bar
-                [kind]="pool"
-                [current]="store.view()!.pools[pool].current"
-                [max]="store.view()!.pools[pool].max"
-              />
+              <div class="pinned-pool">
+                <img [src]="resourceIcon(pool)" alt="" width="24" height="24" />
+                <app-resource-bar
+                  [kind]="pool"
+                  [current]="store.view()!.pools[pool].current"
+                  [max]="store.view()!.pools[pool].max"
+                />
+              </div>
             }
           </div>
           <app-tab-list
@@ -68,13 +71,17 @@
                 <app-panel heading="Spells" collapseKey="spells"><app-spells-tab /></app-panel>
               }
               @case ('inventory') {
-                <app-panel heading="Inventory" collapseKey="inventory"><app-inventory-tab /></app-panel>
+                <app-panel heading="Inventory" collapseKey="inventory"
+                  ><app-inventory-tab
+                /></app-panel>
               }
               @case ('armory') {
                 <app-panel heading="Armory" collapseKey="armory"><app-armory-tab /></app-panel>
               }
               @case ('features') {
-                <app-panel heading="Features" collapseKey="features"><app-features-tab /></app-panel>
+                <app-panel heading="Features" collapseKey="features"
+                  ><app-features-tab
+                /></app-panel>
                 <app-panel heading="Notes" collapseKey="notes"><app-notes-tab /></app-panel>
               }
             }

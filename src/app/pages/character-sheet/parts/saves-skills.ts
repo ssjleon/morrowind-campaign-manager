@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RollPart } from '../../../models';
 import { formatBonus, formatParts, sumParts } from '../../../rules/roll-parts';
+import { attributeIcon } from '../../../shared/art/art';
 import { Panel } from '../../../shared/panel/panel';
 import { AttributeView, SkillView } from '../logic/derive';
 import { SheetRoller } from '../roller';
@@ -98,6 +99,7 @@ const SHARED_STYLES = `
     <ul class="list">
       @for (a of view().attributes; track a.id) {
         <li class="row">
+          <img [src]="attributeIcon(a.id)" alt="" width="24" height="24" />
           <span class="name">{{ a.name }}</span>
           @if (a.saveAutoFail) {
             <span class="mark auto-fail" [title]="a.saveAutoFail">auto-fail</span>
@@ -115,6 +117,7 @@ const SHARED_STYLES = `
   styles: SHARED_STYLES,
 })
 export class SavesList {
+  protected readonly attributeIcon = attributeIcon;
   private readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly view = computed(() => this.store.view()!);
@@ -228,8 +231,7 @@ export class SkillsPanel {
         modes: s.modes,
         followUpKind: { kind: 'check', attribute: s.skill.attributes[0] ?? null },
         floor: s.floor,
-        note:
-          [...this.view().checkNotes, ...this.view().featureNotes.check].join('. ') || null,
+        note: [...this.view().checkNotes, ...this.view().featureNotes.check].join('. ') || null,
       });
   }
 

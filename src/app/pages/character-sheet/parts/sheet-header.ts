@@ -1,4 +1,6 @@
 import { Component, computed, inject } from '@angular/core';
+import { birthsignIcon, portraitAlt, racePortrait } from '../../../shared/art/art';
+import { classColor } from '../../../shared/class-color';
 import { formatBonus } from '../../../rules/roll-parts';
 import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
@@ -21,25 +23,43 @@ import { RollButton } from './roll-button';
     @let v = view();
     <header class="bar">
       <div class="identity">
-        <div class="name-row">
-          <h1>{{ store.character()?.name }}</h1>
-          <button
-            type="button"
-            class="small"
-            aria-haspopup="dialog"
-            [attr.aria-label]="'Level ' + v.level + ': change level'"
-            (click)="ui.openLevel()"
-          >
-            Level
-          </button>
+        @if (store.character()?.sex; as sex) {
+          <img
+            class="portrait"
+            [src]="racePortrait(v.race.id, sex)"
+            [alt]="portraitAlt(v.race.name, sex)"
+            width="88"
+            height="88"
+          />
+        }
+        <div class="who-is">
+          <div class="name-row">
+            <h1>{{ store.character()?.name }}</h1>
+            <button
+              type="button"
+              class="small"
+              aria-haspopup="dialog"
+              [attr.aria-label]="'Level ' + v.level + ': change level'"
+              (click)="ui.openLevel()"
+            >
+              Level
+            </button>
+          </div>
+          <p class="who">
+            {{ v.sexLabel }} {{ v.race.name }} ·
+            <span class="class-name" [class]="classColor(v.cls.id)"
+              >{{ v.cls.name }}
+              @if (v.subclass) {
+                ({{ v.subclass.name }})
+              }
+            </span>
+            · Level {{ v.level }} ·
+            <span class="sign">
+              <img [src]="birthsignIcon(v.birthsign.id)" alt="" width="24" height="24" />
+              {{ v.birthsign.name }}
+            </span>
+          </p>
         </div>
-        <p class="who">
-          {{ v.sexLabel }} {{ v.race.name }} · {{ v.cls.name }}
-          @if (v.subclass) {
-            ({{ v.subclass.name }})
-          }
-          · Level {{ v.level }} · {{ v.birthsign.name }}
-        </p>
       </div>
       <app-rests-control class="rests" />
       <section class="defense" aria-label="Defense">
@@ -117,7 +137,31 @@ import { RollButton } from './roll-button';
       padding: $space-3 $space-4;
     }
     .identity {
-      flex: 1 1 16rem;
+      display: flex;
+      flex: 1 1 22rem;
+      align-items: center;
+      gap: $space-3;
+      min-width: 0;
+    }
+    .portrait {
+      flex: none;
+      @media (max-width: $breakpoint-phone) {
+        width: 4rem;
+        height: 4rem;
+      }
+    }
+    .who-is {
+      min-width: 0;
+    }
+    .class-name {
+      @include class-color;
+    }
+    .sign {
+      display: inline-flex;
+      gap: $space-1;
+      align-items: center;
+      white-space: nowrap;
+      vertical-align: bottom;
     }
     .name-row {
       display: flex;
@@ -223,6 +267,10 @@ export class SheetHeader {
   ];
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
+  protected readonly racePortrait = racePortrait;
+  protected readonly portraitAlt = portraitAlt;
+  protected readonly birthsignIcon = birthsignIcon;
+  protected readonly classColor = classColor;
 
   protected readonly initiative = () => {
     const { parts, modes } = this.view().initiative;

@@ -7,19 +7,16 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import sharp from 'sharp';
+import { readTokens } from './tokens.mjs';
 
 const MASTER_DIR = 'design/icon';
 const OUT = 'public';
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 const SHORT_NAME = 'MW Campaigns';
 
-/** Reads `$color-name: #hex;` lines from the tokens file. */
-async function readTokens() {
-  const scss = await readFile('src/styles/_tokens.scss', 'utf8');
-  const tokens = {};
-  for (const [, name, value] of scss.matchAll(/^\$(color-[a-z-]+):\s*(#[0-9a-fA-F]{3,8})\s*;/gm)) {
-    tokens[name] = value;
-  }
+/** The tokens, checked for the ones the icons need. */
+async function iconTokens() {
+  const tokens = await readTokens();
   const needed = ['page', 'panel-raised', 'highlight', 'brass-dark', 'brass', 'brass-light'];
   for (const name of needed) {
     if (!tokens[`color-${name}`]) throw new Error(`Token $color-${name} not found in _tokens.scss`);
@@ -99,7 +96,7 @@ function ico(images) {
   return Buffer.concat([header, ...entries, ...images.map((image) => image.data)]);
 }
 
-const tokens = await readTokens();
+const tokens = await iconTokens();
 const small = await coloured('icon-small.svg', tokens);
 const large = await coloured('icon-large.svg', tokens);
 const page = tokens['color-page'];

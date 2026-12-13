@@ -6,6 +6,8 @@ import { AuthService } from '../../core/auth.service';
 import { CharacterDoc, CREATION_STEPS, WithId } from '../../models';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
+import { portraitAlt, racePortrait } from '../../shared/art/art';
+import { classColor } from '../../shared/class-color';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
 import { STEP_LABELS } from '../character-creation/logic/steps';
@@ -55,11 +57,24 @@ export class DashboardPage {
   protected readonly deleting = signal<string | null>(null);
   protected readonly deleteError = signal<string | null>(null);
 
-  protected description(c: WithId<CharacterDoc>): string {
+  protected readonly classColor = classColor;
+
+  /** "Level 3 High Elf" and the class name, which is shown in the class's colour. */
+  protected description(c: WithId<CharacterDoc>): { text: string; className: string } {
     const names = this.names.value();
-    const parts = [c.raceId, c.classId].map((id) => (id ? names?.get(id) : undefined));
-    const text = parts.filter(Boolean).join(' ');
-    return c.status === 'active' ? `Level ${c.level} ${text}`.trim() : text;
+    const name = (id: string | null) => (id ? (names?.get(id) ?? '') : '');
+    const level = c.status === 'active' ? `Level ${c.level}` : '';
+    return {
+      text: [level, name(c.raceId)].filter(Boolean).join(' '),
+      className: name(c.classId),
+    };
+  }
+
+  /** The portrait for the race and sex; null while a draft hasn't picked both. */
+  protected portrait(c: WithId<CharacterDoc>): { src: string; alt: string } | null {
+    if (!c.raceId || !c.sex) return null;
+    const raceName = this.names.value()?.get(c.raceId) ?? 'Portrait';
+    return { src: racePortrait(c.raceId, c.sex), alt: portraitAlt(raceName, c.sex) };
   }
 
   /**

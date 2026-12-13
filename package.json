@@ -9,7 +9,8 @@
     "test": "ng test",
     "test:rules": "firebase emulators:exec --only firestore --project demo-morrowind \"vitest run --config firestore-tests/vitest.config.mts\"",
     "backgrounds": "node scripts/build-backgrounds.mjs",
-    "icons": "node scripts/build-icons.mjs"
+    "icons": "node scripts/build-icons.mjs",
+    "art": "node scripts/build-art.mjs"
   },
   "private": true,
   "packageManager": "npm@11.20.0",

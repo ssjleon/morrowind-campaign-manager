@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="tintelligencem" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2a221c"/><stop offset="1" stop-color="#1c1714"/></radialGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="8" fill="url(#tintelligencem)" stroke="#D4479E" stroke-width="3"/>
+<rect x="8.5" y="8.5" width="83" height="83" rx="4.5" fill="none" stroke="#D4479E" stroke-width="1" opacity=".55"/>
+<svg x="14" y="14" width="72" height="72" viewBox="0 0 100 100">
+<defs><mask id="mintelligencem" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M50,46 L50,84"/><path d="M20,50 C28,47 36,48 43,52 M20,60 C28,57 36,58 43,62 M20,70 C28,67 36,68 43,72"/><path d="M57,52 C64,48 72,47 80,50 M57,62 C64,58 72,57 80,60 M57,72 C64,68 72,67 80,70"/></g>
+<g fill="#000"></g>
+</mask></defs>
+<g fill="#D4479E" mask="url(#mintelligencem)"><path d="M12,40 C26,34 40,36 50,44 C60,36 74,34 88,40 L88,82 C74,76 60,78 50,86 C40,78 26,76 12,82 Z"/><path d="M50,8 L54,20 L66,24 L54,28 L50,40 L46,28 L34,24 L46,20 Z"/></g>
+</svg>
+</svg>

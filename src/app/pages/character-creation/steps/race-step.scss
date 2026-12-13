@@ -1,0 +1,73 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// From tablets up: the races on the left, the two sexes with their portraits above the
+// details. On phones everything is stacked in reading order.
+.choose {
+  @media (min-width: $breakpoint-phone) {
+    grid-template-areas:
+      'races sex'
+      'races details';
+    grid-template-rows: auto 1fr;
+  }
+}
+
+.races {
+  grid-area: auto;
+
+  @media (min-width: $breakpoint-phone) {
+    grid-area: races;
+  }
+}
+
+.sex {
+  margin-top: 0;
+
+  @media (min-width: $breakpoint-phone) {
+    grid-area: sex;
+  }
+}
+
+.details {
+  @media (min-width: $breakpoint-phone) {
+    grid-area: details;
+  }
+}
+
+.sex-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 11.5rem));
+  gap: $space-3;
+}
+
+.option.sex-card {
+  flex-direction: column;
+  align-items: stretch;
+  padding: $space-2;
+  border-color: $color-brass-dark;
+
+  &.selected {
+    border-color: $color-brass-light;
+  }
+}
+
+.sex-name {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+}
+
+// The art sits on the panel colour, whatever the card's background: its colours are chosen
+// for that. Square, so nothing moves before a race is picked or while it loads.
+.portrait {
+  @include bevel-border($sunken: true);
+  display: block;
+  aspect-ratio: 1;
+  background: $color-panel;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}

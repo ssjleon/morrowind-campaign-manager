@@ -131,3 +131,13 @@
   place-items: center;
   background: $color-bar-track;
 }
+
+// The class colours: sets $property for each `class-<id>` class (classColor() in
+// shared/class-color.ts). Only for names, headings, borders and bars.
+@mixin class-color($property: color) {
+  @each $name, $color in $class-colors {
+    &.class-#{$name} {
+      #{$property}: $color;
+    }
+  }
+}

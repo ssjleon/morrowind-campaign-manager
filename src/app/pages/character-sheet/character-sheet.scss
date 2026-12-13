@@ -69,6 +69,15 @@
   @include panel-surface;
 }
 
+.pinned-pool {
+  display: flex;
+  align-items: center;
+  gap: $space-2;
+  app-resource-bar {
+    flex: 1;
+  }
+}
+
 .book {
   @include bevel-border;
   @include panel-surface;

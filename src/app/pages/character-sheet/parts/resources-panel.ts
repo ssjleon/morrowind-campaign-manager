@@ -7,6 +7,7 @@ import {
 } from '../../../rules/defenses';
 import { POOLS, PoolName } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
+import { resourceIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { ResourceBar } from '../../../shared/resource-bar/resource-bar';
@@ -27,16 +28,21 @@ import { AmountAction, AmountControl } from './amount-control';
       @for (pool of pools; track pool) {
         @let p = view().pools[pool];
         <section class="pool" [attr.aria-label]="label[pool]">
-          <div class="head">
-            <app-info-tip class="name" [label]="label[pool]" [text]="explanation(pool)" />
-            @if (p.fortify) {
-              <span class="note">max {{ p.baseMax }} + {{ p.fortify }} fortified</span>
-            }
-            @if (pool === 'health' && view().tempHealth) {
-              <span class="note temp">+{{ view().tempHealth }} temporary</span>
-            }
+          <div class="top">
+            <img [src]="resourceIcon(pool)" alt="" width="48" height="48" />
+            <div class="meter">
+              <div class="head">
+                <app-info-tip class="name" [label]="label[pool]" [text]="explanation(pool)" />
+                @if (p.fortify) {
+                  <span class="note">max {{ p.baseMax }} + {{ p.fortify }} fortified</span>
+                }
+                @if (pool === 'health' && view().tempHealth) {
+                  <span class="note temp">+{{ view().tempHealth }} temporary</span>
+                }
+              </div>
+              <app-resource-bar [kind]="pool" [current]="p.current" [max]="p.max" />
+            </div>
           </div>
-          <app-resource-bar [kind]="pool" [current]="p.current" [max]="p.max" />
           @if (pool === 'health') {
             <div class="type-row">
               <label for="damage-type">Damage type</label>
@@ -98,6 +104,19 @@ import { AmountAction, AmountControl } from './amount-control';
     @use 'sheet' as *;
     .pool + .pool {
       margin-top: $space-4;
+    }
+    // The icon, as tall as the name and the bar beside it.
+    .top {
+      display: flex;
+      align-items: flex-end;
+      gap: $space-2;
+      img {
+        flex: none;
+      }
+    }
+    .meter {
+      flex: 1;
+      min-width: 0;
     }
     .head {
       display: flex;
@@ -184,6 +203,7 @@ export class ResourcesPanel {
 
   protected readonly view = computed(() => this.store.view()!);
   protected readonly pools = POOLS;
+  protected readonly resourceIcon = resourceIcon;
   protected readonly bonus = formatBonus;
   protected readonly label = POOL_LABEL;
   protected readonly damageTypes = DAMAGE_TYPES;

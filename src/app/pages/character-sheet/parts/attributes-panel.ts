@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { AttributeId, RollPart } from '../../../models';
 import { attributeTips } from '../../../rules/attribute-tips';
 import { formatBonus, sumParts } from '../../../rules/roll-parts';
+import { attributeIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { damageAttribute, restoreAttribute } from '../logic/actions';
@@ -48,12 +49,14 @@ const TABS: TabDef[] = [
             @for (a of view().attributes; track a.id) {
               <li class="attribute">
                 <div class="row">
-                  <app-info-tip
-                    class="name"
-                    [label]="a.name"
-                    [text]="tips()[a.id].text"
-                    [extra]="tips()[a.id].extra"
-                  />
+                  <span class="name">
+                    <img [src]="attributeIcon(a.id)" alt="" width="24" height="24" />
+                    <app-info-tip
+                      [label]="a.name"
+                      [text]="tips()[a.id].text"
+                      [extra]="tips()[a.id].extra"
+                    />
+                  </span>
                   <span class="score">{{ a.current }}</span>
                   <span class="mod">
                     <span class="visually-hidden">modifier</span>
@@ -119,10 +122,19 @@ const TABS: TabDef[] = [
     }
     .row {
       display: grid;
-      grid-template-columns: 1fr 2.5rem 2.5rem 3.25rem 4.5rem;
+      // Tight on purpose: "Intelligence" with its icon must fit a 1200px or 360px screen.
+      grid-template-columns: minmax(0, 1fr) 2rem 2.25rem 3.25rem 4rem;
       align-items: center;
-      gap: $space-2;
+      gap: $space-1;
       padding: $space-1 0;
+    }
+    .name {
+      display: flex;
+      align-items: center;
+      gap: $space-1;
+      img {
+        flex: none;
+      }
     }
     .head {
       @include muted-small;
@@ -156,6 +168,9 @@ const TABS: TabDef[] = [
     .small {
       @include small-button;
     }
+    .adjust {
+      padding: 0 $space-1;
+    }
     .controls {
       display: flex;
       flex-wrap: wrap;
@@ -174,6 +189,7 @@ export class AttributesPanel {
   protected readonly tips = computed(() => attributeTips(this.store.data()!.skills));
   protected readonly open = signal<AttributeId | null>(null);
   protected readonly tabs = TABS;
+  protected readonly attributeIcon = attributeIcon;
   protected readonly memoryKey = computed(() =>
     tabMemoryKey(this.store.character()!.id, 'attributes'),
   );

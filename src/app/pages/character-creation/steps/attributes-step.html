@@ -81,11 +81,14 @@
             [class.has-score]="method(row.id) !== null"
           >
             <th scope="row">
-              <app-info-tip
-                [label]="row.name"
-                [text]="tips()[row.id].text"
-                [extra]="tips()[row.id].extra"
-              />
+              <span class="attribute-name">
+                <img [src]="attributeIcon(row.id)" alt="" width="28" height="28" />
+                <app-info-tip
+                  [label]="row.name"
+                  [text]="tips()[row.id].text"
+                  [extra]="tips()[row.id].extra"
+                />
+              </span>
             </th>
             @if (pool()) {
               <td>

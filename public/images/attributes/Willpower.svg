@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs><radialGradient id="twillpowerm" cx=".5" cy=".42" r=".7"><stop offset="0" stop-color="#2a221c"/><stop offset="1" stop-color="#1c1714"/></radialGradient></defs>
+<rect x="3" y="3" width="94" height="94" rx="8" fill="url(#twillpowerm)" stroke="#d4479e" stroke-width="3"/>
+<rect x="8.5" y="8.5" width="83" height="83" rx="4.5" fill="none" stroke="#d4479e" stroke-width="1" opacity=".55"/>
+<svg x="14" y="14" width="72" height="72" viewBox="0 0 100 100">
+<defs><mask id="mwillpowerm" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">
+<rect width="100" height="100" fill="#fff"/>
+<g fill="none" stroke="#000" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="64" r="16"/></g>
+<g fill="#000"><circle cx="44" cy="58" r="3.4"/></g>
+</mask></defs>
+<g fill="#d4479e" mask="url(#mwillpowerm)"><path d="M8,64 C24,42 38,34 50,34 C62,34 76,42 92,64 C76,86 62,94 50,94 C38,94 24,86 8,64 Z"/><path d="M48,4 L52,4 L54,24 L46,24 Z"/><path d="M22,12 L26,10 L36,28 L30,31 Z M78,12 L74,10 L64,28 L70,31 Z"/><path d="M4,30 L7,26 L22,38 L18,43 Z M96,30 L93,26 L78,38 L82,43 Z"/></g>
+</svg>
+</svg>

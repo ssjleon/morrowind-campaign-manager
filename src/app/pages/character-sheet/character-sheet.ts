@@ -12,6 +12,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { CanLeave } from '../../core/unsaved-changes.guard';
 import { POOLS } from '../../rules/resources';
+import { resourceIcon } from '../../shared/art/art';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
 import { ResourceBar } from '../../shared/resource-bar/resource-bar';
@@ -118,6 +119,7 @@ export class CharacterSheetPage implements CanLeave {
   protected readonly bookTab = signal('spells');
   protected readonly phoneTab = signal('stats');
   protected readonly pools = POOLS;
+  protected readonly resourceIcon = resourceIcon;
   protected readonly poolLabel = POOL_LABEL;
   protected readonly tabId = tabId;
   protected readonly panelId = panelId;

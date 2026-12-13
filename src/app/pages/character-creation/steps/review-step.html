@@ -21,7 +21,7 @@
       </button>
     </div>
     <p>
-      {{ cls()?.name ?? '—' }}
+      <span class="class-name" [class]="classColor(cls()?.id)">{{ cls()?.name ?? '—' }}</span>
       @if (cls(); as c) {
         ({{ c.specialization }}, hit die 1{{ c.hitDie }})
       }

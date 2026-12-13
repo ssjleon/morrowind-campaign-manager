@@ -15,6 +15,16 @@
         <ul class="characters">
           @for (c of list; track c.id) {
             <li class="character">
+              @if (portrait(c); as p) {
+                <img
+                  class="portrait"
+                  [src]="p.src"
+                  [alt]="p.alt"
+                  width="64"
+                  height="64"
+                  loading="lazy"
+                />
+              }
               <div class="character-main">
                 @if (c.status === 'draft') {
                   <span class="character-name">{{ c.name || 'Unnamed character' }}</span>
@@ -25,8 +35,14 @@
                 } @else {
                   <a class="character-name" [routerLink]="['/characters', c.id]">{{ c.name }}</a>
                 }
-                @if (description(c)) {
-                  <span class="character-meta">{{ description(c) }}</span>
+                @let d = description(c);
+                @if (d.text || d.className) {
+                  <span class="character-meta"
+                    >{{ d.text }}
+                    <span class="class-name" [class]="classColor(c.classId)">{{
+                      d.className
+                    }}</span></span
+                  >
                 }
                 @if (c.status === 'draft') {
                   <span class="character-meta">

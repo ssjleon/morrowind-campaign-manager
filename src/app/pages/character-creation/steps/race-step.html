@@ -4,30 +4,31 @@
 </p>
 
 <div class="choose">
-  <div>
-    <fieldset>
-      <legend class="visually-hidden">Race</legend>
-      <div class="options">
-        @for (r of data().races; track r.id) {
-          <label class="option" [class.selected]="r.id === choices().raceId">
-            <input
-              type="radio"
-              name="race"
-              [value]="r.id"
-              [checked]="r.id === choices().raceId"
-              (change)="pickRace(r.id)"
-            />
-            {{ r.name }}
-          </label>
-        }
-      </div>
-    </fieldset>
+  <fieldset class="races">
+    <legend class="visually-hidden">Race</legend>
+    <div class="options">
+      @for (r of data().races; track r.id) {
+        <label class="option" [class.selected]="r.id === choices().raceId">
+          <input
+            type="radio"
+            name="race"
+            [value]="r.id"
+            [checked]="r.id === choices().raceId"
+            (change)="pickRace(r.id)"
+          />
+          {{ r.name }}
+        </label>
+      }
+    </div>
+  </fieldset>
 
-    <fieldset class="sex">
-      <legend>Sex</legend>
-      <div class="inline-options">
-        @for (s of sexes; track s.id) {
-          <label class="option" [class.selected]="s.id === choices().sex">
+  <!-- Both portraits of the race, always: one under each option. -->
+  <fieldset class="sex">
+    <legend>Sex</legend>
+    <div class="sex-cards">
+      @for (s of sexes; track s.id) {
+        <label class="option sex-card" [class.selected]="s.id === choices().sex">
+          <span class="sex-name">
             <input
               type="radio"
               name="sex"
@@ -36,11 +37,21 @@
               (change)="pickSex(s.id)"
             />
             {{ s.label }}
-          </label>
-        }
-      </div>
-    </fieldset>
-  </div>
+          </span>
+          <span class="portrait">
+            @if (race(); as r) {
+              <img
+                [src]="racePortrait(r.id, s.id)"
+                [alt]="portraitAlt(r.name, s.id)"
+                width="160"
+                height="160"
+              />
+            }
+          </span>
+        </label>
+      }
+    </div>
+  </fieldset>
 
   <div class="details">
     @if (race(); as r) {

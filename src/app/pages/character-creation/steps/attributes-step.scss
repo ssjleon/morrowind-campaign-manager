@@ -110,6 +110,22 @@
   opacity: 0.4;
 }
 
+.attribute-name {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+
+  img {
+    width: $art-icon;
+    height: $art-icon;
+
+    @media (max-width: $breakpoint-phone) {
+      width: $art-icon-phone;
+      height: $art-icon-phone;
+    }
+  }
+}
+
 .table-wrap {
   overflow-x: auto; // the table scrolls sideways on narrow phones
 }

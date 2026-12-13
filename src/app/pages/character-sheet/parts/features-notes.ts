@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { Shout } from '../../../models';
 import { SHOUT_WORD_LEVELS } from '../../../rules/levels';
+import { featureColor } from '../../../shared/class-color';
 import { FeatureView } from '../logic/derive';
 import { Panel } from '../../../shared/panel/panel';
 import { SheetStore } from '../sheet-store';
@@ -22,7 +23,7 @@ const USABLE_GROUPS = [
       <h3 class="heading">{{ group.heading }}</h3>
       <ul class="list">
         @for (f of group.features; track f.key) {
-          <li class="entry">
+          <li class="entry" [class]="color(f)">
             <app-feature-row [feature]="f" />
             <p class="muted">{{ sourceText(f) }}</p>
           </li>
@@ -32,9 +33,9 @@ const USABLE_GROUPS = [
     <h3 class="heading">Features and traits</h3>
     <ul class="list">
       @for (f of passives(); track f.key) {
-        <li class="entry">
+        <li class="entry" [class]="color(f)">
           <div class="row">
-            <span class="name">{{ f.name }}</span>
+            <span class="name" [class]="color(f)">{{ f.name }}</span>
             <span class="muted">{{ sourceText(f) }}</span>
           </div>
           <p class="text">{{ f.text }}</p>
@@ -51,11 +52,11 @@ const USABLE_GROUPS = [
       }
     </ul>
     @if (view().shouts.length) {
-      <h3 class="heading">Shouts</h3>
+      <h3 class="heading class-dragon-shouts">Shouts</h3>
       <p class="muted">
         You can speak up to {{ view().levels.shoutWords }}
-        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power. A shout is not a spell:
-        no magicka, and Silence can't stop it.
+        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power. A shout is not a spell: no
+        magicka, and Silence can't stop it.
       </p>
       <app-voice-status />
       @for (note of view().featureNotes.shout; track note) {
@@ -63,9 +64,9 @@ const USABLE_GROUPS = [
       }
       <ul class="list">
         @for (s of view().shouts; track s.shout.id) {
-          <li class="entry">
+          <li class="entry class-dragon-shouts">
             <div class="row">
-              <span class="name">{{ s.shout.name }}</span>
+              <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
               <span class="muted"
                 >{{ s.shout.words }} · {{ s.shout.category
                 }}{{ s.shout.save !== '—' ? ' · ' + s.shout.save + ' save' : '' }}</span
@@ -95,9 +96,11 @@ const USABLE_GROUPS = [
   `,
   styles: `
     @use 'tokens' as *;
+    @use 'mixins' as *;
     @use 'sheet' as *;
     .heading {
       @include group-heading;
+      @include class-color;
       &:first-child {
         margin-top: 0;
       }
@@ -111,6 +114,12 @@ const USABLE_GROUPS = [
     .entry + .entry {
       border-top: 1px solid $color-brass-dark;
     }
+    // Class features and shouts: a bar in their colour.
+    .entry[class*='class-'] {
+      padding-left: $space-2;
+      border-left: $class-bar solid;
+      @include class-color(border-left-color);
+    }
     .row {
       display: flex;
       flex-wrap: wrap;
@@ -120,6 +129,7 @@ const USABLE_GROUPS = [
     .name {
       flex: 1;
       color: $color-heading;
+      @include class-color;
     }
     .muted {
       @include muted-small;
@@ -166,6 +176,10 @@ export class FeaturesTab {
     this.view().features.filter((f) => f.kind === 'passive' || f.kind === 'inPlay'),
   );
 
+  protected color(f: FeatureView): string {
+    return featureColor(f, this.view().cls.id);
+  }
+
   protected sourceText(f: FeatureView): string {
     return f.source + (f.level ? ' · level ' + f.level : '');
   }
@@ -201,7 +215,7 @@ export class FeaturesTab {
           }
           @for (s of shouts; track s.shout.id) {
             <li class="entry">
-              <span class="name">{{ s.shout.name }}</span>
+              <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
               <app-shout-controls [shout]="s" />
             </li>
           }
@@ -212,6 +226,7 @@ export class FeaturesTab {
   `,
   styles: `
     @use 'tokens' as *;
+    @use 'mixins' as *;
     @use 'sheet' as *;
     .list {
       @include plain-list;
@@ -224,6 +239,7 @@ export class FeaturesTab {
     }
     .name {
       color: $color-heading;
+      @include class-color;
     }
     .muted {
       @include muted-small;

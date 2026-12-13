@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { FeatureAction } from '../../../models';
+import { featureColor } from '../../../shared/class-color';
 import { FeatureRunner } from '../feature-runner';
 import { FeatureView } from '../logic/derive';
 import { inputNeeded, techniquesOf } from '../logic/feature-actions';
@@ -28,7 +29,7 @@ let nextId = 0;
   template: `
     @let f = feature();
     <div class="row">
-      <span class="name">{{ f.name }}</span>
+      <span class="name" [class]="color()">{{ f.name }}</span>
       @if (f.on) {
         <span class="badge">On{{ f.choice ? ': ' + choiceName(f.choice) : '' }}</span>
       }
@@ -80,10 +81,7 @@ let nextId = 0;
             }
             @case ('technique') {
               <label [for]="id + '-technique'">Technique</label>
-              <select
-                [id]="id + '-technique'"
-                (change)="technique.set($any($event.target).value)"
-              >
+              <select [id]="id + '-technique'" (change)="technique.set($any($event.target).value)">
                 @for (t of techniques(); track t.label) {
                   <option [value]="t.label" [selected]="t.label === techniqueLabel()">
                     {{ t.label }} ({{ t.fatigue }} fatigue)
@@ -131,6 +129,7 @@ let nextId = 0;
   `,
   styles: `
     @use 'tokens' as *;
+    @use 'mixins' as *;
     @use 'sheet' as *;
     :host {
       display: block;
@@ -148,6 +147,7 @@ let nextId = 0;
     .name {
       flex: 1;
       color: $color-heading;
+      @include class-color;
     }
     .badge {
       @include muted-small;
@@ -182,6 +182,10 @@ export class FeatureRow {
   private readonly runner = inject(FeatureRunner);
   protected readonly id = `feature-${nextId++}`;
 
+  /** Class features are in the class's colour, race and birthsign ones aren't. */
+  protected readonly color = computed(() =>
+    featureColor(this.feature(), this.store.view()?.cls.id),
+  );
   protected readonly amount = signal(0);
   protected readonly dice = signal(1);
   protected readonly spell = signal<string | null>(null);
