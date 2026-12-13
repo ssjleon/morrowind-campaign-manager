@@ -468,9 +468,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
+                    "type": "rollMode",
                     "on": "save",
-                    "text": "Advantage on saving throws against spells",
+                    "mode": "advantage",
+                    "situation": "against spells",
                     "when": [
                       "wearingArmor"
                     ]
@@ -735,6 +736,12 @@
                     "label": "Feint",
                     "dice": "1d8",
                     "endsToggle": true
+                  },
+                  {
+                    "type": "rollMode",
+                    "on": "attack",
+                    "mode": "advantage",
+                    "situation": "your next attack against that creature"
                   }
                 ]
               }
@@ -1001,9 +1008,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on saving throws against spells"
+                "mode": "advantage",
+                "situation": "against spells"
               },
               {
                 "type": "spellCost",
@@ -2127,15 +2135,15 @@
                 "to": "physical"
               },
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "check",
-                "text": "Advantage on Strength checks",
+                "mode": "advantage",
                 "attribute": "strength"
               },
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on Strength saving throws",
+                "mode": "advantage",
                 "attribute": "strength"
               },
               {
@@ -2174,9 +2182,18 @@
             "duration": "until your next turn",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "attack",
-                "text": "Advantage on Strength melee attacks this turn; attacks against you have advantage"
+                "mode": "advantage",
+                "weapons": {
+                  "melee": true,
+                  "strength": true
+                }
+              },
+              {
+                "type": "note",
+                "on": "ac",
+                "text": "Attacks against you have advantage until your next turn"
               }
             ]
           }
@@ -2212,9 +2229,14 @@
             "kind": "passive",
             "modifiers": [
               {
+                "type": "rollMode",
+                "on": "initiative",
+                "mode": "advantage"
+              },
+              {
                 "type": "note",
                 "on": "initiative",
-                "text": "Advantage on initiative; you can’t be surprised while conscious"
+                "text": "You can’t be surprised while conscious"
               }
             ]
           }
@@ -3694,9 +3716,14 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "check",
-                "text": "Speechcraft and Mercantile against a disposition-based target: roll twice, use the higher"
+                "mode": "advantage",
+                "skills": [
+                  "speechcraft",
+                  "mercantile"
+                ],
+                "situation": "against a disposition-based target"
               }
             ]
           }
@@ -3886,9 +3913,10 @@
             "duration": "1 minute",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on saving throws against charm and fear (you and allies within 30 ft)"
+                "mode": "advantage",
+                "situation": "against charm and fear"
               }
             ]
           }
@@ -4117,9 +4145,15 @@
                 "value": 1
               },
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "check",
-                "text": "Advantage on Insight, Perception and Investigation checks to find your mark"
+                "mode": "advantage",
+                "skills": [
+                  "insight",
+                  "perception",
+                  "investigation"
+                ],
+                "situation": "to find your mark"
               }
             ]
           }
@@ -5276,9 +5310,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
+                    "type": "rollMode",
                     "on": "save",
-                    "text": "Advantage on saving throws against charm and fear"
+                    "mode": "advantage",
+                    "situation": "against charm and fear"
                   },
                   {
                     "type": "note",
@@ -5525,7 +5560,7 @@
           "text": "You do not have disadvantage on ranged attacks when an enemy is within 5 ft of you.",
           "effect": {
             "kind": "inPlay",
-            "reason": "Disadvantage from nearby enemies is decided at the table (the sheet doesn’t roll advantage)"
+            "reason": "A nearby enemy never gives you disadvantage: roll Normal (who is near is decided at the table)"
           }
         },
         {
@@ -5566,7 +5601,7 @@
           "text": "Attacking at long range no longer gives you disadvantage.",
           "effect": {
             "kind": "inPlay",
-            "reason": "Range is decided at the table (the sheet doesn’t roll advantage)"
+            "reason": "Long range never gives you disadvantage: roll Normal (range is decided at the table)"
           }
         },
         {
@@ -5695,9 +5730,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
+                    "type": "rollMode",
                     "on": "save",
-                    "text": "Advantage on saves against spells of creatures marked by your Quarry"
+                    "mode": "advantage",
+                    "situation": "against spells of creatures marked by your Quarry"
                   }
                 ]
               }
@@ -5837,9 +5873,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
+                    "type": "rollMode",
                     "on": "attack",
-                    "text": "First round: advantage against creatures that haven’t acted yet"
+                    "mode": "advantage",
+                    "situation": "first round, against creatures that haven’t acted yet"
                   }
                 ]
               }

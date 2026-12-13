@@ -224,5 +224,8 @@ export class SheetHeader {
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
 
-  protected readonly initiative = () => this.roller.rollInitiative(this.view().initiative.parts);
+  protected readonly initiative = () => {
+    const { parts, modes } = this.view().initiative;
+    return this.roller.rollInitiative(parts, modes);
+  };
 }

@@ -22,6 +22,17 @@
           }
         </p>
       }
+      @if (outcome.twoDice; as two) {
+        <p class="two-dice">
+          {{ two.label }}:
+          @for (d of two.dice; track $index) {
+            <span class="die" [class.dropped]="d.dropped">
+              {{ d.value }}
+              <span class="visually-hidden">{{ d.dropped ? 'dropped' : 'kept' }}</span>
+            </span>
+          }
+        </p>
+      }
       <p class="detail">{{ outcome.detail }}</p>
       @if (outcome.note) {
         <p class="note">{{ outcome.note }}</p>

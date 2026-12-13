@@ -6,7 +6,7 @@ import { Panel } from '../../../shared/panel/panel';
 import { removeEffect, targetLabel } from '../logic/actions';
 import { AttackView, FeatureView } from '../logic/derive';
 import { FeatureRunner } from '../feature-runner';
-import { DamageOption, refusal, SheetRoller } from '../roller';
+import { D20Request, DamageOption, refusal, SheetRoller } from '../roller';
 import { spendExertion } from '../logic/feature-actions';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
@@ -192,9 +192,6 @@ export class EffectsPanel {
                   [run]="powerHit(a)"
                 />
               </span>
-              @for (note of view().attackNotes; track note) {
-                <span class="note condition">{{ note }}</span>
-              }
               @if (a.damageOptions.length) {
                 <fieldset class="options">
                   <legend class="note">On a hit, add</legend>
@@ -289,7 +286,6 @@ export class EffectsPanel {
       align-items: center;
       gap: $space-2;
     }
-    .condition,
     .ammo,
     .poison,
     .options {
@@ -435,27 +431,31 @@ export class AttacksPanel {
     };
   }
 
-  private hitRoll(a: AttackView, powerAttack: boolean, note: string | null = null) {
-    return this.roller.rollD20({
+  private hitRequest(
+    a: AttackView,
+    powerAttack: boolean,
+    note: string | null = null,
+  ): D20Request {
+    return {
       title: `${a.weapon.name} ${powerAttack ? 'power attack' : 'attack'}`,
       parts: a.hitParts,
+      modes: a.modes,
       hit: true,
       critMin: a.critMin,
       damage: [this.option(a, powerAttack)],
-      note:
-        [note, ...this.view().attackNotes, ...this.view().featureNotes.attack]
-          .filter(Boolean)
-          .join('. ') || null,
-    });
+      note: [note, ...this.view().featureNotes.attack].filter(Boolean).join('. ') || null,
+    };
   }
 
   protected hit(a: AttackView) {
-    return () => this.hitRoll(a, false);
+    return () => this.roller.askD20(this.hitRequest(a, false));
   }
 
-  /** A power attack: pays its fatigue, then rolls to hit; the damage adds one weapon die. */
+  /** A power attack: asks how to roll, pays its fatigue, then rolls to hit; the damage adds one weapon die. */
   protected powerHit(a: AttackView) {
-    return () => {
+    return async () => {
+      const choice = await this.roller.choose(this.hitRequest(a, true));
+      if (!choice) return null;
       const state = this.store.state();
       const view = this.store.view();
       const title = `${a.weapon.name} power attack`;
@@ -469,7 +469,8 @@ export class AttacksPanel {
       );
       const problem = this.store.apply(result);
       if (problem || !('log' in result)) return refusal(title, problem ?? '');
-      return this.hitRoll(current, true, result.log.text);
+      // Rolled with the numbers from before the cost, like the choice showed them.
+      return this.roller.rollD20(this.hitRequest(current, true, result.log.text), choice);
     };
   }
 

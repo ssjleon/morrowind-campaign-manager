@@ -128,9 +128,10 @@ export class SavesList {
     return () =>
       a.saveAutoFail
         ? this.roller.autoFail(title, a.saveAutoFail)
-        : this.roller.rollD20({
+        : this.roller.askD20({
             title,
             parts: a.save,
+            modes: a.saveModes,
             note: a.saveNotes.join('. ') || null,
             followUpKind: { kind: 'save', attribute: a.id },
           });
@@ -221,9 +222,10 @@ export class SkillsPanel {
 
   protected roll(s: SkillView) {
     return () =>
-      this.roller.rollD20({
+      this.roller.askD20({
         title: `${s.skill.name} check`,
         parts: s.parts,
+        modes: s.modes,
         followUpKind: { kind: 'check', attribute: s.skill.attributes[0] ?? null },
         floor: s.floor,
         note:

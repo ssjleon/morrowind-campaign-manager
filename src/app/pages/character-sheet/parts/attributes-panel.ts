@@ -181,9 +181,10 @@ export class AttributesPanel {
 
   protected checkRoll(a: AttributeView) {
     return () =>
-      this.roller.rollD20({
+      this.roller.askD20({
         title: `${a.name} check`,
         parts: a.check,
+        modes: a.checkModes,
         followUpKind: { kind: 'check', attribute: a.id },
         note: [...this.store.view()!.checkNotes, ...a.checkNotes].join('. ') || null,
       });

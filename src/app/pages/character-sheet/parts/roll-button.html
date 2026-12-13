@@ -21,7 +21,7 @@
   [cdkConnectedOverlayPositions]="positions"
   [cdkConnectedOverlayPush]="true"
   [cdkConnectedOverlayViewportMargin]="8"
-  (overlayOutsideClick)="close()"
+  (overlayOutsideClick)="onOutsideClick()"
   (overlayKeydown)="onKeydown($event)"
   (detach)="close()"
 >

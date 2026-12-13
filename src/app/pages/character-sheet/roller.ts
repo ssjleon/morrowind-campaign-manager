@@ -4,10 +4,12 @@ import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { AttributeId, RollPart } from '../../models';
 import { initiativeTriggers, useFollowUp } from './logic/feature-actions';
-import { rollD20 } from '../../rules/d20';
+import { D20Roll, rollD20 } from '../../rules/d20';
 import { DamageFormula, rollDamage } from '../../rules/dice-expression';
-import { formatBonus } from '../../rules/roll-parts';
+import { D20Choice, ModeSource, modeText, RollMode } from '../../rules/roll-mode';
+import { formatBonus, sumParts } from '../../rules/roll-parts';
 import { DICE_RANDOM } from '../../shared/dice-random';
+import { RollModeDialogService } from './parts/roll-mode-dialog';
 import { SheetStore } from './sheet-store';
 
 /** A damage roll that can follow a hit roll (or a cast). */
@@ -29,7 +31,15 @@ export interface DamageOption {
 /** A button offered in the result popover, e.g. "Roll damage: 1d8 + 2". */
 export interface FollowUp {
   label: string;
-  run: () => RollOutcome | Promise<RollOutcome>;
+  /** Null when the player cancelled (the roll's choice): the button stays. */
+  run: () => RollOutcome | null | Promise<RollOutcome | null>;
+}
+
+/** The two d20 of a roll with advantage or disadvantage, the dropped one dimmed. */
+export interface TwoDice {
+  /** "Advantage (Battle Fury)". */
+  label: string;
+  dice: D20Roll['dice'];
 }
 
 /** What the result popover shows. */
@@ -46,6 +56,8 @@ export interface RollOutcome {
   followUps: FollowUp[];
   /** A clear verdict above the numbers: "Success – you cast Firebite" (success colour). */
   headline?: { text: string; tone: 'success' | 'failure' };
+  /** Set when two d20 were rolled. */
+  twoDice?: TwoDice;
   /** A refusal (e.g. "Collapsed: you can't act"): shown as an error. */
   problem?: boolean;
 }
@@ -58,7 +70,9 @@ export interface D20Request {
   critMin?: number;
   /** Damage to offer after the roll (not after an automatic miss). */
   damage?: DamageOption[];
-  /** A reminder shown with the result, e.g. "Prone: your attack rolls have disadvantage". */
+  /** What gives it advantage or disadvantage: pre-selects the choice, with the reason. */
+  modes?: ModeSource[];
+  /** A reminder shown with the result, e.g. "You can Sneak as a bonus action". */
   note?: string | null;
   /**
    * Saves and checks offer the follow-ups of features that work on them (Indomitable:
@@ -91,12 +105,52 @@ export function refusal(title: string, reason: string): RollOutcome {
 export class SheetRoller {
   private readonly store = inject(SheetStore);
   private readonly random = inject(DICE_RANDOM);
+  private readonly modeDialog = inject(RollModeDialogService);
 
-  rollD20(request: D20Request): RollOutcome {
+  /**
+   * Asks how to roll: normal, with advantage or with disadvantage, and the player's own dice
+   * if they want. Always before anything is paid: null means cancelled, and nothing happens.
+   */
+  choose(
+    request: Pick<D20Request, 'title' | 'parts' | 'modes'>,
+    fixedMode?: RollMode,
+  ): Promise<D20Choice | null> {
+    return this.modeDialog.ask({
+      title: request.title,
+      bonus: sumParts(request.parts),
+      sources: request.modes ?? [],
+      fixedMode,
+    });
+  }
+
+  /** Asks how to roll, then rolls; null when cancelled. For rolls that cost nothing more. */
+  async askD20(request: D20Request): Promise<RollOutcome | null> {
+    const choice = await this.choose(request);
+    return choice && this.rollD20(request, choice);
+  }
+
+  /** The two dice of a roll for the result, or nothing for a normal roll. */
+  private twoDice(
+    roll: D20Roll,
+    choice: D20Choice,
+    modes: readonly ModeSource[],
+  ): Pick<RollOutcome, 'twoDice'> {
+    if (choice.mode === 'normal') return {};
+    const label = modeText(choice.mode, modes).replace(' with ', '');
+    return {
+      twoDice: { label: label[0].toUpperCase() + label.slice(1), dice: roll.dice },
+    };
+  }
+
+  /** Rolls with the choice the player made, and writes one journal line. */
+  rollD20(request: D20Request, choice: D20Choice): RollOutcome {
+    const modes = request.modes ?? [];
     const roll = rollD20(request.parts, this.random, {
       hit: request.hit,
       critMin: request.critMin,
       floor: request.floor,
+      mode: choice.mode,
+      dice: choice.dice,
     });
     const flagText = roll.critical
       ? ' (critical hit!)'
@@ -105,7 +159,9 @@ export class SheetRoller {
         : '';
     void this.store.writeLog({
       kind: 'roll',
-      text: `${request.title}: ${roll.total}${flagText}`,
+      text: `${request.title}${modeText(choice.mode, modes)}: ${
+        choice.mode === 'normal' ? roll.total : roll.short
+      }${flagText}`,
       detail: roll.detail,
       flag: roll.critical ? 'critical' : roll.autoMiss ? 'autoMiss' : null,
     });
@@ -118,6 +174,7 @@ export class SheetRoller {
       critical: roll.critical,
       autoMiss: roll.autoMiss,
       note: request.note ?? null,
+      ...this.twoDice(roll, choice, modes),
       followUps: [
         ...damage.map((option) => {
           const critical = roll.critical && option.onHit;
@@ -127,13 +184,18 @@ export class SheetRoller {
               option.run ? option.run(critical) : this.rollDamage(baseTitle, option, critical),
           };
         }),
-        ...this.featureFollowUps(request, roll.total, roll.critical),
+        ...this.featureFollowUps(request, choice, roll.total, roll.critical),
       ],
     };
   }
 
   /** Indomitable, Contingency, Voice of the Emperor... on a save or check result. */
-  private featureFollowUps(request: D20Request, total: number, critical: boolean): FollowUp[] {
+  private featureFollowUps(
+    request: D20Request,
+    choice: D20Choice,
+    total: number,
+    critical: boolean,
+  ): FollowUp[] {
     const on =
       request.followUpKind ?? (request.hit ? { kind: 'attack' as const, attribute: null } : null);
     const view = this.store.view();
@@ -146,12 +208,17 @@ export class SheetRoller {
           return [
             {
               label: `Reroll (${f.name}${left})`,
-              run: () => {
+              run: async () => {
+                // The same mode again; only a player rolling their own dice is asked for new ones.
+                const again = choice.dice
+                  ? await this.choose(request, choice.mode)
+                  : { mode: choice.mode };
+                if (!again) return null;
                 const problem = this.spendFollowUp(
                   f.key,
                   `rerolled ${request.title} (was ${total})`,
                 );
-                return problem ? refusal(request.title, problem) : this.rollD20(request);
+                return problem ? refusal(request.title, problem) : this.rollD20(request, again);
               },
             },
           ];
@@ -389,8 +456,10 @@ export class SheetRoller {
    * Rolls initiative (d20 + Agility mod). In a campaign with an encounter running, the
    * character is added to the tracker with the result; otherwise the roll is only logged.
    */
-  async rollInitiative(parts: RollPart[]): Promise<RollOutcome> {
-    const roll = rollD20(parts, this.random);
+  async rollInitiative(parts: RollPart[], modes: ModeSource[]): Promise<RollOutcome | null> {
+    const choice = await this.choose({ title: 'Initiative', parts, modes });
+    if (!choice) return null;
+    const roll = rollD20(parts, this.random, choice);
     const tracker = this.store.initiative();
     const character = this.store.character();
     let note: string | null = null;
@@ -425,7 +494,9 @@ export class SheetRoller {
     }
     void this.store.writeLog({
       kind: 'initiative',
-      text: `Initiative: ${roll.total}`,
+      text: `Initiative${modeText(choice.mode, modes)}: ${
+        choice.mode === 'normal' ? roll.total : roll.short
+      }`,
       detail: roll.detail,
       flag: null,
     });
@@ -436,18 +507,18 @@ export class SheetRoller {
       critical: false,
       autoMiss: false,
       note,
+      ...this.twoDice(roll, choice, modes),
       followUps: [],
     };
   }
 
   /** The follow-up to roll a hit with its bonus in the label: "Roll to hit (+6)". */
   hitFollowUp(request: D20Request): FollowUp {
-    const bonus = request.parts.reduce((sum, p) => sum + p.value, 0);
-    // Spell hits get the same condition reminders as weapon attacks.
-    const note = request.note ?? (this.store.view()?.attackNotes.join('. ') || null);
     return {
-      label: `Roll to hit (${formatBonus(bonus)})`,
-      run: () => this.rollD20({ ...request, note }),
+      label: `Roll to hit (${formatBonus(sumParts(request.parts))})`,
+      // Spell hits: the conditions and features as they are when it is rolled.
+      run: () =>
+        this.askD20({ ...request, modes: request.modes ?? this.store.view()?.attackModes }),
     };
   }
 }

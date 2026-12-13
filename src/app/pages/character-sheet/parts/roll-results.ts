@@ -35,9 +35,20 @@ export class RollResults {
       .filter((f) => !used.has(f));
   });
 
+  /** One follow-up at a time, so a second press can't pay for it twice. */
+  private busy = false;
+
   protected async follow(followUp: FollowUp): Promise<void> {
-    this.used.update((set) => new Set([...set, followUp]));
-    const outcome = await followUp.run();
-    this.outcomes.update((list) => [...list, outcome]);
+    if (this.busy) return;
+    this.busy = true;
+    try {
+      const outcome = await followUp.run();
+      // Cancelled: the button stays.
+      if (!outcome) return;
+      this.used.update((set) => new Set([...set, followUp]));
+      this.outcomes.update((list) => [...list, outcome]);
+    } finally {
+      this.busy = false;
+    }
   }
 }

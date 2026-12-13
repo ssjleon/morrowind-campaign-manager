@@ -3,7 +3,6 @@ import { CONDITION_IDS, ConditionId, RulesData } from '../models';
 import {
   actProblem,
   activeConditions,
-  attackNotes,
   castBlock,
   checkNotes,
   saveAutoFail,
@@ -68,12 +67,8 @@ describe('what conditions block', () => {
     expect(saveAutoFail(['collapsed'], 'strength', rules)).toBeNull();
   });
 
-  it('reminds of disadvantage and advantage on attacks and checks', () => {
-    expect(attackNotes(['prone', 'invisible'])).toEqual([
-      'Prone: your attack rolls have disadvantage',
-      'Invisible: your attack rolls have advantage',
-    ]);
+  it('reminds that checks that need sight fail while Blinded', () => {
     expect(checkNotes(['blinded'])).toEqual(['Blinded: checks that need sight fail automatically']);
-    expect(attackNotes([])).toEqual([]);
+    expect(checkNotes(['frightened'])).toEqual([]);
   });
 });

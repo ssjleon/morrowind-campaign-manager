@@ -160,6 +160,19 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     /** A roll button on the active toggle (North Wind's 4d6 each turn). */
     | { type: 'rollButton'; dice: string; label: string }
     | { type: 'note'; on: NoteTarget; text: string; attribute?: AttributeId; spells?: SpellFilter }
+    /**
+     * Advantage or disadvantage on these d20 rolls: pre-selected in the roll's choice, never
+     * forced. `situation`: when it applies, if the sheet can't know ("against spells").
+     */
+    | {
+        type: 'rollMode';
+        on: 'save' | 'check' | 'attack' | 'initiative';
+        mode: 'advantage' | 'disadvantage';
+        attribute?: AttributeId;
+        skills?: string[];
+        weapons?: WeaponFilter;
+        situation?: string;
+      }
     /** Wizard Overcharge: a cast option for these spells (half the cost again, round up). */
     | { type: 'overcharge'; spells: SpellFilter }
     /** Sneak Attack: +value damage per die (Writ of Execution). */

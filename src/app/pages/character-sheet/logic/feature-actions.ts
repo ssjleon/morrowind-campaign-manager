@@ -22,6 +22,8 @@ import {
 export interface FeatureInput {
   /** Dice totals, one per entry of `diceFor(feature)`, in that order. */
   rolls?: number[];
+  /** How an escalating save's d20 reads with its mode: "17 / 6 → 17 with advantage". */
+  d20Text?: string;
   /** The typed amount (Arcane Barrier, Temple's Mercy, Star of the West). */
   amount?: number;
   /** The option picked (Seven Graces: an attribute id). */
@@ -309,11 +311,11 @@ function runResults(
           now = { ...now, health: Math.max(1, Math.min(max('health'), before === 0 ? 1 : before)) };
           touchedPools = true;
           summary.push(
-            `${name} save ${total} (d20 ${rolled} + ${bonus}) vs DC ${dc}: success, Health ${before} → ${now.health}`,
+            `${name} save ${total} (d20 ${input.d20Text ?? rolled} + ${bonus}) vs DC ${dc}: success, Health ${before} → ${now.health}`,
           );
         } else {
           summary.push(
-            `${name} save ${total} (d20 ${rolled} + ${bonus}) vs DC ${dc}: failure, you stay at 0 Health`,
+            `${name} save ${total} (d20 ${input.d20Text ?? rolled} + ${bonus}) vs DC ${dc}: failure, you stay at 0 Health`,
           );
         }
         break;

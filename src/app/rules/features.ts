@@ -30,6 +30,7 @@ import {
 } from '../models';
 import { Defense } from './defenses';
 import { LevelState } from './levels';
+import { ModeSource } from './roll-mode';
 
 export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign';
 
@@ -534,7 +535,31 @@ export function spellCritWidening(applied: readonly AppliedModifier[]): number {
     .reduce((sum, a) => sum + a.modifier.value, 0);
 }
 
-/** Reminders for a roll type (advantage the sheet doesn't roll, extra rules). */
+/**
+ * What gives a roll advantage or disadvantage. A modifier for one attribute, some skills or
+ * some weapons needs the matching `filter` (a Strength skill check is a Strength check).
+ */
+export function featureModes(
+  applied: readonly AppliedModifier[],
+  on: 'save' | 'check' | 'attack' | 'initiative',
+  filter: { attribute?: AttributeId; skill?: string; weapon?: Weapon } = {},
+): ModeSource[] {
+  return ofType(applied, 'rollMode')
+    .filter(({ modifier: m }) => m.on === on)
+    .filter(({ modifier: m }) => !m.attribute || m.attribute === filter.attribute)
+    .filter(({ modifier: m }) => !m.skills || (!!filter.skill && m.skills.includes(filter.skill)))
+    .filter(
+      ({ modifier: m }) =>
+        !m.weapons || (!!filter.weapon && weaponMatches(filter.weapon, m.weapons)),
+    )
+    .map(({ modifier: m, feature }) => ({
+      mode: m.mode,
+      source: feature.name,
+      situation: m.situation ?? null,
+    }));
+}
+
+/** Reminders for a roll type (extra rules the player applies). */
 export function notesFor(
   applied: readonly AppliedModifier[],
   on: NoteTarget,
@@ -610,6 +635,7 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'fortify',
   'checkBonus',
   'note',
+  'rollMode',
   'overcharge',
   'uses',
   'reset',

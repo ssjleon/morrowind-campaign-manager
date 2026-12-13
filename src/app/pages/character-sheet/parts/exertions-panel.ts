@@ -3,14 +3,14 @@ import { formatParts } from '../../../rules/roll-parts';
 import { Panel } from '../../../shared/panel/panel';
 import { ExertionView } from '../logic/derive';
 import { spendExertion } from '../logic/feature-actions';
-import { refusal, RollOutcome, SheetRoller } from '../roller';
+import { D20Request, refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { RollButton } from './roll-button';
 
 /**
  * Exertions (Basic Rules, Fatigue Costs): Sprint and Leap, and with a shield Block (a
- * reaction roll) and Shield bash (damage). Each pays its fatigue first; while Weary they are
- * refused. Heavy armor's fatigue per round is a reminder with a button to pay it.
+ * reaction roll) and Shield bash (damage), which ask how to roll first. Each pays its fatigue
+ * before its roll; while Weary they are refused. Heavy armor's fatigue per round is a reminder with a button to pay it.
  */
 @Component({
   selector: 'app-exertions-panel',
@@ -86,8 +86,11 @@ export class ExertionsPanel {
     shieldBash: 'in place of an attack',
   };
 
-  protected run(e: ExertionView): () => RollOutcome {
-    return () => {
+  protected run(e: ExertionView): () => Promise<RollOutcome | null> {
+    return async () => {
+      const request = this.request(e);
+      const choice = request && (await this.roller.choose(request));
+      if (request && !choice) return null;
       const state = this.store.state();
       const view = this.store.view();
       if (!state || !view) return refusal(e.label, 'The sheet is still loading');
@@ -95,22 +98,8 @@ export class ExertionsPanel {
       const result = spendExertion(state, view, current, current.label);
       const problem = this.store.apply(result);
       if (problem || !('log' in result)) return refusal(e.label, problem ?? '');
-      if (e.id === 'block' && view.block) {
-        return this.roller.rollD20({
-          title: 'Block roll',
-          parts: view.block.parts,
-          note: result.log.text,
-        });
-      }
-      if (e.id === 'shieldBash' && view.block?.bash) {
-        const bash = view.block.bash;
-        return this.roller.rollD20({
-          title: 'Shield bash',
-          parts: view.block.bashHit,
-          hit: true,
-          damage: [{ label: `Shield bash ${formatParts(bash.parts)}`, formula: bash, onHit: true }],
-          note: result.log.text,
-        });
+      if (request && choice) {
+        return this.roller.rollD20({ ...request, note: result.log.text }, choice);
       }
       return {
         title: current.label,
@@ -122,6 +111,25 @@ export class ExertionsPanel {
         followUps: [],
       };
     };
+  }
+
+  /** The d20 roll of a Block or a Shield bash; null for exertions that roll nothing. */
+  private request(e: ExertionView): D20Request | null {
+    const block = this.view().block;
+    if (e.id === 'block' && block) {
+      return { title: 'Block roll', parts: block.parts, modes: block.modes };
+    }
+    if (e.id === 'shieldBash' && block?.bash) {
+      const bash = block.bash;
+      return {
+        title: 'Shield bash',
+        parts: block.bashHit,
+        modes: block.bashModes,
+        hit: true,
+        damage: [{ label: `Shield bash ${formatParts(bash.parts)}`, formula: bash, onHit: true }],
+      };
+    }
+    return null;
   }
 
   protected readonly payHeavy = (): RollOutcome => {

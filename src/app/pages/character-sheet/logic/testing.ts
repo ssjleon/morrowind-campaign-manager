@@ -88,6 +88,24 @@ export function testWarrior(overrides: Partial<Character> = {}): WithId<Characte
   );
 }
 
+/** A Nord Barbarian of this level, with the first skills on the class's list. */
+export function testBarbarian(
+  level: number,
+  overrides: Partial<Character> = {},
+): WithId<Character> {
+  const { options, choose } = sheetData.classes.find((c) => c.id === 'barbarian')!
+    .skillProficiencies;
+  return testCharacter(
+    {
+      name: 'Manami',
+      raceId: 'nord',
+      classId: 'barbarian',
+      chosenSkillProficiencies: options.slice(0, choose),
+    },
+    { level, levelHistory: historyTo(level), ...overrides },
+  );
+}
+
 /** The play state saved on a character. */
 export function stateOf(character: Character): SheetState {
   const { resources, gold, knownSpells, attributeDamage, effects, conditions, powerUses, notes } =

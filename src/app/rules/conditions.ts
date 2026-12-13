@@ -9,8 +9,7 @@
  *   checks, powers, scrolls, items); Unconscious, Paralyzed and Stunned automatically fail
  *   Strength and Agility saves; Silenced can't cast spells (scrolls, enchanted items and
  *   potions still work).
- * - Advantage and disadvantage aren't rolled (players roll again and read the log), so the
- *   sheet only reminds: notes on attack rolls and checks.
+ * - Advantage and disadvantage from conditions are suggested for each roll: rules/roll-mode.ts.
  */
 import { AddedCondition, AttributeId, CONDITION_IDS, ConditionId, ConditionRule } from '../models';
 
@@ -85,24 +84,7 @@ export function saveAutoFail(
   return `${nameOf(id, rules)}: ${name} saving throws fail automatically`;
 }
 
-/** Reminders for attack rolls: disadvantage or advantage the player applies. */
-export function attackNotes(ids: readonly ConditionId[]): string[] {
-  const notes: string[] = [];
-  if (ids.includes('blinded')) notes.push('Blinded: your attack rolls have disadvantage');
-  if (ids.includes('prone')) notes.push('Prone: your attack rolls have disadvantage');
-  if (ids.includes('frightened')) {
-    notes.push('Frightened: disadvantage while you can see the source of your fear');
-  }
-  if (ids.includes('invisible')) notes.push('Invisible: your attack rolls have advantage');
-  return notes;
-}
-
-/** Reminders for checks. */
+/** Reminders for checks: what the sheet can't decide. */
 export function checkNotes(ids: readonly ConditionId[]): string[] {
-  const notes: string[] = [];
-  if (ids.includes('blinded')) notes.push('Blinded: checks that need sight fail automatically');
-  if (ids.includes('frightened')) {
-    notes.push('Frightened: disadvantage while you can see the source of your fear');
-  }
-  return notes;
+  return ids.includes('blinded') ? ['Blinded: checks that need sight fail automatically'] : [];
 }

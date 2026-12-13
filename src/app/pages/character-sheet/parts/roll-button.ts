@@ -5,8 +5,9 @@ import {
   ConnectedPosition,
   STANDARD_DROPDOWN_BELOW_POSITIONS,
 } from '@angular/cdk/overlay';
-import { Component, ElementRef, input, signal, viewChild } from '@angular/core';
+import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
 import { refusal, RollOutcome } from '../roller';
+import { RollModeDialogService } from './roll-mode-dialog';
 import { RollResults } from './roll-results';
 
 let nextId = 0;
@@ -37,6 +38,7 @@ export class RollButton {
   /** 'roll' is the compact bonus button; 'action' a normal button (Cast). */
   readonly variant = input<'roll' | 'action'>('roll');
 
+  private readonly modeDialog = inject(RollModeDialogService);
   private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
   /** The result shown in the popover (follow-ups are added by RollResults); null when closed. */
   protected readonly outcome = signal<RollOutcome | null>(null);
@@ -53,6 +55,9 @@ export class RollButton {
       return;
     }
     this.busy.set(true);
+    // Closing another button's popover moved the focus there; the roll's choice opens next to
+    // the focused button and gives the focus back to it.
+    this.button().nativeElement.focus();
     try {
       const outcome = await this.run()();
       if (outcome) this.show(outcome);
@@ -63,6 +68,11 @@ export class RollButton {
 
   private show(outcome: RollOutcome): void {
     this.outcome.set(outcome);
+  }
+
+  /** A click outside closes the result, but not one in the choice of a follow-up roll. */
+  protected onOutsideClick(): void {
+    if (!this.modeDialog.isOpen()) this.close();
   }
 
   protected close(): void {

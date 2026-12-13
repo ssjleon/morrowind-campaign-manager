@@ -22,6 +22,8 @@ import {
 } from '../../services/session-channels';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import itemsJson from '../../../../public/data/items.json';
+import { D20Choice, suggestMode } from '../../rules/roll-mode';
+import { RollModeDialogService, RollModeRequest } from './parts/roll-mode-dialog';
 import { sheetData } from './logic/testing';
 
 export class FakeSheetBackend {
@@ -144,12 +146,23 @@ export class FakeCombatLog implements CombatLog {
   close(): void {}
 }
 
+/** Answers the roll's choice at once with the pre-selected mode; a spec can answer otherwise. */
+export class FakeRollMode {
+  readonly isOpen = signal(false).asReadonly();
+  readonly ask = vi.fn(
+    async (data: RollModeRequest): Promise<D20Choice | null> => ({
+      mode: data.fixedMode ?? suggestMode(data.sources).mode,
+    }),
+  );
+}
+
 /** The providers a sheet spec needs; returns the fakes to inspect. */
 export function sheetProviders() {
   const backend = new FakeSheetBackend();
   const log = new FakeCombatLog();
   backend.log = log;
   const confirm = { ask: vi.fn(async () => true) };
+  const rollMode = new FakeRollMode();
   const files: Record<string, unknown> = {
     ...sheetData,
     items: itemsJson,
@@ -170,6 +183,7 @@ export function sheetProviders() {
       useValue: { open: () => ({ log, initiative: new NoInitiative() }) },
     },
     { provide: ConfirmService, useValue: confirm },
+    { provide: RollModeDialogService, useValue: rollMode },
   ];
-  return { backend, log, confirm, providers };
+  return { backend, log, confirm, rollMode, providers };
 }

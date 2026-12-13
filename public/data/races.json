@@ -113,9 +113,15 @@
             "kind": "passive",
             "modifiers": [
               {
+                "type": "rollMode",
+                "on": "save",
+                "mode": "advantage",
+                "situation": "against common diseases"
+              },
+              {
                 "type": "note",
                 "on": "save",
-                "text": "Advantage on saves against common diseases, and add your Prof to them"
+                "text": "Add your Prof to saves against common diseases"
               }
             ]
           }
@@ -274,9 +280,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on saves against non-elemental magic (not fire, frost or shock)"
+                "mode": "advantage",
+                "situation": "against non-elemental magic"
               }
             ],
             "handledBy": "raceModifiers"
@@ -365,9 +372,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on saving throws against fire spells"
+                "mode": "advantage",
+                "situation": "against fire spells"
               }
             ],
             "handledBy": "raceModifiers"
@@ -479,9 +487,15 @@
             "kind": "passive",
             "modifiers": [
               {
+                "type": "rollMode",
+                "on": "save",
+                "mode": "advantage",
+                "situation": "against common diseases"
+              },
+              {
                 "type": "note",
                 "on": "save",
-                "text": "Advantage on saves against common diseases, and add your Prof to them"
+                "text": "Add your Prof to saves against common diseases"
               }
             ],
             "handledBy": "raceModifiers"
@@ -496,9 +510,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Disadvantage on saves against non-elemental or poison spells"
+                "mode": "disadvantage",
+                "situation": "against non-elemental or poison spells"
               }
             ],
             "handledBy": "raceModifiers"
@@ -1165,9 +1180,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
+                "type": "rollMode",
                 "on": "save",
-                "text": "Advantage on saves against common diseases and poison"
+                "mode": "advantage",
+                "situation": "against common diseases and poison"
               }
             ],
             "handledBy": "raceModifiers"
@@ -1305,9 +1321,15 @@
             "kind": "passive",
             "modifiers": [
               {
+                "type": "rollMode",
+                "on": "save",
+                "mode": "advantage",
+                "situation": "against common diseases"
+              },
+              {
                 "type": "note",
                 "on": "save",
-                "text": "Advantage on saves against common diseases, and add your Prof to them"
+                "text": "Add your Prof to saves against common diseases"
               }
             ]
           }

@@ -66,6 +66,7 @@ import {
   featureUses,
   FeatureConditions,
   isToggleOn,
+  featureModes,
   notesFor,
   ofType,
   saveDCBonuses,
@@ -143,12 +144,12 @@ import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog
 import {
   actProblem,
   activeConditions,
-  attackNotes,
   castBlock,
   checkNotes,
   ConditionSource,
   saveAutoFail,
 } from '../../../rules/conditions';
+import { conditionAttackModes, conditionCheckModes, ModeSource } from '../../../rules/roll-mode';
 import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
@@ -243,9 +244,12 @@ export interface AttributeView {
   saveProficient: boolean;
   /** Why this save fails without a roll (Paralyzed, Stunned, Unconscious), or null. */
   saveAutoFail: string | null;
-  /** Feature reminders for this attribute's saves and checks (advantage...). */
+  /** Feature reminders for this attribute's saves and checks. */
   saveNotes: string[];
   checkNotes: string[];
+  /** What gives its saves and checks advantage or disadvantage (pre-selected, never forced). */
+  saveModes: ModeSource[];
+  checkModes: ModeSource[];
 }
 
 /** A passive score: Passive Perception or Bargaining (Basic Rules, Skills). */
@@ -275,6 +279,8 @@ export interface SkillView {
   bonus: number;
   /** Skill floors (Master Thief: a d20 below 10 counts as 10), with the feature. */
   floor: { value: number; label: string } | null;
+  /** What gives the check advantage or disadvantage. */
+  modes: ModeSource[];
 }
 
 export interface PoolView {
@@ -322,6 +328,8 @@ export interface AttackView {
   poison: WeaponPoison | null;
   hitParts: RollPart[];
   hitBonus: number;
+  /** What gives the hit roll advantage or disadvantage. */
+  modes: ModeSource[];
   damage: DamageFormula;
   /** Extra damage dice from features (Berserk +1d6), rolled with the weapon. */
   extraDamage: { label: string; formula: DamageFormula }[];
@@ -541,7 +549,13 @@ export interface SheetView {
    * With a shield: the Block roll (the Block skill check: Agility, Prof, racial Block bonus,
    * fatigue), the shield bash hit roll (Str + Prof in Block + fatigue) and its damage.
    */
-  block: { parts: RollPart[]; bashHit: RollPart[]; bash: DamageFormula | null } | null;
+  block: {
+    parts: RollPart[];
+    modes: ModeSource[];
+    bashHit: RollPart[];
+    bashModes: ModeSource[];
+    bash: DamageFormula | null;
+  } | null;
   /** Heavy armor costs 1 fatigue per round you move or attack; null when it doesn't apply. */
   heavyArmorFatigue: { cost: number; source: string } | null;
   /** Uncanny Dodge: a reaction that halves an attack's damage (the feature's name), or null. */
@@ -575,7 +589,7 @@ export interface SheetView {
   };
   /** Alchemy: proficiency, how many effects of each ingredient training shows, the check. */
   alchemy: { proficient: boolean; knownCount: number; checkParts: RollPart[] };
-  initiative: { parts: RollPart[]; bonus: number };
+  initiative: { parts: RollPart[]; bonus: number; modes: ModeSource[] };
   skills: SkillView[];
   passives: PassiveView[];
   /** What the character is proficient in (class, subclass from level 3, racial Block). */
@@ -596,8 +610,9 @@ export interface SheetView {
   conditions: ConditionView[];
   /** Every condition of the rules (Basic Rules p. 11), for adding one. */
   conditionRules: ConditionRule[];
-  /** Reminders shown with attack rolls and checks (disadvantage, advantage). */
-  attackNotes: string[];
+  /** What gives every attack roll (also spells and items) advantage or disadvantage. */
+  attackModes: ModeSource[];
+  /** Reminders shown with checks. */
   checkNotes: string[];
 }
 
@@ -840,6 +855,16 @@ export function deriveSheet(
     modifiers,
   };
 
+  // Advantage and disadvantage: conditions first, then features.
+  const checkModes = (attribute: AttributeId, skill?: string): ModeSource[] => [
+    ...conditionCheckModes(conditionIds),
+    ...featureModes(applied, 'check', { attribute, skill }),
+  ];
+  const attackModes = (weapon?: Weapon): ModeSource[] => [
+    ...conditionAttackModes(conditionIds),
+    ...featureModes(applied, 'attack', { weapon }),
+  ];
+
   const saveBonus = bonusParts(applied, 'save');
   const attributes = data.skills.attributes.map((info): AttributeView => {
     const saveProficient = profs.saves.includes(info.id);
@@ -858,6 +883,8 @@ export function deriveSheet(
       saveAutoFail: saveAutoFail(conditionIds, info.id, conditionRules),
       saveNotes: notesFor(applied, 'save', { attribute: info.id }),
       checkNotes: notesFor(applied, 'check', { attribute: info.id }),
+      saveModes: featureModes(applied, 'save', { attribute: info.id }),
+      checkModes: checkModes(info.id),
     };
   });
 
@@ -889,7 +916,15 @@ export function deriveSheet(
             : { value: f.modifier.value, label: f.feature.name },
         null,
       );
-    return { skill, abbr: parts[0].label, ...training, parts, bonus: sumParts(parts), floor };
+    return {
+      skill,
+      abbr: parts[0].label,
+      ...training,
+      parts,
+      bonus: sumParts(parts),
+      floor,
+      modes: checkModes(bestAttribute(skill.attributes, mods), skill.id),
+    };
   });
 
   const alchemySkill = skills.find((s) => s.skill.id === 'alchemy');
@@ -1015,6 +1050,7 @@ export function deriveSheet(
         ...gear,
         hitParts,
         hitBonus: sumParts(hitParts),
+        modes: attackModes(weapon),
         damage,
         extraDamage,
         damageText: [formatDamage(damage), ...extraDamage.map((d) => formatDamage(d.formula))].join(
@@ -1486,6 +1522,7 @@ export function deriveSheet(
       shield || parryWeapon
       ? {
           parts: blockParts,
+          modes: checkModes(shield || !parry ? 'agility' : parry.modifier.attribute, 'block'),
           bashHit: withoutZeros(
             [
               { label: 'Str', value: mods.strength },
@@ -1494,6 +1531,8 @@ export function deriveSheet(
             ],
             ['Str'],
           ),
+          // A bash is a Strength melee attack (Reckless Attack); it has no weapon of its own.
+          bashModes: attackModes({ skill: 'Blunt Weapon', hands: 1 } as Weapon),
           bash: shield
             ? {
                 dice: parseDice(shieldBashDice(shield.shield!.type)),
@@ -1536,7 +1575,11 @@ export function deriveSheet(
       knownCount: trainingKnownCount(alchemySkill?.proficient ?? false, level),
       checkParts: alchemySkill?.parts ?? [],
     },
-    initiative: { parts: initiative, bonus: sumParts(initiative) },
+    initiative: {
+      parts: initiative,
+      bonus: sumParts(initiative),
+      modes: featureModes(applied, 'initiative'),
+    },
     skills,
     passives,
     proficiencies: profs,
@@ -1563,7 +1606,7 @@ export function deriveSheet(
       };
     }),
     conditionRules,
-    attackNotes: attackNotes(conditionIds),
+    attackModes: attackModes(),
     checkNotes: checkNotes(conditionIds),
   };
 }

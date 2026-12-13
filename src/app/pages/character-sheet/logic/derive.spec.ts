@@ -89,7 +89,7 @@ describe('deriveSheet', () => {
     });
 
     it('initiative is d20 + Agility mod', () => {
-      expect(view.initiative).toEqual({ parts: [{ label: 'Agi', value: 1 }], bonus: 1 });
+      expect(view.initiative).toEqual({ parts: [{ label: 'Agi', value: 1 }], bonus: 1, modes: [] });
     });
   });
 
@@ -305,7 +305,12 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
 
   it('lists conditions and blocks acting while Stunned; Str and Agi saves fail', () => {
     const mage = testCharacter();
-    const view = deriveSheet(mage, { ...stateOf(mage), conditions: [added('stunned')] }, [], sheetData);
+    const view = deriveSheet(
+      mage,
+      { ...stateOf(mage), conditions: [added('stunned')] },
+      [],
+      sheetData,
+    );
     expect(view.conditions).toEqual([
       expect.objectContaining({ id: 'stunned', name: 'Stunned', source: 'player' }),
     ]);
@@ -318,12 +323,17 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
 
   it('Silenced stops casting but not acting', () => {
     const mage = testCharacter();
-    const view = deriveSheet(mage, { ...stateOf(mage), conditions: [added('silenced')] }, [], sheetData);
+    const view = deriveSheet(
+      mage,
+      { ...stateOf(mage), conditions: [added('silenced')] },
+      [],
+      sheetData,
+    );
     expect(view.actProblem).toBeNull();
     expect(view.spells[0].castProblem).toBe("Silenced: you can't cast spells");
   });
 
-  it('adds Unconscious, Paralyzed and Prone at Health 0, and reminds of disadvantage', () => {
+  it('adds Unconscious, Paralyzed and Prone at Health 0, and gives attacks disadvantage', () => {
     const mage = testCharacter();
     const resources = { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
     const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
@@ -333,7 +343,7 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
       ['unconscious', 'health'],
     ]);
     expect(view.actProblem).toBe("Unconscious: you can't act");
-    expect(view.attackNotes).toEqual(['Prone: your attack rolls have disadvantage']);
+    expect(view.attackModes).toEqual([{ mode: 'disadvantage', source: 'Prone', situation: null }]);
   });
 });
 

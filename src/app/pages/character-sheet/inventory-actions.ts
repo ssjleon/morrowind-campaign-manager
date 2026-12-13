@@ -24,6 +24,7 @@ import {
   poisonDamage,
   poisonHitText,
 } from '../../rules/poisons';
+import { ModeSource } from '../../rules/roll-mode';
 import { listPrice, sellTotal } from '../../rules/selling';
 import { strikeOf } from '../../rules/strikes';
 import {
@@ -314,33 +315,48 @@ export class InventoryActions {
   }
 
   /**
-   * An Enchant check against `dc`, logged. With `twice` (Steady Hands) it is rolled twice
-   * and the higher result kept. After a failure with Soul Saver, a d20: 11+ keeps the soul.
+   * What gives a check of this skill advantage or disadvantage. Making an item or a potion
+   * with Steady Hands ("roll twice and use the higher result") is advantage.
    */
-  private enchantCheck(
+  private craftModes(skillId: 'enchant' | 'alchemy', making: boolean): ModeSource[] {
+    const modes = this.store.view()?.skills.find((s) => s.skill.id === skillId)?.modes ?? [];
+    return making && this.features().steadyHands
+      ? [...modes, { mode: 'advantage', source: 'Steady Hands', situation: null }]
+      : modes;
+  }
+
+  /**
+   * An Enchant check against `dc`, logged; `making` an item counts Steady Hands. Asks how to
+   * roll first: null when cancelled (nothing is rolled). After a failure with Soul Saver, a
+   * plain d20: 11+ keeps the soul.
+   */
+  private async enchantCheck(
     title: string,
     dc: number,
-    twice: boolean,
-  ): { outcome: RollOutcome; success: boolean; soulSaved: boolean; notes: string[] } {
-    const request = { title: `${title}: Enchant check (DC ${dc})`, parts: this.enchantParts() };
-    const first = this.roller.rollD20(request);
-    let best = first;
+    making: boolean,
+  ): Promise<{
+    outcome: RollOutcome;
+    success: boolean;
+    soulSaved: boolean;
+    notes: string[];
+  } | null> {
+    const outcome = await this.roller.askD20({
+      title: `${title}: Enchant check (DC ${dc})`,
+      parts: this.enchantParts(),
+      modes: this.craftModes('enchant', making),
+    });
+    if (!outcome) return null;
     const notes: string[] = [];
-    if (twice) {
-      const second = this.roller.rollD20(request);
-      if ((second.total ?? 0) > (first.total ?? 0)) best = second;
-      notes.push(`Steady Hands: rolled ${first.total} and ${second.total}, kept ${best.total}.`);
-    }
-    const success = (best.total ?? 0) >= dc;
+    const success = (outcome.total ?? 0) >= dc;
     let soulSaved = false;
     if (!success && this.features().soulSaver) {
-      const saver = this.roller.rollD20({ title: 'Soul Saver', parts: [] });
+      const saver = this.roller.rollD20({ title: 'Soul Saver', parts: [] }, { mode: 'normal' });
       soulSaved = (saver.total ?? 0) >= SOUL_SAVER_MIN;
       notes.push(
         `Soul Saver: d20 ${saver.total}, ${soulSaved ? 'the soul stays in the gem' : 'the soul is lost'}.`,
       );
     }
-    return { outcome: best, success, soulSaved, notes };
+    return { outcome, success, soulSaved, notes };
   }
 
   /**
@@ -348,8 +364,9 @@ export class InventoryActions {
    * casts the spell with the scroll's DC 13 / +5 and offers its hit or damage roll; failure
    * crumbles it. Either way one scroll is used up, no magicka is spent, and it's logged.
    * Sorcerers with Scroll and Ring skip the check: always a success, as a bonus action.
+   * Null when the player cancels the check: the scroll is kept.
    */
-  async readScroll(row: InventoryRow): Promise<RollOutcome> {
+  async readScroll(row: InventoryRow): Promise<RollOutcome | null> {
     const entry = row.entry;
     const title = `Read ${row.name}`;
     const view = this.store.view();
@@ -370,11 +387,15 @@ export class InventoryActions {
     let success = true;
     let detail = `${SCROLL_AND_RING}: you never fail to read a scroll, and read it as a bonus action.`;
     let total: number | null = null;
+    let twoDice: Pick<RollOutcome, 'twoDice'> = {};
     if (!sorcerer) {
-      const check = this.roller.rollD20({
+      const check = await this.roller.askD20({
         title: `${title}: Enchant check (DC ${scroll.readDC})`,
         parts: this.enchantParts(),
+        modes: this.craftModes('enchant', false),
       });
+      if (!check) return null;
+      if (check.twoDice) twoDice = { twoDice: check.twoDice };
       total = check.total;
       success = (check.total ?? 0) >= scroll.readDC;
       detail = `Enchant check: ${check.detail} against DC ${scroll.readDC}`;
@@ -391,6 +412,7 @@ export class InventoryActions {
         title,
         headline: { text: 'Failure – the scroll crumbles', tone: 'failure' },
         total,
+        ...twoDice,
         detail,
         critical: false,
         autoMiss: false,
@@ -414,6 +436,7 @@ export class InventoryActions {
         ? { text: 'Success (bonus action, no check)', tone: 'success' }
         : { text: `Success – you cast ${names}`, tone: 'success' },
       total,
+      ...twoDice,
       detail,
       critical: false,
       autoMiss: false,
@@ -462,12 +485,9 @@ export class InventoryActions {
 
     const view = this.store.view();
     if (view?.actProblem) return refusal(title, view.actProblem);
-    const {
-      outcome: check,
-      success,
-      soulSaved,
-      notes,
-    } = this.enchantCheck(`Recharge ${target.name}`, RECHARGE_DC, false);
+    const checked = await this.enchantCheck(`Recharge ${target.name}`, RECHARGE_DC, false);
+    if (!checked) return null;
+    const { outcome: check, success, soulSaved, notes } = checked;
     const result = recharge(
       gem,
       gemDoc,
@@ -491,7 +511,7 @@ export class InventoryActions {
   /**
    * Enchants an item or writes a scroll with a filled soul gem (Armory, Enchanting): the
    * dialog picks the item, kind, spells, strength, duration and name; then the Enchant check
-   * (twice with Steady Hands), and one batch with the made item, the item or parchment, the
+   * (advantage with Steady Hands), and one batch with the made item, the item or parchment, the
    * gem and the log line. Returns null when the player cancels.
    */
   async enchant(gemRow: InventoryRow): Promise<RollOutcome | null> {
@@ -564,7 +584,8 @@ export class InventoryActions {
 
     const now = this.store.view();
     if (now?.actProblem) return refusal(title, now.actProblem);
-    const check = this.enchantCheck(plan.name, preview.dc, features.steadyHands);
+    const check = await this.enchantCheck(plan.name, preview.dc, true);
+    if (!check) return null;
     let result = enchantResult(
       input,
       { success: check.success, soulSaved: check.soulSaved },
@@ -784,15 +805,13 @@ export class InventoryActions {
       };
     }
 
-    const request = { title: `${title}: Alchemy check`, parts };
-    let check = this.roller.rollD20(request);
-    const notes: string[] = [];
-    if (this.features().steadyHands) {
-      const second = this.roller.rollD20(request);
-      const first = check;
-      if ((second.total ?? 0) > (first.total ?? 0)) check = second;
-      notes.push(`Steady Hands: rolled ${first.total} and ${second.total}, kept ${check.total}.`);
-    }
+    const check = await this.roller.askD20({
+      title: `${title}: Alchemy check`,
+      parts,
+      modes: this.craftModes('alchemy', true),
+    });
+    // Cancelled: the ingredients are kept.
+    if (!check) return null;
     const quality = brewQuality(check.total ?? 0, view.alchemy.proficient);
     const potion = quality ? brewPotion({ shared, quality, apparatus, table }) : null;
     const failure = quality ? null : `Alchemy check ${check.total}: 9 or less fails.`;
@@ -808,7 +827,7 @@ export class InventoryActions {
       ...check,
       title,
       detail: `Alchemy check: ${check.detail}`,
-      note: [outcome, ...notes].join(' '),
+      note: outcome,
       followUps: [],
     };
   }

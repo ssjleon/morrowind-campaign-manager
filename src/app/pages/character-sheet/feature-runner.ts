@@ -3,7 +3,9 @@ import { rollDie } from '../../rules/dice';
 import { parseDice, rollDamage } from '../../rules/dice-expression';
 import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
 import { DICE_RANDOM } from '../../shared/dice-random';
-import { Spell } from '../../models';
+import { rollD20 } from '../../rules/d20';
+import { modeText } from '../../rules/roll-mode';
+import { AttributeId, Spell } from '../../models';
 import { FeatureView } from './logic/derive';
 import {
   asAction,
@@ -33,13 +35,47 @@ export class FeatureRunner {
   use(
     feature: FeatureView,
     input: Omit<FeatureInput, 'rolls'> = {},
+  ): RollOutcome | Promise<RollOutcome | null> {
+    const save = feature.results.find((r) => r.type === 'escalatingSave');
+    return save ? this.useSave(feature, save.attribute, input) : this.useNow(feature, input);
+  }
+
+  /**
+   * Relentless Fury: a saving throw of its own. Asks how to roll before the try is counted;
+   * null when cancelled.
+   */
+  private async useSave(
+    feature: FeatureView,
+    attribute: AttributeId,
+    input: Omit<FeatureInput, 'rolls'>,
+  ): Promise<RollOutcome | null> {
+    const save = this.store.view()?.attributes.find((a) => a.id === attribute);
+    if (!save) return refusal(feature.name, 'The sheet is still loading');
+    const choice = await this.roller.choose({
+      title: `${feature.name}: ${save.name} saving throw`,
+      parts: save.save,
+      modes: save.saveModes,
+    });
+    if (!choice) return null;
+    const roll = rollD20(save.save, this.random, choice);
+    const d20Text = `${roll.diceText}${modeText(choice.mode, save.saveModes)}`;
+    return this.useNow(feature, { ...input, d20Text }, roll.natural);
+  }
+
+  /** Rolls the feature's dice (`d20`: the save already rolled) and applies the result. */
+  private useNow(
+    feature: FeatureView,
+    input: Omit<FeatureInput, 'rolls'>,
+    d20?: number,
   ): RollOutcome | Promise<RollOutcome> {
     const title = feature.name;
     const state = this.store.state();
     const view = this.store.view();
     if (!state || !view) return refusal(title, 'The sheet is still loading');
-    const rolls = diceFor(feature).map(
-      (d) => rollDamage({ dice: parseDice(d), parts: [] }, this.random).total,
+    const rolls = diceFor(feature).map((d) =>
+      d === '1d20' && d20 !== undefined
+        ? d20
+        : rollDamage({ dice: parseDice(d), parts: [] }, this.random).total,
     );
     const result = useFeature(state, view, feature.key, { ...input, rolls });
     if ('problem' in result) return refusal(title, result.problem);

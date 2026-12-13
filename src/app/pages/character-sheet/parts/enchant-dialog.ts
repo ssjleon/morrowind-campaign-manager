@@ -293,7 +293,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
             <dt>Enchant check</dt>
             <dd>
               d20 {{ bonus(data.checkBonus) }} against DC {{ preview().dc
-              }}{{ data.base.features.steadyHands ? ' (twice, keep the higher)' : '' }}
+              }}{{ data.base.features.steadyHands ? ' (advantage: Steady Hands)' : '' }}
             </dd>
           </dl>
           <p class="muted">

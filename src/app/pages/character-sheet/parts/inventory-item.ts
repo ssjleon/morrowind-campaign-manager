@@ -439,6 +439,8 @@ export class InventoryItemRow {
       // Enabled again before the dialog closes, so focus can come back to it.
       this.reading.set(false);
     }
+    // Cancelled before the check: the scroll is still there.
+    if (!outcome) return;
     const inventory = button.closest<HTMLElement>('app-inventory-tab');
     await this.resultDialog.show(outcome, {
       anchor: inventory,

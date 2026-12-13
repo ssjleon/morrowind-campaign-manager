@@ -41,6 +41,30 @@ h3 {
   color: $color-heading;
 }
 
+.two-dice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1;
+  margin: $space-1 0 0;
+  font-size: $font-size-small;
+}
+
+.die {
+  min-width: 2rem;
+  padding: 0 $space-1;
+  border: 1px solid $color-brass;
+  border-radius: $radius;
+  font-size: $font-size-base;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  color: $color-heading;
+}
+
+.dropped {
+  opacity: $dropped-die-opacity;
+}
+
 .mark {
   font-family: $font-body;
   font-size: $font-size-small;

@@ -2,7 +2,7 @@ import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Character, InventoryItem, ItemsData, journalWrite, WithId } from '../../models';
+import { Character, InventoryItem, ItemsData, journalWrite, LOG_DETAIL_MAX, LOG_TEXT_MAX, WithId } from '../../models';
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
@@ -273,6 +273,8 @@ export class SheetStore {
     try {
       await this.log().append({
         ...line,
+        text: line.text.slice(0, LOG_TEXT_MAX),
+        detail: line.detail?.slice(0, LOG_DETAIL_MAX) ?? null,
         authorId: uid,
         characterId: character.id,
         characterName: character.name,
