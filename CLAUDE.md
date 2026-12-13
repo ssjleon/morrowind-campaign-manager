@@ -326,13 +326,18 @@ Done so far:
   - A natural 20 on a weapon or spell hit is a critical (Keen weapons 19-20; class features that widen the range come later): the damage dice are doubled, not the modifiers. A natural 1 misses. With advantage or disadvantage all of this looks at the kept die.
   - Enchantment charge: a long rest gives each enchanted item 1 use's worth of charge back, 2 if proficient in Enchant (never above full); a short rest nothing. A soul gem holds one soul (the player types its value, up to `holdsUpTo`; Azura's Star 600). Recharging is an action and a DC 10 Enchant check: success adds the soul's value as charge (never above full), failure nothing; the gem is used up either way, Azura's Star is emptied instead (Soul Saver on 11+ keeps the soul after a failure).
   - Advantage and disadvantage (Basic Rules, Combat): **every d20 roll asks first**: Normal /
-    Advantage / Disadvantage (`RollModeDialogService`, `parts/roll-mode-dialog.ts`), pre-selected
-    from what the sheet knows, with the reason ("Advantage: Battle Fury"); the player can always
-    change it, because only they know whether a situation ("against spells") applies, so situational
-    ones are pre-selected too. Both kinds cancel out to Normal, with both reasons. Two d20, the
+    Advantage / Disadvantage (`RollModeDialogService`, `parts/roll-mode-dialog.ts`). **Pre-selected
+    only from what always applies at that moment and the sheet knows** (`situation` null: Battle
+    Fury, Reckless Attack, Feral Instinct, Steady Hands, Blinded, Prone, Invisible), with the
+    reason ("Advantage: Battle Fury"). What depends on a situation ("against spells", Frightened's
+    "while you can see...", Feint's one creature) stays on Normal as a one-click hint, "Advantage
+    against spells (Arcane Resilience)", that selects its mode and is named in the Journal
+    (`D20Choice.hint`, one at a time). Both kinds cancel out to Normal, with both reasons; a
+    clicked hint counts for that, an unclicked one doesn't. The player can always pick another
+    mode. `logic/roll-modes.spec.ts` lists every source's group: update it with new ones. Two d20, the
     higher or the lower kept; criticals, natural 1s, Keen / crit ranges and roll floors use the
     kept die. "Enter my own dice" takes one d20, or two with advantage or disadvantage. Pure logic
-    in `rules/roll-mode.ts` (`ModeSource`, `suggestMode`, `modeText`, `ownDiceProblem`,
+    in `rules/roll-mode.ts` (`ModeSource`, `suggestMode`, `hintsOf`, `hintText`, `modeText`, `ownDiceProblem`,
     `conditionAttackModes`, `conditionCheckModes`) and `rollD20`'s `mode` / `dice`.
     - Sources are data: the `rollMode` feature modifier (`on` save / check / attack / initiative,
       `mode`, optional `attribute`, `skills`, `weapons`, `situation`), read by `featureModes()`,
@@ -350,7 +355,7 @@ Done so far:
   - Enchanting: the maker's save DC = 8 + Prof (if proficient in Enchant, not doubled by Expertise) + Int mod, spell attack = Prof + Int mod; the check itself is the Enchant skill check (Expertise doubles Prof, fatigue band). Ammunition takes Strikes only (one use per piece). An equipped item that gets enchanted becomes a new, unequipped document. Homemade scrolls are read with the existing Read flow against the DC of their (highest) spell level and cast with the maker's DC/attack at the scaled strength (both spells with two). Unique items' charge and cost come from `usesText`; "—" can't be recharged. Filling one gem of a stack splits it off as its own document.
   - Scrolls: reading is an Enchant check (Int mod + Prof if proficient + fatigue) against `readDC`; success casts at DC 13 / +5 with the hit/damage follow-ups, failure crumbles the scroll; one is used up either way and no magicka is spent. A Sorcerer level 2+ with Scroll and Ring always succeeds, as a bonus action. The result shows in `RollResultDialogService` (`parts/roll-result-dialog.ts`), not a popover on the Read button (the row is gone after the last scroll): a CDK dialog over the inventory on tablets and up, centred on phones, `role="alert"`, open until Close or Escape (not a click outside), focus back to Read or the inventory panel. The headline (`RollOutcome.headline`, success/failure colour) says "Success – you cast Firebite", "Failure – the scroll crumbles" or "Success (bonus action, no check)"; the note has the spell's facts and text at the scroll's strength (`scrollDetails`).
   - Collapsed (fatigue 0): attacks, casting and checks are refused ("Collapsed: you can't act"); saves and initiative still roll.
-  - Conditions: Unconscious, Paralyzed, Stunned and Collapsed can't act (attacks, casting, checks, powers, enchantment uses, reading scrolls are refused with "<Condition>: you can't act"); drinking and using items stays allowed (an ally may pour a potion). Unconscious, Paralyzed and Stunned fail Strength and Agility saves automatically (logged, no roll). Silenced can't cast spells, but scrolls, enchanted items and potions work. Blinded, Prone, Frightened and Invisible pre-select advantage or disadvantage on the rolls they affect; checks keep the reminder that those needing sight fail while Blinded.
+  - Conditions: Unconscious, Paralyzed, Stunned and Collapsed can't act (attacks, casting, checks, powers, enchantment uses, reading scrolls are refused with "<Condition>: you can't act"); drinking and using items stays allowed (an ally may pour a potion). Unconscious, Paralyzed and Stunned fail Strength and Agility saves automatically (logged, no roll). Silenced can't cast spells, but scrolls, enchanted items and potions work. Blinded, Prone and Invisible pre-select advantage or disadvantage on attack rolls, Frightened is a hint on attacks and checks; checks keep the reminder that those needing sight fail while Blinded.
   - Class gear: armor only of the class's types (and the subclass's from level 3); shields need Block (class, subclass or a racial Block bonus) and the shield's armor type; weapons only with a weapon proficiency (Monk: one-handed Blunt Weapons, thrown Marksman). This follows the Basic Rules ("You can only use weapons from those skills"), not the Classes book line that allows them without proficiency. Forbidden items can be bought, added and carried, never equipped; ones already equipped are ignored for AC and attacks and flagged in the inventory, never unequipped automatically.
   - Alchemy: a quality missing from a potion row (Swift Swim and Feather have no Standard) uses
     the next weaker one's strength with the rolled quality's duration; Fortify Attack uses the

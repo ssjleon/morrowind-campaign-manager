@@ -108,7 +108,7 @@ export class SheetRoller {
   private readonly modeDialog = inject(RollModeDialogService);
 
   /**
-   * Asks how to roll: normal, with advantage or with disadvantage, and the player's own dice
+   * Asks how to roll: normal, with advantage or with disadvantage (and which hint applies), and the player's own dice
    * if they want. Always before anything is paid: null means cancelled, and nothing happens.
    */
   choose(
@@ -136,7 +136,7 @@ export class SheetRoller {
     modes: readonly ModeSource[],
   ): Pick<RollOutcome, 'twoDice'> {
     if (choice.mode === 'normal') return {};
-    const label = modeText(choice.mode, modes).replace(' with ', '');
+    const label = modeText(choice, modes).replace(' with ', '');
     return {
       twoDice: { label: label[0].toUpperCase() + label.slice(1), dice: roll.dice },
     };
@@ -159,7 +159,7 @@ export class SheetRoller {
         : '';
     void this.store.writeLog({
       kind: 'roll',
-      text: `${request.title}${modeText(choice.mode, modes)}: ${
+      text: `${request.title}${modeText(choice, modes)}: ${
         choice.mode === 'normal' ? roll.total : roll.short
       }${flagText}`,
       detail: roll.detail,
@@ -210,10 +210,11 @@ export class SheetRoller {
               label: `Reroll (${f.name}${left})`,
               run: async () => {
                 // The same mode again; only a player rolling their own dice is asked for new ones.
-                const again = choice.dice
+                const asked = choice.dice
                   ? await this.choose(request, choice.mode)
                   : { mode: choice.mode };
-                if (!again) return null;
+                if (!asked) return null;
+                const again = { ...asked, hint: choice.hint };
                 const problem = this.spendFollowUp(
                   f.key,
                   `rerolled ${request.title} (was ${total})`,
@@ -494,7 +495,7 @@ export class SheetRoller {
     }
     void this.store.writeLog({
       kind: 'initiative',
-      text: `Initiative${modeText(choice.mode, modes)}: ${
+      text: `Initiative${modeText(choice, modes)}: ${
         choice.mode === 'normal' ? roll.total : roll.short
       }`,
       detail: roll.detail,

@@ -1,6 +1,8 @@
 import {
   conditionAttackModes,
   conditionCheckModes,
+  hintsOf,
+  hintText,
   ModeSource,
   modeText,
   ownDiceProblem,
@@ -23,13 +25,23 @@ describe('suggestMode', () => {
   it('pre-selects advantage or disadvantage with its source', () => {
     expect(suggestMode([fury])).toEqual({ mode: 'advantage', reason: 'Advantage: Battle Fury' });
     expect(suggestMode([prone])).toEqual({ mode: 'disadvantage', reason: 'Disadvantage: Prone' });
-    expect(suggestMode([spells, fury]).reason).toBe(
-      'Advantage: Arcane Resilience (against spells), Battle Fury',
-    );
+  });
+
+  it('leaves situational sources as hints until the player clicks one', () => {
+    expect(suggestMode([spells])).toEqual({ mode: 'normal', reason: null });
+    expect(hintsOf([fury, spells, prone])).toEqual([spells]);
+    expect(hintText(spells)).toBe('Advantage against spells (Arcane Resilience)');
+    expect(suggestMode([spells], spells)).toEqual({
+      mode: 'advantage',
+      reason: 'Advantage: Arcane Resilience (against spells)',
+    });
+    // A hint nobody clicked doesn't cancel anything; a clicked one does.
+    expect(suggestMode([spells, prone]).mode).toBe('disadvantage');
+    expect(suggestMode([spells, prone], spells).mode).toBe('normal');
   });
 
   it('cancels out to normal when both apply, however many there are, and says why', () => {
-    expect(suggestMode([fury, spells, prone])).toEqual({
+    expect(suggestMode([fury, spells, prone], spells)).toEqual({
       mode: 'normal',
       reason:
         'They cancel out. Advantage: Battle Fury, Arcane Resilience (against spells). Disadvantage: Prone',
@@ -39,9 +51,16 @@ describe('suggestMode', () => {
 
 describe('modeText', () => {
   it('names only the sources of the chosen mode', () => {
-    expect(modeText('advantage', [fury, prone])).toBe(' with advantage (Battle Fury)');
-    expect(modeText('disadvantage', [fury])).toBe(' with disadvantage');
-    expect(modeText('normal', [fury])).toBe('');
+    expect(modeText({ mode: 'advantage' }, [fury, prone])).toBe(' with advantage (Battle Fury)');
+    expect(modeText({ mode: 'disadvantage' }, [fury])).toBe(' with disadvantage');
+    expect(modeText({ mode: 'normal' }, [fury])).toBe('');
+  });
+
+  it('names a situational source only when its hint was clicked', () => {
+    expect(modeText({ mode: 'advantage' }, [spells])).toBe(' with advantage');
+    expect(modeText({ mode: 'advantage', hint: spells }, [spells])).toBe(
+      ' with advantage (Arcane Resilience)',
+    );
   });
 });
 

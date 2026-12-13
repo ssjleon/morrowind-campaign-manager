@@ -347,6 +347,44 @@ describe('rolling with advantage or disadvantage', () => {
       expect(document.querySelector('app-roll-results')!.textContent).toContain('d20 (17)');
     });
 
+    it('a hint starts unselected; one click selects its mode and names it in the Journal', async () => {
+      // A High Elf: two situational sources on saves.
+      const { fixture, el } = await render({
+        rolls: [
+          [17, 20],
+          [6, 20],
+        ],
+        realDialog: true,
+      });
+      [...el.querySelectorAll<HTMLButtonElement>('app-attributes-panel [role="tab"]')][1].click();
+      await settle(fixture);
+      el.querySelector<HTMLButtonElement>('app-saves-list app-roll-button button')!.click();
+      await settle(fixture);
+      const hint = button(dialog(), 'Advantage against common diseases (Highborn)');
+      const pressed = () => hint.getAttribute('aria-pressed');
+      expect(radios()[0].checked).toBe(true);
+      expect(pressed()).toBe('false');
+      hint.click();
+      await settle(fixture);
+      expect(radios()[1].checked).toBe(true);
+      expect(pressed()).toBe('true');
+      // Again takes it back; changing the mode by hand drops it too.
+      hint.click();
+      await settle(fixture);
+      expect(radios()[0].checked).toBe(true);
+      hint.click();
+      await settle(fixture);
+      radios()[2].click();
+      await settle(fixture);
+      expect(pressed()).toBe('false');
+      hint.click();
+      await settle(fixture);
+      button(dialog(), 'Roll').click();
+      await settle(fixture);
+      expect(rollLines()).toHaveLength(1);
+      expect(rollLines()[0].text).toContain('with advantage (Highborn): 17 / 6 → 17');
+    });
+
     it('asks for two d20 of your own with advantage, one when normal', async () => {
       const { fixture, el } = await render({ rolls: [[17, 20]], realDialog: true });
       el.querySelector<HTMLButtonElement>('app-skills-panel app-roll-button button')!.click();

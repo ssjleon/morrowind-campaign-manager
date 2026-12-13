@@ -1,5 +1,5 @@
 import { featureModes } from '../../../rules/features';
-import { suggestMode } from '../../../rules/roll-mode';
+import { hintsOf, hintText, suggestMode } from '../../../rules/roll-mode';
 import { Character } from '../../../models';
 import { deriveSheet, SheetState } from './derive';
 import {
@@ -72,20 +72,62 @@ describe('advantage and disadvantage the sheet knows', () => {
     );
   });
 
-  it('races: a High Elf has both on saves, so they cancel with both reasons', () => {
+  it('races: a High Elf saves normally, with both as hints', () => {
     const save = viewOf(testCharacter()).attributes[0].saveModes;
-    expect(suggestMode(save)).toEqual({
-      mode: 'normal',
-      reason:
-        'They cancel out. Advantage: Highborn (against common diseases). ' +
-        'Disadvantage: Weaknesses (against non-elemental or poison spells)',
-    });
+    expect(suggestMode(save)).toEqual({ mode: 'normal', reason: null });
+    expect(hintsOf(save).map(hintText)).toEqual([
+      'Advantage against common diseases (Highborn)',
+      'Disadvantage against non-elemental or poison spells (Weaknesses)',
+    ]);
   });
 
-  it('Frightened: checks, skills and attacks; saves and initiative stay normal', () => {
+  it('puts every source in the data in its group: always, or only a hint', () => {
+    const owners = [
+      ...sheetData.races.flatMap((r) => r.traits),
+      ...sheetData.birthsigns.flatMap((b) => b.features),
+      ...sheetData.classes.flatMap((c) => [
+        ...c.features,
+        ...c.subclasses.flatMap((s) => s.features),
+        ...(c.tales ?? []),
+      ]),
+    ];
+    const group = (hint: boolean) =>
+      [
+        ...new Set(
+          owners
+            .filter((f) =>
+              f.effect.modifiers?.some((m) => m.type === 'rollMode' && !!m.situation === hint),
+            )
+            .map((f) => f.name),
+        ),
+      ].sort();
+    expect(group(false)).toEqual(['Battle Fury', 'Feral Instinct', 'Reckless Attack']);
+    expect(group(true)).toEqual([
+      'Arcane Resilience',
+      'Ashborn',
+      'Calm of the Mountain',
+      'Countercharm',
+      'Disease Resistance',
+      'Feint',
+      'First Strike',
+      'Gift of Nature',
+      'Hardened Mind',
+      'Highborn',
+      'Magicka Resistance',
+      'Paragon',
+      'Silver Tongue',
+      'Survivalist',
+      'Weaknesses',
+      'Writ of Execution',
+    ]);
+  });
+
+  it('Frightened: a hint on checks, skills and attacks, not on saves and initiative', () => {
     const view = viewOf(testBarbarian(1), condition('frightened'));
-    expect(view.skills.every((s) => suggestMode(s.modes).mode === 'disadvantage')).toBe(true);
-    expect(suggestMode(view.attackModes).mode).toBe('disadvantage');
+    const fear = 'Disadvantage while you can see the source of your fear (Frightened)';
+    expect(view.skills.every((s) => suggestMode(s.modes).mode === 'normal')).toBe(true);
+    expect(view.skills.every((s) => hintsOf(s.modes).map(hintText).includes(fear))).toBe(true);
+    expect(hintsOf(view.attackModes).map(hintText)).toEqual([fear]);
     expect(view.attributes.every((a) => a.saveModes.length === 0)).toBe(true);
     expect(view.initiative.modes).toEqual([]);
   });

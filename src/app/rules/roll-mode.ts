@@ -2,8 +2,9 @@
  * Advantage and disadvantage (Basic Rules, Combat): roll two d20 and use the higher
  * (advantage) or the lower (disadvantage); having both cancels out to one d20. Pure.
  *
- * The sheet only suggests a mode from what it knows (features, races, conditions); the
- * player always decides, because most of them depend on the situation ("against spells").
+ * Two groups: what always applies to the roll (Battle Fury on, Prone) pre-selects the mode;
+ * what depends on something the sheet can't see ("against spells") is only a hint the player
+ * clicks when it applies. The player can always pick another mode.
  */
 import { ConditionId } from '../models';
 
@@ -22,7 +23,7 @@ export interface ModeSource {
   mode: 'advantage' | 'disadvantage';
   /** "Battle Fury", "Prone". */
   source: string;
-  /** When it only applies in a situation the sheet can't see: "against spells". */
+  /** Null: always applies. Else a hint: the situation it needs, "against spells". */
   situation: string | null;
 }
 
@@ -31,9 +32,26 @@ export interface D20Choice {
   mode: RollMode;
   /** Typed d20 values: one, or two with advantage or disadvantage. */
   dice?: readonly number[];
+  /** The hint the player clicked: it applies to this roll. */
+  hint?: ModeSource;
 }
 
 const sourceText = (s: ModeSource) => (s.situation ? `${s.source} (${s.situation})` : s.source);
+
+/** The sources that need the player to say whether they apply. */
+export function hintsOf(sources: readonly ModeSource[]): ModeSource[] {
+  return sources.filter((s) => s.situation !== null);
+}
+
+/** "Advantage against spells (Arcane Resilience)". */
+export function hintText(hint: ModeSource): string {
+  return `${ROLL_MODE_LABEL[hint.mode]} ${hint.situation} (${hint.source})`;
+}
+
+/** What applies to the roll: the sources without a situation, and the hint clicked. */
+function applying(sources: readonly ModeSource[], hint?: ModeSource): ModeSource[] {
+  return [...sources.filter((s) => s.situation === null), ...(hint ? [hint] : [])];
+}
 
 function sourcesText(sources: readonly ModeSource[], mode: RollMode): string {
   return sources
@@ -42,13 +60,20 @@ function sourcesText(sources: readonly ModeSource[], mode: RollMode): string {
     .join(', ');
 }
 
-/** The mode to pre-select, and why: "Advantage: Battle Fury". Both kinds cancel out. */
-export function suggestMode(sources: readonly ModeSource[]): {
+/**
+ * The mode to select, and why: "Advantage: Battle Fury". Only what always applies counts,
+ * plus the `hint` the player clicked. Both kinds cancel out.
+ */
+export function suggestMode(
+  sources: readonly ModeSource[],
+  hint?: ModeSource,
+): {
   mode: RollMode;
   reason: string | null;
 } {
-  const advantage = sourcesText(sources, 'advantage');
-  const disadvantage = sourcesText(sources, 'disadvantage');
+  const now = applying(sources, hint);
+  const advantage = sourcesText(now, 'advantage');
+  const disadvantage = sourcesText(now, 'disadvantage');
   if (advantage && disadvantage) {
     return {
       mode: 'normal',
@@ -62,11 +87,20 @@ export function suggestMode(sources: readonly ModeSource[]): {
 
 /**
  * How a chosen mode reads in the journal: " with advantage (Battle Fury)". Nothing for a
- * normal roll; no names when the player chose a mode the sheet knows no reason for.
+ * normal roll; no names when the player chose a mode without a known reason or a hint.
  */
-export function modeText(mode: RollMode, sources: readonly ModeSource[]): string {
+export function modeText(
+  { mode, hint }: Pick<D20Choice, 'mode' | 'hint'>,
+  sources: readonly ModeSource[],
+): string {
   if (mode === 'normal') return '';
-  const names = [...new Set(sources.filter((s) => s.mode === mode).map((s) => s.source))];
+  const names = [
+    ...new Set(
+      applying(sources, hint)
+        .filter((s) => s.mode === mode)
+        .map((s) => s.source),
+    ),
+  ];
   return ` with ${mode}${names.length ? ` (${names.join(', ')})` : ''}`;
 }
 

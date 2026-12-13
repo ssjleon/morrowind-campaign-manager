@@ -5,6 +5,8 @@ import { firstValueFrom } from 'rxjs';
 import {
   D20Choice,
   diceNeeded,
+  hintsOf,
+  hintText,
   ModeSource,
   ownDiceProblem,
   ROLL_MODE_LABEL,
@@ -27,8 +29,9 @@ export interface RollModeRequest {
 }
 
 /**
- * Asked before every d20 roll: Normal, Advantage or Disadvantage, pre-selected from what the
- * sheet knows with the reason, and optionally the player's own dice. Focus starts on the
+ * Asked before every d20 roll: Normal, Advantage or Disadvantage, pre-selected from what
+ * always applies, with the reason; hints for what depends on the situation (one click selects
+ * the mode and names the reason, another click takes it back); and optionally the player's own dice. Focus starts on the
  * selected mode, so Enter rolls at once and the arrow keys change it. Escape, Cancel or a
  * click outside cancels: nothing is rolled or spent.
  */
@@ -40,7 +43,7 @@ export interface RollModeRequest {
       @if (data.fixedMode) {
         <p class="reason">Same roll again: {{ labels[mode()] }}.</p>
       } @else {
-        <fieldset [attr.aria-describedby]="suggested.reason ? 'roll-mode-reason' : null">
+        <fieldset [attr.aria-describedby]="suggested().reason ? 'roll-mode-reason' : null">
           <legend class="visually-hidden">How to roll</legend>
           @for (m of modes; track m) {
             <label class="mode" [class.selected]="m === mode()">
@@ -49,15 +52,29 @@ export interface RollModeRequest {
                 name="roll-mode"
                 [value]="m"
                 [checked]="m === mode()"
-                [attr.id]="m === suggested.mode ? 'roll-mode-first' : null"
-                (change)="mode.set(m)"
+                [attr.id]="m === initialMode ? 'roll-mode-first' : null"
+                (change)="pickMode(m)"
               />
               {{ labels[m] }}
             </label>
           }
         </fieldset>
-        @if (suggested.reason; as reason) {
-          <p class="reason" id="roll-mode-reason">{{ reason }}.</p>
+        @if (suggested().reason; as reason) {
+          <p class="reason" id="roll-mode-reason" aria-live="polite">{{ reason }}.</p>
+        }
+        @if (hints.length) {
+          <div class="hints" role="group" aria-label="If it applies">
+            @for (h of hints; track $index) {
+              <button
+                type="button"
+                class="hint"
+                [attr.aria-pressed]="h === hint()"
+                (click)="toggleHint(h)"
+              >
+                {{ hintText(h) }}
+              </button>
+            }
+          </div>
         }
         <label class="own">
           <input
@@ -138,6 +155,21 @@ export interface RollModeRequest {
       @include muted-small;
       margin: $space-1 0;
     }
+    .hints {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: $space-1;
+      margin: $space-1 0;
+    }
+    .hint {
+      @include small-button;
+      text-align: left;
+      &[aria-pressed='true'] {
+        color: $color-heading;
+        background: $color-highlight;
+      }
+    }
     .dice {
       display: flex;
       flex-wrap: wrap;
@@ -162,9 +194,15 @@ export class RollModeDialog {
   protected readonly modes = ROLL_MODES;
   protected readonly labels = ROLL_MODE_LABEL;
   protected readonly bonus = formatBonus(this.data.bonus);
-  protected readonly suggested = suggestMode(this.data.sources);
+  protected readonly hints = hintsOf(this.data.sources);
+  protected readonly hintText = hintText;
+  /** The hint that applies to this roll, if the player clicked one. */
+  protected readonly hint = signal<ModeSource | undefined>(undefined);
+  /** The mode and reason from what always applies and the clicked hint. */
+  protected readonly suggested = computed(() => suggestMode(this.data.sources, this.hint()));
+  protected readonly initialMode = this.data.fixedMode ?? suggestMode(this.data.sources).mode;
 
-  protected readonly mode = signal<RollMode>(this.data.fixedMode ?? this.suggested.mode);
+  protected readonly mode = signal<RollMode>(this.initialMode);
   protected readonly own = signal(!!this.data.fixedMode);
   protected readonly texts = signal<readonly string[]>(['', '']);
   /** Errors show once the player has tried to roll. */
@@ -181,6 +219,18 @@ export class RollModeDialog {
     this.own() ? ownDiceProblem(this.mode(), this.dice()) : null,
   );
 
+  /** Picked by hand: a hint for another mode no longer explains it. */
+  protected pickMode(mode: RollMode): void {
+    this.mode.set(mode);
+    if (this.hint() && this.hint()!.mode !== mode) this.hint.set(undefined);
+  }
+
+  /** One hint at a time; it cancels out with what always applies (First Strike while Prone). */
+  protected toggleHint(hint: ModeSource): void {
+    this.hint.update((now) => (now === hint ? undefined : hint));
+    this.mode.set(this.suggested().mode);
+  }
+
   protected setText(index: number, text: string): void {
     this.texts.update((all) => all.map((t, i) => (i === index ? text : t)));
   }
@@ -190,8 +240,12 @@ export class RollModeDialog {
       this.tried.set(true);
       return;
     }
-    const mode = this.mode();
-    this.ref.close(this.own() ? { mode, dice: this.dice() as number[] } : { mode });
+    const hint = this.hint();
+    this.ref.close({
+      mode: this.mode(),
+      ...(this.own() ? { dice: this.dice() as number[] } : {}),
+      ...(hint ? { hint } : {}),
+    });
   }
 }
 

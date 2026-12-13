@@ -162,7 +162,8 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     | { type: 'note'; on: NoteTarget; text: string; attribute?: AttributeId; spells?: SpellFilter }
     /**
      * Advantage or disadvantage on these d20 rolls: pre-selected in the roll's choice, never
-     * forced. `situation`: when it applies, if the sheet can't know ("against spells").
+     * forced. With a `situation` the sheet can't know ("against spells") it is only a hint;
+     * it must read well after "Advantage".
      */
     | {
         type: 'rollMode';

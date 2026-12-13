@@ -741,7 +741,7 @@
                     "type": "rollMode",
                     "on": "attack",
                     "mode": "advantage",
-                    "situation": "your next attack against that creature"
+                    "situation": "on your next attack against that creature"
                   }
                 ]
               }
@@ -5876,7 +5876,7 @@
                     "type": "rollMode",
                     "on": "attack",
                     "mode": "advantage",
-                    "situation": "first round, against creatures that haven’t acted yet"
+                    "situation": "in the first round, against creatures that haven’t acted yet"
                   }
                 ]
               }

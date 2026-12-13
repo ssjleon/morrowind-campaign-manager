@@ -58,7 +58,7 @@ export class FeatureRunner {
     });
     if (!choice) return null;
     const roll = rollD20(save.save, this.random, choice);
-    const d20Text = `${roll.diceText}${modeText(choice.mode, save.saveModes)}`;
+    const d20Text = `${roll.diceText}${modeText(choice, save.saveModes)}`;
     return this.useNow(feature, { ...input, d20Text }, roll.natural);
   }
 
