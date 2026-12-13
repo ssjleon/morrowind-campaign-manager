@@ -182,6 +182,10 @@ describe('CharacterCreationPage', () => {
     );
     expect(el.querySelector("label[for='pool-luck']")).not.toBeNull();
     expect(el.querySelector<HTMLSelectElement>('#pool-luck')!.options[0].text).toBe('Pick');
+    // Each attribute's name explains what it does.
+    const tips = [...el.querySelectorAll('tbody th app-info-tip')];
+    expect(tips).toHaveLength(8);
+    expect(tips[7].textContent).toContain('your ability to perceive the world around you');
   });
 
   it('only lets scores of 3-18 be typed', async () => {

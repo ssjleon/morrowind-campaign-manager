@@ -17,11 +17,15 @@
       {
         "source": "**/!(*.@(js|css))",
         "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+      },
+      {
+        "source": "/rulebooks/**",
+        "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
       }
     ],
     "rewrites": [
       {
-        "source": "**/!(*.@(js|css|mjs|map))",
+        "source": "**/!(*.@(js|css|mjs|map|pdf))",
         "destination": "/index.html"
       }
     ]

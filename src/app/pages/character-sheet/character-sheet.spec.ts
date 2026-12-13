@@ -97,6 +97,23 @@ describe('CharacterSheetPage', () => {
     expect(el.querySelector('app-attributes-panel .hint')!.textContent).toContain('Fresh +1');
   });
 
+  it('explains every attribute and resource on its name', async () => {
+    setup();
+    const { el } = await render();
+    const explanations = (selector: string) =>
+      [...el.querySelectorAll(`${selector} app-info-tip`)].map((tip) => {
+        const button = tip.querySelector('button')!;
+        const text = tip.querySelector('#' + button.getAttribute('aria-describedby'))!.textContent;
+        return `${button.textContent!.trim()}: ${text}`;
+      });
+    const attributes = explanations('app-attributes-panel');
+    expect(attributes).toHaveLength(8);
+    expect(attributes[0]).toContain('Strength: Affects physical damage dealt with heavy weapons');
+    const pools = explanations('app-resources-panel');
+    expect(pools).toHaveLength(3);
+    expect(pools[2]).toContain('Fatigue: Affects all actions performed by a character');
+  });
+
   it('opens the combat column with Resources, then Attacks, effects and afflictions', async () => {
     setup();
     const { el } = await render();

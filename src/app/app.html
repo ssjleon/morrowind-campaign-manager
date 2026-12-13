@@ -9,6 +9,7 @@
   </a>
 
   <nav aria-label="Main">
+    <app-rulebooks-menu />
     <a class="button" routerLink="/spellbook">Spellbook</a>
     @let user = auth.user();
     @if (user) {

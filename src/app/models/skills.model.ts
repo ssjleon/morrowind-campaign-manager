@@ -5,6 +5,14 @@ export interface AttributeInfo {
   id: AttributeId;
   name: string;
   abbr: string;
+  /** What it affects, in the Basic Rules' words (shown by `<app-info-tip>`). */
+  description: string;
+}
+
+/** Health, Magicka and Fatigue, explained like the attributes. */
+export interface DerivedAttributeInfo {
+  id: 'health' | 'magicka' | 'fatigue';
+  name: string;
   description: string;
 }
 
@@ -23,6 +31,7 @@ export interface Skill {
 
 export interface SkillsData extends SourcedFile {
   attributes: AttributeInfo[];
+  derivedAttributes: DerivedAttributeInfo[];
   attributeOrder: AttributeId[];
   modifierFormula: string;
   /** [lowest, highest] allowed attribute score. */

@@ -27,6 +27,11 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*.pdf",
+                "input": "docs/rules",
+                "output": "rulebooks"
               }
             ],
             "styles": ["src/styles.scss"],

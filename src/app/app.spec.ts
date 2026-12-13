@@ -57,10 +57,12 @@ describe('App', () => {
     expect(brand.textContent?.trim()).toBe('Unofficial Morrowind Campaign Manager');
   });
 
-  it('shows only the Spellbook link (public) while the session is loading', async () => {
+  it('shows only the public Rulebooks menu and Spellbook link while the session is loading', async () => {
     const page = await render();
-    expect(page.querySelector('nav')?.textContent?.trim()).toBe('Spellbook');
-    expect(page.querySelector('nav a')?.getAttribute('href')).toBe('/spellbook');
+    const items = [...page.querySelector('nav')!.children];
+    expect(items.map((e) => e.tagName)).toEqual(['APP-RULEBOOKS-MENU', 'A']);
+    expect(items[0].querySelector('button')?.textContent?.trim()).toBe('Rulebooks');
+    expect(items[1].getAttribute('href')).toBe('/spellbook');
   });
 
   it('offers sign-in when signed out', async () => {

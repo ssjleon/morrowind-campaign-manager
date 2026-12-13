@@ -80,7 +80,13 @@
             (cdkDropListDropped)="drop(row.id, $event)"
             [class.has-score]="method(row.id) !== null"
           >
-            <th scope="row">{{ row.name }}</th>
+            <th scope="row">
+              <app-info-tip
+                [label]="row.name"
+                [text]="tips()[row.id].text"
+                [extra]="tips()[row.id].extra"
+              />
+            </th>
             @if (pool()) {
               <td>
                 <label class="visually-hidden" [for]="'pool-' + row.id">

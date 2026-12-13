@@ -5,10 +5,11 @@ import { filter, map } from 'rxjs';
 import { AuthService } from './core/auth.service';
 import { StaleChunkRecovery } from './core/stale-chunk';
 import { Background } from './shared/background/background';
+import { RulebooksMenu } from './shared/rulebooks-menu/rulebooks-menu';
 import { VerifyEmailActions } from './shared/verify-email-actions/verify-email-actions';
 
 @Component({
-  imports: [RouterOutlet, RouterLink, VerifyEmailActions, Background],
+  imports: [RouterOutlet, RouterLink, VerifyEmailActions, Background, RulebooksMenu],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',

@@ -1,7 +1,9 @@
 import { CdkDrag, CdkDragDrop, CdkDropList, CdkDropListGroup } from '@angular/cdk/drag-drop';
 import { Component, computed, inject, input } from '@angular/core';
 import { AttributeId } from '../../../models';
+import { attributeTips } from '../../../rules/attribute-tips';
 import { attributeSetScore, rollAttributePool } from '../../../rules/dice';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { CreationActions } from '../creation-actions';
 import { DraftStore } from '../draft-store';
 import {
@@ -30,7 +32,7 @@ import { formatMod } from './format';
  */
 @Component({
   selector: 'app-attributes-step',
-  imports: [CdkDropListGroup, CdkDropList, CdkDrag],
+  imports: [CdkDropListGroup, CdkDropList, CdkDrag, InfoTip],
   templateUrl: './attributes-step.html',
   styleUrls: ['./step.scss', './attributes-step.scss'],
 })
@@ -42,6 +44,8 @@ export class AttributesStep {
   protected readonly choices = this.store.choices;
   protected readonly pool = computed(() => this.choices().attributePool);
   protected readonly rows = computed(() => summarize(this.choices(), this.data()).attributes);
+  /** What each attribute does, shown on its name. */
+  protected readonly tips = computed(() => attributeTips(this.data().skills));
   protected readonly unused = computed(() => {
     const pool = this.pool();
     return pool ? unusedPoolIndexes(this.choices().baseAttributes, pool) : [];

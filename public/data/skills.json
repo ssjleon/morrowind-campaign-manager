@@ -5,49 +5,66 @@
       "id": "strength",
       "name": "Strength",
       "abbr": "Str",
-      "description": "Physical damage with heavy weapons, carrying capacity and starting Health. Also part of maximum Fatigue."
+      "description": "Affects physical damage dealt with heavy weapons, carrying capacity and starting Health. Also determines maximum Fatigue."
     },
     {
       "id": "intelligence",
       "name": "Intelligence",
       "abbr": "Int",
-      "description": "Maximum Magicka. Success and potency of potions, enchanting, and Conjuration and Mysticism spells."
+      "description": "Affects maximum Magicka. Also influences the success rate and potency when making potions and the success rate when enchanting items and casting conjuration and mysticism spells."
     },
     {
       "id": "willpower",
       "name": "Willpower",
       "abbr": "Wil",
-      "description": "Spellcasting for Alteration, Destruction and Restoration, and resistance to magicka. Also part of maximum Fatigue."
+      "description": "Affects spellcasting success rate for alteration, destruction and restoration spells and resistance to magicka. Also determines maximum Fatigue."
     },
     {
       "id": "agility",
       "name": "Agility",
       "abbr": "Agi",
-      "description": "Initiative, marksman damage, armor class for light armor, sneaking and lockpicking. Also part of maximum Fatigue."
+      "description": "Affects initiative rolls. Affects damage dealt with marksman weapons and armor class for light armored characters. Influences sneaking and lockpicking. Also determines maximum Fatigue."
     },
     {
       "id": "speed",
       "name": "Speed",
       "abbr": "Spd",
-      "description": "Movement, unarmored defense, hand-to-hand and short blade damage."
+      "description": "Affects movement (i.e. walking, running, swimming, and levitating), unarmored defense, hand-to-hand and short blade damage."
     },
     {
       "id": "endurance",
       "name": "Endurance",
       "abbr": "End",
-      "description": "Starting Health, Health per level, Fatigue regeneration, armor class for medium and heavy armor, and spear damage. Also part of maximum Fatigue."
+      "description": "Affects starting Health, maximum Health gained per level up and Fatigue regeneration. Affects armor class for medium and heavy armor and damage with Spears. Also determines maximum Fatigue."
     },
     {
       "id": "personality",
       "name": "Personality",
       "abbr": "Per",
-      "description": "Disposition with NPCs, persuasion, haggling and Illusion spells."
+      "description": "Affects initial Disposition with NPCs. Also influences the success rate of persuasion, haggling and casting illusion spells."
     },
     {
       "id": "luck",
       "name": "Luck",
       "abbr": "Lck",
-      "description": "Some dice rolls in a small way, and perception of the world."
+      "description": "Affects some dice rolls in a small way and your ability to perceive the world around you."
+    }
+  ],
+  "derivedAttributes": [
+    {
+      "id": "health",
+      "name": "Health",
+      "description": "Affects the amount of damage that you can take before you fall unconscious or die. A long rest restores all HP and hit die. A short rest uses your specialization hit die to recover HP."
+    },
+    {
+      "id": "magicka",
+      "name": "Magicka",
+      "description": "Affects the amount of energy available for spellcasting. Long rests recover all magicka points, short rests recover none."
+    },
+    {
+      "id": "fatigue",
+      "name": "Fatigue",
+      "description": "Affects all actions performed by a character (melee, spells, lockpicking, speech, etc.). You recover 1 + Endurance mod per round (minimum 1), reduced by encumbrance. A short or long rest restores it fully."
     }
   ],
   "attributeOrder": [

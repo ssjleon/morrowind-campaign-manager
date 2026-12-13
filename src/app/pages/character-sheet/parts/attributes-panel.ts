@@ -1,6 +1,8 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AttributeId, RollPart } from '../../../models';
+import { attributeTips } from '../../../rules/attribute-tips';
 import { formatBonus, sumParts } from '../../../rules/roll-parts';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { damageAttribute, restoreAttribute } from '../logic/actions';
 import { AttributeView } from '../logic/derive';
@@ -26,7 +28,7 @@ const TABS: TabDef[] = [
  */
 @Component({
   selector: 'app-attributes-panel',
-  imports: [Panel, RollButton, AmountControl, SavesList, TabBlock],
+  imports: [Panel, RollButton, AmountControl, SavesList, TabBlock, InfoTip],
   template: `
     <app-panel heading="Attributes" collapseKey="attributes">
       <app-tab-block
@@ -46,7 +48,12 @@ const TABS: TabDef[] = [
             @for (a of view().attributes; track a.id) {
               <li class="attribute">
                 <div class="row">
-                  <span class="name">{{ a.name }}</span>
+                  <app-info-tip
+                    class="name"
+                    [label]="a.name"
+                    [text]="tips()[a.id].text"
+                    [extra]="tips()[a.id].extra"
+                  />
                   <span class="score">{{ a.current }}</span>
                   <span class="mod">
                     <span class="visually-hidden">modifier</span>
@@ -163,6 +170,8 @@ export class AttributesPanel {
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
   protected readonly view = computed(() => this.store.view()!);
+  /** What each attribute does, shown on its name. */
+  protected readonly tips = computed(() => attributeTips(this.store.data()!.skills));
   protected readonly open = signal<AttributeId | null>(null);
   protected readonly tabs = TABS;
   protected readonly memoryKey = computed(() =>

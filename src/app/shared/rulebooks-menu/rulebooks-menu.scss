@@ -1,0 +1,46 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+// On phones the list is positioned from the header's <nav> and as wide as it, so it can't
+// run off the screen; on wider screens it hangs under its button.
+:host {
+  display: block;
+
+  @media (min-width: $breakpoint-phone) {
+    position: relative;
+  }
+}
+
+ul {
+  @include bevel-border;
+  @include panel-surface;
+  position: absolute;
+  top: calc(100% + #{$space-1});
+  left: 0;
+  z-index: 1;
+  width: 100%;
+  min-width: 15rem;
+  margin: 0;
+  padding: $space-1;
+  list-style: none;
+  box-shadow: $shadow-popover;
+
+  &[hidden] {
+    display: none;
+  }
+}
+
+a {
+  @include list-row;
+  @include focus-ring;
+  align-items: center;
+  min-height: $touch-target;
+  color: $color-text;
+  text-decoration: none;
+}
+
+.size {
+  font-size: $font-size-small;
+  color: $color-text-muted;
+  white-space: nowrap;
+}

@@ -7,6 +7,7 @@ import {
 } from '../../../rules/defenses';
 import { POOLS, PoolName } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { ResourceBar } from '../../../shared/resource-bar/resource-bar';
 import { ActionResult, damagePool, POOL_LABEL, restorePool } from '../logic/actions';
@@ -20,14 +21,14 @@ import { AmountAction, AmountControl } from './amount-control';
  */
 @Component({
   selector: 'app-resources-panel',
-  imports: [Panel, ResourceBar, AmountControl],
+  imports: [Panel, ResourceBar, AmountControl, InfoTip],
   template: `
     <app-panel heading="Resources" collapseKey="resources">
       @for (pool of pools; track pool) {
         @let p = view().pools[pool];
         <section class="pool" [attr.aria-label]="label[pool]">
           <div class="head">
-            <span class="name">{{ label[pool] }}</span>
+            <app-info-tip class="name" [label]="label[pool]" [text]="explanation(pool)" />
             @if (p.fortify) {
               <span class="note">max {{ p.baseMax }} + {{ p.fortify }} fortified</span>
             }
@@ -199,6 +200,11 @@ export class ResourcesPanel {
   protected readonly actions = Object.fromEntries(
     POOLS.map((pool) => [pool, this.poolActions(pool)]),
   ) as Record<PoolName, AmountAction[]>;
+
+  /** What the pool is, in the Basic Rules' words. */
+  protected explanation(pool: PoolName): string {
+    return this.store.data()!.skills.derivedAttributes.find((d) => d.id === pool)!.description;
+  }
 
   private poolActions(pool: PoolName): AmountAction[] {
     return [
