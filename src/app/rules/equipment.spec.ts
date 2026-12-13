@@ -47,7 +47,7 @@ const shield = (equipped = true) => inv('netch-leather-shield', equipped);
 describe('wornPieces / heldShield', () => {
   it('lists the equipped armor pieces, one entry per pauldron', () => {
     const items = [piece('cuirass'), piece('pauldron'), piece('pauldron'), piece('helm', false)];
-    expect(wornPieces(items, catalog)).toEqual([
+    expect(wornPieces(items, catalog)).toMatchObject([
       { slot: 'cuirass', type: 'Heavy', armorPoints: 9, name: 'Iron Cuirass' },
       { slot: 'pauldron', type: 'Heavy', armorPoints: 3, name: 'Iron Pauldron' },
       { slot: 'pauldron', type: 'Heavy', armorPoints: 3, name: 'Iron Pauldron' },
@@ -100,7 +100,7 @@ describe('wornPieces / heldShield', () => {
       },
     };
     const withMade = withCustomEntries(catalog, [made], new Map());
-    expect(wornPieces([made], withMade)).toEqual([
+    expect(wornPieces([made], withMade)).toMatchObject([
       { slot: 'cuirass', type: 'Heavy', armorPoints: 9, name: 'Warded Cuirass' },
     ]);
   });

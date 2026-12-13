@@ -147,6 +147,7 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     brew: toBrew(data['brew']),
     addedAt: added instanceof Timestamp ? added.toDate() : null,
     ...(data['fades'] === true ? { fades: true as const } : {}),
+    ...(typeof data['durability'] === 'number' ? { durability: data['durability'] } : {}),
   };
 }
 
@@ -278,7 +279,11 @@ export class CharacterBackend {
       batch.set(doc(items), { ...item, addedAt: serverTimestamp() });
     }
     for (const { id, change: fields } of change.update ?? []) {
-      batch.update(doc(items, id), fields);
+      // Full durability isn't stored: the field goes.
+      batch.update(
+        doc(items, id),
+        fields.durability === null ? { ...fields, durability: deleteField() } : fields,
+      );
     }
     for (const id of change.remove ?? []) batch.delete(doc(items, id));
     if (change.playState) {

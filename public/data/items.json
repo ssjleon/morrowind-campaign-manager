@@ -7904,6 +7904,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -7927,6 +7928,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -7950,6 +7952,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -7973,6 +7976,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -7996,6 +8000,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -8019,6 +8024,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -8042,6 +8048,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",
@@ -8798,6 +8805,7 @@
       "baseNote": "Telvanni helm (light; as Chitin)",
       "armorType": "Light",
       "armorPoints": 2,
+      "durability": 100,
       "weight": null,
       "enchantment": {
         "kind": "used",

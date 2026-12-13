@@ -214,6 +214,8 @@ export function enchantResult(
     customName: name,
     customEnchantment: enchantment,
     brew: null,
+    // Enchanting a damaged item doesn't repair it.
+    ...(source.durability !== undefined ? { durability: source.durability } : {}),
   };
   const gem = gemSpent(input.gem, input.gemDoc);
   const text = scroll

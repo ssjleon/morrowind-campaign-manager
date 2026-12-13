@@ -114,6 +114,17 @@ describe('enchantResult', () => {
     );
   });
 
+  it('enchanting a damaged or broken item does not repair it', () => {
+    for (const durability of [120, 0]) {
+      const input = ringInput({
+        item: get('steel:cuirass'),
+        itemDocs: [item('steel:cuirass', { durability })],
+      });
+      const commit = commitOf(enchantResult(input, { success: true, soulSaved: false }, 'Manami'));
+      expect(commit.create![0].durability).toBe(durability);
+    }
+  });
+
   it('on failure breaks the gem and keeps the ring', () => {
     const input = ringInput();
     const commit = commitOf(enchantResult(input, { success: false, soulSaved: false }, 'Manami'));

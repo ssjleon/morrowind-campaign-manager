@@ -85,13 +85,15 @@ rules_version = '2';
 //     strength, durationRounds, harmful }); a custom name goes with exactly one of
 //     customEnchantment and brew, addedAt: timestamp,
 //     fades: true (optional: a Scroll Hoard scroll, added, with a 'scroll' enchantment;
-//     the app deletes it at the next long rest) }
+//     the app deletes it at the next long rest),
+//     durability: int 0-10000 (optional: a damaged weapon, armor piece or shield; missing =
+//     full, 0 = broken and then never equipped) }
 //   Older documents have no charge / customName / customEnchantment / brew (read as null).
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
 //   custom name and enchantment only on a newly made item), changes only equipped, a lower
-//   quantity, usesSpent, charge and soul (never the enchantment or the brew; the name only
-//   of a brewed potion: Rename), and deletes
+//   quantity, usesSpent (also a repair tool's uses), charge, soul and durability (never the
+//   enchantment or the brew; the name only of a brewed potion: Rename), and deletes
 //   them. Buying, enchanting, eating, brewing and coating a weapon are one batch each: the
 //   items, the play state on the character (gold, learned effects, weapon poisons) and the
 //   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
@@ -575,7 +577,8 @@ service cloud.firestore {
     function isNewInventoryItem(data) {
       return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                   'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
-                                  'customEnchantment', 'brew', 'addedAt', 'fades'])
+                                  'customEnchantment', 'brew', 'addedAt', 'fades',
+                                  'durability'])
         // brew came later: an app loaded before it writes 11 fields.
         && data.keys().hasAll(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
@@ -599,16 +602,24 @@ service cloud.firestore {
         && (!('fades' in data)
             || (data.fades == true && data.acquiredBy == 'added'
                 && data.customEnchantment != null && data.customEnchantment.kind == 'scroll'))
+        // A damaged item that was enchanted keeps its damage (optional field).
+        && (!('durability' in data)
+            || (isIntBetween(data.durability, 0, 10000) && data.customEnchantment != null))
         && data.addedAt == request.time;
     }
 
     function isValidInventoryUpdate(before, after) {
       let changed = after.diff(before).affectedKeys();
-      return changed.hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul', 'customName'])
+      return changed.hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul', 'customName',
+                              'durability'])
         // Only a brewed potion may be renamed.
         && (!('customName' in changed)
             || (before.get('brew', null) != null && isCustomName(after.customName)))
         && after.equipped is bool
+        // Missing = full; 0 = broken, and a broken item is never equipped.
+        && (!('durability' in after)
+            || (isIntBetween(after.durability, 0, 10000)
+                && (after.durability > 0 || !after.equipped)))
         && after.quantity is int && after.quantity >= 1 && after.quantity <= before.quantity
         && isIntBetween(after.usesSpent, 0, 1000)
         && (after.get('charge', null) == null || isIntBetween(after.charge, 0, 100000))

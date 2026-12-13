@@ -5,6 +5,7 @@ import { InventoryActions } from '../inventory-actions';
 import { magickaToFill } from '../logic/armory-actions';
 import { InventoryRow } from '../logic/items';
 import { SheetStore } from '../sheet-store';
+import { DurabilityBar } from './durability-bar';
 import { IngredientEffects } from './ingredient-effects';
 import { QuantityDialogService, QuantityRequest } from './quantity-dialog';
 import { RollButton } from './roll-button';
@@ -29,7 +30,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-inventory-item',
-  imports: [RollButton, IngredientEffects, ScrollDetails],
+  imports: [DurabilityBar, RollButton, IngredientEffects, ScrollDetails],
   template: `
     <div class="main">
       <span class="name">
@@ -39,6 +40,9 @@ let nextId = 0;
         }
         @if (row().equipped) {
           <span class="tag">Equipped</span>
+        }
+        @if (row().durability?.broken) {
+          <span class="tag broken">Broken</span>
         }
         @if (row().soul !== null) {
           <span class="tag">Soul {{ row().soul }}</span>
@@ -59,6 +63,16 @@ let nextId = 0;
       @if (row().entry?.scroll) {
         <app-scroll-details [entry]="row().entry!" />
       }
+      @if (row().durability; as d) {
+        <app-durability-bar [durability]="d" />
+      }
+      @if (row().toolUses; as u) {
+        <span class="muted"
+          >{{ u.left }} of {{ u.max }} uses left{{
+            row().quantity > 1 ? ' on the one in use' : ''
+          }}</span
+        >
+      }
       @if (row().unusable; as reason) {
         <p class="unusable">{{ row().equipped ? 'Not in use' : 'Carry only' }}: {{ reason }}</p>
       }
@@ -73,7 +87,15 @@ let nextId = 0;
     </div>
     <div class="buttons">
       @if (row().equippable) {
-        <button type="button" class="small" [disabled]="busy()" (click)="toggleEquip()">
+        <button
+          type="button"
+          class="small"
+          [class.blocked]="broken()"
+          [attr.aria-disabled]="broken() ? 'true' : null"
+          [attr.title]="broken() ? 'Broken: repair it first' : null"
+          [disabled]="busy()"
+          (click)="toggleEquip()"
+        >
           {{ row().equipped ? 'Unequip' : 'Equip'
           }}<span class="visually-hidden"> {{ row().name }}</span>
         </button>
@@ -189,6 +211,40 @@ let nextId = 0;
           />
         }
       }
+      @if (damaged() || row().toolUses) {
+        <button
+          #repairButton
+          type="button"
+          class="small"
+          [class.blocked]="!!repairBlocked()"
+          [attr.aria-disabled]="repairBlocked() ? 'true' : null"
+          [attr.title]="repairBlocked()"
+          [disabled]="busy()"
+          (click)="repair(repairButton)"
+        >
+          Repair…<span class="visually-hidden">
+            {{ damaged() ? row().name : 'with ' + row().name }}</span
+          >
+        </button>
+      }
+      @if (smithCost(); as cost) {
+        <button
+          type="button"
+          class="small"
+          [class.blocked]="!!smithBlocked()"
+          [attr.aria-disabled]="smithBlocked() ? 'true' : null"
+          [attr.title]="smithBlocked()"
+          [disabled]="busy()"
+          (click)="paySmith()"
+        >
+          Smith ({{ cost }} gold)<span class="visually-hidden"> repairs {{ row().name }}</span>
+        </button>
+      }
+      @if (row().durability && !broken()) {
+        <button type="button" class="small" [disabled]="busy()" (click)="damage()">
+          Damage…<span class="visually-hidden"> {{ row().name }}'s durability</span>
+        </button>
+      }
       <button
         type="button"
         class="small"
@@ -278,6 +334,10 @@ let nextId = 0;
       border: 1px solid $color-brass;
       border-radius: $radius;
       font-size: $font-size-small;
+    }
+    .broken {
+      border-color: $color-error-border;
+      color: $color-error-text;
     }
     .unusable {
       margin: 0;
@@ -465,6 +525,47 @@ export class InventoryItemRow {
   protected toggleEquip(): Promise<void> {
     const row = this.row();
     return this.run(() => this.store.setEquipped(row.docs[0], !row.equipped));
+  }
+
+  protected readonly broken = computed(() => this.row().durability?.broken ?? false);
+  protected readonly damaged = computed(() => {
+    const d = this.row().durability;
+    return !!d && d.current < d.full;
+  });
+  protected readonly repairBlocked = computed(() => this.actions.repairBlocked());
+  protected readonly smithCost = computed(() => this.actions.smithCost(this.row()));
+  protected readonly smithBlocked = computed(() => this.actions.smithBlocked(this.row()));
+
+  protected damage(): Promise<void> {
+    return this.run(() => this.actions.damage(this.row()));
+  }
+
+  protected paySmith(): Promise<void> {
+    return this.run(() => this.actions.paySmith(this.row()));
+  }
+
+  /**
+   * The result shows in a dialog over the inventory, like a scroll's: the button is gone
+   * once the item is whole or the tool used up.
+   */
+  protected async repair(button: HTMLElement): Promise<void> {
+    if (this.busy()) return;
+    const blocked = this.repairBlocked();
+    if (blocked) return this.problem.set(`Can't repair: ${blocked}`);
+    const inventory = button.closest<HTMLElement>('app-inventory-tab');
+    this.busy.set(true);
+    this.problem.set(null);
+    let outcome;
+    try {
+      outcome = await this.actions.repair(this.row());
+    } finally {
+      this.busy.set(false);
+    }
+    if (!outcome) return;
+    await this.resultDialog.show(outcome, {
+      anchor: inventory,
+      returnFocus: [button, inventory?.querySelector<HTMLElement>('[role="tabpanel"]')],
+    });
   }
 
   protected startRename(): void {

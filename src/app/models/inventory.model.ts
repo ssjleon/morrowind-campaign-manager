@@ -33,6 +33,7 @@ export interface InventoryItem {
    * Uses spent, only for enchantments counted in uses ("3 per day", artifacts without a
    * charge); 0 when full. Older documents used it for charged items too: rules/enchantment.ts
    * turns that into charge (currentCharge), and the next write sets `charge` and 0 here.
+   * A repair tool counts its uses here too (on a stack: those of the tool in use).
    */
   usesSpent: number;
   /**
@@ -58,6 +59,11 @@ export interface InventoryItem {
    * rest if unused. Absent on every other item.
    */
   fades?: true;
+  /**
+   * Current durability of a weapon, armor piece or shield, stored only below full (absent =
+   * full, so older items need nothing). 0 = broken: never equipped (rules/durability.ts).
+   */
+  durability?: number;
 }
 
 export type CustomEnchantmentKind = 'strikes' | 'used' | 'constant' | 'scroll';
@@ -96,4 +102,7 @@ export type NewInventoryItem = Omit<InventoryItem, 'addedAt'>;
  */
 export type InventoryItemChange = Partial<
   Pick<InventoryItem, 'equipped' | 'quantity' | 'usesSpent' | 'charge' | 'soul' | 'customName'>
->;
+> & {
+  /** null = full again: the field is removed. */
+  durability?: number | null;
+};

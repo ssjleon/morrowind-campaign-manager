@@ -136,6 +136,8 @@ export interface EnchantedArmorItem extends ItemBase {
   /** null for pieces that aren't armor (a cloth bracer). */
   armorType: ArmorType | null;
   armorPoints: number;
+  /** Only without a base item, when the book says which plain piece it is like. */
+  durability?: number;
   wornAsPair?: boolean;
   enchantment: Enchantment;
   where?: string;

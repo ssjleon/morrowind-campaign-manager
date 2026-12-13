@@ -281,6 +281,11 @@
                 "when": [
                   "wearingArmor"
                 ]
+              },
+              {
+                "type": "repair",
+                "neverFails": true,
+                "freeOnShortRest": true
               }
             ]
           }
@@ -2537,9 +2542,15 @@
                     "skill": "armorer"
                   },
                   {
-                    "type": "note",
-                    "on": "item",
-                    "text": "Repairing your own gear is a bonus action; your armor stops at 1 durability while you are conscious"
+                    "type": "repair",
+                    "bonusAction": true
+                  },
+                  {
+                    "type": "armorFloor",
+                    "value": 1,
+                    "when": [
+                      "conscious"
+                    ]
                   }
                 ]
               }

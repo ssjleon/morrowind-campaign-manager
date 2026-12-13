@@ -150,6 +150,7 @@ import {
   saveAutoFail,
 } from '../../../rules/conditions';
 import { conditionAttackModes, conditionCheckModes, ModeSource } from '../../../rules/roll-mode';
+import { Durability, durabilityOf } from '../../../rules/durability';
 import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
@@ -314,6 +315,18 @@ const WHEN_TEXT: Record<string, string> = {
   conscious: 'while conscious',
 };
 
+/** Features that change repairing gear; each names the feature, or is null. */
+export interface RepairView {
+  /** Armor Training: a check of 9 or less still restores durability. */
+  neverFails: string | null;
+  /** Armor Training: repairing during a short rest spends no tool use. */
+  freeOnShortRest: string | null;
+  /** Stronghold Smith: repairing is a bonus action. */
+  bonusAction: string | null;
+  /** Stronghold Smith, while conscious: armor pieces stop at this durability. */
+  armorFloor: { value: number; label: string } | null;
+}
+
 export interface AttackView {
   itemId: string;
   weapon: Weapon;
@@ -327,6 +340,8 @@ export interface AttackView {
   coatable: boolean;
   /** The poison on it, spent on the next hit. */
   poison: WeaponPoison | null;
+  /** null for thrown weapons, artifacts and unarmed strikes. */
+  durability: Durability | null;
   hitParts: RollPart[];
   hitBonus: number;
   /** What gives the hit roll advantage or disadvantage. */
@@ -584,10 +599,12 @@ export interface SheetView {
     total: number;
     parts: RollPart[];
     /** Each worn piece (pairs listed per piece), its armor points, the total and the bonus. */
-    pieces: { name: string; points: number }[];
+    pieces: { name: string; points: number; durability: Durability | null }[];
+    shield: { name: string; ac: number; durability: Durability | null } | null;
     armorPoints: number;
     armorBonus: number;
   };
+  repair: RepairView;
   /** Alchemy: proficiency, how many effects of each ingredient training shows, the check. */
   alchemy: { proficient: boolean; knownCount: number; checkParts: RollPart[] };
   initiative: { parts: RollPart[]; bonus: number; modes: ModeSource[] };
@@ -1028,7 +1045,10 @@ export function deriveSheet(
     itemId: string,
     weapon: Weapon,
     offHand: boolean,
-    gear: Pick<AttackView, 'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison'>,
+    gear: Pick<
+      AttackView,
+      'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability'
+    >,
     withOptions: boolean,
   ): AttackView => {
     const hitParts = weaponHitParts(weapon, attackCtx, weaponHitBonuses(applied, weapon));
@@ -1085,6 +1105,7 @@ export function deriveSheet(
           ammoKind: ammoKind(weapon),
           coatable: canBeCoated(weapon, entry.category),
           poison: state.weaponPoisons[item.id] ?? null,
+          durability: durabilityOf(entry, item),
         },
         entry.category !== 'ammunition',
       ),
@@ -1101,7 +1122,14 @@ export function deriveSheet(
       weapon.id,
       weapon,
       false,
-      { enchantment: null, strike: null, ammoKind: null, coatable: false, poison: null },
+      {
+        enchantment: null,
+        strike: null,
+        ammoKind: null,
+        coatable: false,
+        poison: null,
+        durability: null,
+      },
       true,
     ),
   );
@@ -1487,6 +1515,11 @@ export function deriveSheet(
     for (const c of a.modifier.conditions) conditionImmune[c] ??= a.feature.name;
   }
 
+  const shieldItem = equipped.find(({ entry }) => entry.shield);
+  const repairFeature = (key: 'neverFails' | 'freeOnShortRest' | 'bonusAction') =>
+    ofType(applied, 'repair').find((a) => a.modifier[key])?.feature.name ?? null;
+  const armorFloor = ofType(applied, 'armorFloor')[0];
+
   const initiative = initiativeParts(mods.agility);
   return {
     race,
@@ -1567,9 +1600,24 @@ export function deriveSheet(
     ac: {
       total: sumParts(acParts),
       parts: acParts,
-      pieces: worn.map((p) => ({ name: p.name ?? p.slot, points: p.armorPoints })),
+      pieces: worn.map((p) => ({ name: p.name ?? p.slot, points: p.armorPoints, durability: p.durability ?? null })),
+      shield: shieldItem
+        ? {
+            name: shieldItem.entry.name,
+            ac: shieldItem.entry.shield!.ac,
+            durability: durabilityOf(shieldItem.entry, shieldItem.item),
+          }
+        : null,
       armorPoints: wornPoints,
       armorBonus: armorBonus(wornPoints),
+    },
+    repair: {
+      neverFails: repairFeature('neverFails'),
+      freeOnShortRest: repairFeature('freeOnShortRest'),
+      bonusAction: repairFeature('bonusAction'),
+      armorFloor: armorFloor
+        ? { value: armorFloor.modifier.value, label: armorFloor.feature.name }
+        : null,
     },
     alchemy: {
       proficient: alchemySkill?.proficient ?? false,

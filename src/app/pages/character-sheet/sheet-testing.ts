@@ -75,7 +75,11 @@ export class FakeSheetBackend {
         .filter((i) => !(change.remove ?? []).includes(i.id))
         .map((i) => {
           const u = change.update?.find((x) => x.id === i.id);
-          return u ? { ...i, ...u.change } : i;
+          if (!u) return i;
+          // As in Firestore: durability null removes the field.
+          const { durability = i.durability, ...fields } = u.change;
+          const { durability: _old, ...rest } = i;
+          return { ...rest, ...fields, ...(durability == null ? {} : { durability }) };
         });
       items = [
         ...items,

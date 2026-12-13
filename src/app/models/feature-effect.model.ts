@@ -202,6 +202,13 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     | { type: 'makerBonus'; value: number }
     /** Recharging enchanted items with magicka: each point restores `perMagicka` charge. */
     | { type: 'rechargeWithMagicka'; perMagicka: number }
+    /**
+     * Repairing gear: checks never fail (Armor Training), no tool use is spent during a short
+     * rest (Armor Training), it takes a bonus action (Stronghold Smith).
+     */
+    | { type: 'repair'; neverFails?: true; freeOnShortRest?: true; bonusAction?: true }
+    /** Armor pieces can't go below this durability (Stronghold Smith, while conscious). */
+    | { type: 'armorFloor'; value: number }
     /** Upgrades of another feature of the same character (by feature id). */
     | { type: 'uses'; feature: string; count: UsesCount }
     | { type: 'reset'; feature: string; reset: FeatureReset }

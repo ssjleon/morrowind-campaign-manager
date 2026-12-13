@@ -45,6 +45,14 @@ let nextId = 0;
           <dt>{{ e.armor ? 'Armor' : e.shield ? 'Shield' : 'Key stat' }}</dt>
           <dd>{{ e.armorType ? e.armorType + ' · ' : '' }}{{ e.keyStat }}</dd>
         }
+        @if (e.durability) {
+          <dt>Durability</dt>
+          <dd>{{ e.durability }}</dd>
+        }
+        @if (e.repairTool; as t) {
+          <dt>Repair tool</dt>
+          <dd>Armorer check × {{ t.multiplier }} · {{ t.uses }} uses</dd>
+        }
         @if (e.rarity !== 'common') {
           <dt>Rarity</dt>
           <dd>{{ e.rarity }}</dd>

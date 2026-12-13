@@ -4,6 +4,8 @@ import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
 import { shieldTextLayout } from './parts/ac-shield-geometry';
 import { historyTo, item, testCharacter } from './logic/testing';
+import { RollModeDialogService } from './parts/roll-mode-dialog';
+import { SheetStore } from './sheet-store';
 import { FakeCombatLog, FakeSheetBackend, sheetProviders } from './sheet-testing';
 
 describe('CharacterSheetPage', () => {
@@ -587,5 +589,113 @@ describe('CharacterSheetPage', () => {
     );
     // Used up by that roll.
     expect(select.value).toBe('');
+  });
+
+  describe('durability in the Inventory', () => {
+    const HAMMER = 'journeymans-armorers-hammer';
+
+    async function inventory(items: ReturnType<typeof item>[]) {
+      setup();
+      backend.items = items;
+      const { fixture, el } = await render();
+      [...el.querySelectorAll<HTMLElement>('[role="tab"]')]
+        .find((b) => b.textContent!.trim() === 'Inventory')!
+        .click();
+      await fixture.whenStable();
+      const row = (name: string) =>
+        [...el.querySelectorAll('app-inventory-item')].find((r) =>
+          r.querySelector('.name')!.textContent!.includes(name),
+        )!;
+      const click = async (root: ParentNode, text: string) => {
+        button(root, text).click();
+        await fixture.whenStable();
+      };
+      return { fixture, el, row, click };
+    }
+
+    it('Damage: Armor Eater and Disintegrate, then the item breaks and is unequipped', async () => {
+      const { el, row, click } = await inventory([item('steel:cuirass', { durability: 150 })]);
+      expect(row('Steel Cuirass').textContent).toContain('Durability 150 / 450');
+      await click(row('Steel Cuirass'), 'Damage…');
+      let dialog = document.querySelector('app-damage-dialog')!;
+      await click(dialog, 'Armor Eater (100)');
+      expect(dialog.textContent).toContain('50 / 450 left');
+      await click(dialog, 'Damage');
+      expect(backend.items[0].durability).toBe(50);
+
+      await click(row('Steel Cuirass'), 'Damage…');
+      dialog = document.querySelector('app-damage-dialog')!;
+      // Every d10 shows 7 (0.65 * 10 = 6.5, + 1).
+      await click(dialog, 'Disintegrate');
+      expect(dialog.querySelector('input')!.value).toBe('140');
+      expect(dialog.textContent).toContain('It breaks');
+      await click(dialog, 'Damage');
+      expect(backend.items[0].durability).toBe(0);
+      expect(log.append.mock.calls.at(-1)![0].text).toContain('Disintegrate: (7 + 7) × 10');
+
+      const broken = row('Steel Cuirass');
+      expect(broken.textContent).toContain('Broken');
+      expect(button(broken, 'Equip').getAttribute('aria-disabled')).toBe('true');
+      await click(broken, 'Equip');
+      expect(row('Steel Cuirass').textContent).toContain('Broken: repair it first');
+      expect(el.querySelector('app-inventory-tab')).not.toBeNull();
+    });
+
+    it('Repair: the check × the multiplier comes back, one use goes, full hides the bar', async () => {
+      const { row, click } = await inventory([
+        item('steel:cuirass', { durability: 350 }),
+        item(HAMMER),
+      ]);
+      await click(row('Steel Cuirass'), 'Repair…');
+      const dialog = document.querySelector('app-repair-dialog')!;
+      expect(dialog.textContent).toContain('Steel Cuirass: 350 / 450');
+      expect(dialog.textContent).toContain('× 10, 20 of 20 uses: Journeyman');
+      expect(dialog.textContent).not.toContain('short rest');
+      await click(dialog, 'Roll Armorer check');
+      const result = document.querySelector('app-roll-result-dialog')!;
+      expect(result.textContent).toContain('100 durability restored');
+      expect(result.textContent).toContain('d20 (14)');
+      await click(result, 'Close');
+      expect('durability' in backend.items[0]).toBe(false);
+      expect(backend.items[1].usesSpent).toBe(1);
+      expect(row('Steel Cuirass').textContent).not.toContain('Durability');
+      expect(row("Journeyman's").textContent).toContain('19 of 20 uses left');
+    });
+
+    it('cancelling the roll spends nothing; without a tool Repair says why', async () => {
+      const { row, click } = await inventory([
+        item('steel:cuirass', { durability: 350 }),
+        item(HAMMER),
+      ]);
+      TestBed.inject(RollModeDialogService).ask = vi.fn(async () => null);
+      await click(row('Steel Cuirass'), 'Repair…');
+      await click(document.querySelector('app-repair-dialog')!, 'Roll Armorer check');
+      expect(backend.commitInventory).not.toHaveBeenCalled();
+      expect(document.querySelector('app-roll-result-dialog')).toBeNull();
+      TestBed.resetTestingModule();
+
+      const alone = await inventory([item('steel:cuirass', { durability: 350 })]);
+      await alone.click(alone.row('Steel Cuirass'), 'Repair…');
+      expect(alone.row('Steel Cuirass').textContent).toContain('You need a repair tool');
+    });
+
+    it('Smith: shows the cost, refuses without the gold, takes it and repairs', async () => {
+      const { fixture, row, click } = await inventory([item('iron-longsword', { durability: 0 })]);
+      const store = fixture.debugElement.injector.get(SheetStore);
+      const gold = (amount: number) =>
+        store.apply({
+          state: { ...store.state()!, gold: amount },
+          log: { kind: 'gold', text: 'x', detail: null, flag: null },
+        });
+      gold(5);
+      await fixture.whenStable();
+      await click(row('Iron Longsword'), 'Smith (10 gold)');
+      expect(row('Iron Longsword').textContent).toContain('Not enough gold: costs 10, you have 5');
+      gold(30);
+      await fixture.whenStable();
+      await click(row('Iron Longsword'), 'Smith (10 gold)');
+      expect(store.state()!.gold).toBe(20);
+      expect('durability' in backend.items[0]).toBe(false);
+    });
   });
 });

@@ -2,6 +2,7 @@
 import { InventoryItem, WithId } from '../../../models';
 import { CatalogEntry, CatalogIndex, CATEGORY_LABEL } from '../../../rules/catalog';
 import { itemUses, ItemUses } from '../../../rules/enchantment';
+import { Durability, durabilityOf, toolUses } from '../../../rules/durability';
 import { canEquip, entryOf, usableProblem } from '../../../rules/equipment';
 import { Proficiencies } from '../../../rules/proficiencies';
 
@@ -25,13 +26,17 @@ export interface InventoryRow {
   unusable: string | null;
   /** Charge and uses, or a uses counter; null when the enchantment isn't counted. */
   uses: ItemUses | null;
+  /** Weapons, armor and shields; null for everything else. */
+  durability: Durability | null;
+  /** A repair tool's uses (of the one in use, on a stack). */
+  toolUses: { left: number; max: number } | null;
   /** A filled soul gem's soul. */
   soul: number | null;
 }
 
 /**
  * A document joins its catalog id's group when nothing about it is its own: unequipped,
- * full (no uses spent, no charge spent), no soul in it and not player-made. Anything else
+ * full (no uses spent, no charge spent, not damaged), no soul in it and not player-made. Anything else
  * stays a row of its own.
  */
 function isPlain(item: InventoryItem): boolean {
@@ -40,6 +45,7 @@ function isPlain(item: InventoryItem): boolean {
     item.usesSpent === 0 &&
     item.charge === null &&
     item.soul === null &&
+    item.durability === undefined &&
     item.customEnchantment === null &&
     item.brew === null
   );
@@ -107,6 +113,8 @@ export function inventoryRows(
         equipped: first.equipped,
         unusable: entry && profs && canEquip(entry) ? usableProblem(entry, profs) : null,
         uses: itemUses(entry, first),
+        durability: durabilityOf(entry, first),
+        toolUses: toolUses(entry, first),
         soul: first.soul,
       };
     })

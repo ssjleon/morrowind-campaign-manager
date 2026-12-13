@@ -46,6 +46,16 @@ import {
   usedOf,
 } from '../../rules/overcharge';
 import { AttackView } from './logic/derive';
+import { DamageDialogService } from './parts/damage-dialog';
+import { RepairDialogService } from './parts/repair-dialog';
+import {
+  damageItem,
+  floorFor,
+  paySmith,
+  repairItem,
+  repairProblem,
+  smithPrice,
+} from './logic/durability-actions';
 import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
 import { DamageOption, FollowUp } from './roller';
@@ -106,6 +116,8 @@ export class InventoryActions {
   private readonly brewDialog = inject(BrewDialogService);
   private readonly coatDialog = inject(CoatDialogService);
   private readonly confirm = inject(ConfirmService);
+  private readonly damageDialog = inject(DamageDialogService);
+  private readonly repairDialog = inject(RepairDialogService);
 
   private characterName(): string {
     return this.store.character()?.name ?? 'Someone';
@@ -921,6 +933,154 @@ export class InventoryActions {
         this.store.state()?.weaponPoisons ?? {},
         this.characterName(),
       ),
+    );
+  }
+
+  // ---------------------------------------------------------------- durability
+
+  /**
+   * Lowers a weapon's, armor piece's or shield's durability (Armor Eater, Disintegrate...):
+   * the dialog picks the amount. At 0 it breaks and is unequipped in the same batch. Returns
+   * the problem to show, or null (also when cancelled).
+   */
+  async damage(row: InventoryRow): Promise<string | null> {
+    const entry = row.entry;
+    const repair = this.store.view()?.repair;
+    if (!entry || !repair || !row.durability) return 'This item is still loading';
+    const picked = await this.damageDialog.pick({
+      name: row.name,
+      current: row.durability.current,
+      full: row.durability.full,
+      eater: entry.weapon ? 'Weapon Eater' : 'Armor Eater',
+      equipped: row.equipped,
+      floor: floorFor(entry, repair),
+    });
+    if (!picked) return null;
+    return this.store.commitInventory(
+      damageItem({
+        entry,
+        item: row.docs[0],
+        ...picked,
+        repair: this.store.view()?.repair ?? repair,
+        poisons: this.store.state()?.weaponPoisons ?? {},
+        characterName: this.characterName(),
+      }),
+    );
+  }
+
+  /** The damaged items, and the repair tools, as inventory rows. */
+  private repairRows(): { items: InventoryRow[]; tools: InventoryRow[] } {
+    const rows = inventoryRows(this.store.items(), this.store.catalog());
+    return {
+      items: rows.filter((r) => repairProblem(r.entry, r.docs[0]) === null),
+      tools: rows.filter((r) => r.toolUses),
+    };
+  }
+
+  /** Why Repair… can't be used from this row (a damaged item or a repair tool), or null. */
+  repairBlocked(): string | null {
+    const { items, tools } = this.repairRows();
+    if (!tools.length) return 'You need a repair tool (prongs or an armorer’s hammer)';
+    if (!items.length) return 'None of your gear is damaged';
+    return this.store.view()?.actProblem ?? null;
+  }
+
+  /**
+   * Repairs a damaged item with a repair tool: pick both (the row it was opened from is
+   * picked), then the Armorer check; check × the tool's multiplier comes back, and the tool
+   * loses one use either way. Null when the player cancels (nothing is spent).
+   */
+  async repair(row: InventoryRow): Promise<RollOutcome | null> {
+    const title = 'Repair';
+    const blocked = this.repairBlocked();
+    if (blocked) return refusal(title, blocked);
+    const { items, tools } = this.repairRows();
+    const view = this.store.view();
+    const armorer = view?.skills.find((s) => s.skill.id === 'armorer');
+    if (!view || !armorer) return refusal(title, 'The sheet is still loading');
+    const { bonusAction, neverFails, freeOnShortRest } = view.repair;
+    const choice = await this.repairDialog.pick({
+      items: items.map((r) => ({
+        key: r.key,
+        label: `${r.name}: ${r.durability!.broken ? 'broken, ' : ''}${r.durability!.current} / ${r.durability!.full}`,
+      })),
+      tools: tools.map((r) => ({
+        key: r.key,
+        label: `× ${r.entry!.repairTool!.multiplier}, ${r.toolUses!.left} of ${r.toolUses!.max} uses: ${r.name}`,
+      })),
+      item: items.some((r) => r.key === row.key) ? row.key : null,
+      tool: tools.some((r) => r.key === row.key) ? row.key : null,
+      action: bonusAction ? `A bonus action (${bonusAction})` : 'An action',
+      neverFails,
+      shortRest: freeOnShortRest,
+    });
+    const target = items.find((r) => r.key === choice?.item);
+    const tool = tools.find((r) => r.key === choice?.tool);
+    if (!choice || !target || !tool) return null;
+
+    const check = await this.roller.askD20({
+      title: `Repair ${target.name}: Armorer check`,
+      parts: armorer.parts,
+      modes: armorer.modes,
+      floor: armorer.floor,
+    });
+    if (!check) return null;
+    const result = repairItem({
+      entry: target.entry!,
+      item: target.docs[0],
+      tool: tool.entry!,
+      toolDoc: tool.docs[0],
+      check: check.total ?? 0,
+      shortRest: choice.shortRest,
+      repair: view.repair,
+      characterName: this.characterName(),
+    });
+    const problem = await this.store.commitInventory(result);
+    if (problem || 'problem' in result) return refusal(`Repair ${target.name}`, problem ?? '');
+    return {
+      ...check,
+      title: `Repair ${target.name}`,
+      headline: result.restored
+        ? { text: `Success – ${result.restored} durability restored`, tone: 'success' }
+        : { text: 'Failure – nothing is restored', tone: 'failure' },
+      detail: `Armorer check: ${check.detail}`,
+      note: `${result.commit.log.text}.`,
+      followUps: [],
+    };
+  }
+
+  /** What a smith asks to restore this row's item to full; null when not damaged. */
+  smithCost(row: InventoryRow): number | null {
+    return smithPrice(row.entry, row.docs[0], this.priceOf(row));
+  }
+
+  /** Why the smith can't be paid, or null. */
+  smithBlocked(row: InventoryRow): string | null {
+    const cost = this.smithCost(row);
+    const gold = this.store.state()?.gold ?? 0;
+    return cost !== null && cost > gold ? `Not enough gold: costs ${cost}, you have ${gold}` : null;
+  }
+
+  /** Pays a smith (after asking): the item is back to full and the gold is gone, in one batch. */
+  async paySmith(row: InventoryRow): Promise<string | null> {
+    if (!row.entry) return 'This item is still loading';
+    const blocked = this.smithBlocked(row);
+    if (blocked) return blocked;
+    const cost = this.smithCost(row);
+    const ok = await this.confirm.ask({
+      title: `Pay a smith for ${row.name}?`,
+      message: `${cost} gold restores it to full durability (${row.durability?.full}).`,
+      confirmLabel: `Pay ${cost} gold`,
+    });
+    if (!ok) return null;
+    return this.store.commitInventory(
+      paySmith({
+        entry: row.entry,
+        item: row.docs[0],
+        price: this.priceOf(row),
+        gold: this.store.state()?.gold ?? 0,
+        characterName: this.characterName(),
+      }),
     );
   }
 

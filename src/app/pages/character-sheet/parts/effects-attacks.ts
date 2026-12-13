@@ -16,6 +16,7 @@ import { POISON_ROUNDS } from '../../../rules/poisons';
 import { isStrikeAmmo } from '../../../rules/strikes';
 import { InventoryActions } from '../inventory-actions';
 import { inventoryRows } from '../logic/items';
+import { DurabilityBar } from './durability-bar';
 import { RollButton } from './roll-button';
 
 /** Active Fortify effects as removable badges. They stay until the player removes them. */
@@ -137,7 +138,7 @@ export class EffectsPanel {
  */
 @Component({
   selector: 'app-attacks-panel',
-  imports: [Panel, RollButton],
+  imports: [DurabilityBar, Panel, RollButton],
   template: `
     <app-panel heading="Attacks" collapseKey="attacks">
       @if (view().attacksPerAction > 1) {
@@ -163,6 +164,7 @@ export class EffectsPanel {
                     }
                   </span>
                 }
+                <app-durability-bar [durability]="a.durability" />
               </span>
               <span class="rolls">
                 <span class="note">Hit</span>

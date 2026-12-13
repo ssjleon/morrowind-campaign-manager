@@ -169,6 +169,13 @@ export interface CatalogEntry {
   soulCapacity: number | null;
   /** Azura's Star: emptied instead of used up. */
   reusableGem: boolean;
+  /**
+   * Full durability of a weapon, armor piece or shield (an enchanted one: its base item's);
+   * null for thrown weapons, ammunition, artifacts without a base item and everything else.
+   */
+  durability: number | null;
+  /** Repair tools: what an Armorer check is multiplied by, and the uses of a new one. */
+  repairTool: { multiplier: number; uses: number } | null;
   /** Armor and shields: the material rating R (an enchanted one: its base item's). */
   armorRating: number | null;
   /**
@@ -212,6 +219,8 @@ function blank(
     ingredientEffects: null,
     soulCapacity: null,
     reusableGem: false,
+    durability: null,
+    repairTool: null,
     armorRating: null,
     enchantCapacity: null,
     skill: null,
@@ -309,6 +318,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
       rarity: 'common',
       keyStat: weaponDamageText(w),
       weapon: w,
+      durability: w.durability,
       skill: w.skill,
       material: w.material,
       enchantCapacity: capacityFromMaterial(w.material, weapons.materials),
@@ -340,6 +350,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
         rarity: 'common',
         keyStat: `${piece.armorPoints} armor points`,
         armor: { slot: piece.slot, pieces: 1, type: set.type, armorPoints: piece.armorPoints },
+        durability: piece.durability,
         armorType: set.type,
         slot: SLOT_LABEL[piece.slot],
         material: set.name,
@@ -356,6 +367,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
       rarity: 'common',
       keyStat: `+${s.ac} AC`,
       shield: { type: s.type, ac: s.ac },
+      durability: s.durability,
       armorType: s.type,
       slot: s.tower ? 'Tower shield' : 'Shield',
       material: s.name.replace(/ (Tower )?Shield$/, ''),
@@ -420,6 +432,7 @@ function itemEntry(
         keyStat: weapon ? weaponDamageText(weapon) : '',
         baseName: from?.name ?? item.weaponType ?? null,
         weapon,
+        durability: from?.durability ?? null,
         stackable: weapon?.properties.includes('Thrown') ?? false,
         skill: weapon?.skill ?? null,
         material: from?.material ?? weapon?.material ?? null,
@@ -455,6 +468,7 @@ function itemEntry(
         keyStat: `${points} armor points${each}`,
         baseName: from?.name ?? item.baseNote ?? null,
         armor: { slot, pieces, type: item.armorType, armorPoints: points },
+        durability: from?.durability ?? item.durability ?? null,
         armorType: item.armorType,
         slot: pieces === 2 ? 'Gauntlets (pair)' : SLOT_LABEL[slot],
         material: from?.material ?? null,
@@ -470,6 +484,7 @@ function itemEntry(
         keyStat: `+${item.shieldAc} AC`,
         baseName: from?.name ?? null,
         shield: { type: item.armorType, ac: item.shieldAc },
+        durability: from?.durability ?? null,
         armorType: item.armorType,
         slot: from?.slot ?? 'Shield',
         material: from?.material ?? null,
@@ -522,6 +537,10 @@ function itemEntry(
         quality: item.grade ?? null,
         soulCapacity: capacity,
         reusableGem: gem && item.rarity === 'artifact',
+        repairTool:
+          item.toolType === 'repair tool' && item.multiplier && item.uses
+            ? { multiplier: item.multiplier, uses: item.uses }
+            : null,
         enchantCapacity: item.toolType === 'parchment' ? PARCHMENT_CAPACITY : null,
       };
     }

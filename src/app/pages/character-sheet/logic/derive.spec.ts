@@ -148,7 +148,7 @@ describe('deriveSheet', () => {
     });
 
     it('lists the worn pieces, their armor points and the armor bonus for the AC breakdown', () => {
-      expect(view.ac.pieces).toEqual([
+      expect(view.ac.pieces).toMatchObject([
         { name: 'Iron Cuirass', points: 9 },
         { name: 'Iron Pauldron', points: 3 },
         { name: 'Iron Pauldron', points: 3 },

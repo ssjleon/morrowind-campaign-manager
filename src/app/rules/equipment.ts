@@ -7,6 +7,7 @@ import { ArmorSlot, ClothingSlot, InventoryItem } from '../models';
 import { WornArmorPiece } from './armor-class';
 import { isProficientWith } from './attacks';
 import { CatalogEntry, CatalogIndex } from './catalog';
+import { durabilityOf, isBroken } from './durability';
 import { customKey } from './enchanting';
 import { Proficiencies } from './proficiencies';
 
@@ -101,7 +102,7 @@ export function usableProblem(entry: CatalogEntry, profs: Proficiencies): string
 
 /**
  * The equipped items with their entries. With `profs`, only those the character can use:
- * what they can't use (an older character's gear) gives nothing.
+ * what they can't use (an older character's gear) gives nothing. A broken item never counts.
  */
 export function equippedEntries<T extends InventoryItem>(
   items: readonly T[],
@@ -110,7 +111,7 @@ export function equippedEntries<T extends InventoryItem>(
 ): { item: T; entry: CatalogEntry }[] {
   return items.flatMap((item) => {
     const entry = item.equipped ? entryOf(item, catalog) : undefined;
-    if (!entry || (profs && usableProblem(entry, profs))) return [];
+    if (!entry || isBroken(entry, item) || (profs && usableProblem(entry, profs))) return [];
     return [{ item, entry }];
   });
 }
@@ -126,14 +127,16 @@ export function wornPieces(
   catalog: CatalogIndex,
   profs?: Proficiencies,
 ): WornArmorPiece[] {
-  return equipped(items, catalog, profs).flatMap(({ entry }) => {
+  return equipped(items, catalog, profs).flatMap(({ item, entry }) => {
     const a = entry.armor;
     if (!a || !a.type) return [];
+    const durability = durabilityOf(entry, item);
     return Array.from({ length: a.pieces }, () => ({
       slot: a.slot,
       type: a.type!,
       armorPoints: a.armorPoints,
       name: entry.name,
+      durability,
     }));
   });
 }
@@ -181,6 +184,7 @@ export function equipProblem(
 ): string | null {
   const entry = entryOf(item, catalog);
   if (!entry || !canEquip(entry)) return "This can't be worn or held";
+  if (isBroken(entry, item)) return 'Broken: repair it first';
   const unusable = profs ? usableProblem(entry, profs) : null;
   if (unusable) return unusable;
   const others = items.filter((i) => i !== item);

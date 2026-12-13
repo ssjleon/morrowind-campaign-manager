@@ -1,3 +1,4 @@
+import type { Durability } from './durability';
 import {
   ArmorSlot,
   ArmorType,
@@ -20,6 +21,8 @@ export interface WornArmorPiece {
   armorPoints: number;
   /** The item's name, for the AC breakdown (not used by the rules). */
   name?: string;
+  /** Its durability, for the AC breakdown (not used by the rules); null when it has none. */
+  durability?: Durability | null;
 }
 
 export interface ArmorClassInput {

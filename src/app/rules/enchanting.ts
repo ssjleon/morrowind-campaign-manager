@@ -706,6 +706,8 @@ export function brewedEntry(itemId: string, name: string, brew: BrewedPotion): C
     ingredientEffects: null,
     soulCapacity: null,
     reusableGem: false,
+    durability: null,
+    repairTool: null,
     armorRating: null,
     enchantCapacity: null,
     skill: null,

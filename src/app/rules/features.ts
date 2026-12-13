@@ -672,6 +672,8 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'makerBonus',
   'overchargeItem',
   'rechargeWithMagicka',
+  'repair',
+  'armorFloor',
 ]);
 
 /** Result types the sheet carries out (later batches add the rest). */

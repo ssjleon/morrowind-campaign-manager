@@ -1,5 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { formatBonus, formatParts } from '../../../rules/roll-parts';
+import { Durability } from '../../../rules/durability';
 import { SheetStore } from '../sheet-store';
 import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geometry';
 
@@ -55,7 +56,7 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
           <ul class="pieces">
             @for (p of ac().pieces; track $index) {
               <li>
-                <span>{{ p.name }}</span><span class="num">{{ p.points }}</span>
+                <span>{{ p.name }}{{ wear(p.durability) }}</span><span class="num">{{ p.points }}</span>
               </li>
             }
           </ul>
@@ -64,6 +65,9 @@ import { SHIELD_PATHS, SHIELD_VIEWBOX, shieldTextLayout } from './ac-shield-geom
           </p>
         } @else {
           <p class="total">No armor worn.</p>
+        }
+        @if (ac().shield; as s) {
+          <p class="total">{{ s.name }} +{{ s.ac }} AC{{ wear(s.durability) }}</p>
         }
         <p>{{ breakdown() }}</p>
       </div>
@@ -181,6 +185,11 @@ export class AcShield {
   protected readonly text = shieldTextLayout();
 
   protected readonly bonus = formatBonus;
+
+  /** " (durability 350 / 450)" on damaged gear, else nothing. */
+  protected wear(d: Durability | null): string {
+    return d && d.current < d.full ? ` (durability ${d.current} / ${d.full})` : '';
+  }
 
   /** "Base 10 + Spd 2 + Light armor 3 = 15". */
   protected readonly breakdown = computed(
