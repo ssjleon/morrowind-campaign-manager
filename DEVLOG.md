@@ -263,3 +263,97 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - I thought Scroll Hoard was missing on a level 17 Sorcerer. It was at the top with the usable powers. Claude Code's tests found no bug.
 - My books are behind the app again. The defense rules, sell prices, magicka rule and the new class feature rules all need adding.
 - I thought that something was wrong with the Master Artificer feature, but it turns out it works perfectly fine after testing it a bit more.
+
+## 2026-12-13 (night): Advantage, disadvantage and updating the rulebooks
+
+**Worked on**
+- Every d20 roll now asks for Normal, Advantage or Disadvantage first:
+  - It shows both dice and keeps the higher or lower one.
+  - Costs are paid only once, even with two dice.
+  - There's an "Enter my own dice" option for physical dice.
+- Updated my five rulebooks with everything the app changed. I used tracked changes in Word so I could accept or reject each edit.
+
+**Decisions**
+- Advantages that always apply are pre-selected (Battle Fury, Prone, Invisible). Situational ones only show as one-click hints, because the app can't know if you're "saving against a spell".
+- Ties on saving throws succeed ("meets or beats").
+- Weapons: you can only use your class's weapon skills. The Classes book said otherwise and I fixed it.
+
+**AI**
+- It got wrong (partly my prompt): the first version pre-selected every advantage, including situational ones. An Archer started every attack on Advantage.
+- The rulebook edits were done straight in the Word files. I still had to go through them myself, because a few of the clarifications were the AI's wording.
+
+**Stuck**
+- I thought Master Artificer was broken. It works; I was using it from the wrong place (it's in the Enchant dialog on a soul gem).
+
+## 2026-12-13 (morning): Icons, race portraits and a cover
+
+**Worked on**
+- New icons in one flat style:
+  - 8 attributes and Health, Magicka and Fatigue;
+  - 13 birthsigns as star discs.
+- Bordered dark versions of the attribute and resource icons for the app.
+- 20 race portraits, male and female.
+- A cover image for the rulebooks.
+
+**Decisions**
+- The style is a flat one-colour glyph with the details cut out, in a side profile without clothes or armour. I picked it from a reference image I found.
+- Colours come from my books' headings. The attribute bronze was too dark on the black tiles, so the attributes are magenta.
+- Dark Elves get red eyes.
+
+**AI**
+- It got wrong: Claude's own attempts at portraits looked bad (badly proportioned, goofy). It said itself that hand-drawn vector shapes can't do painted portraits.
+- It got wrong: its attempts to build the missing races by editing my Gemini images also didn't work. I threw them away.
+- What worked: I made the portraits and the cover with Gemini (Nano Banana) using prompts Claude wrote. Claude then turned the JPEGs into clean SVGs and PNGs in the exact colours.
+
+**Stuck**
+- I ran out of free Gemini uses halfway through the races and had to finish the next day.
+- I also redid the male Dark Elf because the first one looked too generic.
+
+## 2026-12-13 (afternoon): Downloads, tooltips, art and class colours
+
+**Worked on**
+- A Rulebooks menu in the header to download the five PDFs.
+- Hovering or tapping an attribute (and Health, Magicka, Fatigue) explains it with the book's wording.
+- The new portraits and icons in the app:
+  - portraits on the sheet header, the dashboard cards and the creator's race step;
+  - icons on the attributes, the resources and the birthsigns.
+- Every class has its book colour on its name, features and headings.
+
+**Decisions**
+- The PDFs are served straight from the folder Claude Code reads the rules from, so there's only one copy.
+- My original art lives in design/images/. A script makes the app's copies, lightening colours that are too dark on the black background. Redguard, Breton, Dark Elf, Imperial and the birthsign teal were lightened, and all the class colours too.
+- Class colours go only on names and headings, never on rules text.
+- In the creator, both portraits of a race show at all times, under Male and Female.
+
+**AI**
+- Claude Code pointed out that the Thief's grey looked like disabled text, and that the Warrior and Dragon Shouts blues are almost the same. I fixed the Thief.
+
+## 2026-12-13 (evening): Dice roller, death saves and durability
+
+**Worked on**
+- A dice roller next to the hit dice for custom rolls (like 1d4 for a duration). It changes nothing on the sheet and only writes to the Journal.
+- Death saves: a panel with checkboxes and a Roll button that only appears at 0 Health, following my Basic Rules.
+- Weapon and armour durability:
+  - damage from Armor Eater, Weapon Eater and Disintegrate;
+  - broken items unequip;
+  - repairs with hammers (an Armorer check) or by paying a smith.
+
+**Decisions**
+- Death saves are part of the sheet now, not the DM phase, because only the player needs them.
+- Instant death from massive damage isn't automatic; the app warns and the DM decides.
+- Durability only shows when an item is damaged.
+- Artifacts can't be damaged.
+- Enchanting a damaged item keeps the damage, so it isn't a free repair.
+
+**AI**
+- Claude Code said instant death was "left out, as decided", but I had never decided that. I made it add a warning instead.
+- I forgot durability completely until today. The rules were already in my books; the app just never used them.
+
+**Stuck**
+- My books are behind the app again. These all need adding:
+  - the death save edge cases;
+  - which items can break, and Stronghold Smith and shields;
+  - repair prongs counting as hammers;
+  - the smith's cost not using Trader's Eye.
+
+  The character sheet is pretty much complete, I will tweak and adjust things as I go on. Next thing to do is the DM screens.
