@@ -357,3 +357,19 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
   - the smith's cost not using Trader's Eye.
 
   The character sheet is pretty much complete, I will tweak and adjust things as I go on. Next thing to do is the DM screens.
+
+## 2026-12-15: Menu and Actions blocks on the sheet (Minor Change)
+
+**Worked on**
+- The Spells / Inventory / Armory / Features / Notes block had its own fold button inside every tab. Now there is one "Menu" title bar that folds the whole block, like every other block on the sheet.
+- The Powers, Attacks, Exertions, Fortify & toggles, and Effects & Afflictions blocks are now one "Actions" block with tabs, also foldable.
+- Both blocks remember the last tab per character.
+
+**Decisions**
+- Actions has five tabs, not six. Effects and Afflictions were already one block, so they stay one tab.
+- Tabs show a small number when something is active (powers with uses left, toggles on, afflictions). Nothing gets hidden behind a tab without a hint.
+- The afflictions strip under the header stays, so conditions are visible even when Actions is folded.
+- Phones keep their own section tabs. The Combat tab is now Resources plus the Actions block instead of five stacked blocks.
+
+**AI**
+- Claude Code's plan left out remembering the Menu tab ("not asked for"), while the Actions tab was remembered. I asked for both to work the same.
