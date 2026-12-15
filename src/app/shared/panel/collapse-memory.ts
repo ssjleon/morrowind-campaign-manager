@@ -21,3 +21,12 @@ export function storeCollapsed(block: string, collapsed: boolean): void {
     // Storage blocked or full: the block just isn't remembered.
   }
 }
+
+/** Drops keys of blocks that no longer exist, so a later block with that name starts open. */
+export function forgetCollapsed(blocks: readonly string[]): void {
+  try {
+    for (const block of blocks) localStorage.removeItem(PREFIX + block);
+  } catch {
+    // Storage blocked: nothing was stored either.
+  }
+}

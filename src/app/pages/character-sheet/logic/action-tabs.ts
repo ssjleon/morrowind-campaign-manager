@@ -1,0 +1,68 @@
+import { TabDef } from '../parts/tab-list';
+import { FeatureView } from './derive';
+
+export type ActionTabId = 'powers' | 'attacks' | 'exertions' | 'fortify' | 'afflictions';
+
+/**
+ * The powers and toggles used most in a fight (bonus actions, reactions, anything with uses
+ * or a cost): the Actions block's Powers tab.
+ */
+export function quickFeatures(features: readonly FeatureView[]): FeatureView[] {
+  return features.filter(
+    (f) =>
+      (f.kind === 'power' || f.kind === 'toggle' || f.kind === 'reaction') &&
+      (f.uses !== null ||
+        !!f.cost.fatigue ||
+        !!f.cost.magicka ||
+        f.on ||
+        // Monk techniques, Relentless Fury: used often in a fight.
+        f.results.some((r) => r.type === 'techniques' || r.type === 'escalatingSave')) &&
+      f.action !== 'shortRest',
+  );
+}
+
+export interface ActionTabsInput {
+  features: readonly FeatureView[];
+  /** Shouts the character knows. */
+  shoutCount: number;
+  /** Fortify effects on the play state. */
+  effectCount: number;
+  /** Conditions on the character (automatic ones included). */
+  conditionCount: number;
+  /** Weaknesses, resistances and immunities the player added. */
+  defenseCount: number;
+}
+
+/**
+ * The Actions block's tabs with their counts, so nothing active hides behind another tab.
+ * Powers only shows when there is something to list (as the old Powers block did).
+ */
+export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
+  const quick = quickFeatures(input.features);
+  const tabs: TabDef<ActionTabId>[] = [];
+  if (quick.length || input.shoutCount) {
+    tabs.push({
+      id: 'powers',
+      label: 'Powers',
+      count: quick.filter((f) => f.uses && f.uses.left > 0).length,
+      countLabel: 'with uses left',
+    });
+  }
+  tabs.push(
+    { id: 'attacks', label: 'Attacks' },
+    { id: 'exertions', label: 'Exertions' },
+    {
+      id: 'fortify',
+      label: 'Fortify & toggles',
+      count: input.effectCount + input.features.filter((f) => f.on).length,
+      countLabel: 'on',
+    },
+    {
+      id: 'afflictions',
+      label: 'Effects & Afflictions',
+      count: input.conditionCount + input.defenseCount,
+      countLabel: 'active',
+    },
+  );
+  return tabs;
+}

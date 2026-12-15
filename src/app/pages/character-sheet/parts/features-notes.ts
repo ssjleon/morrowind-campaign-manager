@@ -3,7 +3,7 @@ import { Shout } from '../../../models';
 import { SHOUT_WORD_LEVELS } from '../../../rules/levels';
 import { featureColor } from '../../../shared/class-color';
 import { FeatureView } from '../logic/derive';
-import { Panel } from '../../../shared/panel/panel';
+import { quickFeatures } from '../logic/action-tabs';
 import { SheetStore } from '../sheet-store';
 import { FeatureRow } from './feature-row';
 import { ShoutControls, VoiceStatus } from './shout-controls';
@@ -197,32 +197,28 @@ export class FeaturesTab {
 
 /**
  * The powers and toggles used most in a fight (bonus actions, reactions, anything with
- * uses or a cost), next to Resources. Empty characters show nothing.
+ * uses or a cost): the Actions block's Powers tab, shown only when there is something here.
  */
 @Component({
   selector: 'app-powers-panel',
-  imports: [FeatureRow, Panel, ShoutControls, VoiceStatus],
+  imports: [FeatureRow, ShoutControls, VoiceStatus],
   template: `
     @let shouts = store.view()?.shouts ?? [];
-    @if (quick().length || shouts.length) {
-      <app-panel heading="Powers" collapseKey="powers">
-        <ul class="list">
-          @for (f of quick(); track f.key) {
-            <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>
-          }
-          @if (shouts.length) {
-            <li class="entry"><app-voice-status /></li>
-          }
-          @for (s of shouts; track s.shout.id) {
-            <li class="entry">
-              <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
-              <app-shout-controls [shout]="s" />
-            </li>
-          }
-        </ul>
-        <p class="muted">Every feature, with its text, is in the Features tab.</p>
-      </app-panel>
-    }
+    <ul class="list">
+      @for (f of quick(); track f.key) {
+        <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>
+      }
+      @if (shouts.length) {
+        <li class="entry"><app-voice-status /></li>
+      }
+      @for (s of shouts; track s.shout.id) {
+        <li class="entry">
+          <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
+          <app-shout-controls [shout]="s" />
+        </li>
+      }
+    </ul>
+    <p class="muted">Every feature, with its text, is in the Features tab.</p>
   `,
   styles: `
     @use 'tokens' as *;
@@ -249,19 +245,7 @@ export class FeaturesTab {
 })
 export class PowersPanel {
   protected readonly store = inject(SheetStore);
-  protected readonly quick = computed(() =>
-    (this.store.view()?.features ?? []).filter(
-      (f) =>
-        (f.kind === 'power' || f.kind === 'toggle' || f.kind === 'reaction') &&
-        (f.uses !== null ||
-          !!f.cost.fatigue ||
-          !!f.cost.magicka ||
-          f.on ||
-          // Monk techniques, Relentless Fury: used often in a fight.
-          f.results.some((r) => r.type === 'techniques' || r.type === 'escalatingSave')) &&
-        f.action !== 'shortRest',
-    ),
-  );
+  protected readonly quick = computed(() => quickFeatures(this.store.view()?.features ?? []));
 }
 
 /** Free-text notes, saved with the rest of the sheet (not logged). */

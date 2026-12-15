@@ -95,14 +95,11 @@ describe('CharacterSheetPage', () => {
     async function renderDown(successes = 0, failures = 0, random = 0.65) {
       setup();
       TestBed.overrideProvider(DICE_RANDOM, { useValue: () => random });
-      backend.docs.set(
-        'char-1',
-        {
-          ...testCharacter({ name: 'Nerevar' }),
-          resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
-          deathSaves: { successes, failures, massive: false },
-        },
-      );
+      backend.docs.set('char-1', {
+        ...testCharacter({ name: 'Nerevar' }),
+        resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+        deathSaves: { successes, failures, massive: false },
+      });
       const { fixture, el } = await render();
       const panel = el.querySelector('app-death-saves-panel')!;
       const ticked = () =>
@@ -137,7 +134,9 @@ describe('CharacterSheetPage', () => {
       button(panel, 'Roll death save').click();
       await fixture.whenStable();
       expect(panel.textContent!.trim()).toBe('');
-      expect(el.querySelector('app-resources-panel [role="meter"]')!.getAttribute('aria-valuenow')).toBe('1');
+      expect(
+        el.querySelector('app-resources-panel [role="meter"]')!.getAttribute('aria-valuenow'),
+      ).toBe('1');
       expect(dialog().textContent).toContain('back with 1 Health');
       button(dialog(), 'Close').click();
       await fixture.whenStable();
@@ -446,6 +445,115 @@ describe('CharacterSheetPage', () => {
     expect(selected('app-skills-panel')).toBe('Additional');
     expect(selected('app-attributes-panel')).toBe('Saving Throws');
     expect(again.el.querySelector('app-attributes-panel')!.textContent).toContain('Proficient');
+  });
+
+  const tabsOf = (root: ParentNode) => [
+    ...root.querySelectorAll<HTMLButtonElement>('[role="tab"]'),
+  ];
+  const tabText = (tab: Element) =>
+    [...tab.childNodes]
+      .filter((n) => n.nodeType !== Node.COMMENT_NODE)
+      .filter((n) => !(n instanceof HTMLElement && n.classList.contains('visually-hidden')))
+      .map((n) => n.textContent)
+      .join('')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const menuTabs = (el: HTMLElement) => tabsOf(el.querySelector('[aria-label="Menu"]')!);
+
+  it('folds the Menu block as a whole and keeps the selected tab', async () => {
+    setup();
+    const { fixture, el } = await render();
+    expect(menuTabs(el).map(tabText)).toEqual([
+      'Spells',
+      'Inventory',
+      'Armory',
+      'Features',
+      'Notes',
+    ]);
+    // No fold button inside the tabs any more.
+    expect(button(el, 'Spells')?.getAttribute('aria-expanded') ?? null).toBeNull();
+    menuTabs(el)[3].click();
+    await fixture.whenStable();
+
+    const fold = [...el.querySelectorAll<HTMLButtonElement>('button[aria-expanded]')].find(
+      (b) => b.textContent!.trim() === 'Menu',
+    )!;
+    expect(fold.getAttribute('aria-expanded')).toBe('true');
+    fold.click();
+    await fixture.whenStable();
+    expect(fold.getAttribute('aria-expanded')).toBe('false');
+    const body = el.querySelector<HTMLElement>(`#${fold.getAttribute('aria-controls')}`)!;
+    expect(body.hidden).toBe(true);
+    expect(body.querySelector('[role="tablist"]')).not.toBeNull();
+    expect(localStorage.getItem('sheet-collapsed:menu')).toBe('1');
+
+    fold.click();
+    await fixture.whenStable();
+    expect(body.hidden).toBe(false);
+    expect(menuTabs(el)[3].getAttribute('aria-selected')).toBe('true');
+    expect(el.querySelector('app-features-tab')).not.toBeNull();
+  });
+
+  it('remembers the last Menu and Actions tab per character', async () => {
+    setup();
+    const first = await render();
+    menuTabs(first.el)[4].click();
+    tabsOf(first.el.querySelector('app-actions-block')!)
+      .find((t) => tabText(t) === 'Exertions')!
+      .click();
+    await first.fixture.whenStable();
+    first.fixture.destroy();
+
+    const again = await render();
+    expect(menuTabs(again.el)[4].getAttribute('aria-selected')).toBe('true');
+    expect(again.el.querySelector('app-notes-tab')).not.toBeNull();
+    const selected = again.el.querySelector(
+      'app-actions-block [role="tab"][aria-selected="true"]',
+    )!;
+    expect(tabText(selected)).toBe('Exertions');
+  });
+
+  it('shows the combat blocks as Actions tabs, with arrow keys and counts', async () => {
+    setup();
+    localStorage.setItem('sheet-collapsed:attacks', '1');
+    const { fixture, el } = await render();
+    const block = el.querySelector('app-actions-block')!;
+    // The old blocks' fold keys are gone.
+    expect(localStorage.getItem('sheet-collapsed:attacks')).toBeNull();
+    const tabs = () => tabsOf(block);
+    const names = tabs().map(tabText);
+    expect(names.slice(-4)).toEqual([
+      'Attacks',
+      'Exertions',
+      'Fortify & toggles',
+      'Effects & Afflictions',
+    ]);
+    // The tab list comes right after Resources.
+    expect(el.querySelector('app-resources-panel')!.nextElementSibling).toBe(block);
+
+    const visible = () =>
+      [...block.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter((p) => !p.hidden);
+    expect(visible()).toHaveLength(1);
+    expect(visible()[0].getAttribute('aria-labelledby')).toBe(tabs()[0].id);
+
+    const last = tabs().length - 1;
+    tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await fixture.whenStable();
+    expect(tabs()[last].getAttribute('aria-selected')).toBe('true');
+    expect(visible()[0].querySelector('app-afflictions-panel')).not.toBeNull();
+    expect(visible()[0].tabIndex).toBe(0);
+
+    const panel = block.querySelector('app-afflictions-panel')!;
+    const select = panel.querySelector('select')!;
+    select.value = 'condition:blinded';
+    select.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    button(panel, 'Add').click();
+    await fixture.whenStable();
+    expect(tabText(tabs()[last])).toBe('Effects & Afflictions 1');
+    expect(tabs()[last].querySelector('.visually-hidden')!.textContent).toContain('1 active');
+    // The strip under the header still shows it.
+    expect(el.querySelector('app-affliction-strip')!.textContent).toContain('Blinded');
   });
 
   it('shows the attributes and the saving throws as two tabs', async () => {

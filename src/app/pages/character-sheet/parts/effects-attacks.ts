@@ -2,7 +2,6 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { OVERCHARGE_CHOICES, OverchargeChoice } from '../../../rules/overcharge';
 import { FortifyEffect } from '../../../models';
 import { formatBonus } from '../../../rules/roll-parts';
-import { Panel } from '../../../shared/panel/panel';
 import { removeEffect, targetLabel } from '../logic/actions';
 import { AttackView, FeatureView } from '../logic/derive';
 import { FeatureRunner } from '../feature-runner';
@@ -22,40 +21,37 @@ import { RollButton } from './roll-button';
 /** Active Fortify effects as removable badges. They stay until the player removes them. */
 @Component({
   selector: 'app-effects-panel',
-  imports: [Panel],
   template: `
-    <app-panel heading="Fortify & toggles" collapseKey="fortify">
-      @if (effects().length || toggles().length) {
-        <ul class="badges">
-          @for (t of toggles(); track t.key) {
-            <li class="badge">
-              <span>{{ t.name }}</span>
-              <span class="source">{{ t.duration ? 'lasts ' + t.duration : t.source }}</span>
-              <button type="button" class="remove" (click)="end(t)">
-                <span aria-hidden="true">×</span>
-                <span class="visually-hidden">End {{ t.name }}</span>
-              </button>
-            </li>
-          }
-          @for (e of effects(); track e.id) {
-            <li class="badge">
-              <span>Fortify {{ label(e) }} +{{ e.amount }}</span>
-              <span class="source">{{ e.source }}</span>
-              <button type="button" class="remove" (click)="remove(e)">
-                <span aria-hidden="true">×</span>
-                <span class="visually-hidden">Remove Fortify {{ label(e) }} ({{ e.source }})</span>
-              </button>
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="empty">No Fortify effects or toggles are on.</p>
-      }
-      @if (problem(); as p) {
-        <p class="field-error" role="alert">{{ p }}</p>
-      }
-      <button type="button" class="small" (click)="ui.openFortify('health')">Add Fortify</button>
-    </app-panel>
+    @if (effects().length || toggles().length) {
+      <ul class="badges">
+        @for (t of toggles(); track t.key) {
+          <li class="badge">
+            <span>{{ t.name }}</span>
+            <span class="source">{{ t.duration ? 'lasts ' + t.duration : t.source }}</span>
+            <button type="button" class="remove" (click)="end(t)">
+              <span aria-hidden="true">×</span>
+              <span class="visually-hidden">End {{ t.name }}</span>
+            </button>
+          </li>
+        }
+        @for (e of effects(); track e.id) {
+          <li class="badge">
+            <span>Fortify {{ label(e) }} +{{ e.amount }}</span>
+            <span class="source">{{ e.source }}</span>
+            <button type="button" class="remove" (click)="remove(e)">
+              <span aria-hidden="true">×</span>
+              <span class="visually-hidden">Remove Fortify {{ label(e) }} ({{ e.source }})</span>
+            </button>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="empty">No Fortify effects or toggles are on.</p>
+    }
+    @if (problem(); as p) {
+      <p class="field-error" role="alert">{{ p }}</p>
+    }
+    <button type="button" class="small" (click)="ui.openFortify('health')">Add Fortify</button>
   `,
   styles: `
     @use 'tokens' as *;
@@ -138,129 +134,124 @@ export class EffectsPanel {
  */
 @Component({
   selector: 'app-attacks-panel',
-  imports: [DurabilityBar, Panel, RollButton],
+  imports: [DurabilityBar, RollButton],
   template: `
-    <app-panel heading="Attacks" collapseKey="attacks">
-      @if (view().attacksPerAction > 1) {
-        <p class="note">Attack action: {{ view().attacksPerAction }} attacks</p>
-      }
-      @if (view().attacks.length) {
-        <ul class="list">
-          @for (a of view().attacks; track a.itemId) {
-            <li class="attack">
-              <span class="name">
-                {{ a.weapon.name }}
-                @if (a.critMin < 20) {
-                  <span class="note">crit {{ a.critMin }}-20</span>
-                }
-                @if (a.offHand) {
-                  <span class="note">off-hand (bonus action)</span>
-                }
-                @if (a.enchantment) {
-                  <span class="note enchant"
-                    >{{ a.strike ? 'Strikes: ' : '' }}{{ a.enchantment }}
-                    @if (usesText(a); as u) {
-                      <span class="uses">{{ u }}</span>
-                    }
-                  </span>
-                }
-                <app-durability-bar [durability]="a.durability" />
-              </span>
-              <span class="rolls">
-                <span class="note">Hit</span>
-                <app-roll-button
-                  [text]="bonus(a.hitBonus)"
-                  [label]="a.weapon.name + ' attack'"
-                  [blocked]="view().actProblem"
-                  [run]="hit(a)"
-                />
-                <span class="note">Damage</span>
-                <app-roll-button
-                  [text]="a.damageText"
-                  [label]="a.weapon.name + ' damage'"
-                  [blocked]="view().actProblem"
-                  [run]="damage(a)"
-                />
-                <app-roll-button
-                  variant="action"
-                  [text]="'Power (' + a.powerAttack.cost + ')'"
-                  [label]="
-                    a.weapon.name +
-                    ' power attack: +1 damage die, ' +
-                    a.powerAttack.cost +
-                    ' fatigue'
-                  "
-                  [blocked]="a.powerAttack.problem"
-                  [run]="powerHit(a)"
-                />
-              </span>
-              @if (a.damageOptions.length) {
-                <fieldset class="options">
-                  <legend class="note">On a hit, add</legend>
-                  @for (o of a.damageOptions; track o.key) {
-                    <label>
-                      <input
-                        type="checkbox"
-                        [checked]="isPicked(a, o.key)"
-                        [disabled]="!!o.problem && !isPicked(a, o.key)"
-                        (change)="pick(a, o.key, $any($event.target).checked)"
-                      />
-                      {{ o.label }}{{ o.dice ? ' +' + o.dice : '' }}
-                      @if (o.problem) {
-                        <span class="note">({{ o.problem }})</span>
-                      } @else if (o.note) {
-                        <span class="note">({{ o.note }})</span>
-                      }
-                    </label>
+    @if (view().attacksPerAction > 1) {
+      <p class="note">Attack action: {{ view().attacksPerAction }} attacks</p>
+    }
+    @if (view().attacks.length) {
+      <ul class="list">
+        @for (a of view().attacks; track a.itemId) {
+          <li class="attack">
+            <span class="name">
+              {{ a.weapon.name }}
+              @if (a.critMin < 20) {
+                <span class="note">crit {{ a.critMin }}-20</span>
+              }
+              @if (a.offHand) {
+                <span class="note">off-hand (bonus action)</span>
+              }
+              @if (a.enchantment) {
+                <span class="note enchant"
+                  >{{ a.strike ? 'Strikes: ' : '' }}{{ a.enchantment }}
+                  @if (usesText(a); as u) {
+                    <span class="uses">{{ u }}</span>
                   }
-                </fieldset>
-              }
-              @if (a.ammoKind && ammoOptions(a.ammoKind).length) {
-                <label class="ammo">
-                  <span class="note">{{ a.ammoKind }}s</span>
-                  <select [value]="ammoOf(a)" (change)="setAmmo(a, $any($event.target).value)">
-                    <option value="">Plain {{ a.ammoKind.toLowerCase() }}s</option>
-                    @for (o of ammoOptions(a.ammoKind); track o.key) {
-                      <option [value]="o.key">{{ o.label }}</option>
-                    }
-                  </select>
-                </label>
-              }
-              @if (canOverchargeStrike(a)) {
-                <label class="ammo">
-                  <span class="note">Overcharge the strike (+1 use)</span>
-                  <select
-                    [value]="overchargeOf(a)"
-                    (change)="setOvercharge(a, $any($event.target).value)"
-                  >
-                    <option value="">No</option>
-                    @for (c of overchargeChoices; track c.value) {
-                      <option [value]="c.value">{{ c.label }}</option>
-                    }
-                  </select>
-                </label>
-              }
-              @if (a.poison; as p) {
-                <span class="poison">
-                  <span
-                    >Poisoned: {{ p.name }}, DC {{ p.dc }}
-                    <span class="note">· lasts {{ rounds }} rounds</span></span
-                  >
-                  <button type="button" class="small" (click)="wipe(a)">
-                    Wipe<span class="visually-hidden"> {{ p.name }} off {{ a.weapon.name }}</span>
-                  </button>
                 </span>
               }
-            </li>
-          }
-        </ul>
-        @if (problem(); as p) {
-          <p class="field-error" role="alert">{{ p }}</p>
+              <app-durability-bar [durability]="a.durability" />
+            </span>
+            <span class="rolls">
+              <span class="note">Hit</span>
+              <app-roll-button
+                [text]="bonus(a.hitBonus)"
+                [label]="a.weapon.name + ' attack'"
+                [blocked]="view().actProblem"
+                [run]="hit(a)"
+              />
+              <span class="note">Damage</span>
+              <app-roll-button
+                [text]="a.damageText"
+                [label]="a.weapon.name + ' damage'"
+                [blocked]="view().actProblem"
+                [run]="damage(a)"
+              />
+              <app-roll-button
+                variant="action"
+                [text]="'Power (' + a.powerAttack.cost + ')'"
+                [label]="
+                  a.weapon.name + ' power attack: +1 damage die, ' + a.powerAttack.cost + ' fatigue'
+                "
+                [blocked]="a.powerAttack.problem"
+                [run]="powerHit(a)"
+              />
+            </span>
+            @if (a.damageOptions.length) {
+              <fieldset class="options">
+                <legend class="note">On a hit, add</legend>
+                @for (o of a.damageOptions; track o.key) {
+                  <label>
+                    <input
+                      type="checkbox"
+                      [checked]="isPicked(a, o.key)"
+                      [disabled]="!!o.problem && !isPicked(a, o.key)"
+                      (change)="pick(a, o.key, $any($event.target).checked)"
+                    />
+                    {{ o.label }}{{ o.dice ? ' +' + o.dice : '' }}
+                    @if (o.problem) {
+                      <span class="note">({{ o.problem }})</span>
+                    } @else if (o.note) {
+                      <span class="note">({{ o.note }})</span>
+                    }
+                  </label>
+                }
+              </fieldset>
+            }
+            @if (a.ammoKind && ammoOptions(a.ammoKind).length) {
+              <label class="ammo">
+                <span class="note">{{ a.ammoKind }}s</span>
+                <select [value]="ammoOf(a)" (change)="setAmmo(a, $any($event.target).value)">
+                  <option value="">Plain {{ a.ammoKind.toLowerCase() }}s</option>
+                  @for (o of ammoOptions(a.ammoKind); track o.key) {
+                    <option [value]="o.key">{{ o.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if (canOverchargeStrike(a)) {
+              <label class="ammo">
+                <span class="note">Overcharge the strike (+1 use)</span>
+                <select
+                  [value]="overchargeOf(a)"
+                  (change)="setOvercharge(a, $any($event.target).value)"
+                >
+                  <option value="">No</option>
+                  @for (c of overchargeChoices; track c.value) {
+                    <option [value]="c.value">{{ c.label }}</option>
+                  }
+                </select>
+              </label>
+            }
+            @if (a.poison; as p) {
+              <span class="poison">
+                <span
+                  >Poisoned: {{ p.name }}, DC {{ p.dc }}
+                  <span class="note">· lasts {{ rounds }} rounds</span></span
+                >
+                <button type="button" class="small" (click)="wipe(a)">
+                  Wipe<span class="visually-hidden"> {{ p.name }} off {{ a.weapon.name }}</span>
+                </button>
+              </span>
+            }
+          </li>
         }
-      } @else {
-        <p class="empty">No weapon equipped. Equip one in your inventory.</p>
+      </ul>
+      @if (problem(); as p) {
+        <p class="field-error" role="alert">{{ p }}</p>
       }
-    </app-panel>
+    } @else {
+      <p class="empty">No weapon equipped. Equip one in your inventory.</p>
+    }
   `,
   styles: `
     @use 'tokens' as *;
@@ -433,11 +424,7 @@ export class AttacksPanel {
     };
   }
 
-  private hitRequest(
-    a: AttackView,
-    powerAttack: boolean,
-    note: string | null = null,
-  ): D20Request {
+  private hitRequest(a: AttackView, powerAttack: boolean, note: string | null = null): D20Request {
     return {
       title: `${a.weapon.name} ${powerAttack ? 'power attack' : 'attack'}`,
       parts: a.hitParts,

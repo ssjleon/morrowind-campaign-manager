@@ -5,6 +5,7 @@ import {
   effect,
   inject,
   input,
+  linkedSignal,
   PendingTasks,
   signal,
   untracked,
@@ -21,11 +22,9 @@ import { AttributesPanel } from './parts/attributes-panel';
 import { AfflictionStrip } from './parts/affliction-strip';
 import { DeathSavesPanel } from './parts/death-saves-panel';
 import { DiceRoller } from './parts/dice-roller-dialog';
-import { AfflictionsPanel } from './parts/afflictions-panel';
-import { AttacksPanel, EffectsPanel } from './parts/effects-attacks';
-import { FeaturesTab, NotesTab, PowersPanel } from './parts/features-notes';
+import { ActionsBlock } from './parts/actions-block';
+import { FeaturesTab, NotesTab } from './parts/features-notes';
 import { FeatureRunner } from './feature-runner';
-import { ExertionsPanel } from './parts/exertions-panel';
 import { InventoryActions } from './inventory-actions';
 import { ArmoryTab } from './parts/armory-tab';
 import { InventoryTab } from './parts/inventory-tab';
@@ -36,6 +35,7 @@ import { SheetDrawers } from './parts/sheet-drawers';
 import { SheetHeader } from './parts/sheet-header';
 import { SpellsTab } from './parts/spells-tab';
 import { panelId, TabDef, tabId, TabList } from './parts/tab-list';
+import { rememberedTab, storeTab, tabMemoryKey } from './parts/tab-memory';
 import { SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { SheetUi } from './sheet-ui';
@@ -69,7 +69,8 @@ const PHONE_TABS: TabDef[] = [
 
 /**
  * The character sheet at /characters/:id: the header bar (with the AC), then three columns on desktop
- * (stats; resources and combat; spells, inventory, features and notes as tabs), two on
+ * (stats; resources and the Actions block; the Menu block with spells, inventory, armory,
+ * features and notes as tabs), two on
  * tablets, and section tabs with the resource bars pinned at the top on phones. The combat
  * log and initiative drawers sit at the right edge (bottom on phones).
  *
@@ -88,21 +89,25 @@ const PHONE_TABS: TabDef[] = [
     SkillsPanel,
     ProficienciesPanel,
     ResourcesPanel,
-    EffectsPanel,
-    AfflictionsPanel,
+    ActionsBlock,
     AfflictionStrip,
     DeathSavesPanel,
-    AttacksPanel,
-    ExertionsPanel,
     SpellsTab,
     InventoryTab,
     ArmoryTab,
     FeaturesTab,
-    PowersPanel,
     NotesTab,
     SheetDrawers,
   ],
-  providers: [SheetStore, SheetRoller, SheetUi, InventoryActions, DrawerState, FeatureRunner, DiceRoller],
+  providers: [
+    SheetStore,
+    SheetRoller,
+    SheetUi,
+    InventoryActions,
+    DrawerState,
+    FeatureRunner,
+    DiceRoller,
+  ],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
   host: { '(window:beforeunload)': 'onBeforeUnload($event)' },
@@ -119,7 +124,14 @@ export class CharacterSheetPage implements CanLeave {
   protected readonly layout = signal<SheetLayout>('desktop');
   protected readonly bookTabs = BOOK_TABS;
   protected readonly phoneTabs = PHONE_TABS;
-  protected readonly bookTab = signal('spells');
+  /** The Menu tab: the last one picked on this character (this browser), else Spells. */
+  protected readonly bookTab = linkedSignal(() =>
+    rememberedTab(
+      tabMemoryKey(this.id(), 'menu'),
+      BOOK_TABS.map((t) => t.id),
+      'spells',
+    ),
+  );
   protected readonly phoneTab = signal('stats');
   protected readonly pools = POOLS;
   protected readonly resourceIcon = resourceIcon;
@@ -132,6 +144,7 @@ export class CharacterSheetPage implements CanLeave {
       const id = this.id();
       untracked(() => void this.pendingTasks.run(() => this.store.load(id)));
     });
+    effect(() => storeTab(tabMemoryKey(this.id(), 'menu'), this.bookTab()));
     this.watchLayout();
   }
 

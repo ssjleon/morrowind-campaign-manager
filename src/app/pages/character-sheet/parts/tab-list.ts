@@ -3,6 +3,10 @@ import { Component, ElementRef, input, model, viewChildren } from '@angular/core
 export interface TabDef<T extends string = string> {
   id: T;
   label: string;
+  /** A small number after the label (what is on or left); 0 or none shows nothing. */
+  count?: number;
+  /** What the count means for screen readers, e.g. "on" -> "Fortify & toggles, 1 on". */
+  countLabel?: string;
 }
 
 /** Ids shared by a tab and its panel: `${prefix}-tab-${id}` / `${prefix}-panel-${id}`. */
@@ -36,6 +40,10 @@ export function panelId(prefix: string, id: string): string {
           (keydown)="onKeydown($event, i)"
         >
           {{ tab.label }}
+          @if (tab.count) {
+            <span class="count" aria-hidden="true">{{ tab.count }}</span>
+            <span class="visually-hidden">, {{ tab.count }} {{ tab.countLabel }}</span>
+          }
         </button>
       }
     </div>
@@ -52,6 +60,11 @@ export function panelId(prefix: string, id: string): string {
       @include tab-button;
       flex: 1 0 auto;
       padding-inline: $space-3;
+    }
+    .count {
+      margin-left: $space-1;
+      color: $color-text-muted;
+      font-size: $font-size-small;
     }
   `,
 })

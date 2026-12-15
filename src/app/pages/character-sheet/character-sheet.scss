@@ -78,11 +78,6 @@
   }
 }
 
-.book {
-  @include bevel-border;
-  @include panel-surface;
-  padding: $space-3;
-}
 .book-panel {
   margin-top: $space-3;
   &:focus-visible {

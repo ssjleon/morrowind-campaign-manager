@@ -119,16 +119,12 @@
 
 <ng-template #combat>
   <app-resources-panel />
-  <app-powers-panel />
-  <app-attacks-panel />
-  <app-exertions-panel />
-  <app-effects-panel />
-  <app-afflictions-panel />
+  <app-actions-block />
 </ng-template>
 
 <ng-template #book>
-  <section class="book" aria-label="Spells, inventory, features and notes">
-    <app-tab-list prefix="book" label="Sheet tabs" [tabs]="bookTabs" [(selected)]="bookTab" />
+  <app-panel heading="Menu" collapseKey="menu">
+    <app-tab-list prefix="book" label="Menu" [tabs]="bookTabs" [(selected)]="bookTab" />
     <div
       class="book-panel"
       role="tabpanel"
@@ -138,31 +134,21 @@
     >
       @switch (bookTab()) {
         @case ('spells') {
-          <app-panel heading="Spells" collapseKey="spells" [plain]="true">
-            <app-spells-tab />
-          </app-panel>
+          <app-spells-tab />
         }
         @case ('inventory') {
-          <app-panel heading="Inventory" collapseKey="inventory" [plain]="true">
-            <app-inventory-tab />
-          </app-panel>
+          <app-inventory-tab />
         }
         @case ('armory') {
-          <app-panel heading="Armory" collapseKey="armory" [plain]="true">
-            <app-armory-tab />
-          </app-panel>
+          <app-armory-tab />
         }
         @case ('features') {
-          <app-panel heading="Features" collapseKey="features" [plain]="true">
-            <app-features-tab />
-          </app-panel>
+          <app-features-tab />
         }
         @case ('notes') {
-          <app-panel heading="Notes" collapseKey="notes" [plain]="true">
-            <app-notes-tab />
-          </app-panel>
+          <app-notes-tab />
         }
       }
     </div>
-  </section>
+  </app-panel>
 </ng-template>

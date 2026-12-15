@@ -1,7 +1,6 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { AddedDefense, ConditionId } from '../../../models';
 import { DAMAGE_TYPES, DamageType, damageTypeLabel, DefenseKind } from '../../../rules/defenses';
-import { Panel } from '../../../shared/panel/panel';
 import {
   ActionResult,
   addCondition,
@@ -55,100 +54,97 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-afflictions-panel',
-  imports: [Panel],
   template: `
-    <app-panel heading="Effects & Afflictions" collapseKey="afflictions">
-      @if (badges().length) {
-        <ul class="badges">
-          @for (b of badges(); track b.key) {
-            <li class="badge" [class.auto]="!b.remove">
-              <button
-                type="button"
-                class="name"
-                [title]="b.text"
-                [attr.aria-expanded]="open() === b.key"
-                [attr.aria-controls]="id + '-text'"
-                (click)="toggle(b.key)"
-              >
-                {{ b.name }}
-                @if (b.label) {
-                  <span class="source">{{ b.label }}</span>
-                }
-              </button>
-              @if (b.remove) {
-                <button type="button" class="remove" (click)="remove(b)">
-                  <span aria-hidden="true">×</span>
-                  <span class="visually-hidden">Remove {{ b.name }} {{ b.label }}</span>
-                </button>
+    @if (badges().length) {
+      <ul class="badges">
+        @for (b of badges(); track b.key) {
+          <li class="badge" [class.auto]="!b.remove">
+            <button
+              type="button"
+              class="name"
+              [title]="b.text"
+              [attr.aria-expanded]="open() === b.key"
+              [attr.aria-controls]="id + '-text'"
+              (click)="toggle(b.key)"
+            >
+              {{ b.name }}
+              @if (b.label) {
+                <span class="source">{{ b.label }}</span>
               }
-            </li>
-          }
-        </ul>
-      } @else {
-        <p class="empty">No effects or afflictions.</p>
-      }
-      <div [id]="id + '-text'">
-        @if (opened(); as b) {
-          <p class="text">
-            <strong>{{ b.name }}:</strong> {{ b.text }}
-          </p>
+            </button>
+            @if (b.remove) {
+              <button type="button" class="remove" (click)="remove(b)">
+                <span aria-hidden="true">×</span>
+                <span class="visually-hidden">Remove {{ b.name }} {{ b.label }}</span>
+              </button>
+            }
+          </li>
         }
-      </div>
-      <form class="add" (submit)="$event.preventDefault(); add()">
-        <label>
-          <span>Effect</span>
-          <select [value]="picked()" (change)="picked.set($any($event.target).value)">
-            <option value="">Pick an effect</option>
-            <optgroup label="Conditions">
-              @for (r of conditions(); track r.id) {
-                <option [value]="'condition:' + r.id">{{ r.name }}</option>
+      </ul>
+    } @else {
+      <p class="empty">No effects or afflictions.</p>
+    }
+    <div [id]="id + '-text'">
+      @if (opened(); as b) {
+        <p class="text">
+          <strong>{{ b.name }}:</strong> {{ b.text }}
+        </p>
+      }
+    </div>
+    <form class="add" (submit)="$event.preventDefault(); add()">
+      <label>
+        <span>Effect</span>
+        <select [value]="picked()" (change)="picked.set($any($event.target).value)">
+          <option value="">Pick an effect</option>
+          <optgroup label="Conditions">
+            @for (r of conditions(); track r.id) {
+              <option [value]="'condition:' + r.id">{{ r.name }}</option>
+            }
+          </optgroup>
+          @for (g of groups; track g.kind) {
+            <optgroup [label]="g.label">
+              @for (t of types; track t) {
+                <option [value]="g.kind + ':' + t">{{ g.label }} {{ typeLabel(t) }}</option>
               }
             </optgroup>
-            @for (g of groups; track g.kind) {
-              <optgroup [label]="g.label">
-                @for (t of types; track t) {
-                  <option [value]="g.kind + ':' + t">{{ g.label }} {{ typeLabel(t) }}</option>
-                }
-              </optgroup>
-            }
-          </select>
-        </label>
-        <label>
-          <span>Source (optional)</span>
+          }
+        </select>
+      </label>
+      <label>
+        <span>Source (optional)</span>
+        <input
+          type="text"
+          placeholder="Weakness to Fire spell"
+          [maxLength]="sourceMax"
+          [value]="source()"
+          (input)="source.set($any($event.target).value)"
+        />
+      </label>
+      <label>
+        <span>Duration (optional)</span>
+        <input
+          type="text"
+          placeholder="10 rounds"
+          [maxLength]="durationMax"
+          [value]="duration()"
+          (input)="duration.set($any($event.target).value)"
+        />
+      </label>
+      @if (picked().startsWith('resistance:')) {
+        <label class="check">
           <input
-            type="text"
-            placeholder="Weakness to Fire spell"
-            [maxLength]="sourceMax"
-            [value]="source()"
-            (input)="source.set($any($event.target).value)"
+            type="checkbox"
+            [checked]="resistEffect()"
+            (change)="resistEffect.set($any($event.target).checked)"
           />
+          From a Resist spell or potion (immunity if already resistant)
         </label>
-        <label>
-          <span>Duration (optional)</span>
-          <input
-            type="text"
-            placeholder="10 rounds"
-            [maxLength]="durationMax"
-            [value]="duration()"
-            (input)="duration.set($any($event.target).value)"
-          />
-        </label>
-        @if (picked().startsWith('resistance:')) {
-          <label class="check">
-            <input
-              type="checkbox"
-              [checked]="resistEffect()"
-              (change)="resistEffect.set($any($event.target).checked)"
-            />
-            From a Resist spell or potion (immunity if already resistant)
-          </label>
-        }
-        <button type="submit" class="small" [disabled]="!picked()">Add</button>
-      </form>
-      @if (problem(); as p) {
-        <p class="field-error" role="alert">{{ p }}</p>
       }
-    </app-panel>
+      <button type="submit" class="small" [disabled]="!picked()">Add</button>
+    </form>
+    @if (problem(); as p) {
+      <p class="field-error" role="alert">{{ p }}</p>
+    }
   `,
   styles: `
     @use 'tokens' as *;

@@ -1,6 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
 import { formatParts } from '../../../rules/roll-parts';
-import { Panel } from '../../../shared/panel/panel';
 import { ExertionView } from '../logic/derive';
 import { spendExertion } from '../logic/feature-actions';
 import { D20Request, refusal, RollOutcome, SheetRoller } from '../roller';
@@ -14,41 +13,39 @@ import { RollButton } from './roll-button';
  */
 @Component({
   selector: 'app-exertions-panel',
-  imports: [Panel, RollButton],
+  imports: [RollButton],
   template: `
-    <app-panel heading="Exertions" collapseKey="exertions">
-      <ul class="list">
-        @for (e of view().exertions; track e.id) {
-          <li class="row">
-            <span class="name">{{ e.label }}</span>
-            <span class="note">{{ e.cost }} fatigue{{ hint[e.id] ? ' · ' + hint[e.id] : '' }}</span>
+    <ul class="list">
+      @for (e of view().exertions; track e.id) {
+        <li class="row">
+          <span class="name">{{ e.label }}</span>
+          <span class="note">{{ e.cost }} fatigue{{ hint[e.id] ? ' · ' + hint[e.id] : '' }}</span>
+          <app-roll-button
+            variant="action"
+            [text]="e.id === 'block' || e.id === 'shieldBash' ? 'Roll' : 'Use'"
+            [label]="e.label"
+            [blocked]="e.problem"
+            [run]="run(e)"
+          />
+        </li>
+      }
+      @if (view().heavyArmorFatigue; as heavy) {
+        <li class="row">
+          <span class="name">Heavy armor</span>
+          @if (heavy.cost) {
+            <span class="note">1 fatigue each round you move or attack</span>
             <app-roll-button
               variant="action"
-              [text]="e.id === 'block' || e.id === 'shieldBash' ? 'Roll' : 'Use'"
-              [label]="e.label"
-              [blocked]="e.problem"
-              [run]="run(e)"
+              text="Pay 1"
+              label="Heavy armor fatigue this round"
+              [run]="payHeavy"
             />
-          </li>
-        }
-        @if (view().heavyArmorFatigue; as heavy) {
-          <li class="row">
-            <span class="name">Heavy armor</span>
-            @if (heavy.cost) {
-              <span class="note">1 fatigue each round you move or attack</span>
-              <app-roll-button
-                variant="action"
-                text="Pay 1"
-                label="Heavy armor fatigue this round"
-                [run]="payHeavy"
-              />
-            } @else {
-              <span class="note">No fatigue ({{ heavy.source }})</span>
-            }
-          </li>
-        }
-      </ul>
-    </app-panel>
+          } @else {
+            <span class="note">No fatigue ({{ heavy.source }})</span>
+          }
+        </li>
+      }
+    </ul>
   `,
   styles: `
     @use 'tokens' as *;
