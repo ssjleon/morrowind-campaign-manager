@@ -10,7 +10,9 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
+import { CampaignMembership } from './campaign-membership';
 import { CanLeave } from '../../core/unsaved-changes.guard';
 import { POOLS } from '../../rules/resources';
 import { resourceIcon } from '../../shared/art/art';
@@ -101,6 +103,7 @@ const PHONE_TABS: TabDef[] = [
   ],
   providers: [
     SheetStore,
+    CampaignMembership,
     SheetRoller,
     SheetUi,
     InventoryActions,
@@ -114,12 +117,20 @@ const PHONE_TABS: TabDef[] = [
 })
 export class CharacterSheetPage implements CanLeave {
   protected readonly store = inject(SheetStore);
+  protected readonly membership = inject(CampaignMembership);
+  private readonly ui = inject(SheetUi);
+  private readonly location = inject(Location);
   private readonly confirm = inject(ConfirmService);
   /** Loading counts as pending work, so whenStable() (tests) waits for it. */
   private readonly pendingTasks = inject(PendingTasks);
 
   /** From the route's :id, via withComponentInputBinding() in app.config.ts. */
   readonly id = input.required<string>();
+  /**
+   * ?join=<code>: open the campaign dialog with this code once the sheet is ready (an
+   * invite followed by creating the character, when the automatic request was refused).
+   */
+  readonly join = input<string>();
 
   protected readonly layout = signal<SheetLayout>('desktop');
   protected readonly bookTabs = BOOK_TABS;
@@ -145,6 +156,17 @@ export class CharacterSheetPage implements CanLeave {
       untracked(() => void this.pendingTasks.run(() => this.store.load(id)));
     });
     effect(() => storeTab(tabMemoryKey(this.id(), 'menu'), this.bookTab()));
+    let joinOpened = false;
+    effect(() => {
+      const code = this.join();
+      if (!code || joinOpened || this.store.status() !== 'ready') return;
+      joinOpened = true;
+      untracked(() => {
+        // Drop ?join from the address, so a reload doesn't open it again.
+        this.location.replaceState(`/characters/${this.id()}`);
+        this.ui.openCampaign(code);
+      });
+    });
     this.watchLayout();
   }
 

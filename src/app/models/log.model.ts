@@ -1,8 +1,9 @@
 /**
  * Journal entries: every roll and every change made on a character sheet.
  *
- * Solo (no campaign): characters/{characterId}/log/{entryId}, only the owner's entries.
- * In a campaign (later): campaigns/{campaignId}/log/{entryId}, every player's entries.
+ * Each character's journal: characters/{characterId}/log/{entryId}, only the owner's
+ * entries, also while the character is in a campaign. The shared campaign journal
+ * (campaigns/{campaignId}/log) comes in a later part (CLAUDE.md, TODO campaign rules).
  *
  * Entries are append-only: nobody edits or deletes them (except when the whole character
  * is deleted, see DeletingCharacter).
@@ -23,7 +24,9 @@ export type LogKind =
   | 'condition'
   | 'initiative'
   /** Level changes ("Manami reached level 8 (...)"). */
-  | 'level';
+  | 'level'
+  /** Joining, leaving and being removed from campaigns ("Manami joined The Red Year"). */
+  | 'campaign';
 
 /** One labelled number in a roll's breakdown, e.g. { label: 'Str', value: 3 }. */
 export interface RollPart {
@@ -60,11 +63,13 @@ export interface ChannelOwner {
   campaignId: string | null;
 }
 
-/** Where a character's log lives: its campaign's log, or its own solo log. */
+/**
+ * Where a character's log lives: its own journal. Campaigns, part 1, keep it there while the
+ * character is in a campaign too: campaigns/{id}/log has no rules yet. When the shared
+ * campaign journal is built, this is the one place to switch (`campaignId` is passed in).
+ */
 export function logCollectionPath(character: ChannelOwner): [string, ...string[]] {
-  return character.campaignId
-    ? ['campaigns', character.campaignId, 'log']
-    : ['characters', character.id, 'log'];
+  return ['characters', character.id, 'log'];
 }
 
 /** The longest text and detail the Firestore rules accept. */

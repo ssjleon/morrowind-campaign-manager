@@ -17,7 +17,9 @@ rules_version = '2';
 //   - status: 'draft' | 'active' | 'deleting' (required; draft -> active -> deleting only,
 //     never back; 'deleting' is set alone, just before the app deletes the character)
 //   - ownerId: string (required, = creator's uid, immutable)
-//   - campaignId: null (required; joining campaigns will change this rule)
+//   - campaignId: null, or (active) the campaign it plays in (required). Only the campaign's
+//     DM sets it (accepting a join request) or clears it (removing the character); the
+//     owner may only clear it (leaving). Drafts and new characters always have null.
 //   - name: string (required, 0-60 chars; 1-60 when active)
 //   - raceId, classId, birthsignId: string <= 40 (null allowed in drafts)
 //   - sex: 'male' | 'female' (null allowed in drafts)
@@ -103,6 +105,36 @@ rules_version = '2';
 //   character is active; nobody updates them; they are deleted only while the character
 //   is 'deleting'.
 //
+// Collection: campaigns, document id = auto id (campaign.model.ts Campaign)
+//   { dmId (creator's uid, immutable), dmName: string <= 60, name: 1-60, description: <= 1000,
+//     startingLevel: int 1-20, maxPlayers: int 1-12, tableRules: <= 5000,
+//     joinCode: 6 of ABCDEFGHJKMNPQRSTUVWXYZ23456789, members: map player uid ->
+//     { characterId, playerName } (one character per player, size <= maxPlayers),
+//     status: 'active' | 'deleting', createdAt, updatedAt }
+//   Read by the DM and by members (their uid is a key of members). Written by the DM;
+//   a member may only take their own key out (leaving). Deleted by the DM once 'deleting'
+//   with no members left (the app releases every character first).
+//
+// Collection: joinCodes, document id = the code (JoinPreview): the campaign as a player sees
+//   it before joining { campaignId, dmId, dmName, name, description, startingLevel,
+//   maxPlayers, playerCount, tableRules }. Any verified user who knows the code may get it
+//   (never list). Every write must match the campaign after the write, and while a campaign
+//   is active every campaign write must leave its code document matching: the preview never
+//   goes stale. "New code" deletes the old document in the same batch.
+//
+// Collection: joinRequests, document id = the character id (JoinRequest): one per character.
+//   { characterId, ownerId, campaignId, dmId, campaignName, code, playerName,
+//     character: { name, raceId, sex, classId, level }, status, createdAt, updatedAt }
+//   The owner creates it 'pending' (character active, not in a campaign, the summary equal to
+//   the character; the campaign active, the current code, not full, not the owner's own, no
+//   character of the owner in it yet). The DM answers: 'accepted' (with the character's
+//   campaignId in the same batch), 'declined' or 'closed'; and writes 'removed' / 'closed'
+//   notices when a character leaves the campaign by the DM's hand. Only the owner deletes it
+//   (cancelling, or after the app has written the answer to the character's journal).
+//
+// The DM of a campaign reads the characters in it (members[ownerId].characterId == id);
+// their inventories and journals will follow with the read-only party sheets (part 2).
+//
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
 // (e.g. that a race id exists, or an item's price); the app does that.
@@ -156,6 +188,22 @@ service cloud.firestore {
 
     function isIntBetween(value, min, max) {
       return value is int && value >= min && value <= max;
+    }
+
+    function campaignPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId);
+    }
+
+    function characterPath(characterId) {
+      return /databases/$(database)/documents/characters/$(characterId);
+    }
+
+    function joinCodePath(code) {
+      return /databases/$(database)/documents/joinCodes/$(code);
+    }
+
+    function joinRequestPath(characterId) {
+      return /databases/$(database)/documents/joinRequests/$(characterId);
     }
 
     // ---------------------------------------------------------------
@@ -444,7 +492,7 @@ service cloud.firestore {
                               'powerUses', 'notes', 'knownSpells', 'knownSpellIds',
                               'learnedIngredientEffects', 'weaponPoisons', 'activeFeatures',
                               'tempHealth', 'addedDefenses', 'deathSaves', 'updatedAt',
-                              'level', 'levelHistory', 'rememberedLevels',
+                              'level', 'levelHistory', 'rememberedLevels', 'campaignId',
                               'subclassId', 'bardTales', 'attributeScoreImprovements',
                               'healthRolls'])
         && !('knownSpellIds' in after)
@@ -478,7 +526,57 @@ service cloud.firestore {
             || (after.activeFeatures is map && after.activeFeatures.size() <= 20))
         && (!('tempHealth' in changed)
             || (after.tempHealth is int && after.tempHealth >= 0 && after.tempHealth <= 1000))
-        && (!('deathSaves' in changed) || isValidDeathSaves(after.deathSaves));
+        && (!('deathSaves' in changed) || isValidDeathSaves(after.deathSaves))
+        // Leaving a campaign: only to null, and out of its members in the same batch.
+        && (!('campaignId' in changed) || isLeavingCampaign(before, after));
+    }
+
+    // The owner clears campaignId: the campaign's members no longer hold them after the
+    // write (they left in the same batch, the DM removed them, or the campaign is gone).
+    function isLeavingCampaign(before, after) {
+      return after.campaignId == null
+        && before.campaignId is string
+        && (!existsAfter(campaignPath(before.campaignId))
+            || !(before.ownerId in getAfter(campaignPath(before.campaignId)).data.members));
+    }
+
+    // The campaign's DM changes only campaignId of an active character: putting it in their
+    // campaign when accepting its pending request (the request marked accepted and the player
+    // added to members in the same batch), or taking it out (the player out of members).
+    function isDmMembershipChange(characterId, before, after) {
+      return before.status == 'active' && after.status == 'active'
+        && after.diff(before).affectedKeys().hasOnly(['campaignId', 'updatedAt'])
+        && after.updatedAt == request.time
+        && ((before.campaignId == null && after.campaignId is string
+              && isDmAccepting(characterId, before, after.campaignId))
+            || (before.campaignId is string && after.campaignId == null
+              && isDmReleasing(before)));
+    }
+
+    function isDmAccepting(characterId, before, campaignId) {
+      let pending = get(joinRequestPath(characterId)).data;
+      let campaign = getAfter(campaignPath(campaignId)).data;
+      return pending.status == 'pending'
+        && pending.campaignId == campaignId
+        && pending.ownerId == before.ownerId
+        && getAfter(joinRequestPath(characterId)).data.status == 'accepted'
+        && campaign.dmId == request.auth.uid
+        && campaign.status == 'active'
+        && campaign.members.get(before.ownerId, {}).get('characterId', '') == characterId;
+    }
+
+    function isDmReleasing(before) {
+      return get(campaignPath(before.campaignId)).data.dmId == request.auth.uid
+        && !(before.ownerId in getAfter(campaignPath(before.campaignId)).data.members);
+    }
+
+    // The signed-in user runs the campaign this character is in (party summaries now, the
+    // read-only sheet in part 2).
+    function isPartyDm(characterId, data) {
+      return data.get('campaignId', null) is string
+        && get(campaignPath(data.campaignId)).data.dmId == request.auth.uid
+        && get(campaignPath(data.campaignId)).data.members
+             .get(data.ownerId, {}).get('characterId', '') == characterId;
     }
 
     // Every allowed change of a character, by status (checked first, so the wrong branch
@@ -509,7 +607,8 @@ service cloud.firestore {
         && data.characterId == characterId
         && isShortString(data.characterName, 60)
         && data.kind in ['roll', 'damage', 'restore', 'cast', 'fortify', 'rest', 'power',
-                         'gold', 'item', 'spell', 'condition', 'initiative', 'level']
+                         'gold', 'item', 'spell', 'condition', 'initiative', 'level',
+                         'campaign']
         && isShortString(data.text, 300) && data.text.size() >= 1
         && (data.detail == null || isShortString(data.detail, 500))
         && (data.flag == null || data.flag in ['critical', 'autoMiss'])
@@ -627,18 +726,23 @@ service cloud.firestore {
     }
 
     match /characters/{characterId} {
-      // get, and the dashboard's list query (where ownerId == uid).
-      allow read: if isVerified() && resource.data.ownerId == request.auth.uid;
+      // get, and the dashboard's list query (where ownerId == uid); the DM of the campaign
+      // the character is in.
+      allow read: if isVerified()
+        && (resource.data.ownerId == request.auth.uid || isPartyDm(characterId, resource.data));
 
       // A character always starts as a draft owned by its creator.
       allow create: if isVerified()
         && request.resource.data.ownerId == request.auth.uid
         && isValidDraft(request.resource.data);
 
+      // The owner (checked first: the DM branch costs the owner's writes nothing), or the
+      // campaign's DM putting the character in or out of their campaign.
       allow update: if isVerified()
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.ownerId == resource.data.ownerId
-        && isValidCharacterUpdate(resource.data, request.resource.data);
+        && ((resource.data.ownerId == request.auth.uid
+              && request.resource.data.ownerId == resource.data.ownerId
+              && isValidCharacterUpdate(resource.data, request.resource.data))
+            || isDmMembershipChange(characterId, resource.data, request.resource.data));
 
       allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
 
@@ -676,6 +780,215 @@ service cloud.firestore {
           && characterData(characterId).ownerId == request.auth.uid
           && characterData(characterId).status == 'deleting';
       }
+    }
+
+    // ---------------------------------------------------------------
+    // Campaigns (see the data model above).
+    // ---------------------------------------------------------------
+
+    function isJoinCode(code) {
+      return code is string && code.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ2-9]{6}$');
+    }
+
+    function isValidSettings(d) {
+      return isShortString(d.name, 60) && d.name.size() >= 1
+        && isShortString(d.description, 1000)
+        && isIntBetween(d.startingLevel, 1, 20)
+        && isIntBetween(d.maxPlayers, 1, 12)
+        && isShortString(d.tableRules, 5000);
+    }
+
+    // The preview p shows campaign c as it is.
+    function isPreviewOf(c, p) {
+      return p.name == c.name && p.description == c.description
+        && p.startingLevel == c.startingLevel && p.maxPlayers == c.maxPlayers
+        && p.tableRules == c.tableRules && p.dmId == c.dmId && p.dmName == c.dmName
+        && p.playerCount == c.members.size();
+    }
+
+    // After this write, the campaign's code document still matches it.
+    function isCodeInSync(campaignId, after) {
+      let preview = getAfter(joinCodePath(after.joinCode)).data;
+      return preview.campaignId == campaignId && isPreviewOf(after, preview);
+    }
+
+    function isNewCampaign(campaignId, d) {
+      return d.keys().hasOnly(['createdAt', 'description', 'dmId', 'dmName', 'joinCode',
+                               'maxPlayers', 'members', 'name', 'startingLevel', 'status',
+                               'tableRules', 'updatedAt'])
+        && d.keys().size() == 12
+        && d.dmId == request.auth.uid
+        && isShortString(d.dmName, 60)
+        && d.status == 'active'
+        && d.members == {}
+        && isValidSettings(d)
+        && isJoinCode(d.joinCode)
+        && d.createdAt == request.time
+        && d.updatedAt == request.time
+        && isCodeInSync(campaignId, d);
+    }
+
+    // The DM: settings, members (accepting, removing), a new code (the old code document
+    // deleted in the same batch), and deleting (the code document goes, members only shrink).
+    function isDmCampaignUpdate(campaignId, before, after) {
+      let changed = after.diff(before).affectedKeys();
+      return before.dmId == request.auth.uid
+        && changed.hasOnly(['name', 'description', 'startingLevel', 'maxPlayers', 'tableRules',
+                            'joinCode', 'members', 'status', 'updatedAt'])
+        && after.updatedAt == request.time
+        && after.members is map
+        && after.members.size() <= after.maxPlayers
+        && ((before.status == 'active' && after.status == 'active'
+              && isValidSettings(after)
+              && (!('joinCode' in changed)
+                  || (isJoinCode(after.joinCode)
+                      && !existsAfter(joinCodePath(before.joinCode))))
+              && isCodeInSync(campaignId, after))
+            || (after.status == 'deleting'
+              && changed.hasOnly(['members', 'status', 'updatedAt'])
+              && before.members.keys().hasAll(after.members.keys())
+              && (before.status == 'deleting' || !existsAfter(joinCodePath(before.joinCode)))));
+    }
+
+    // A member leaves: only their own key goes.
+    function isMemberLeaving(campaignId, before, after) {
+      return request.auth.uid in before.members
+        && after.diff(before).affectedKeys().hasOnly(['members', 'updatedAt'])
+        && after.updatedAt == request.time
+        && after.members.diff(before.members).affectedKeys() == [request.auth.uid].toSet()
+        && !(request.auth.uid in after.members)
+        && (before.status != 'active' || isCodeInSync(campaignId, after));
+    }
+
+    match /campaigns/{campaignId} {
+      // A missing campaign reads as missing (a deleted campaign, an old link).
+      allow get: if isVerified()
+        && (resource == null
+            || resource.data.dmId == request.auth.uid
+            || request.auth.uid in resource.data.members);
+      // The dashboard's "Campaigns I run" (where dmId == uid).
+      allow list: if isVerified() && resource.data.dmId == request.auth.uid;
+
+      allow create: if isVerified() && isNewCampaign(campaignId, request.resource.data);
+
+      allow update: if isVerified()
+        && request.resource.data.dmId == resource.data.dmId
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (isDmCampaignUpdate(campaignId, resource.data, request.resource.data)
+            || isMemberLeaving(campaignId, resource.data, request.resource.data));
+
+      allow delete: if isVerified()
+        && resource.data.dmId == request.auth.uid
+        && resource.data.status == 'deleting'
+        && resource.data.members.size() == 0;
+    }
+
+    // The preview, created and deleted by the DM; any verified user may update it only to
+    // what the campaign is (a member who leaves updates playerCount).
+    function isValidPreview(code, d) {
+      let campaign = getAfter(campaignPath(d.campaignId)).data;
+      return d.keys().hasOnly(['campaignId', 'description', 'dmId', 'dmName', 'maxPlayers',
+                               'name', 'playerCount', 'startingLevel', 'tableRules'])
+        && d.keys().size() == 9
+        && campaign.joinCode == code
+        && campaign.status == 'active'
+        && isPreviewOf(campaign, d);
+    }
+
+    match /joinCodes/{code} {
+      // Knowing the code is what allows it; codes can't be listed.
+      allow get: if isVerified();
+
+      allow create: if isVerified()
+        && request.resource.data.dmId == request.auth.uid
+        && isValidPreview(code, request.resource.data);
+
+      allow update: if isVerified()
+        && request.resource.data.campaignId == resource.data.campaignId
+        && isValidPreview(code, request.resource.data);
+
+      allow delete: if isVerified() && resource.data.dmId == request.auth.uid;
+    }
+
+    function isRequestShape(characterId, d) {
+      return d.keys().hasOnly(['campaignId', 'campaignName', 'character', 'characterId', 'code',
+                               'createdAt', 'dmId', 'ownerId', 'playerName', 'status',
+                               'updatedAt'])
+        && d.keys().size() == 11
+        && d.characterId == characterId
+        && isId(d.campaignId)
+        && isShortString(d.campaignName, 60)
+        && isJoinCode(d.code)
+        && isShortString(d.playerName, 60)
+        && d.character is map
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    // A player asks to join with their character (see the data model above).
+    function isNewJoinRequest(characterId, d) {
+      let character = get(characterPath(characterId)).data;
+      let campaign = get(campaignPath(d.campaignId)).data;
+      return isRequestShape(characterId, d)
+        && d.status == 'pending'
+        && d.ownerId == request.auth.uid
+        && character.ownerId == request.auth.uid
+        && character.status == 'active'
+        && character.campaignId == null
+        && d.character == { 'name': character.name, 'raceId': character.raceId,
+                            'sex': character.sex, 'classId': character.classId,
+                            'level': character.level }
+        && campaign.status == 'active'
+        && campaign.joinCode == d.code
+        && campaign.dmId == d.dmId
+        && campaign.dmId != request.auth.uid
+        && campaign.name == d.campaignName
+        && campaign.members.size() < campaign.maxPlayers
+        && !(request.auth.uid in campaign.members);
+    }
+
+    // The DM answers a pending request; accepted only with the character put in the campaign.
+    function isDmAnswer(characterId, before, after) {
+      return before.dmId == request.auth.uid
+        && before.status == 'pending'
+        && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && after.updatedAt == request.time
+        && (after.status in ['declined', 'closed']
+            || (after.status == 'accepted'
+                && getAfter(characterPath(characterId)).data.campaignId == before.campaignId));
+    }
+
+    // The DM tells the player their character left the campaign by the DM's hand.
+    function isDmNotice(characterId, d) {
+      let character = get(characterPath(characterId)).data;
+      return isRequestShape(characterId, d)
+        && d.status in ['removed', 'closed']
+        && d.dmId == request.auth.uid
+        && get(campaignPath(d.campaignId)).data.dmId == request.auth.uid
+        && d.ownerId == character.ownerId
+        && character.campaignId == d.campaignId
+        && getAfter(characterPath(characterId)).data.campaignId == null;
+    }
+
+    match /joinRequests/{characterId} {
+      // A missing request reads as missing (the sheet watches its character's request).
+      allow get: if isVerified()
+        && (resource == null
+            || resource.data.ownerId == request.auth.uid
+            || resource.data.dmId == request.auth.uid);
+      // The DM's pending requests (where dmId == uid and campaignId == ...).
+      allow list: if isVerified() && resource.data.dmId == request.auth.uid;
+
+      allow create: if isVerified()
+        && (isNewJoinRequest(characterId, request.resource.data)
+            || isDmNotice(characterId, request.resource.data));
+
+      allow update: if isVerified()
+        && (isDmAnswer(characterId, resource.data, request.resource.data)
+            || isDmNotice(characterId, request.resource.data));
+
+      // The owner: cancelling, or the answer seen and written to the journal.
+      allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
     }
   }
 }

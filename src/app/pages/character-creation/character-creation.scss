@@ -170,3 +170,14 @@ li.locked .step {
   justify-content: space-between;
   gap: $space-2;
 }
+
+.join-note {
+  margin: 0 0 $space-4;
+  padding: $space-2 $space-3;
+  border-left: 3px solid $color-brass;
+  color: $color-text-muted;
+
+  strong {
+    color: $color-heading;
+  }
+}

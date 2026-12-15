@@ -27,6 +27,7 @@ import {
 } from './fixtures';
 import { testData } from '../src/app/pages/character-creation/logic/testing';
 import { fillDrafts } from './level-drafts';
+import { createCampaign, join } from './campaign-fixtures';
 
 vi.mock('../src/app/core/firebase', async () => (await import('./emulator')).emulatorFirebase);
 
@@ -174,6 +175,26 @@ describe('levelling up', () => {
     for (const old of ['subclassId', 'bardTales', 'attributeScoreImprovements', 'healthRolls']) {
       expect(old in saved).toBe(false);
     }
+  });
+});
+
+// A character in a campaign: the character rules gained the DM branch and the owner's
+// leave check; the worst case level writes must still fit the 1000-expression limit.
+describe('levelling while in a campaign', () => {
+  it.each(CLASSES)('%s: 1 -> 20 in one go and back to 1', async (_, choices) => {
+    const campaign = await createCampaign('ABC234', { maxPlayers: 12 });
+    signInAs(ALICE);
+    const character = await createActiveCharacter(backend, choices);
+    await join(character, campaign.id);
+    signInAs(ALICE);
+    const member = await readCharacter(backend, character.id);
+    expect(member.campaignId).toBe(campaign.id);
+    const top = await levelUp(member, 20);
+    expect(top.level).toBe(20);
+    const bottom = await levelDown(top, 1);
+    expect(bottom.level).toBe(1);
+    expect(Object.keys(bottom.rememberedLevels)).toHaveLength(19);
+    expect(bottom.campaignId).toBe(campaign.id);
   });
 });
 

@@ -1,3 +1,5 @@
+import { FakeCampaignBackend, testCampaign } from '../../campaigns/testing';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { Location } from '@angular/common';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -17,8 +19,12 @@ describe('CharacterCreationPage', () => {
   let el: HTMLElement;
   let backend: Record<string, ReturnType<typeof vi.fn>>;
   let confirm: { ask: ReturnType<typeof vi.fn> };
+  let campaigns: FakeCampaignBackend;
 
   beforeEach(async () => {
+    campaigns = new FakeCampaignBackend();
+    campaigns.add(testCampaign({ name: 'The Red Year' }));
+    localStorage.clear();
     backend = {
       newId: vi.fn(async () => 'new-id'),
       saveDraft: vi.fn(async () => {}),
@@ -42,6 +48,7 @@ describe('CharacterCreationPage', () => {
         { provide: ConfirmService, useValue: confirm },
         { provide: RulesDataService, useValue: { load: (f: string) => of(files[f]) } },
         { provide: DICE_RANDOM, useValue: () => 0.99 },
+        { provide: CampaignBackend, useValue: campaigns.asBackend() },
       ],
     });
     fixture = TestBed.createComponent(CharacterCreationPage);
@@ -97,6 +104,26 @@ describe('CharacterCreationPage', () => {
       expect.objectContaining({ raceId: 'nord', sex: 'female', currentStep: 'class' }),
     );
     expect(replaceState).toHaveBeenCalledWith('/characters/new-id/create');
+  });
+
+  it('an invite: notes the campaign, keeps the code through the first Next', async () => {
+    fixture = TestBed.createComponent(CharacterCreationPage);
+    fixture.componentRef.setInput('join', 'abc234');
+    el = fixture.nativeElement;
+    await fixture.whenStable();
+    expect(el.querySelector('.join-note')?.textContent).toContain('The Red Year');
+    expect(el.querySelector('.join-note')?.textContent).toContain('ABC 234');
+    const replaceState = vi.spyOn(TestBed.inject(Location), 'replaceState');
+    await pick('race', 'nord');
+    await pick('sex', 'female');
+    button('Next').click();
+    await fixture.whenStable();
+    expect(replaceState).toHaveBeenCalledWith('/characters/new-id/create', 'join=ABC234');
+    expect(localStorage.getItem('join-after-create:new-id')).toBe('ABC234');
+    button("Don't ask to join").click();
+    await fixture.whenStable();
+    expect(el.querySelector('.join-note')).toBeNull();
+    expect(localStorage.getItem('join-after-create:new-id')).toBeNull();
   });
 
   it('shows both portraits of the race, whichever sex is chosen', async () => {

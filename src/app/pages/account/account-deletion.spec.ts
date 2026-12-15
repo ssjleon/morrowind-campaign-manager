@@ -5,6 +5,7 @@ import { AuthBackend } from '../../core/auth-backend';
 import { AuthService } from '../../core/auth.service';
 import { NoticeService } from '../../core/notice.service';
 import { AppUser } from '../../models';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
 import {
   ACCOUNT_DELETED_NOTICE,
@@ -22,6 +23,7 @@ describe('AccountDeletion', () => {
   let user: ReturnType<typeof signal<AppUser | null>>;
   let authBackend: Record<string, ReturnType<typeof vi.fn>>;
   let characters: Record<string, ReturnType<typeof vi.fn>>;
+  let campaigns: Record<string, ReturnType<typeof vi.fn>>;
   let clearUser: ReturnType<typeof vi.fn>;
   let navigate: ReturnType<typeof vi.fn>;
   let deletion: AccountDeletion;
@@ -57,12 +59,17 @@ describe('AccountDeletion', () => {
       ),
       deleteCharacter: vi.fn(record('deleteCharacter')),
     };
+    campaigns = {
+      listMine: vi.fn(record('listCampaigns', [{ id: 'camp-1' }])),
+      deleteCampaign: vi.fn(record('deleteCampaign')),
+    };
     TestBed.configureTestingModule({
       providers: [
         AccountDeletion,
         { provide: AuthService, useValue: { user, clearUser } },
         { provide: AuthBackend, useValue: authBackend },
         { provide: CharacterBackend, useValue: characters },
+        { provide: CampaignBackend, useValue: campaigns },
         { provide: Router, useValue: { navigateByUrl: navigate } },
         { provide: DELETION_NOW, useValue: () => NOW },
       ],
@@ -70,12 +77,14 @@ describe('AccountDeletion', () => {
     deletion = TestBed.inject(AccountDeletion);
   });
 
-  it('deletes the characters (with inventory and log), then the profile, then the account', async () => {
+  it('deletes the characters (with inventory and log), the campaigns run, then the profile, then the account', async () => {
     await deletion.deleteAccount();
     expect(calls).toEqual([
       'listMine(alice)',
       'deleteCharacter(c1)',
       'deleteCharacter(c2)',
+      'listCampaigns(alice)',
+      'deleteCampaign(camp-1)',
       'deleteProfile(alice)',
       'deleteUser',
     ]);
@@ -110,6 +119,7 @@ describe('AccountDeletion', () => {
 
     calls = [];
     characters['listMine'].mockResolvedValueOnce([]); // already deleted the first time
+    campaigns['listMine'].mockResolvedValueOnce([]);
     await deletion.signInAgainAndDelete('s3cret');
     expect(authBackend['reauthenticateWithPassword']).toHaveBeenCalledWith('s3cret');
     expect(calls).toEqual(['reauthPassword(s3cret)', 'deleteProfile(alice)', 'deleteUser']);

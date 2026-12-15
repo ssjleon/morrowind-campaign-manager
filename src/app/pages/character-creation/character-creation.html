@@ -52,6 +52,19 @@
       </p>
     </div>
 
+    @if (joinCode(); as code) {
+      <p class="join-note">
+        When you finish, this character asks to join
+        @if (joinPreview.value(); as preview) {
+          <strong>{{ preview.name }}</strong>
+        } @else {
+          the campaign
+        }
+        (code {{ spacedJoinCode(code) }}).
+        <button type="button" class="link-button" (click)="dropJoin()">Don't ask to join</button>
+      </p>
+    }
+
     <nav aria-label="Character creation steps">
       <ol class="steps">
         @for (step of steps; track step; let i = $index) {

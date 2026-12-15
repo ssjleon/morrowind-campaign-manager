@@ -61,7 +61,8 @@ label {
 
 // Text-like fields. Checkboxes and radios keep their native size (styled with accent-color).
 input:not([type='checkbox'], [type='radio']),
-select {
+select,
+textarea {
   @include bevel-border($sunken: true);
   width: 100%;
   min-height: $touch-target;

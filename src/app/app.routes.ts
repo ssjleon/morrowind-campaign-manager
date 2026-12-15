@@ -1,11 +1,12 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestGuard, verifiedGuard } from './core/auth.guard';
+import { dmGuard } from './core/dm.guard';
 import { unsavedChangesGuard } from './core/unsaved-changes.guard';
 
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 
 // Background screenshots are opt-in per route. Only overview pages (home, account pages,
-// dashboard, placeholders) turn them on; the character sheet and every DM / campaign
+// dashboard, character creation, joining a campaign) turn them on; the character sheet and every DM / campaign
 // management page stay plain. A route without this data is plain.
 const background = { background: true };
 
@@ -76,16 +77,29 @@ export const routes: Routes = [
     title: `Spellbook · ${APP_NAME}`,
     loadComponent: () => import('./pages/spellbook/spellbook').then((m) => m.SpellbookPage),
   },
-  // Placeholders until these features are built. They need a verified email.
-  ...[
-    { path: 'campaigns/new', heading: 'Run a campaign' },
-    { path: 'campaigns/join', heading: 'Join a campaign' },
-  ].map(({ path, heading }) => ({
-    path,
-    title: `${heading} · ${APP_NAME}`,
+  // Campaigns. Management pages stay plain (no background). /campaigns/:id is the DM's
+  // page: dmGuard lets only the campaign's DM in.
+  {
+    path: 'campaigns/new',
+    title: `Create a campaign · ${APP_NAME}`,
     canActivate: [authGuard, verifiedGuard],
-    data: { ...background, heading },
-    loadComponent: () => import('./pages/coming-soon/coming-soon').then((m) => m.ComingSoonPage),
+    loadComponent: () => import('./pages/campaign-new/campaign-new').then((m) => m.CampaignNewPage),
+  },
+  { path: 'campaigns/join', redirectTo: 'join' },
+  {
+    path: 'campaigns/:id',
+    title: `Campaign · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard, dmGuard],
+    loadComponent: () => import('./pages/campaign/campaign').then((m) => m.CampaignPage),
+  },
+  // Joining with a code, or an invite link (/join/<code>). Signed-out users sign in first
+  // (authGuard's returnUrl brings them back). An overview page: background on.
+  ...['join', 'join/:code'].map((path) => ({
+    path,
+    title: `Join a campaign · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    data: background,
+    loadComponent: () => import('./pages/join/join').then((m) => m.JoinPage),
   })),
   { path: '**', redirectTo: '' },
 ];

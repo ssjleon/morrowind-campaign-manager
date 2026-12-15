@@ -1,0 +1,95 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+
+.join {
+  display: grid;
+  gap: $space-6;
+  max-width: 44rem;
+  margin: 0 auto;
+}
+
+.code-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-2 $space-3;
+
+  .field {
+    flex: 1 1 12rem;
+    max-width: 16rem;
+  }
+
+  input {
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+}
+
+fieldset {
+  margin: 0 0 $space-4;
+  padding: 0;
+  border: none;
+}
+
+legend {
+  margin-bottom: $space-2;
+  color: $color-text-muted;
+}
+
+.choices {
+  display: grid;
+  gap: $space-2;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.choice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2 $space-3;
+  padding: $space-2 0;
+  border-bottom: 1px solid $color-brass-dark;
+
+  label {
+    flex: 1 1 12rem;
+    margin: 0;
+    color: $color-text;
+    cursor: pointer;
+  }
+
+  &.unavailable label {
+    cursor: default;
+  }
+}
+
+.draft-name {
+  font-family: $font-heading;
+  color: $color-heading;
+}
+
+.problem {
+  flex-basis: 100%;
+  margin: 0;
+  padding-left: calc(1.15rem + #{$space-3});
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}
+
+.hint,
+.empty {
+  margin-top: $space-3;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+}
+
+.error {
+  color: $color-error-text;
+}

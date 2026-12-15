@@ -60,7 +60,11 @@
     </button>
   </header>
   @if (!tracker().available) {
-    <p class="muted">Join a campaign to use initiative.</p>
+    @if (store.character()?.campaignId) {
+      <p class="muted">Initiative for campaigns comes in a later update.</p>
+    } @else {
+      <p class="muted">Join a campaign to use initiative.</p>
+    }
   } @else {
     @if (!tracker().encounterActive()) {
       <p class="muted">No encounter is running.</p>

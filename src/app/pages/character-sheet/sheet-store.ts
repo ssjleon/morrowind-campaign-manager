@@ -2,7 +2,15 @@ import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
-import { Character, InventoryItem, ItemsData, journalWrite, LOG_DETAIL_MAX, LOG_TEXT_MAX, WithId } from '../../models';
+import {
+  Character,
+  InventoryItem,
+  ItemsData,
+  journalWrite,
+  LOG_DETAIL_MAX,
+  LOG_TEXT_MAX,
+  WithId,
+} from '../../models';
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
@@ -29,7 +37,8 @@ import { levelWrite } from './logic/level-write';
 /** Whether the catalog includes items.json yet. */
 export type CatalogState = 'base' | 'loading' | 'full' | 'error';
 
-export type SheetStatus = 'loading' | 'ready' | 'draft' | 'missing' | 'error';
+/** 'notYours': another player's character (a DM can read their party's; part 2 shows them). */
+export type SheetStatus = 'loading' | 'ready' | 'draft' | 'missing' | 'notYours' | 'error';
 
 /** A character with no channels open yet (before loading). */
 const NO_LOG: CombatLog = {
@@ -125,6 +134,14 @@ export class SheetStore {
     });
   }
 
+  /**
+   * The character joined or left a campaign (the DM's answer, or the player leaving). Only
+   * the local copy changes: campaignId is written by the campaign batches, never autosaved.
+   */
+  setCampaign(campaignId: string | null): void {
+    this.character.update((c) => (c ? { ...c, campaignId } : c));
+  }
+
   /** Loads the character and the rules data, then opens the inventory and log listeners. */
   async load(id: string): Promise<void> {
     this.status.set('loading');
@@ -139,6 +156,8 @@ export class SheetStore {
       return;
     }
     if (!found || found.status === 'deleting') return this.status.set('missing');
+    // A DM may read their party's characters; the editable sheet is for the owner only.
+    if (found.ownerId !== this.auth.user()?.uid) return this.status.set('notYours');
     if (found.status === 'draft') return this.status.set('draft');
 
     const character = found as WithId<Character>;

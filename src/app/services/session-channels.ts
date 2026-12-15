@@ -1,14 +1,14 @@
 /**
  * Where a character sheet sends its log entries and initiative rolls.
  *
- * - Not in a campaign (now): the solo log characters/{id}/log, and no initiative tracker.
- * - In a campaign (when campaigns exist): campaigns/{campaignId}/log, shared by every
- *   player, and the encounter's tracker campaigns/{campaignId}/initiative.
+ * - Now (also in a campaign, campaigns part 1): the character's own journal
+ *   characters/{id}/log, and no initiative tracker.
+ * - Later: the campaign's shared journal campaigns/{campaignId}/log and the encounter's
+ *   tracker campaigns/{campaignId}/initiative, once their rules exist (TODO campaign rules
+ *   in CLAUDE.md). CampaignInitiative below is written for that and not used yet.
  *
  * The sheet only talks to the CombatLog and InitiativeTracker interfaces, so switching
- * a character to the campaign path needs no change in the sheet. The campaign classes are
- * written but can't be reached yet: the rules keep campaignId null until joining
- * campaigns is built (and the campaign rules are a TODO in CLAUDE.md).
+ * a character to the campaign path needs no change in the sheet.
  *
  * Firestore is imported statically: only the lazy-loaded character sheet uses this file.
  */
@@ -89,12 +89,6 @@ export interface SessionChannels {
 @Injectable({ providedIn: 'root' })
 export class SessionChannelsFactory {
   open(character: ChannelOwner): SessionChannels {
-    if (character.campaignId) {
-      return {
-        log: new FirestoreCombatLog(logCollectionPath(character)),
-        initiative: new CampaignInitiative(character.campaignId),
-      };
-    }
     return {
       log: new FirestoreCombatLog(logCollectionPath(character)),
       initiative: new NoInitiative(),

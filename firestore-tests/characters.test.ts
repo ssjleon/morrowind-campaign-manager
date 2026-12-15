@@ -193,7 +193,7 @@ describe('deleting', () => {
     character = await commit(backend, character, add(entry('steel-longsword'), 1, character.name));
     character = await commit(backend, character, add(entry('iron-dagger'), 1, character.name));
     expect(await countAsAdmin(`characters/${character.id}/log`)).toBe(2);
-    await assertSucceeds(backend.deleteCharacter({ id: character.id, status: 'active' }));
+    await assertSucceeds(backend.deleteCharacter(character));
     expect(await countAsAdmin(`characters/${character.id}`)).toBe(0);
     expect(await countAsAdmin(`characters/${character.id}/inventory`)).toBe(0);
     expect(await countAsAdmin(`characters/${character.id}/log`)).toBe(0);
@@ -202,7 +202,9 @@ describe('deleting', () => {
   it('a draft', async () => {
     const id = await backend.newId();
     await backend.saveDraft(id, draftOf(completeChoices()));
-    await assertSucceeds(backend.deleteCharacter({ id, status: 'draft' }));
+    await assertSucceeds(
+      backend.deleteCharacter({ id, status: 'draft', ownerId: ALICE, campaignId: null }),
+    );
     expect(await countAsAdmin(`characters/${id}`)).toBe(0);
   });
 
@@ -213,6 +215,6 @@ describe('deleting', () => {
     const [entryId] = (await getDocs(collection(db, 'characters', character.id, 'log'))).docs;
     await assertFails(deleteDoc(entryId.ref));
     signInAs(MALLORY);
-    await assertFails(backend.deleteCharacter({ id: character.id, status: 'active' }));
+    await assertFails(backend.deleteCharacter(character));
   });
 });

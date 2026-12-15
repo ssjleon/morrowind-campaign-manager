@@ -5,6 +5,7 @@ import { AuthBackend } from '../../core/auth-backend';
 import { authErrorCode, authErrorMessage } from '../../core/auth-errors';
 import { AuthService } from '../../core/auth.service';
 import { NoticeService } from '../../core/notice.service';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
 
 /**
@@ -33,16 +34,18 @@ export type DeletionState =
 /**
  * Deletes everything the signed-in user owns, then the account itself, in this order:
  *
- * 1. their characters, each with its inventory and log (only for verified emails: others can't
- *    have characters, and the rules would refuse the query);
- * 2. their profile, users/{uid};
- * 3. the Firebase Auth user (which also signs them out).
+ * 1. their characters, each with its inventory and log (each leaves its campaign first);
+ * 2. the campaigns they run, each with its join code, its characters released (their players
+ *    are told; nothing about those characters is deleted). Steps 1 and 2 only for verified
+ *    emails: others can't have characters or campaigns, and the rules would refuse the query;
+ * 3. their profile, users/{uid};
+ * 4. the Firebase Auth user (which also signs them out).
  *
  * Every step can be repeated safely, so after a failure or a new sign-in the whole thing
  * simply runs again. The account goes last: if it went first, the data could no longer be
  * deleted (the rules need a signed-in owner).
  *
- * TODO when campaigns exist: also delete (or hand over) the campaigns the user runs.
+ * Anything the user owns that is added later must be deleted here too (CLAUDE.md, Data).
  *
  * Provided by the account page; tests use fake backends.
  */
@@ -51,6 +54,7 @@ export class AccountDeletion {
   private readonly auth = inject(AuthService);
   private readonly authBackend = inject(AuthBackend);
   private readonly characters = inject(CharacterBackend);
+  private readonly campaigns = inject(CampaignBackend);
   private readonly notice = inject(NoticeService);
   private readonly router = inject(Router);
   private readonly now = inject(DELETION_NOW);
@@ -77,6 +81,10 @@ export class AccountDeletion {
         this.state.set({ kind: 'working', step: 'Deleting your characters…' });
         for (const character of await this.characters.listMine(user.uid)) {
           await this.characters.deleteCharacter(character);
+        }
+        this.state.set({ kind: 'working', step: 'Deleting the campaigns you run…' });
+        for (const campaign of await this.campaigns.listMine(user.uid)) {
+          await this.campaigns.deleteCampaign(campaign.id);
         }
       }
 

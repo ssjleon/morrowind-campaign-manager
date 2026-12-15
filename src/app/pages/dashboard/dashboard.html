@@ -1,4 +1,7 @@
 <h1>Welcome{{ auth.user()?.displayName ? ', ' + auth.user()?.displayName : '' }}</h1>
+@if (notice) {
+  <p class="notice" role="status">{{ notice }}</p>
+}
 
 <div class="sections">
   <app-panel heading="My characters">
@@ -43,6 +46,9 @@
                       d.className
                     }}</span></span
                   >
+                }
+                @if (campaignLines.value()?.get(c.id); as line) {
+                  <span class="character-meta campaign-line">{{ line }}</span>
                 }
                 @if (c.status === 'draft') {
                   <span class="character-meta">
@@ -89,11 +95,40 @@
       }
     }
     <a class="button-primary" routerLink="/characters/new">Create a character</a>
-    <p class="secondary"><a routerLink="/campaigns/join">Join a campaign</a></p>
+    <p class="secondary"><a routerLink="/join">Join a campaign</a></p>
   </app-panel>
 
   <app-panel heading="Campaigns I run">
-    <p class="empty">You aren't running any campaigns yet.</p>
+    @if (!verified()) {
+      <p class="empty">Verify your email to create and run campaigns.</p>
+    } @else if (campaigns.isLoading()) {
+      <p role="status">Loading your campaigns…</p>
+    } @else if (campaigns.error()) {
+      <p class="error" role="alert">Couldn't load your campaigns.</p>
+      <button type="button" class="button" (click)="campaigns.reload()">Try again</button>
+    } @else {
+      @let runs = campaigns.value() ?? [];
+      @if (runs.length) {
+        <ul class="characters">
+          @for (c of runs; track c.id) {
+            <li class="character campaign-item">
+              <div class="character-main">
+                <a class="character-name" [routerLink]="['/campaigns', c.id]">{{ c.name }}</a>
+                @if (c.status === 'deleting') {
+                  <span class="badge">Being deleted</span>
+                }
+                <span class="character-meta"
+                  >Starting level {{ c.startingLevel }} ·
+                  {{ playerCountText(memberCount(c.members), c.maxPlayers) }}</span
+                >
+              </div>
+            </li>
+          }
+        </ul>
+      } @else {
+        <p class="empty">You aren't running any campaigns yet.</p>
+      }
+    }
     <a class="button-primary" routerLink="/campaigns/new">Create a campaign</a>
   </app-panel>
 </div>

@@ -5,6 +5,9 @@ import { firstValueFrom } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { CharacterDoc, CREATION_STEPS, WithId } from '../../models';
 import { CharacterBackend } from '../../services/character-backend';
+import { CampaignBackend } from '../../services/campaign-backend';
+import { NoticeService } from '../../core/notice.service';
+import { playerCountText } from '../../campaigns/join';
 import { RulesDataService } from '../../services/rules-data.service';
 import { portraitAlt, racePortrait } from '../../shared/art/art';
 import { classColor } from '../../shared/class-color';
@@ -13,9 +16,9 @@ import { Panel } from '../../shared/panel/panel';
 import { STEP_LABELS } from '../character-creation/logic/steps';
 
 /**
- * The signed-in user's overview: their characters (drafts included) and, later, the
- * campaigns they run. Characters are loaded only for verified accounts, because the
- * Firestore rules refuse everyone else anyway.
+ * The signed-in user's overview: their characters (drafts included, each with its campaign
+ * or pending request) and the campaigns they run. Both are loaded only for verified
+ * accounts, because the Firestore rules refuse everyone else anyway.
  */
 @Component({
   selector: 'app-dashboard',
@@ -28,6 +31,9 @@ export class DashboardPage {
   private readonly backend = inject(CharacterBackend);
   private readonly rulesData = inject(RulesDataService);
   private readonly confirm = inject(ConfirmService);
+  private readonly campaignBackend = inject(CampaignBackend);
+  /** A message from the previous page, e.g. after deleting a campaign. Shown once. */
+  protected readonly notice = inject(NoticeService).take();
 
   protected readonly verified = computed(() => !!this.auth.user()?.emailVerified);
 
@@ -40,6 +46,52 @@ export class DashboardPage {
     loader: async ({ params }) => {
       const list = await this.backend.listMine(params.uid);
       return list.sort((a, b) => (b.updatedAt?.getTime() ?? 0) - (a.updatedAt?.getTime() ?? 0));
+    },
+  });
+
+  /** The campaigns the user runs, by name. */
+  protected readonly campaigns = resource({
+    params: () => {
+      const user = this.auth.user();
+      return user?.emailVerified ? { uid: user.uid } : undefined;
+    },
+    loader: async ({ params }) => {
+      const list = await this.campaignBackend.listMine(params.uid);
+      return list.sort((a, b) => a.name.localeCompare(b.name));
+    },
+  });
+
+  protected readonly playerCountText = playerCountText;
+  protected readonly memberCount = (members: object) => Object.keys(members).length;
+
+  /**
+   * Each active character's campaign line: "Campaign: <name>" or "Request sent: <name>".
+   * Loaded after the list; anything missing or unreadable just shows nothing.
+   */
+  protected readonly campaignLines = resource({
+    params: () => ({ list: this.characters.value() }),
+    loader: async ({ params }) => {
+      const lines = new Map<string, string>();
+      await Promise.all(
+        (params.list ?? [])
+          .filter((c) => c.status === 'active')
+          .map(async (c) => {
+            try {
+              if (c.campaignId) {
+                const campaign = await this.campaignBackend.get(c.campaignId);
+                if (campaign) lines.set(c.id, `Campaign: ${campaign.name}`);
+                return;
+              }
+              const request = await this.campaignBackend.getRequest(c.id);
+              if (request?.status === 'pending') {
+                lines.set(c.id, `Request sent: ${request.campaignName}`);
+              }
+            } catch {
+              // Not readable (e.g. removed meanwhile): no line.
+            }
+          }),
+      );
+      return lines;
     },
   });
 

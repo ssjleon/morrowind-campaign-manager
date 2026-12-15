@@ -1,0 +1,196 @@
+@let c = campaign();
+@if (loadError() && c === undefined) {
+  <app-panel heading="Couldn't load the campaign" [level]="1">
+    <p role="alert">Check your connection and try again.</p>
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  </app-panel>
+} @else if (c === undefined) {
+  <p class="state" role="status">Loading the campaign…</p>
+} @else if (c === null) {
+  <app-panel heading="Campaign not found" [level]="1">
+    <p>This campaign doesn't exist any more.</p>
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  </app-panel>
+} @else {
+  <header class="head">
+    <h1>{{ c.name }}</h1>
+    <p class="players">
+      Starting level {{ c.startingLevel }} · <span>{{ players() }}</span>
+    </p>
+    @if (c.description) {
+      <p class="description">{{ c.description }}</p>
+    }
+  </header>
+
+  <p class="status" role="status">{{ status() }}</p>
+  @if (actionError(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+
+  @if (c.status === 'deleting') {
+    <app-panel heading="Deleting stopped halfway">
+      <p>This campaign is being deleted. Finish deleting it to release the rest of the party.</p>
+      <button
+        type="button"
+        class="button-danger"
+        [disabled]="busy() === 'delete'"
+        (click)="deleteCampaign()"
+      >
+        {{ busy() === 'delete' ? 'Deleting…' : 'Finish deleting' }}
+      </button>
+    </app-panel>
+  } @else {
+    <div class="columns">
+      <div class="column">
+        <app-panel heading="Invite players">
+          <p class="hint" id="code-hint">
+            Players type this code on their character's sheet (Join campaign), or open the link.
+          </p>
+          <p class="code" aria-describedby="code-hint">
+            <span class="visually-hidden">Join code: </span>{{ spaced() }}
+          </p>
+          <div class="buttons">
+            <button type="button" class="button" (click)="copy(c.joinCode, 'Code')">
+              Copy code
+            </button>
+            <button type="button" class="button" (click)="copy(link(), 'Invite link')">
+              Copy invite link
+            </button>
+            <button type="button" class="button" [disabled]="busy() === 'code'" (click)="newCode()">
+              {{ busy() === 'code' ? 'Making a new code…' : 'New code' }}
+            </button>
+          </div>
+          <p class="link">{{ link() }}</p>
+        </app-panel>
+
+        <app-panel heading="Requests">
+          @if (requestsError()) {
+            <p class="error" role="alert">Couldn't load the requests.</p>
+          } @else if (!requests().length) {
+            <p class="empty">No requests waiting.</p>
+          } @else {
+            <ul class="rows">
+              @for (r of requests(); track r.characterId) {
+                @let problem = acceptProblem(r);
+                <li class="row">
+                  <app-character-summary
+                    [character]="r.character"
+                    [names]="names.value() ?? null"
+                    [playerName]="r.playerName"
+                    [note]="levelNote(c.startingLevel, r.character.level)"
+                  />
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="button-primary"
+                      [attr.aria-disabled]="problem ? 'true' : null"
+                      [attr.aria-describedby]="problem ? 'accept-problem-' + r.characterId : null"
+                      [disabled]="busy() === 'accept:' + r.characterId"
+                      (click)="accept(r)"
+                    >
+                      Accept<span class="visually-hidden"> {{ r.character.name }}</span>
+                    </button>
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="busy() === 'decline:' + r.characterId"
+                      (click)="decline(r)"
+                    >
+                      Decline<span class="visually-hidden"> {{ r.character.name }}</span>
+                    </button>
+                  </div>
+                  @if (problem) {
+                    <p class="problem" [id]="'accept-problem-' + r.characterId">{{ problem }}</p>
+                  }
+                </li>
+              }
+            </ul>
+          }
+        </app-panel>
+
+        <app-panel heading="Party">
+          @if (!party().length) {
+            <p class="empty">No characters yet. Accepted requests appear here.</p>
+          } @else {
+            <ul class="rows">
+              @for (p of party(); track p.playerId) {
+                <li class="row">
+                  @if (p.summary; as s) {
+                    <app-character-summary
+                      [character]="s"
+                      [names]="names.value() ?? null"
+                      [playerName]="p.playerName"
+                    />
+                  } @else if (p.loading) {
+                    <span class="muted">Loading {{ p.playerName }}'s character…</span>
+                  } @else {
+                    <span class="muted">Couldn't read {{ p.playerName }}'s character.</span>
+                  }
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="button"
+                      [disabled]="busy() === 'remove:' + p.playerId"
+                      (click)="remove(p)"
+                    >
+                      Remove<span class="visually-hidden">
+                        {{ p.summary?.name ?? p.playerName }}</span
+                      >
+                    </button>
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+        </app-panel>
+      </div>
+
+      <div class="column">
+        <app-panel heading="Settings">
+          @if (settings(); as s) {
+            <app-campaign-form
+              [initial]="s"
+              [memberCount]="memberCount()"
+              submitLabel="Save settings"
+              [busy]="busy() === 'settings'"
+              (save)="saveSettings($event)"
+            />
+          }
+          <section class="danger" aria-labelledby="danger-heading">
+            <h3 id="danger-heading">Delete campaign</h3>
+            <p>
+              Every character is released from the campaign and their players are told. Nothing
+              about the characters is deleted.
+            </p>
+            <button
+              type="button"
+              class="button-danger"
+              [disabled]="busy() === 'delete'"
+              (click)="deleteCampaign()"
+            >
+              {{ busy() === 'delete' ? 'Deleting…' : 'Delete campaign' }}
+            </button>
+          </section>
+        </app-panel>
+
+        @if (info(); as i) {
+          <app-panel heading="What players see">
+            <app-campaign-preview [campaign]="i" />
+          </app-panel>
+        }
+
+        <app-panel heading="Coming next">
+          <p class="hint">These parts of the campaign are being built.</p>
+          <ul class="coming">
+            @for (item of comingNext; track item.name) {
+              <li>
+                <span class="coming-name">{{ item.name }}</span>
+                <span class="muted">{{ item.text }}</span>
+              </li>
+            }
+          </ul>
+        </app-panel>
+      </div>
+    </div>
+  }
+}

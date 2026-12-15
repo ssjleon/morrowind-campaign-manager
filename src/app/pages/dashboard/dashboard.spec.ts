@@ -5,6 +5,9 @@ import { of } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { AppUser, CharacterDoc, WithId } from '../../models';
 import { CharacterBackend } from '../../services/character-backend';
+import { CampaignBackend } from '../../services/campaign-backend';
+import { FakeCampaignBackend, testCampaign, testRequest } from '../../campaigns/testing';
+import { NoticeService } from '../../core/notice.service';
 import { RulesDataService } from '../../services/rules-data.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { buildCharacter } from '../character-creation/logic/finish';
@@ -37,6 +40,7 @@ describe('DashboardPage', () => {
     deleteCharacter: ReturnType<typeof vi.fn>;
   };
   let confirm: { ask: ReturnType<typeof vi.fn> };
+  let campaigns: FakeCampaignBackend;
   let user: ReturnType<typeof signal<AppUser | null>>;
 
   beforeEach(() => {
@@ -50,6 +54,7 @@ describe('DashboardPage', () => {
       deleteCharacter: vi.fn(async () => {}),
     };
     confirm = { ask: vi.fn(async () => true) };
+    campaigns = new FakeCampaignBackend();
     TestBed.configureTestingModule({
       imports: [DashboardPage],
       providers: [
@@ -57,6 +62,7 @@ describe('DashboardPage', () => {
         { provide: AuthService, useValue: { user } },
         { provide: CharacterBackend, useValue: backend },
         { provide: ConfirmService, useValue: confirm },
+        { provide: CampaignBackend, useValue: campaigns.asBackend() },
         {
           provide: RulesDataService,
           useValue: {
@@ -74,7 +80,7 @@ describe('DashboardPage', () => {
     return { fixture, el: fixture.nativeElement as HTMLElement };
   }
 
-  const rows = (el: HTMLElement) => [...el.querySelectorAll('.character')];
+  const rows = (el: HTMLElement) => [...el.querySelectorAll('.character:not(.campaign-item)')];
 
   it('lists the user’s characters, most recently edited first', async () => {
     const { el } = await render();
@@ -201,5 +207,44 @@ describe('DashboardPage', () => {
     const { el } = await render();
     expect(backend.listMine).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Verify your email');
+  });
+
+  describe('campaigns', () => {
+    it('lists the campaigns the user runs with their player count', async () => {
+      campaigns.add(
+        testCampaign({
+          dmId: 'alice',
+          members: { bob: { characterId: 'x', playerName: 'Bob' } },
+        }),
+      );
+      const { el } = await render();
+      const row = el.querySelector('.campaign-item')!;
+      expect(row.querySelector('a')?.getAttribute('href')).toBe('/campaigns/camp-1');
+      expect(row.textContent).toContain('The Red Year');
+      expect(row.textContent).toContain('1 / 4 players');
+    });
+
+    it('says so when the user runs none', async () => {
+      const { el } = await render();
+      expect(el.textContent).toContain("You aren't running any campaigns yet.");
+    });
+
+    it("shows a character's campaign, or its pending request", async () => {
+      campaigns.add(testCampaign({ id: 'camp-1', name: 'The Red Year' }));
+      backend.listMine.mockResolvedValueOnce([
+        { ...active, id: 'member', campaignId: 'camp-1' },
+        { ...active, id: 'asking', name: 'Asking' },
+      ]);
+      campaigns.setRequest(testRequest({ characterId: 'asking', campaignName: 'Ashlands' }));
+      const { el } = await render();
+      const lines = rows(el).map((r) => r.querySelector('.campaign-line')?.textContent?.trim());
+      expect(lines).toEqual(['Campaign: The Red Year', 'Request sent: Ashlands']);
+    });
+
+    it('shows a notice from the previous page once', async () => {
+      TestBed.inject(NoticeService).show('The Red Year was deleted.');
+      const { el } = await render();
+      expect(el.querySelector('.notice')?.textContent).toContain('The Red Year was deleted.');
+    });
   });
 });

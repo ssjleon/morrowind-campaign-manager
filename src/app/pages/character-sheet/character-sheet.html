@@ -8,6 +8,12 @@
       <a class="button" routerLink="/dashboard">Back to your dashboard</a>
     </app-panel>
   }
+  @case ('notYours') {
+    <app-panel class="state-panel" heading="Another player's character" [level]="1">
+      <p>This character belongs to another player. Viewing your party's sheets comes later.</p>
+      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+    </app-panel>
+  }
   @case ('draft') {
     <app-panel class="state-panel" heading="Still a draft" [level]="1">
       <p>This character isn't finished yet.</p>
@@ -27,6 +33,14 @@
       <app-affliction-strip />
       <app-death-saves-panel />
 
+      @if (membership.notice(); as notice) {
+        <p class="notice" role="status">
+          {{ notice }}
+          <button type="button" class="dismiss" (click)="membership.notice.set(null)">
+            Dismiss
+          </button>
+        </p>
+      }
       @if (store.notice(); as notice) {
         <p class="notice" role="status">
           {{ notice }}

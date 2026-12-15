@@ -2,6 +2,8 @@
  * Spec-only fakes for the character sheet: a Firestore stand-in for CharacterBackend,
  * in-memory log and initiative channels, and the rules data served without HTTP.
  */
+import { FakeCampaignBackend } from '../../campaigns/testing';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { Provider, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
@@ -153,11 +155,9 @@ export class FakeCombatLog implements CombatLog {
 /** Answers the roll's choice at once with the pre-selected mode; a spec can answer otherwise. */
 export class FakeRollMode {
   readonly isOpen = signal(false).asReadonly();
-  readonly ask = vi.fn(
-    async (data: RollModeRequest): Promise<D20Choice | null> => ({
-      mode: data.fixedMode ?? suggestMode(data.sources).mode,
-    }),
-  );
+  readonly ask = vi.fn(async (data: RollModeRequest): Promise<D20Choice | null> => ({
+    mode: data.fixedMode ?? suggestMode(data.sources).mode,
+  }));
 }
 
 /** The providers a sheet spec needs; returns the fakes to inspect. */
@@ -167,6 +167,7 @@ export function sheetProviders() {
   backend.log = log;
   const confirm = { ask: vi.fn(async () => true) };
   const rollMode = new FakeRollMode();
+  const campaigns = new FakeCampaignBackend();
   const files: Record<string, unknown> = {
     ...sheetData,
     items: itemsJson,
@@ -188,6 +189,7 @@ export function sheetProviders() {
     },
     { provide: ConfirmService, useValue: confirm },
     { provide: RollModeDialogService, useValue: rollMode },
+    { provide: CampaignBackend, useValue: campaigns.asBackend() },
   ];
-  return { backend, log, confirm, rollMode, providers };
+  return { backend, log, confirm, rollMode, campaigns, providers };
 }

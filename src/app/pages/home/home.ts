@@ -39,7 +39,7 @@ export class HomePage {
     },
     {
       illustration: 'join',
-      link: '/campaigns/join',
+      link: '/join',
       label: 'Join a campaign',
       text: 'Bring a character into a campaign your DM runs.',
     },

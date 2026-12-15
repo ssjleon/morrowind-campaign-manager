@@ -26,6 +26,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
+import { CampaignBackend } from './campaign-backend';
 import {
   Character,
   BrewedPotion,
@@ -176,6 +177,9 @@ export type PlayStateToSave = Pick<
 
 @Injectable({ providedIn: 'root' })
 export class CharacterBackend {
+  /** Stateless, so its own instance (the rules tests build backends with `new`). */
+  private readonly campaigns = new CampaignBackend();
+
   /** A new, unused document id (no network). */
   async newId(): Promise<string> {
     return doc(collection(await firestore(), COLLECTION)).id;
@@ -358,11 +362,20 @@ export class CharacterBackend {
    * log go, in batches (several deletes sent as one request), and the character last,
    * because the subcollection rules read the owner from it. If this stops halfway,
    * calling it again finishes the job. A draft has no log, so it is deleted straight away.
+   *
+   * An active character first leaves its campaign (the campaign's members and preview stay
+   * right) and its join request goes (pending, or an answer not seen yet).
    */
-  async deleteCharacter(character: Pick<WithId<CharacterDoc>, 'id' | 'status'>): Promise<void> {
+  async deleteCharacter(
+    character: Pick<WithId<CharacterDoc>, 'id' | 'status' | 'ownerId' | 'campaignId'>,
+  ): Promise<void> {
     const db = await firestore();
     const { id } = character;
     if (character.status === 'active') {
+      if (character.campaignId) {
+        await this.campaigns.leave({ ...character, campaignId: character.campaignId }, null);
+      }
+      if (await this.campaigns.getRequest(id)) await this.campaigns.closeRequest(id, null);
       await updateDoc(doc(db, COLLECTION, id), {
         status: 'deleting',
         updatedAt: serverTimestamp(),

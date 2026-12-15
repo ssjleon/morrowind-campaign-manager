@@ -8,6 +8,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   resource,
   signal,
   viewChild,
@@ -16,7 +17,11 @@ import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, map } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import { CanLeave } from '../../core/unsaved-changes.guard';
-import { CREATION_STEPS, CreationStep } from '../../models';
+import { Character, CREATION_STEPS, CreationStep, WithId } from '../../models';
+import { JoinActions } from '../../campaigns/join-actions';
+import { normalizeJoinCode, spacedJoinCode } from '../../campaigns/join-code';
+import { reportWriteError } from '../../core/firestore-errors';
+import { forgetJoin, rememberedJoin, rememberJoin } from './join-memory';
 import { RulesDataService } from '../../services/rules-data.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
@@ -81,9 +86,25 @@ export class CharacterCreationPage implements CanLeave {
   private readonly injector = inject(Injector);
   protected readonly store = inject(DraftStore);
   private readonly actions = inject(CreationActions);
+  private readonly joinActions = inject(JoinActions);
 
   /** The draft's id from /characters/:id/create; undefined at /characters/new. */
   readonly id = input<string>();
+  /** ?join=<code>: an invite's "Create a new character"; it asks to join when finished. */
+  readonly join = input<string>();
+
+  /** The join code to send the request with when the character is finished. */
+  protected readonly joinCode = linkedSignal(() => {
+    const id = this.id();
+    return normalizeJoinCode(this.join() ?? (id ? (rememberedJoin(id) ?? '') : '')) || null;
+  });
+  /** The campaign behind it, for the note ("asks to join The Red Year"). */
+  protected readonly joinPreview = resource({
+    params: () => ({ code: this.joinCode() }),
+    loader: async ({ params }) =>
+      params.code ? (await this.joinActions.lookUp(params.code)).preview : null,
+  });
+  protected readonly spacedJoinCode = spacedJoinCode;
 
   protected readonly steps = CREATION_STEPS;
   protected readonly stepLabels = STEP_LABELS;
@@ -185,7 +206,13 @@ export class CharacterCreationPage implements CanLeave {
       if (!this.store.id()) {
         const id = await this.store.start();
         // Changes the address bar without navigating, so this page and its state stay.
-        this.location.replaceState(`/characters/${id}/create`);
+        const code = this.joinCode();
+        if (code) {
+          rememberJoin(id, code);
+          this.location.replaceState(`/characters/${id}/create`, `join=${code}`);
+        } else {
+          this.location.replaceState(`/characters/${id}/create`);
+        }
       }
     } finally {
       this.busy.set(false);
@@ -200,8 +227,20 @@ export class CharacterCreationPage implements CanLeave {
     this.busy.set(true);
     this.finishError.set(null);
     try {
-      await this.store.finish(buildCharacter(this.choices(), uid, data));
-      await this.router.navigate(['/characters', this.store.id()]);
+      const built = buildCharacter(this.choices(), uid, data);
+      await this.store.finish(built);
+      const id = this.store.id()!;
+      const code = this.joinCode();
+      if (code) {
+        forgetJoin(id);
+        const sent = await this.askToJoin({ ...built, id, createdAt: null, updatedAt: null }, code);
+        // Refused or failed: the sheet opens the campaign dialog with the code and the reason.
+        if (!sent) {
+          await this.router.navigate(['/characters', id], { queryParams: { join: code } });
+          return;
+        }
+      }
+      await this.router.navigate(['/characters', id]);
     } catch {
       // DraftStore.finish logged the real error and kept the reason.
       this.finishError.set(
@@ -210,6 +249,26 @@ export class CharacterCreationPage implements CanLeave {
     } finally {
       this.busy.set(false);
     }
+  }
+
+  /** Sends the join request of a character just finished; whether it was sent. */
+  private async askToJoin(character: WithId<Character>, code: string): Promise<boolean> {
+    const user = this.auth.user();
+    if (!user) return false;
+    try {
+      return (await this.joinActions.send(character, code, user)).ok;
+    } catch (error) {
+      reportWriteError('Sending a join request after creation', error);
+      return false;
+    }
+  }
+
+  /** The player decided not to ask to join after all. */
+  protected dropJoin(): void {
+    const id = this.store.id();
+    if (id) forgetJoin(id);
+    this.joinCode.set(null);
+    if (id) this.location.replaceState(`/characters/${id}/create`);
   }
 
   canLeave(): boolean | Promise<boolean> {

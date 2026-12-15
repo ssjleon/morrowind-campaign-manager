@@ -3,7 +3,7 @@
  *
  * A guard is a function the router runs before opening a route. It returns `true` to
  * allow it, or a UrlTree to send the user somewhere else instead.
- * Campaign DM pages will get their own guard later that compares campaign.dmId with the uid.
+ * DM-only campaign pages use dmGuard (dm.guard.ts), which compares campaign.dmId with the uid.
  */
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';

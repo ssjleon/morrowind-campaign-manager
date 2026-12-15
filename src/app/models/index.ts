@@ -21,3 +21,4 @@ export * from './background.model';
 export * from './character-defaults';
 export * from './log.model';
 export * from './initiative.model';
+export * from './campaign.model';

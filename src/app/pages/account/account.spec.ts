@@ -4,6 +4,7 @@ import { provideRouter } from '@angular/router';
 import { AuthBackend } from '../../core/auth-backend';
 import { AuthService } from '../../core/auth.service';
 import { AppUser } from '../../models';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
 import { DELETION_NOW, RECENT_SIGN_IN_MS } from './account-deletion';
 import { AccountPage } from './account';
@@ -61,6 +62,10 @@ describe('AccountPage', () => {
         { provide: AuthService, useValue: { user: signal(alice), clearUser: vi.fn() } },
         { provide: AuthBackend, useValue: authBackend },
         { provide: CharacterBackend, useValue: characters },
+        {
+          provide: CampaignBackend,
+          useValue: { listMine: vi.fn(async () => []), deleteCampaign: vi.fn(async () => {}) },
+        },
         { provide: DELETION_NOW, useValue: () => NOW },
       ],
     });

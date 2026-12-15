@@ -2,6 +2,8 @@ import { inject, Injectable } from '@angular/core';
 import { FortifyTarget } from '../../models';
 import { addEffect, targetLabel } from './logic/actions';
 import { SheetView } from './logic/derive';
+import { CampaignMembership } from './campaign-membership';
+import { CampaignDialogService } from './parts/campaign-dialog';
 import { FortifyDialogService } from './parts/fortify-dialog';
 import { LevelDialogService } from './parts/level-dialog';
 import { SheetStore } from './sheet-store';
@@ -29,6 +31,20 @@ export class SheetUi {
   private readonly store = inject(SheetStore);
   private readonly fortify = inject(FortifyDialogService);
   private readonly level = inject(LevelDialogService);
+  private readonly membership = inject(CampaignMembership);
+  private readonly campaignDialog = inject(CampaignDialogService);
+
+  /** Opens the campaign dialog (join with a code, a pending request, or the campaign). */
+  openCampaign(code?: string): void {
+    const character = this.store.character();
+    if (!character) return;
+    this.campaignDialog.open({
+      membership: this.membership,
+      characterName: character.name,
+      characterLevel: character.level,
+      ...(code ? { code } : {}),
+    });
+  }
 
   /** Opens the Level dialog (level up or down); the change is saved by the store. */
   openLevel(): void {

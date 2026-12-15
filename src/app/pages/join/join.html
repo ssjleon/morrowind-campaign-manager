@@ -1,0 +1,110 @@
+<div class="join">
+  <app-panel heading="Join a campaign" [level]="1">
+    <form class="code-form" (submit)="$event.preventDefault(); look()">
+      <div class="field">
+        <label for="join-code">Join code</label>
+        <input
+          id="join-code"
+          autocomplete="off"
+          autocapitalize="characters"
+          spellcheck="false"
+          maxlength="9"
+          placeholder="e.g. ABC 234"
+          [value]="typed()"
+          (input)="typed.set(text($event))"
+          [attr.aria-invalid]="!!codeProblem()"
+          [attr.aria-describedby]="codeProblem() ? 'join-code-error' : null"
+        />
+      </div>
+      <button type="submit" class="button" [disabled]="looking()">
+        {{ looking() ? 'Looking up…' : 'Look up' }}
+      </button>
+    </form>
+    @if (codeProblem(); as problem) {
+      <p class="field-error" id="join-code-error" role="alert">{{ problem }}</p>
+    }
+  </app-panel>
+
+  @if (lookup(); as found) {
+    <app-panel [heading]="found.preview.name">
+      <app-campaign-preview [campaign]="found.preview" [showName]="false" />
+    </app-panel>
+
+    @if (sent(); as s) {
+      <app-panel heading="Request sent">
+        <p role="status">
+          {{ s.name }} asked to join {{ s.campaign }}. The DM accepts or declines it; you'll see the
+          answer on {{ s.name }}'s sheet.
+        </p>
+        <a class="button-primary" [routerLink]="['/characters', s.id]">Open {{ s.name }}'s sheet</a>
+      </app-panel>
+    } @else if (isDm()) {
+      <app-panel heading="This is your campaign">
+        <p>You run {{ found.preview.name }}: your own characters can't join it.</p>
+        <a class="button" [routerLink]="['/campaigns', found.preview.campaignId]">
+          Open the campaign
+        </a>
+      </app-panel>
+    } @else {
+      <app-panel heading="Who asks to join?">
+        @if (mine.isLoading()) {
+          <p role="status">Loading your characters…</p>
+        } @else if (mine.error()) {
+          <p class="error" role="alert">Couldn't load your characters.</p>
+          <button type="button" class="button" (click)="mine.reload()">Try again</button>
+        } @else {
+          <form (submit)="$event.preventDefault(); send()">
+            @if (choices().length) {
+              <fieldset>
+                <legend>Your characters</legend>
+                <ul class="choices">
+                  @for (choice of choices(); track choice.character.id) {
+                    @let c = choice.character;
+                    <li class="choice" [class.unavailable]="!!choice.problem">
+                      <input
+                        type="radio"
+                        name="join-character"
+                        [id]="'join-' + c.id"
+                        [value]="c.id"
+                        [disabled]="!!choice.problem"
+                        [checked]="selected() === c.id"
+                        (change)="selected.set(c.id)"
+                        [attr.aria-describedby]="choice.problem ? 'join-problem-' + c.id : null"
+                      />
+                      <label [for]="'join-' + c.id">
+                        @if (summary(c); as s) {
+                          <app-character-summary [character]="s" [names]="names.value() ?? null" />
+                        } @else {
+                          <span class="draft-name">{{ c.name || 'Unnamed draft' }}</span>
+                        }
+                      </label>
+                      @if (choice.problem) {
+                        <p class="problem" [id]="'join-problem-' + c.id">{{ choice.problem }}</p>
+                      }
+                    </li>
+                  }
+                </ul>
+              </fieldset>
+            } @else {
+              <p class="empty">You have no characters yet.</p>
+            }
+            @if (sendError(); as e) {
+              <p class="error" role="alert">{{ e }}</p>
+            }
+            <div class="actions">
+              @if (canPick()) {
+                <button type="submit" class="button-primary" [disabled]="sending()">
+                  {{ sending() ? 'Sending…' : 'Send request' }}
+                </button>
+              }
+              <a class="button" routerLink="/characters/new" [queryParams]="{ join: found.code }">
+                Create a new character
+              </a>
+            </div>
+            <p class="hint">A new character asks to join as soon as you finish creating it.</p>
+          </form>
+        }
+      </app-panel>
+    }
+  }
+</div>

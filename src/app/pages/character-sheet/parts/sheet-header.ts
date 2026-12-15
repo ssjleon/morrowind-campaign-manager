@@ -5,6 +5,7 @@ import { formatBonus } from '../../../rules/roll-parts';
 import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
+import { CampaignMembership } from '../campaign-membership';
 import { DrawerId, DrawerState, drawerToggleId } from '../drawer-state';
 import { AcShield } from './ac-shield';
 import { DiceRoller } from './dice-roller-dialog';
@@ -45,6 +46,27 @@ import { RollButton } from './roll-button';
               (click)="ui.openLevel()"
             >
               Level
+            </button>
+            @let m = membership.state();
+            <button
+              type="button"
+              class="small campaign"
+              aria-haspopup="dialog"
+              [disabled]="m.kind === 'loading'"
+              (click)="ui.openCampaign()"
+            >
+              @switch (m.kind) {
+                @case ('member') {
+                  <span class="visually-hidden">Campaign: </span
+                  >{{ m.campaign?.name ?? 'Campaign' }}
+                }
+                @case ('pending') {
+                  Request sent: {{ m.request.campaignName }}
+                }
+                @default {
+                  Join campaign
+                }
+              }
             </button>
           </div>
           <p class="who">
@@ -214,6 +236,12 @@ import { RollButton } from './roll-button';
     .small {
       @include small-button;
     }
+    // A long campaign name wraps instead of widening the header.
+    .campaign {
+      max-width: 100%;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
     // The dice roller stays left of the hit dice on every width.
     .rests {
       display: flex;
@@ -293,6 +321,7 @@ export class SheetHeader {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
+  protected readonly membership = inject(CampaignMembership);
   protected readonly drawers = inject(DrawerState);
   protected readonly dice = inject(DiceRoller);
   protected readonly toggleId = drawerToggleId;

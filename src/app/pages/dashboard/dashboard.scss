@@ -92,3 +92,13 @@ a.character-name {
   display: flex;
   gap: $space-2;
 }
+
+.notice {
+  @include panel-surface;
+  padding: $space-2 $space-3;
+  border-left: 3px solid $color-brass;
+}
+
+.campaign-line {
+  color: $color-text;
+}
