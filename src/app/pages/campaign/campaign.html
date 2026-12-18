@@ -5,14 +5,14 @@
     <a class="button" routerLink="/dashboard">Back to your dashboard</a>
   </app-panel>
 } @else if (c === undefined) {
-  <p class="state" role="status">Loading the campaign…</p>
+  <p class="state backdrop-plate" role="status">Loading the campaign…</p>
 } @else if (c === null) {
   <app-panel heading="Campaign not found" [level]="1">
     <p>This campaign doesn't exist any more.</p>
     <a class="button" routerLink="/dashboard">Back to your dashboard</a>
   </app-panel>
 } @else {
-  <header class="head">
+  <header class="head backdrop-plate">
     <h1>{{ c.name }}</h1>
     <p class="players">
       Starting level {{ c.startingLevel }} · <span>{{ players() }}</span>
@@ -22,9 +22,9 @@
     }
   </header>
 
-  <p class="status" role="status">{{ status() }}</p>
+  <p class="status backdrop-plate" role="status">{{ status() }}</p>
   @if (actionError(); as e) {
-    <p class="error" role="alert">{{ e }}</p>
+    <p class="error backdrop-plate" role="alert">{{ e }}</p>
   }
 
   @if (c.status === 'deleting') {

@@ -165,3 +165,10 @@ input[type='radio'] {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// Text that sits straight on a background image (a page title, an intro or status line
+// outside any panel) goes on this plate, so it reads on every screenshot. Add the class to
+// the element itself (`<h1 class="backdrop-plate">`); centre it with margin-inline: auto.
+.backdrop-plate {
+  @include backdrop-plate;
+}

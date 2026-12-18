@@ -1,4 +1,6 @@
-<h1>Welcome{{ auth.user()?.displayName ? ', ' + auth.user()?.displayName : '' }}</h1>
+<h1 class="backdrop-plate">
+  Welcome{{ auth.user()?.displayName ? ', ' + auth.user()?.displayName : '' }}
+</h1>
 @if (notice) {
   <p class="notice" role="status">{{ notice }}</p>
 }

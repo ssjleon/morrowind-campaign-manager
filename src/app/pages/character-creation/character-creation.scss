@@ -20,8 +20,8 @@ $two-columns: 56rem;
 }
 
 .loading {
+  margin-inline: auto;
   text-align: center;
-  text-shadow: $backdrop-text-shadow;
 }
 
 .secondary {

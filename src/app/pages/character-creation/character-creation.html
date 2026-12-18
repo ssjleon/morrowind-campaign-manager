@@ -13,7 +13,7 @@
     <p class="secondary"><a routerLink="/dashboard">Back to your dashboard</a></p>
   </app-panel>
 } @else if (!ready() || draft.value() === 'active') {
-  <p class="loading" role="status">Loading character creation…</p>
+  <p class="loading backdrop-plate" role="status">Loading character creation…</p>
 } @else {
   @let d = data.value()!;
   <app-panel heading="Create a character" [level]="1" class="wizard">

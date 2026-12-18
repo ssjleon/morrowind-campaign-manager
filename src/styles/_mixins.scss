@@ -28,6 +28,27 @@
     repeating-linear-gradient(-45deg, $color-texture 0 1px, transparent 1px 4px);
 }
 
+// A translucent panel-coloured plate for text placed over a background image (outside a
+// panel), so it stays readable on any screenshot. Use the global `.backdrop-plate` class.
+@mixin backdrop-plate {
+  @include bevel-border;
+  width: fit-content;
+  max-width: 100%;
+  padding: $space-2 $space-4;
+  background-color: $color-plate;
+
+  @supports (backdrop-filter: blur(1px)) {
+    backdrop-filter: blur($plate-blur);
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+  > :last-child {
+    margin-bottom: 0;
+  }
+}
+
 // Standard button. $primary gives the brass-filled call-to-action variant, $danger the red
 // one for actions that can't be undone (e.g. deleting the account).
 @mixin button($primary: false, $danger: false) {

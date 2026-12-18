@@ -5,9 +5,9 @@ import { unsavedChangesGuard } from './core/unsaved-changes.guard';
 
 const APP_NAME = 'Unofficial Morrowind Campaign Manager';
 
-// Background screenshots are opt-in per route. Only overview pages (home, account pages,
-// dashboard, character creation, joining a campaign) turn them on; the character sheet and every DM / campaign
-// management page stay plain. A route without this data is plain.
+// Every page shows a background screenshot except full-screen work pages (the character
+// sheet, and later the DM screen). Each route turns it on with this data; a route without it
+// is plain. app.routes.spec.ts checks that only the work pages leave it out.
 const background = { background: true };
 
 // Each page is lazy-loaded (loadComponent): its code is downloaded only when the route
@@ -34,11 +34,12 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/dashboard/dashboard').then((m) => m.DashboardPage),
   },
   // Account settings and deletion. No verifiedGuard: unverified accounts can delete
-  // themselves too. Plain (no background): not an overview page.
+  // themselves too.
   {
     path: 'account',
     title: `Account · ${APP_NAME}`,
     canActivate: [authGuard],
+    data: background,
     loadComponent: () => import('./pages/account/account').then((m) => m.AccountPage),
   },
   {
@@ -48,8 +49,7 @@ export const routes: Routes = [
     data: background,
     loadComponent: () => import('./pages/verify-email/verify-email').then((m) => m.VerifyEmailPage),
   },
-  // Character creation: a new character, or resuming a draft. Background on (an overview
-  // page); canDeactivate asks before leaving with unsaved changes.
+  // Character creation: a new character, or resuming a draft. canDeactivate asks before leaving with unsaved changes.
   ...['characters/new', 'characters/:id/create'].map((path) => ({
     path,
     title: `Create a character · ${APP_NAME}`,
@@ -59,7 +59,7 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/character-creation/character-creation').then((m) => m.CharacterCreationPage),
   })),
-  // The character sheet stays plain (no background) and uses the full page width.
+  // The character sheet is a full-screen work page: plain (no background), the full width.
   // canDeactivate asks before leaving while a change is still being saved.
   {
     path: 'characters/:id',
@@ -70,19 +70,21 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/character-sheet/character-sheet').then((m) => m.CharacterSheetPage),
   },
-  // The Spellbook: public (signed out too), plain. With ?character=:id the owner of that
+  // The Spellbook: public (signed out too). With ?character=:id the owner of that
   // character can buy and add spells; the page checks the owner itself.
   {
     path: 'spellbook',
     title: `Spellbook · ${APP_NAME}`,
+    data: background,
     loadComponent: () => import('./pages/spellbook/spellbook').then((m) => m.SpellbookPage),
   },
-  // Campaigns. Management pages stay plain (no background). /campaigns/:id is the DM's
-  // page: dmGuard lets only the campaign's DM in.
+  // Campaigns. /campaigns/:id is the DM's page (dmGuard lets only the campaign's DM in); it is
+  // a normal page with a background. The future full-screen DM screen will stay plain.
   {
     path: 'campaigns/new',
     title: `Create a campaign · ${APP_NAME}`,
     canActivate: [authGuard, verifiedGuard],
+    data: background,
     loadComponent: () => import('./pages/campaign-new/campaign-new').then((m) => m.CampaignNewPage),
   },
   { path: 'campaigns/join', redirectTo: 'join' },
@@ -90,10 +92,11 @@ export const routes: Routes = [
     path: 'campaigns/:id',
     title: `Campaign · ${APP_NAME}`,
     canActivate: [authGuard, verifiedGuard, dmGuard],
+    data: background,
     loadComponent: () => import('./pages/campaign/campaign').then((m) => m.CampaignPage),
   },
   // Joining with a code, or an invite link (/join/<code>). Signed-out users sign in first
-  // (authGuard's returnUrl brings them back). An overview page: background on.
+  // (authGuard's returnUrl brings them back).
   ...['join', 'join/:code'].map((path) => ({
     path,
     title: `Join a campaign · ${APP_NAME}`,

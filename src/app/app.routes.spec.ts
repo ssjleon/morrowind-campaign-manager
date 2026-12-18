@@ -1,0 +1,24 @@
+import { Route } from '@angular/router';
+import { routes } from './app.routes';
+
+// Every page has a background except full-screen work pages (the character sheet, and later
+// the DM screen). Add a new work page here, and only a work page.
+const WORK_PAGES = ['characters/:id'];
+
+describe('routes', () => {
+  const pages = routes.filter((route: Route) => route.loadComponent || route.component);
+
+  it('turns the background on for every page except the work pages', () => {
+    expect(pages.length).toBeGreaterThan(10);
+    for (const route of pages) {
+      const wanted = !WORK_PAGES.includes(route.path!);
+      expect(route.data?.['background'] === true, route.path).toBe(wanted);
+    }
+  });
+
+  it('still has every work page', () => {
+    for (const path of WORK_PAGES) {
+      expect(pages.some((route) => route.path === path)).toBe(true);
+    }
+  });
+});

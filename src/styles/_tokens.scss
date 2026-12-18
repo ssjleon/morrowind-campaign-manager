@@ -81,10 +81,13 @@ $color-backdrop-rgb: 7 6 5;
 $backdrop-overlay-bottom-extra: 0.1;
 $background-fade-duration: 400ms;
 $illustration-hover-duration: 200ms;
-// Soft dark halo for text placed straight on a background image (not in a panel).
-$backdrop-text-shadow:
-  0 0 0.5rem rgba(7, 6, 5, 0.9),
-  0 1px 2px rgba(7, 6, 5, 0.9);
+// The plate behind text that would otherwise sit straight on a background image (page
+// titles, intro and status lines outside a panel): $color-panel at this opacity. Even over pure
+// white, muted text keeps 5.7:1 on it (backdrop-plate.spec.ts checks every text colour).
+// $color-text-disabled is too dim for it.
+$plate-opacity: 0.85;
+$color-plate: rgba($color-panel, $plate-opacity);
+$plate-blur: 6px;
 
 // ---- Borders and shape ----
 $border-width: 2px;
