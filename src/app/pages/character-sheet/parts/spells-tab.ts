@@ -170,7 +170,11 @@ export { damageLabel };
         </nav>
       }
     } @else {
-      <p class="empty">You don't know any spells yet. Learn them in the Spellbook.</p>
+      @if (store.readOnly()) {
+        <p class="empty">No spells known yet.</p>
+      } @else {
+        <p class="empty">You don't know any spells yet. Learn them in the Spellbook.</p>
+      }
     }
   `,
   styles: `

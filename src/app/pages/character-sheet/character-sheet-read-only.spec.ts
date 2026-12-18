@@ -292,6 +292,35 @@ describe('CharacterSheetPage, DM read-only view', () => {
     expect(el.textContent).toContain('Nerevar rolled 14');
   });
 
+  it('words empty states for the DM, not the player', async () => {
+    setup();
+    backend.docs.set('char-1', character({ knownSpells: [] } as never));
+    backend.items = [];
+    const { fixture, el } = await render();
+    let text = el.textContent!;
+    for (let round = 0; round < 3; round++) {
+      for (const tab of el.querySelectorAll<HTMLButtonElement>('[role="tab"]')) {
+        tab.click();
+        await fixture.whenStable();
+        fixture.detectChanges();
+        text += el.textContent!;
+      }
+    }
+    text = text.replace(/\s+/g, ' ');
+    expect(text).toContain('No items yet.');
+    expect(text).toContain('No spells known yet.');
+    expect(text).toContain('Nothing yet. Rolls, purchases');
+    for (const player of [
+      'your items',
+      'Buy or add some',
+      'Equip one in your inventory',
+      'Your rolls',
+      "You don't know any spells",
+    ]) {
+      expect(text).not.toContain(player);
+    }
+  });
+
   it('turns the sheet away once the character leaves the campaign', async () => {
     setup();
     const { fixture, el } = await render();

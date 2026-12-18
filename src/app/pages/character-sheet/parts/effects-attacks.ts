@@ -258,7 +258,9 @@ export class EffectsPanel {
         <p class="field-error" role="alert">{{ p }}</p>
       }
     } @else {
-      <p class="empty">No weapon equipped. Equip one in your inventory.</p>
+      <p class="empty">
+        No weapon equipped.{{ store.readOnly() ? '' : ' Equip one in your inventory.' }}
+      </p>
     }
   `,
   styles: `

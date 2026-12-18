@@ -40,7 +40,11 @@
         </ol>
       } @else {
         <p class="muted">
-          Nothing yet. Your rolls, purchases, rests and other changes show up here.
+          @if (store.readOnly()) {
+            Nothing yet. Rolls, purchases, rests and other changes show up here.
+          } @else {
+            Nothing yet. Your rolls, purchases, rests and other changes show up here.
+          }
         </p>
       }
     }

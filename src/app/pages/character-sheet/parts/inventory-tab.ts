@@ -63,11 +63,11 @@ import { TabBlock } from './tab-block';
       <h3 id="items-heading" class="heading">Items</h3>
       @switch (store.inventoryState()) {
         @case ('loading') {
-          <p class="muted" role="status">Loading your items…</p>
+          <p class="muted" role="status">Loading items…</p>
         }
         @case ('error') {
           <p class="field-error" role="alert">
-            Couldn't load your items. Reload the page to try again.
+            Couldn't load the items. Reload the page to try again.
           </p>
         }
         @default {
@@ -187,7 +187,9 @@ import { TabBlock } from './tab-block';
               }
             </app-tab-block>
           } @else {
-            <p class="muted">No items yet. Buy or add some in the Armory tab.</p>
+            <p class="muted">
+              No items yet.{{ store.readOnly() ? '' : ' Buy or add some in the Armory tab.' }}
+            </p>
           }
         }
       }
