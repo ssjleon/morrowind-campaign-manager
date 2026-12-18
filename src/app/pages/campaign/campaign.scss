@@ -142,3 +142,38 @@ h1 {
 .muted {
   font-size: $font-size-small;
 }
+
+// The party: live cards, 1 column on phones, 2 from tablets, 3 on desktops.
+.party-panel {
+  display: block;
+  margin-bottom: $space-6;
+}
+
+.party {
+  display: grid;
+  gap: $space-4;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  @media (min-width: $breakpoint-tablet) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (min-width: $breakpoint-desktop) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.member {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: $space-2;
+  min-width: 0;
+}
+
+.placeholder {
+  margin: 0;
+  padding: $space-3;
+  border: 1px dashed $color-brass-dark;
+}

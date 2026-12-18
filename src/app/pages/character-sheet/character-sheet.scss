@@ -23,6 +23,24 @@
   gap: $space-4;
 }
 
+// The DM's read-only view: who they are looking at, and the way back.
+.viewing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-4;
+  margin: 0;
+  padding: $space-2 $space-3;
+  border: 2px solid $color-brass;
+  background: $color-panel-raised;
+  strong {
+    color: $color-heading;
+  }
+  a {
+    @include button;
+  }
+}
 .notice {
   display: flex;
   flex-wrap: wrap;

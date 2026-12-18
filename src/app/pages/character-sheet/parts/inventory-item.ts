@@ -85,181 +85,188 @@ let nextId = 0;
         </p>
       }
     </div>
-    <div class="buttons">
-      @if (row().equippable) {
-        <button
-          type="button"
-          class="small"
-          [class.blocked]="broken()"
-          [attr.aria-disabled]="broken() ? 'true' : null"
-          [attr.title]="broken() ? 'Broken: repair it first' : null"
-          [disabled]="busy()"
-          (click)="toggleEquip()"
-        >
-          {{ row().equipped ? 'Unequip' : 'Equip'
-          }}<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
+    @if (store.readOnly()) {
+      <!-- The DM's read-only sheet: what is worn, no actions. -->
+      @if (row().equipped) {
+        <span class="muted">Equipped</span>
       }
-      @if (row().equipped && row().uses) {
-        @if (isUsed()) {
-          <app-roll-button
-            variant="action"
-            text="Use charge"
-            [label]="'Use charge of ' + row().name"
-            [run]="useEnchantment"
-          />
-        } @else {
-          <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
-            Use charge<span class="visually-hidden"> of {{ row().name }}</span>
-          </button>
-        }
-        @if (canOvercharge()) {
+    } @else {
+      <div class="buttons">
+        @if (row().equippable) {
           <button
             type="button"
             class="small"
-            [attr.aria-expanded]="overchargeOpen()"
-            [attr.aria-controls]="overchargeId"
-            (click)="overchargeOpen.set(!overchargeOpen())"
+            [class.blocked]="broken()"
+            [attr.aria-disabled]="broken() ? 'true' : null"
+            [attr.title]="broken() ? 'Broken: repair it first' : null"
+            [disabled]="busy()"
+            (click)="toggleEquip()"
           >
-            Overcharge…<span class="visually-hidden"> {{ row().name }}</span>
+            {{ row().equipped ? 'Unequip' : 'Equip'
+            }}<span class="visually-hidden"> {{ row().name }}</span>
           </button>
-          @if (overchargeOpen()) {
-            <span
-              class="overcharge"
-              role="group"
-              [id]="overchargeId"
-              [attr.aria-label]="'Overcharge ' + row().name + ': one extra use'"
+        }
+        @if (row().equipped && row().uses) {
+          @if (isUsed()) {
+            <app-roll-button
+              variant="action"
+              text="Use charge"
+              [label]="'Use charge of ' + row().name"
+              [run]="useEnchantment"
+            />
+          } @else {
+            <button type="button" class="small" [disabled]="busy()" (click)="run(useCharge)">
+              Use charge<span class="visually-hidden"> of {{ row().name }}</span>
+            </button>
+          }
+          @if (canOvercharge()) {
+            <button
+              type="button"
+              class="small"
+              [attr.aria-expanded]="overchargeOpen()"
+              [attr.aria-controls]="overchargeId"
+              (click)="overchargeOpen.set(!overchargeOpen())"
             >
-              <span class="muted">+1 use:</span>
-              <app-roll-button
-                variant="action"
-                text="Roll dice twice"
-                [label]="'Overcharge ' + row().name + ': roll dice twice'"
-                [run]="overchargeDice"
-              />
-              <app-roll-button
-                variant="action"
-                text="DC +2"
-                [label]="'Overcharge ' + row().name + ': DC +2'"
-                [run]="overchargeDC"
-              />
-              <button type="button" class="small" (click)="overchargeOpen.set(false)">
-                Cancel<span class="visually-hidden"> overcharge</span>
-              </button>
-            </span>
+              Overcharge…<span class="visually-hidden"> {{ row().name }}</span>
+            </button>
+            @if (overchargeOpen()) {
+              <span
+                class="overcharge"
+                role="group"
+                [id]="overchargeId"
+                [attr.aria-label]="'Overcharge ' + row().name + ': one extra use'"
+              >
+                <span class="muted">+1 use:</span>
+                <app-roll-button
+                  variant="action"
+                  text="Roll dice twice"
+                  [label]="'Overcharge ' + row().name + ': roll dice twice'"
+                  [run]="overchargeDice"
+                />
+                <app-roll-button
+                  variant="action"
+                  text="DC +2"
+                  [label]="'Overcharge ' + row().name + ': DC +2'"
+                  [run]="overchargeDC"
+                />
+                <button type="button" class="small" (click)="overchargeOpen.set(false)">
+                  Cancel<span class="visually-hidden"> overcharge</span>
+                </button>
+              </span>
+            }
           }
         }
-      }
-      @if (magickaFill() > 0 && !magickaOpen()) {
-        <button type="button" class="small" [disabled]="busy()" (click)="openMagicka()">
-          Recharge with magicka<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
-      }
-      @if (canDrink()) {
-        <app-roll-button
-          variant="action"
-          text="Drink"
-          [label]="'Drink ' + row().name"
-          [run]="drink"
-        />
-      }
-      @if (canApply()) {
-        <app-roll-button
-          variant="action"
-          text="Apply"
-          [label]="'Apply ' + row().name + ' to a weapon'"
-          [blocked]="applyBlocked()"
-          [run]="coat"
-        />
-      }
-      @if (row().entry?.ingredientEffects) {
-        <app-roll-button variant="action" text="Eat" [label]="'Eat ' + row().name" [run]="eat" />
-      }
-      @if (row().docs[0].brew) {
-        <button type="button" class="small" [disabled]="busy()" (click)="startRename()">
-          Rename<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
-      }
-      @if (row().entry?.scroll) {
-        <button
-          #readButton
-          type="button"
-          class="button"
-          [disabled]="reading()"
-          (click)="read(readButton)"
-        >
-          Read<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
-      }
-      @if (row().entry?.soulCapacity) {
-        @if (row().soul === null) {
-          <button type="button" class="small" [disabled]="busy()" (click)="filling.set(true)">
-            Fill<span class="visually-hidden"> {{ row().name }}</span>
+        @if (magickaFill() > 0 && !magickaOpen()) {
+          <button type="button" class="small" [disabled]="busy()" (click)="openMagicka()">
+            Recharge with magicka<span class="visually-hidden"> {{ row().name }}</span>
           </button>
-        } @else {
+        }
+        @if (canDrink()) {
           <app-roll-button
             variant="action"
-            text="Recharge"
-            [label]="'Recharge with ' + row().name"
-            [run]="recharge"
-          />
-          <app-roll-button
-            variant="action"
-            text="Enchant…"
-            [label]="'Enchant an item or write a scroll with ' + row().name"
-            [run]="enchant"
+            text="Drink"
+            [label]="'Drink ' + row().name"
+            [run]="drink"
           />
         }
-      }
-      @if (damaged() || row().toolUses) {
-        <button
-          #repairButton
-          type="button"
-          class="small"
-          [class.blocked]="!!repairBlocked()"
-          [attr.aria-disabled]="repairBlocked() ? 'true' : null"
-          [attr.title]="repairBlocked()"
-          [disabled]="busy()"
-          (click)="repair(repairButton)"
-        >
-          Repair…<span class="visually-hidden">
-            {{ damaged() ? row().name : 'with ' + row().name }}</span
+        @if (canApply()) {
+          <app-roll-button
+            variant="action"
+            text="Apply"
+            [label]="'Apply ' + row().name + ' to a weapon'"
+            [blocked]="applyBlocked()"
+            [run]="coat"
+          />
+        }
+        @if (row().entry?.ingredientEffects) {
+          <app-roll-button variant="action" text="Eat" [label]="'Eat ' + row().name" [run]="eat" />
+        }
+        @if (row().docs[0].brew) {
+          <button type="button" class="small" [disabled]="busy()" (click)="startRename()">
+            Rename<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        }
+        @if (row().entry?.scroll) {
+          <button
+            #readButton
+            type="button"
+            class="button"
+            [disabled]="reading()"
+            (click)="read(readButton)"
           >
-        </button>
-      }
-      @if (smithCost(); as cost) {
+            Read<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        }
+        @if (row().entry?.soulCapacity) {
+          @if (row().soul === null) {
+            <button type="button" class="small" [disabled]="busy()" (click)="filling.set(true)">
+              Fill<span class="visually-hidden"> {{ row().name }}</span>
+            </button>
+          } @else {
+            <app-roll-button
+              variant="action"
+              text="Recharge"
+              [label]="'Recharge with ' + row().name"
+              [run]="recharge"
+            />
+            <app-roll-button
+              variant="action"
+              text="Enchant…"
+              [label]="'Enchant an item or write a scroll with ' + row().name"
+              [run]="enchant"
+            />
+          }
+        }
+        @if (damaged() || row().toolUses) {
+          <button
+            #repairButton
+            type="button"
+            class="small"
+            [class.blocked]="!!repairBlocked()"
+            [attr.aria-disabled]="repairBlocked() ? 'true' : null"
+            [attr.title]="repairBlocked()"
+            [disabled]="busy()"
+            (click)="repair(repairButton)"
+          >
+            Repair…<span class="visually-hidden">
+              {{ damaged() ? row().name : 'with ' + row().name }}</span
+            >
+          </button>
+        }
+        @if (smithCost(); as cost) {
+          <button
+            type="button"
+            class="small"
+            [class.blocked]="!!smithBlocked()"
+            [attr.aria-disabled]="smithBlocked() ? 'true' : null"
+            [attr.title]="smithBlocked()"
+            [disabled]="busy()"
+            (click)="paySmith()"
+          >
+            Smith ({{ cost }} gold)<span class="visually-hidden"> repairs {{ row().name }}</span>
+          </button>
+        }
+        @if (row().durability && !broken()) {
+          <button type="button" class="small" [disabled]="busy()" (click)="damage()">
+            Damage…<span class="visually-hidden"> {{ row().name }}'s durability</span>
+          </button>
+        }
         <button
           type="button"
           class="small"
-          [class.blocked]="!!smithBlocked()"
-          [attr.aria-disabled]="smithBlocked() ? 'true' : null"
-          [attr.title]="smithBlocked()"
+          [class.blocked]="!!sellBlocked()"
+          [attr.aria-disabled]="sellBlocked() ? 'true' : null"
+          [attr.title]="sellBlocked()"
           [disabled]="busy()"
-          (click)="paySmith()"
+          (click)="sell()"
         >
-          Smith ({{ cost }} gold)<span class="visually-hidden"> repairs {{ row().name }}</span>
+          Sell<span class="visually-hidden"> {{ row().name }}</span>
         </button>
-      }
-      @if (row().durability && !broken()) {
-        <button type="button" class="small" [disabled]="busy()" (click)="damage()">
-          Damage…<span class="visually-hidden"> {{ row().name }}'s durability</span>
+        <button type="button" class="small" [disabled]="busy()" (click)="drop()">
+          Drop<span class="visually-hidden"> {{ row().name }}</span>
         </button>
-      }
-      <button
-        type="button"
-        class="small"
-        [class.blocked]="!!sellBlocked()"
-        [attr.aria-disabled]="sellBlocked() ? 'true' : null"
-        [attr.title]="sellBlocked()"
-        [disabled]="busy()"
-        (click)="sell()"
-      >
-        Sell<span class="visually-hidden"> {{ row().name }}</span>
-      </button>
-      <button type="button" class="small" [disabled]="busy()" (click)="drop()">
-        Drop<span class="visually-hidden"> {{ row().name }}</span>
-      </button>
-    </div>
+      </div>
+    }
     @if (filling()) {
       <form class="fill" (submit)="$event.preventDefault(); fill()">
         <label [for]="soulId">Soul value (1-{{ row().entry?.soulCapacity }})</label>
@@ -387,7 +394,7 @@ let nextId = 0;
 export class InventoryItemRow {
   readonly row = input.required<InventoryRow>();
 
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly actions = inject(InventoryActions);
   private readonly confirm = inject(ConfirmService);
   private readonly quantity = inject(QuantityDialogService);

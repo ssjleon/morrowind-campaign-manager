@@ -38,36 +38,38 @@ import { RollButton } from './roll-button';
         <div class="who-is">
           <div class="name-row">
             <h1>{{ store.character()?.name }}</h1>
-            <button
-              type="button"
-              class="small"
-              aria-haspopup="dialog"
-              [attr.aria-label]="'Level ' + v.level + ': change level'"
-              (click)="ui.openLevel()"
-            >
-              Level
-            </button>
-            @let m = membership.state();
-            <button
-              type="button"
-              class="small campaign"
-              aria-haspopup="dialog"
-              [disabled]="m.kind === 'loading'"
-              (click)="ui.openCampaign()"
-            >
-              @switch (m.kind) {
-                @case ('member') {
-                  <span class="visually-hidden">Campaign: </span
-                  >{{ m.campaign?.name ?? 'Campaign' }}
+            @if (!readOnly()) {
+              <button
+                type="button"
+                class="small"
+                aria-haspopup="dialog"
+                [attr.aria-label]="'Level ' + v.level + ': change level'"
+                (click)="ui.openLevel()"
+              >
+                Level
+              </button>
+              @let m = membership.state();
+              <button
+                type="button"
+                class="small campaign"
+                aria-haspopup="dialog"
+                [disabled]="m.kind === 'loading'"
+                (click)="ui.openCampaign()"
+              >
+                @switch (m.kind) {
+                  @case ('member') {
+                    <span class="visually-hidden">Campaign: </span
+                    >{{ m.campaign?.name ?? 'Campaign' }}
+                  }
+                  @case ('pending') {
+                    Request sent: {{ m.request.campaignName }}
+                  }
+                  @default {
+                    Join campaign
+                  }
                 }
-                @case ('pending') {
-                  Request sent: {{ m.request.campaignName }}
-                }
-                @default {
-                  Join campaign
-                }
-              }
-            </button>
+              </button>
+            }
           </div>
           <p class="who">
             {{ v.sexLabel }} {{ v.race.name }} ·
@@ -85,20 +87,22 @@ import { RollButton } from './roll-button';
           </p>
         </div>
       </div>
-      <div class="rests">
-        <button
-          #diceButton
-          type="button"
-          class="dice"
-          aria-haspopup="dialog"
-          aria-label="Roll dice"
-          title="Roll dice"
-          (click)="dice.open(diceButton)"
-        >
-          <app-die-icon [sides]="20" />
-        </button>
-        <app-rests-control />
-      </div>
+      @if (!readOnly()) {
+        <div class="rests">
+          <button
+            #diceButton
+            type="button"
+            class="dice"
+            aria-haspopup="dialog"
+            aria-label="Roll dice"
+            title="Roll dice"
+            (click)="dice.open(diceButton)"
+          >
+            <app-die-icon [sides]="20" />
+          </button>
+          <app-rests-control />
+        </div>
+      }
       <section class="defense" aria-label="Defense">
         <app-ac-shield />
         <div class="defense-side">
@@ -110,9 +114,11 @@ import { RollButton } from './roll-button';
               [run]="initiative"
             />
           </div>
-          <button type="button" class="small" (click)="ui.openFortify('armorClass')">
-            Fortify AC
-          </button>
+          @if (!readOnly()) {
+            <button type="button" class="small" (click)="ui.openFortify('armorClass')">
+              Fortify AC
+            </button>
+          }
         </div>
       </section>
       <dl class="stats">
@@ -142,22 +148,24 @@ import { RollButton } from './roll-button';
           </button>
         }
       </div>
-      <p class="save" role="status">
-        @switch (store.saveState()) {
-          @case ('saving') {
-            Saving…
-          }
-          @case ('saved') {
-            <span class="saved">Saved</span>
-          }
-          @case ('error') {
-            <span class="error">Couldn't save, retrying</span>
-            @if (store.saveError(); as reason) {
-              <span class="error-detail">{{ reason }}</span>
+      @if (!readOnly()) {
+        <p class="save" role="status">
+          @switch (store.saveState()) {
+            @case ('saving') {
+              Saving…
+            }
+            @case ('saved') {
+              <span class="saved">Saved</span>
+            }
+            @case ('error') {
+              <span class="error">Couldn't save, retrying</span>
+              @if (store.saveError(); as reason) {
+                <span class="error-detail">{{ reason }}</span>
+              }
             }
           }
-        }
-      </p>
+        </p>
+      }
     </header>
   `,
   styles: `
@@ -331,6 +339,8 @@ export class SheetHeader {
     { id: 'initiative', label: 'Initiative', hidden: ' order' },
   ];
   protected readonly view = computed(() => this.store.view()!);
+  /** The DM's read-only sheet: no Level, campaign, dice, rests, Fortify or save status. */
+  protected readonly readOnly = this.store.readOnly;
   protected readonly bonus = formatBonus;
   protected readonly racePortrait = racePortrait;
   protected readonly portraitAlt = portraitAlt;

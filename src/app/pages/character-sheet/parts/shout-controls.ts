@@ -18,7 +18,7 @@ let nextId = 0;
   template: `
     @let s = shout();
     <div class="controls">
-      @if (s.options.length > 1) {
+      @if (s.options.length > 1 && !store.readOnly()) {
         <label [for]="id">Words</label>
         <select [id]="id" (change)="words.set(+$any($event.target).value)">
           @for (o of s.options; track o.words) {
@@ -26,7 +26,8 @@ let nextId = 0;
           }
         </select>
       }
-      @if (keeper(); as k) {
+      @if (store.readOnly()) {
+      } @else if (keeper(); as k) {
         <label>
           <input
             type="checkbox"
@@ -80,7 +81,7 @@ export class ShoutControls {
 
   /** Master of the Way: ticked for this shout (offered when three words would lock the Voice). */
   protected readonly keep = signal(false);
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly keeper = computed(() => {
     const option = this.shout().options.find((o) => o.words === this.picked());
     return option?.voice === 3 ? (this.store.view()?.voiceKeeper ?? null) : null;
@@ -104,7 +105,7 @@ export class ShoutControls {
     @if (voice) {
       <div class="row">
         <span>Voice: {{ voice.text }}</span>
-        @if (voice.state) {
+        @if (voice.state && !store.readOnly()) {
           <button
             type="button"
             class="small"

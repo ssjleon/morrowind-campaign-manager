@@ -132,8 +132,8 @@ rules_version = '2';
 //   notices when a character leaves the campaign by the DM's hand. Only the owner deletes it
 //   (cancelling, or after the app has written the answer to the character's journal).
 //
-// The DM of a campaign reads the characters in it (members[ownerId].characterId == id);
-// their inventories and journals will follow with the read-only party sheets (part 2).
+// The DM of a campaign reads the characters in it (members[ownerId].characterId == id),
+// with their inventories and journals (read-only party sheets, part 2). Never writes them.
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
@@ -751,7 +751,13 @@ service cloud.firestore {
       // equips, uses up and recharges them; and drops them (delete; deleting a character or
       // the account deletes its inventory first, while the character is 'deleting').
       match /inventory/{itemId} {
-        allow read, delete: if isVerified()
+        // Read: the owner, or the DM of the campaign the character is in (read-only party
+        // sheets, campaigns part 2). Delete: the owner only.
+        allow read: if isVerified()
+          && (characterData(characterId).ownerId == request.auth.uid
+              || isPartyDm(characterId, characterData(characterId)));
+
+        allow delete: if isVerified()
           && characterData(characterId).ownerId == request.auth.uid;
 
         allow create: if isVerified()
@@ -769,7 +775,10 @@ service cloud.firestore {
       // are added by the owner while the character is active and never changed. They may
       // be deleted only once the character is marked 'deleting' (deleting the character).
       match /log/{entryId} {
-        allow read: if isVerified() && characterData(characterId).ownerId == request.auth.uid;
+        // The owner, or the campaign's DM (read only; the DM never writes a character's log).
+        allow read: if isVerified()
+          && (characterData(characterId).ownerId == request.auth.uid
+              || isPartyDm(characterId, characterData(characterId)));
 
         allow create: if isVerified()
           && characterData(characterId).ownerId == request.auth.uid

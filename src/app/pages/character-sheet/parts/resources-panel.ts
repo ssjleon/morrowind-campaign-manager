@@ -44,34 +44,36 @@ import { AmountAction, AmountControl } from './amount-control';
             </div>
           </div>
           @if (pool === 'health') {
-            <div class="type-row">
-              <label for="damage-type">Damage type</label>
-              <select id="damage-type" (change)="setType($any($event.target).value)">
-                <option value="" [selected]="!damageType()">Any (no defenses)</option>
-                @for (t of damageTypes; track t) {
-                  <option [value]="t" [selected]="t === damageType()">{{ t }}</option>
-                }
-              </select>
-            </div>
-            @if (view().halveDamage; as name) {
-              <label class="type-row">
-                <input
-                  type="checkbox"
-                  [checked]="halve()"
-                  (change)="halve.set($any($event.target).checked)"
-                />
-                Halve it ({{ name }}, your reaction)
-              </label>
-            }
-            @if (view().pools.health.current === 0) {
-              <label class="type-row">
-                <input
-                  type="checkbox"
-                  [checked]="critical()"
-                  (change)="critical.set($any($event.target).checked)"
-                />
-                Critical hit (2 failed death saves)
-              </label>
+            @if (!store.readOnly()) {
+              <div class="type-row">
+                <label for="damage-type">Damage type</label>
+                <select id="damage-type" (change)="setType($any($event.target).value)">
+                  <option value="" [selected]="!damageType()">Any (no defenses)</option>
+                  @for (t of damageTypes; track t) {
+                    <option [value]="t" [selected]="t === damageType()">{{ t }}</option>
+                  }
+                </select>
+              </div>
+              @if (view().halveDamage; as name) {
+                <label class="type-row">
+                  <input
+                    type="checkbox"
+                    [checked]="halve()"
+                    (change)="halve.set($any($event.target).checked)"
+                  />
+                  Halve it ({{ name }}, your reaction)
+                </label>
+              }
+              @if (view().pools.health.current === 0) {
+                <label class="type-row">
+                  <input
+                    type="checkbox"
+                    [checked]="critical()"
+                    (change)="critical.set($any($event.target).checked)"
+                  />
+                  Critical hit (2 failed death saves)
+                </label>
+              }
             }
             @if (defenses().length) {
               <ul class="defenses" aria-label="Defenses by damage type">
@@ -87,11 +89,15 @@ import { AmountAction, AmountControl } from './amount-control';
             }
           }
           <div class="controls">
-            <app-amount-control [label]="label[pool]" [actions]="actions[pool]" />
+            @if (!store.readOnly()) {
+              <app-amount-control [label]="label[pool]" [actions]="actions[pool]" />
+            }
             <span class="fortify-group">
-              <button type="button" class="small" (click)="ui.openFortify(pool)">
-                Fortify<span class="visually-hidden"> {{ label[pool] }}</span>
-              </button>
+              @if (!store.readOnly()) {
+                <button type="button" class="small" (click)="ui.openFortify(pool)">
+                  Fortify<span class="visually-hidden"> {{ label[pool] }}</span>
+                </button>
+              }
               @if (pool === 'fatigue') {
                 <span class="band" [class]="'band band-' + view().fatigueBand.toLowerCase()">
                   <span class="visually-hidden">Fatigue band: </span>{{ view().fatigueBand }}
@@ -208,7 +214,7 @@ import { AmountAction, AmountControl } from './amount-control';
   `,
 })
 export class ResourcesPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly ui = inject(SheetUi);
 
   protected readonly view = computed(() => this.store.view()!);

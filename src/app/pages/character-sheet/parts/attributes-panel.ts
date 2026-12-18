@@ -68,15 +68,17 @@ const TABS: TabDef[] = [
                     [blocked]="view().actProblem"
                     [run]="checkRoll(a)"
                   />
-                  <button
-                    type="button"
-                    class="adjust"
-                    [attr.aria-expanded]="open() === a.id"
-                    [attr.aria-controls]="'adjust-' + a.id"
-                    (click)="toggle(a.id)"
-                  >
-                    Adjust<span class="visually-hidden"> {{ a.name }}</span>
-                  </button>
+                  @if (!store.readOnly()) {
+                    <button
+                      type="button"
+                      class="adjust"
+                      [attr.aria-expanded]="open() === a.id"
+                      [attr.aria-controls]="'adjust-' + a.id"
+                      (click)="toggle(a.id)"
+                    >
+                      Adjust<span class="visually-hidden"> {{ a.name }}</span>
+                    </button>
+                  }
                 </div>
                 @if (a.damage || a.fortify) {
                   <p class="changes">
@@ -89,7 +91,7 @@ const TABS: TabDef[] = [
                     }
                   </p>
                 }
-                @if (open() === a.id) {
+                @if (open() === a.id && !store.readOnly()) {
                   <div class="controls" [id]="'adjust-' + a.id">
                     <app-amount-control [label]="a.name" [actions]="actions(a.id)" />
                     <button type="button" class="small" (click)="ui.openFortify(a.id)">
@@ -181,7 +183,7 @@ const TABS: TabDef[] = [
   `,
 })
 export class AttributesPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
   protected readonly view = computed(() => this.store.view()!);

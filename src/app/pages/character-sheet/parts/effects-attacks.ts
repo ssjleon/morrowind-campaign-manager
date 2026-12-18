@@ -28,20 +28,24 @@ import { RollButton } from './roll-button';
           <li class="badge">
             <span>{{ t.name }}</span>
             <span class="source">{{ t.duration ? 'lasts ' + t.duration : t.source }}</span>
-            <button type="button" class="remove" (click)="end(t)">
-              <span aria-hidden="true">×</span>
-              <span class="visually-hidden">End {{ t.name }}</span>
-            </button>
+            @if (!store.readOnly()) {
+              <button type="button" class="remove" (click)="end(t)">
+                <span aria-hidden="true">×</span>
+                <span class="visually-hidden">End {{ t.name }}</span>
+              </button>
+            }
           </li>
         }
         @for (e of effects(); track e.id) {
           <li class="badge">
             <span>Fortify {{ label(e) }} +{{ e.amount }}</span>
             <span class="source">{{ e.source }}</span>
-            <button type="button" class="remove" (click)="remove(e)">
-              <span aria-hidden="true">×</span>
-              <span class="visually-hidden">Remove Fortify {{ label(e) }} ({{ e.source }})</span>
-            </button>
+            @if (!store.readOnly()) {
+              <button type="button" class="remove" (click)="remove(e)">
+                <span aria-hidden="true">×</span>
+                <span class="visually-hidden">Remove Fortify {{ label(e) }} ({{ e.source }})</span>
+              </button>
+            }
           </li>
         }
       </ul>
@@ -51,7 +55,9 @@ import { RollButton } from './roll-button';
     @if (problem(); as p) {
       <p class="field-error" role="alert">{{ p }}</p>
     }
-    <button type="button" class="small" (click)="ui.openFortify('health')">Add Fortify</button>
+    @if (!store.readOnly()) {
+      <button type="button" class="small" (click)="ui.openFortify('health')">Add Fortify</button>
+    }
   `,
   styles: `
     @use 'tokens' as *;
@@ -101,7 +107,7 @@ import { RollButton } from './roll-button';
   `,
 })
 export class EffectsPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly ui = inject(SheetUi);
   private readonly runner = inject(FeatureRunner);
   protected readonly effects = computed(() => this.store.state()?.effects ?? []);
@@ -186,7 +192,7 @@ export class EffectsPanel {
                 [run]="powerHit(a)"
               />
             </span>
-            @if (a.damageOptions.length) {
+            @if (a.damageOptions.length && !store.readOnly()) {
               <fieldset class="options">
                 <legend class="note">On a hit, add</legend>
                 @for (o of a.damageOptions; track o.key) {
@@ -207,7 +213,7 @@ export class EffectsPanel {
                 }
               </fieldset>
             }
-            @if (a.ammoKind && ammoOptions(a.ammoKind).length) {
+            @if (a.ammoKind && ammoOptions(a.ammoKind).length && !store.readOnly()) {
               <label class="ammo">
                 <span class="note">{{ a.ammoKind }}s</span>
                 <select [value]="ammoOf(a)" (change)="setAmmo(a, $any($event.target).value)">
@@ -218,7 +224,7 @@ export class EffectsPanel {
                 </select>
               </label>
             }
-            @if (canOverchargeStrike(a)) {
+            @if (canOverchargeStrike(a) && !store.readOnly()) {
               <label class="ammo">
                 <span class="note">Overcharge the strike (+1 use)</span>
                 <select
@@ -238,9 +244,11 @@ export class EffectsPanel {
                   >Poisoned: {{ p.name }}, DC {{ p.dc }}
                   <span class="note">· lasts {{ rounds }} rounds</span></span
                 >
-                <button type="button" class="small" (click)="wipe(a)">
-                  Wipe<span class="visually-hidden"> {{ p.name }} off {{ a.weapon.name }}</span>
-                </button>
+                @if (!store.readOnly()) {
+                  <button type="button" class="small" (click)="wipe(a)">
+                    Wipe<span class="visually-hidden"> {{ p.name }} off {{ a.weapon.name }}</span>
+                  </button>
+                }
               </span>
             }
           </li>
@@ -327,7 +335,7 @@ export class EffectsPanel {
   `,
 })
 export class AttacksPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   private readonly actions = inject(InventoryActions);
   protected readonly view = computed(() => this.store.view()!);

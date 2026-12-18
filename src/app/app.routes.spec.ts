@@ -3,7 +3,7 @@ import { routes } from './app.routes';
 
 // Every page has a background except full-screen work pages (the character sheet, and later
 // the DM screen). Add a new work page here, and only a work page.
-const WORK_PAGES = ['characters/:id'];
+const WORK_PAGES = ['characters/:id', 'campaigns/:campaignId/party/:id'];
 
 describe('routes', () => {
   const pages = routes.filter((route: Route) => route.loadComponent || route.component);

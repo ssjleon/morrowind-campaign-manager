@@ -37,7 +37,7 @@ export class SheetUi {
   /** Opens the campaign dialog (join with a code, a pending request, or the campaign). */
   openCampaign(code?: string): void {
     const character = this.store.character();
-    if (!character) return;
+    if (!character || this.store.readOnly()) return;
     this.campaignDialog.open({
       membership: this.membership,
       characterName: character.name,
@@ -49,14 +49,14 @@ export class SheetUi {
   /** Opens the Level dialog (level up or down); the change is saved by the store. */
   openLevel(): void {
     const input = this.store.levelInput();
-    if (!input) return;
+    if (!input || this.store.readOnly()) return;
     void this.level.open({ input, submit: (change) => this.store.changeLevel(change) });
   }
 
   /** Opens the Fortify form with `target` preselected. */
   openFortify(target: FortifyTarget): void {
     const view = this.store.view();
-    if (!view) return;
+    if (!view || this.store.readOnly()) return;
     this.fortify.open({
       targets: fortifyTargets(view),
       target,

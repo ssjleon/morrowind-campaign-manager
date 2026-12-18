@@ -73,7 +73,7 @@ import { RollButton } from './roll-button';
   `,
 })
 export class ExertionsPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly hint: Record<string, string> = {

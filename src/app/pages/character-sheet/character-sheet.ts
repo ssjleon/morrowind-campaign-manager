@@ -131,6 +131,11 @@ export class CharacterSheetPage implements CanLeave {
    * invite followed by creating the character, when the automatic request was refused).
    */
   readonly join = input<string>();
+  /**
+   * The route's :campaignId on /campaigns/:campaignId/party/:id: the campaign's DM viewing a
+   * party member's sheet, live and strictly read-only (SheetStore DM mode).
+   */
+  readonly campaignId = input<string>();
 
   protected readonly layout = signal<SheetLayout>('desktop');
   protected readonly bookTabs = BOOK_TABS;
@@ -153,13 +158,14 @@ export class CharacterSheetPage implements CanLeave {
   constructor() {
     effect(() => {
       const id = this.id();
-      untracked(() => void this.pendingTasks.run(() => this.store.load(id)));
+      const campaignId = this.campaignId();
+      untracked(() => void this.pendingTasks.run(() => this.store.load(id, campaignId)));
     });
     effect(() => storeTab(tabMemoryKey(this.id(), 'menu'), this.bookTab()));
     let joinOpened = false;
     effect(() => {
       const code = this.join();
-      if (!code || joinOpened || this.store.status() !== 'ready') return;
+      if (!code || joinOpened || this.store.status() !== 'ready' || this.campaignId()) return;
       joinOpened = true;
       untracked(() => {
         // Drop ?join from the address, so a reload doesn't open it again.
@@ -187,7 +193,7 @@ export class CharacterSheetPage implements CanLeave {
   }
 
   protected reload(): void {
-    void this.pendingTasks.run(() => this.store.load(this.id()));
+    void this.pendingTasks.run(() => this.store.load(this.id(), this.campaignId()));
   }
 
   canLeave(): boolean | Promise<boolean> {

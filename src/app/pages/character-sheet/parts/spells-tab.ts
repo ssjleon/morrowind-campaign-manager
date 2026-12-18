@@ -28,12 +28,17 @@ export { damageLabel };
   selector: 'app-spells-tab',
   imports: [RollButton, RouterLink, SpellRow],
   template: `
-    <p class="spellbook">
-      <a class="small" routerLink="/spellbook" [queryParams]="{ character: store.character()!.id }"
-        >Spellbook</a
-      >
-      <span class="hint">Buy or add spells</span>
-    </p>
+    @if (!store.readOnly()) {
+      <p class="spellbook">
+        <a
+          class="small"
+          routerLink="/spellbook"
+          [queryParams]="{ character: store.character()!.id }"
+          >Spellbook</a
+        >
+        <span class="hint">Buy or add spells</span>
+      </p>
+    }
     @if (store.view()!.spells.length) {
       <form class="filters" role="search" (submit)="$event.preventDefault()">
         <div class="field search">

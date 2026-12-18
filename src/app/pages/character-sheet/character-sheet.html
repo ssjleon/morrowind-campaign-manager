@@ -5,13 +5,17 @@
   @case ('missing') {
     <app-panel class="state-panel" heading="Character not found" [level]="1">
       <p>This character doesn't exist, or it isn't yours.</p>
-      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+      <ng-container [ngTemplateOutlet]="back" />
     </app-panel>
   }
   @case ('notYours') {
     <app-panel class="state-panel" heading="Another player's character" [level]="1">
-      <p>This character belongs to another player. Viewing your party's sheets comes later.</p>
-      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+      @if (campaignId()) {
+        <p>This character isn't in your campaign (any more), so you can't view their sheet.</p>
+      } @else {
+        <p>This character belongs to another player.</p>
+      }
+      <ng-container [ngTemplateOutlet]="back" />
     </app-panel>
   }
   @case ('draft') {
@@ -24,11 +28,20 @@
     <app-panel class="state-panel" heading="Couldn't load the sheet" [level]="1">
       <p role="alert">Check your connection and try again.</p>
       <button type="button" class="button" (click)="reload()">Try again</button>
-      <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+      <ng-container [ngTemplateOutlet]="back" />
     </app-panel>
   }
   @case ('ready') {
     <div class="sheet" [class]="layout()">
+      @if (store.viewing(); as v) {
+        <p class="viewing" role="note">
+          <span
+            >Viewing <strong>{{ store.character()?.name }}</strong> (played by {{ v.playerName }}) —
+            read-only</span
+          >
+          <a [routerLink]="['/campaigns', v.campaignId]">Back to {{ v.campaignName }}</a>
+        </p>
+      }
       <app-sheet-header />
       <app-affliction-strip />
       <app-death-saves-panel />
@@ -124,6 +137,14 @@
     </div>
   }
 }
+
+<ng-template #back>
+  @if (campaignId(); as c) {
+    <a class="button" [routerLink]="['/campaigns', c]">Back to the campaign</a>
+  } @else {
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  }
+</ng-template>
 
 <ng-template #stats>
   <app-attributes-panel />

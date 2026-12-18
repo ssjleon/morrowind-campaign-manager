@@ -163,7 +163,7 @@ const USABLE_GROUPS = [
   `,
 })
 export class FeaturesTab {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly view = computed(() => this.store.view()!);
 
   protected readonly groups = computed(() =>
@@ -257,10 +257,13 @@ export class PowersPanel {
       id="sheet-notes"
       rows="12"
       maxlength="10000"
+      [readOnly]="store.readOnly()"
       [value]="notes()"
       (input)="onInput($event)"
     ></textarea>
-    <p class="hint">{{ notes().length }} / 10000</p>
+    @if (!store.readOnly()) {
+      <p class="hint">{{ notes().length }} / 10000</p>
+    }
   `,
   styles: `
     @use 'tokens' as *;
@@ -282,7 +285,7 @@ export class PowersPanel {
   `,
 })
 export class NotesTab {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   protected readonly notes = computed(() => this.store.state()?.notes ?? '');
 
   protected onInput(event: Event): void {

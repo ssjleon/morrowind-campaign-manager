@@ -1,39 +1,46 @@
-<button
-  #button
-  type="button"
-  cdkOverlayOrigin
-  #origin="cdkOverlayOrigin"
-  [class]="variant()"
-  [class.blocked]="!!blocked()"
-  [attr.aria-disabled]="blocked() ? 'true' : null"
-  [attr.aria-haspopup]="'dialog'"
-  [attr.aria-expanded]="!!outcome()"
-  [attr.aria-label]="variant() === 'roll' ? label() + ', ' + text() + ', roll' : null"
-  (click)="roll()"
->
-  {{ text() }}
-</button>
-
-<ng-template
-  cdkConnectedOverlay
-  [cdkConnectedOverlayOrigin]="origin"
-  [cdkConnectedOverlayOpen]="!!outcome()"
-  [cdkConnectedOverlayPositions]="positions"
-  [cdkConnectedOverlayPush]="true"
-  [cdkConnectedOverlayViewportMargin]="8"
-  (overlayOutsideClick)="onOutsideClick()"
-  (overlayKeydown)="onKeydown($event)"
-  (detach)="close()"
->
-  @if (outcome(); as outcome) {
-    <div
-      class="popover"
-      role="dialog"
-      [attr.aria-labelledby]="titleId"
-      cdkTrapFocus
-      [cdkTrapFocusAutoCapture]="true"
-    >
-      <app-roll-results [outcome]="outcome" [titleId]="titleId" (closed)="close()" />
-    </div>
+@if (readOnly()) {
+  <!-- The DM's read-only sheet: a roll's bonus as text, an action not at all. -->
+  @if (variant() === 'roll') {
+    <span class="read-only">{{ text() }}</span>
   }
-</ng-template>
+} @else {
+  <button
+    #button
+    type="button"
+    cdkOverlayOrigin
+    #origin="cdkOverlayOrigin"
+    [class]="variant()"
+    [class.blocked]="!!blocked()"
+    [attr.aria-disabled]="blocked() ? 'true' : null"
+    [attr.aria-haspopup]="'dialog'"
+    [attr.aria-expanded]="!!outcome()"
+    [attr.aria-label]="variant() === 'roll' ? label() + ', ' + text() + ', roll' : null"
+    (click)="roll()"
+  >
+    {{ text() }}
+  </button>
+
+  <ng-template
+    cdkConnectedOverlay
+    [cdkConnectedOverlayOrigin]="origin"
+    [cdkConnectedOverlayOpen]="!!outcome()"
+    [cdkConnectedOverlayPositions]="positions"
+    [cdkConnectedOverlayPush]="true"
+    [cdkConnectedOverlayViewportMargin]="8"
+    (overlayOutsideClick)="onOutsideClick()"
+    (overlayKeydown)="onKeydown($event)"
+    (detach)="close()"
+  >
+    @if (outcome(); as outcome) {
+      <div
+        class="popover"
+        role="dialog"
+        [attr.aria-labelledby]="titleId"
+        cdkTrapFocus
+        [cdkTrapFocusAutoCapture]="true"
+      >
+        <app-roll-results [outcome]="outcome" [titleId]="titleId" (closed)="close()" />
+      </div>
+    }
+  </ng-template>
+}

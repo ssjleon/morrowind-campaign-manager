@@ -81,7 +81,7 @@ const OLD_COLLAPSE_KEYS = ['powers', 'attacks', 'exertions', 'fortify', 'afflict
   `,
 })
 export class ActionsBlock {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly memoryKey = tabMemoryKey(this.store.character()?.id ?? '', 'actions');
 
   protected readonly tabs = computed(() => {

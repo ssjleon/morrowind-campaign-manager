@@ -208,6 +208,32 @@ export class CharacterBackend {
   }
 
   /**
+   * Listens to one character document (the DM's read-only party sheets and party cards):
+   * null when it doesn't exist. A permission error (the DM lost access: the character was
+   * removed or left) goes to `error`. Returns the function that stops listening.
+   */
+  watch(
+    id: string,
+    next: (character: WithId<CharacterDoc> | null) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    let stop: (() => void) | null = null;
+    let stopped = false;
+    void firestore().then((db) => {
+      if (stopped) return;
+      stop = onSnapshot(
+        doc(db, COLLECTION, id),
+        (snapshot) => next(snapshot.exists() ? toCharacter(snapshot) : null),
+        error,
+      );
+    }, error);
+    return () => {
+      stopped = true;
+      stop?.();
+    };
+  }
+
+  /**
    * Every character the user owns, drafts included. Not ordered: sorting here would need a
    * composite index (ownerId + updatedAt), and a player has only a few characters.
    */

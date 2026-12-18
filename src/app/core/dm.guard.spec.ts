@@ -23,8 +23,8 @@ describe('dmGuard', () => {
     });
   }
 
-  function run(id: string) {
-    const route = { paramMap: convertToParamMap({ id }) } as ActivatedRouteSnapshot;
+  function run(id: string, params: Record<string, string> = { id }) {
+    const route = { paramMap: convertToParamMap(params) } as ActivatedRouteSnapshot;
     return TestBed.runInInjectionContext(() => dmGuard(route, {} as never)) as Promise<
       boolean | UrlTree
     >;
@@ -42,6 +42,18 @@ describe('dmGuard', () => {
     expect(String(await run('camp-1'))).toBe('/dashboard');
     expect(TestBed.inject(NoticeService).take()).toBe(NOT_YOUR_CAMPAIGN);
     expect(String(await run('nope'))).toBe('/dashboard');
+  });
+
+  it('checks :campaignId on the party sheet route, not the character id', async () => {
+    setUp(dm);
+    campaigns.add(testCampaign({ dmId: 'dm' }));
+    expect(await run('', { campaignId: 'camp-1', id: 'char-1' })).toBe(true);
+  });
+
+  it('keeps other users off the party sheet route', async () => {
+    setUp({ ...dm, uid: 'alice' });
+    campaigns.add(testCampaign({ dmId: 'dm' }));
+    expect(String(await run('', { campaignId: 'camp-1', id: 'char-1' }))).toBe('/dashboard');
   });
 
   it('lets the page show its own error when the campaign cannot be loaded', async () => {

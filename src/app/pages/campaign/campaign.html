@@ -40,6 +40,53 @@
       </button>
     </app-panel>
   } @else {
+    <app-panel class="party-panel" heading="Party">
+      @if (!party().length) {
+        <p class="empty">No characters yet. Accepted requests appear here.</p>
+      } @else {
+        @if (partyDataError()) {
+          <p class="error" role="alert">Couldn't load the rules data for the party's sheets.</p>
+        }
+        <p class="hint">
+          Live while your players play. Open a card to see the whole sheet (read-only).
+        </p>
+        <ul class="party">
+          @for (p of party(); track p.playerId) {
+            <li class="member">
+              @switch (p.card) {
+                @case ('loading') {
+                  <p class="muted placeholder" role="status">
+                    Loading {{ p.playerName }}'s character…
+                  </p>
+                }
+                @case ('error') {
+                  <p class="muted placeholder">Couldn't read {{ p.playerName }}'s character.</p>
+                }
+                @case ('inactive') {
+                  <p class="muted placeholder">
+                    {{ p.playerName }}'s character is no longer available.
+                  </p>
+                }
+                @default {
+                  <app-party-card [card]="p.card" [campaignId]="c.id" />
+                }
+              }
+              <div class="row-actions">
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="busy() === 'remove:' + p.playerId"
+                  (click)="remove(p)"
+                >
+                  Remove<span class="visually-hidden"> {{ nameOf(p) }}</span>
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    </app-panel>
+
     <div class="columns">
       <div class="column">
         <app-panel heading="Invite players">
@@ -102,42 +149,6 @@
                   @if (problem) {
                     <p class="problem" [id]="'accept-problem-' + r.characterId">{{ problem }}</p>
                   }
-                </li>
-              }
-            </ul>
-          }
-        </app-panel>
-
-        <app-panel heading="Party">
-          @if (!party().length) {
-            <p class="empty">No characters yet. Accepted requests appear here.</p>
-          } @else {
-            <ul class="rows">
-              @for (p of party(); track p.playerId) {
-                <li class="row">
-                  @if (p.summary; as s) {
-                    <app-character-summary
-                      [character]="s"
-                      [names]="names.value() ?? null"
-                      [playerName]="p.playerName"
-                    />
-                  } @else if (p.loading) {
-                    <span class="muted">Loading {{ p.playerName }}'s character…</span>
-                  } @else {
-                    <span class="muted">Couldn't read {{ p.playerName }}'s character.</span>
-                  }
-                  <div class="row-actions">
-                    <button
-                      type="button"
-                      class="button"
-                      [disabled]="busy() === 'remove:' + p.playerId"
-                      (click)="remove(p)"
-                    >
-                      Remove<span class="visually-hidden">
-                        {{ p.summary?.name ?? p.playerName }}</span
-                      >
-                    </button>
-                  </div>
                 </li>
               }
             </ul>

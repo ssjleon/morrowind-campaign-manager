@@ -111,38 +111,40 @@ let nextId = 0;
         }
       </dl>
 
-      <div class="buy">
-        @if (e.stackable) {
-          <label [for]="qtyId">Quantity</label>
-          <input
-            [id]="qtyId"
-            type="number"
-            inputmode="numeric"
-            min="1"
-            max="999"
-            [value]="quantityText()"
-            (input)="quantityText.set($any($event.target).value)"
-          />
+      @if (!store.readOnly()) {
+        <div class="buy">
+          @if (e.stackable) {
+            <label [for]="qtyId">Quantity</label>
+            <input
+              [id]="qtyId"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="999"
+              [value]="quantityText()"
+              (input)="quantityText.set($any($event.target).value)"
+            />
+          }
+          <button
+            type="button"
+            class="button-primary small"
+            [attr.aria-disabled]="buyBlocked() ? 'true' : null"
+            [attr.aria-describedby]="buyBlocked() ? reasonId : null"
+            [disabled]="busy()"
+            (click)="buy()"
+          >
+            Buy{{ e.price !== null ? ' (' + total() + ' gold)' : '' }}
+          </button>
+          <button type="button" class="small" [disabled]="busy()" (click)="add()">
+            Add (loot or gift)
+          </button>
+        </div>
+        @if (e.price !== null && store.view()?.priceDiscount; as d) {
+          <p class="reason">{{ d.label }}: you buy for {{ d.percent }}% less (rounded down).</p>
         }
-        <button
-          type="button"
-          class="button-primary small"
-          [attr.aria-disabled]="buyBlocked() ? 'true' : null"
-          [attr.aria-describedby]="buyBlocked() ? reasonId : null"
-          [disabled]="busy()"
-          (click)="buy()"
-        >
-          Buy{{ e.price !== null ? ' (' + total() + ' gold)' : '' }}
-        </button>
-        <button type="button" class="small" [disabled]="busy()" (click)="add()">
-          Add (loot or gift)
-        </button>
-      </div>
-      @if (e.price !== null && store.view()?.priceDiscount; as d) {
-        <p class="reason">{{ d.label }}: you buy for {{ d.percent }}% less (rounded down).</p>
-      }
-      @if (buyBlocked(); as reason) {
-        <p class="reason" [id]="reasonId">{{ reason }}</p>
+        @if (buyBlocked(); as reason) {
+          <p class="reason" [id]="reasonId">{{ reason }}</p>
+        }
       }
       @if (message(); as m) {
         <p

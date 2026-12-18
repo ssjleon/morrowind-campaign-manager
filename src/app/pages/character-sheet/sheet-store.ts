@@ -1,9 +1,10 @@
 import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { computed, DestroyRef, inject, Injectable, PendingTasks, signal } from '@angular/core';
-import { firstValueFrom, forkJoin } from 'rxjs';
 import { AuthService } from '../../core/auth.service';
 import {
+  Campaign,
   Character,
+  CharacterDoc,
   InventoryItem,
   ItemsData,
   journalWrite,
@@ -13,10 +14,10 @@ import {
 } from '../../models';
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
-import { buildCatalog, CatalogEntry, indexCatalog } from '../../rules/catalog';
-import { withCustomEntries } from '../../rules/enchanting';
+import { buildCatalog, CatalogEntry } from '../../rules/catalog';
 import { entryOf, equipProblem } from '../../rules/equipment';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
+import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import {
@@ -33,14 +34,28 @@ import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
 import { LevelChange, LevelInput } from './logic/level-wizard';
 import { inventoryPatch, inventoryWrite } from './logic/inventory-write';
 import { levelWrite } from './logic/level-write';
+import { loadSheetData, needsFullCatalog, playStateOf, sheetCatalog } from './logic/sheet-data';
 
 /** Whether the catalog includes items.json yet. */
 export type CatalogState = 'base' | 'loading' | 'full' | 'error';
 
-/** 'notYours': another player's character (a DM can read their party's; part 2 shows them). */
+/**
+ * 'notYours': another player's character, or (DM mode) a character that isn't in the DM's
+ * campaign (any more).
+ */
 export type SheetStatus = 'loading' | 'ready' | 'draft' | 'missing' | 'notYours' | 'error';
 
 /** A character with no channels open yet (before loading). */
+/** What every write path answers on the DM's read-only sheet. */
+export const READ_ONLY_PROBLEM = "Read-only: this is another player's character";
+
+/** DM mode: whose sheet the DM is viewing, for the banner. */
+export interface ViewingInfo {
+  campaignId: string;
+  campaignName: string;
+  playerName: string;
+}
+
 const NO_LOG: CombatLog = {
   entries: signal([]).asReadonly(),
   state: signal<ChannelState>('loading').asReadonly(),
@@ -55,6 +70,11 @@ const NO_LOG: CombatLog = {
  *
  * Every player action goes through `apply()`: the new play state is clamped to the new
  * maximums, autosaved (1 s debounce, retries) and logged.
+ *
+ * DM mode (`load(id, campaignId)`, the campaign's DM viewing a party member's sheet): the
+ * character and the campaign are watched live, `readOnly` is true and every write path
+ * refuses with READ_ONLY_PROBLEM, so nothing is ever written. Access ends (status
+ * 'notYours', every listener closed) as soon as the character leaves the campaign.
  */
 @Injectable()
 export class SheetStore {
@@ -63,9 +83,14 @@ export class SheetStore {
   private readonly auth = inject(AuthService);
   private readonly channelsFactory = inject(SessionChannelsFactory);
   private readonly armory = inject(ArmoryCatalogService);
+  private readonly campaigns = inject(CampaignBackend);
   private readonly pendingTasks = inject(PendingTasks);
 
   readonly status = signal<SheetStatus>('loading');
+  /** True on the DM's read-only view of a party member's sheet: nothing can be changed. */
+  readonly readOnly = signal(false);
+  /** DM mode: the campaign and the player, for the banner; null on the owner's sheet. */
+  readonly viewing = signal<ViewingInfo | null>(null);
   readonly character = signal<WithId<Character> | null>(null);
   readonly data = signal<SheetData | null>(null);
   readonly state = signal<SheetState | null>(null);
@@ -78,7 +103,7 @@ export class SheetStore {
   );
   /** The catalog index, plus one entry per player-made item (its custom name and enchantment). */
   readonly catalog = computed(() =>
-    withCustomEntries(indexCatalog(this.catalogEntries()), this.items(), this.spellsById()),
+    sheetCatalog(this.catalogEntries(), this.items(), this.spellsById()),
   );
   readonly catalogState = signal<CatalogState>('base');
   /** items.json itself, once the full catalog is loaded (the potion tables for alchemy). */
@@ -110,7 +135,8 @@ export class SheetStore {
   private readonly autosaver = new Autosaver(() => this.save(), 'Saving the character sheet');
   readonly saveState = this.autosaver.state;
   readonly saveError = this.autosaver.error;
-  private stopInventory: (() => void) | null = null;
+  /** The open listeners (inventory; in DM mode also the character and the campaign). */
+  private stops: (() => void)[] = [];
 
   /** Every number on the sheet; null until loaded, or if the rules data doesn't match. */
   readonly view = computed<SheetView | null>(() => {
@@ -128,9 +154,7 @@ export class SheetStore {
   constructor() {
     inject(DestroyRef).onDestroy(() => {
       this.autosaver.destroy();
-      this.stopInventory?.();
-      this.log().close();
-      this.initiative().close();
+      this.stopListening();
     });
   }
 
@@ -142,13 +166,29 @@ export class SheetStore {
     this.character.update((c) => (c ? { ...c, campaignId } : c));
   }
 
-  /** Loads the character and the rules data, then opens the inventory and log listeners. */
-  async load(id: string): Promise<void> {
+  private stopListening(): void {
+    this.stops.forEach((stop) => stop());
+    this.stops = [];
+    this.log().close();
+    this.initiative().close();
+    this.log.set(NO_LOG);
+    this.initiative.set(new NoInitiative());
+  }
+
+  /**
+   * Loads the character and the rules data, then opens the inventory and log listeners.
+   * With `campaignId`: the DM's read-only view of a party member (loadForDm).
+   */
+  async load(id: string, campaignId?: string): Promise<void> {
+    this.stopListening();
+    if (campaignId) return this.loadForDm(id, campaignId);
+    this.readOnly.set(false);
+    this.viewing.set(null);
     this.status.set('loading');
     let found;
     let data: SheetData;
     try {
-      [found, data] = await Promise.all([this.backend.get(id), this.loadData()]);
+      [found, data] = await Promise.all([this.backend.get(id), loadSheetData(this.rulesData)]);
     } catch (error) {
       this.status.set(
         (error as { code?: string }).code === 'permission-denied' ? 'missing' : 'error',
@@ -161,82 +201,121 @@ export class SheetStore {
     if (found.status === 'draft') return this.status.set('draft');
 
     const character = found as WithId<Character>;
-    const {
-      resources,
-      gold,
-      knownSpells,
-      attributeDamage,
-      effects,
-      conditions,
-      addedDefenses,
-      powerUses,
-      notes,
-      learnedIngredientEffects,
-      weaponPoisons,
-      activeFeatures,
-      tempHealth,
-      deathSaves,
-    } = character;
     this.data.set(data);
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
     this.character.set(character);
-    this.state.set({
-      resources,
-      gold,
-      knownSpells,
-      attributeDamage,
-      effects,
-      conditions,
-      addedDefenses,
-      powerUses,
-      notes,
-      learnedIngredientEffects,
-      weaponPoisons,
-      activeFeatures,
-      tempHealth,
-      deathSaves,
-    });
+    this.state.set(playStateOf(character));
     if (!this.view()) return this.status.set('error');
 
     const channels = this.channelsFactory.open(character);
     this.log.set(channels.log);
     this.initiative.set(channels.initiative);
-    this.stopInventory = this.backend.watchInventory(
-      id,
-      // Items change AC, attacks and the load, never a pool's maximum, so nothing to clamp.
-      (items) => {
-        this.items.set(items);
-        this.inventoryState.set('ready');
-        // An item from items.json (enchanted, clothing, potions...) needs the full catalog.
-        const catalog = this.catalog();
-        if (items.some((i) => !catalog.has(i.catalogId))) void this.loadFullCatalog();
-      },
-      () => this.inventoryState.set('error'),
-    );
+    this.watchItems(id);
     this.status.set('ready');
   }
 
-  private loadData(): Promise<SheetData> {
-    const load = this.rulesData;
-    return firstValueFrom(
-      forkJoin({
-        races: load.load('races'),
-        classes: load.load('classes'),
-        birthsigns: load.load('birthsigns'),
-        skills: load.load('skills'),
-        spells: load.load('spells'),
-        weapons: load.load('weapons'),
-        armor: load.load('armor'),
-        rules: load.load('rules'),
-      }),
-    ).then((files) => ({
-      ...files,
-      races: files.races.races,
-      classes: files.classes.classes,
-      casterTracks: files.classes.casterTracks,
-      shouts: files.classes.shouts,
-      birthsigns: files.birthsigns.birthsigns,
-    }));
+  private watchItems(id: string): void {
+    this.inventoryState.set('loading');
+    this.stops.push(
+      this.backend.watchInventory(
+        id,
+        // Items change AC, attacks and the load, never a pool's maximum, so nothing to clamp.
+        (items) => {
+          this.items.set(items);
+          this.inventoryState.set('ready');
+          // An item from items.json (enchanted, clothing, potions...) needs the full catalog.
+          if (needsFullCatalog(items, this.catalog())) void this.loadFullCatalog();
+        },
+        () => this.inventoryState.set('error'),
+      ),
+    );
+  }
+
+  /**
+   * The DM's read-only view: the campaign and the character are watched live. The sheet
+   * shows only while the user is the campaign's DM and the character is an active member of
+   * it; otherwise (also later: removed, left, campaign deleted, a permission error) every
+   * listener closes and the status is 'notYours' ('missing' when the character is gone).
+   */
+  private async loadForDm(id: string, campaignId: string): Promise<void> {
+    this.readOnly.set(true);
+    this.status.set('loading');
+    let data: SheetData;
+    try {
+      data = await loadSheetData(this.rulesData);
+    } catch {
+      return this.status.set('error');
+    }
+    this.data.set(data);
+    this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
+
+    const uid = this.auth.user()?.uid;
+    let campaign: WithId<Campaign> | null | undefined;
+    let found: WithId<CharacterDoc> | null | undefined;
+    let opened = false;
+    const end = (status: SheetStatus) => {
+      this.stopListening();
+      this.character.set(null);
+      this.state.set(null);
+      this.items.set([]);
+      this.viewing.set(null);
+      this.status.set(status);
+    };
+    const fail = (error: unknown) =>
+      end((error as { code?: string }).code === 'permission-denied' ? 'notYours' : 'error');
+    const update = () => {
+      if (campaign === undefined || found === undefined) return;
+      if (found === null || found.status === 'deleting') return end('missing');
+      const member = campaign?.members[found.ownerId];
+      if (
+        !campaign ||
+        campaign.dmId !== uid ||
+        campaign.status !== 'active' ||
+        found.status !== 'active' ||
+        found.campaignId !== campaignId ||
+        member?.characterId !== id
+      ) {
+        return end('notYours');
+      }
+      const character = found as WithId<Character>;
+      this.viewing.set({ campaignId, campaignName: campaign.name, playerName: member.playerName });
+      this.character.set(character);
+      this.state.set(playStateOf(character));
+      if (opened) return;
+      opened = true;
+      if (!this.view()) return end('error');
+      const channels = this.channelsFactory.open(character);
+      // Belt and braces: the journal is read here, never written.
+      this.log.set({
+        entries: channels.log.entries,
+        state: channels.log.state,
+        append: async () => {
+          throw new Error(READ_ONLY_PROBLEM);
+        },
+        close: () => channels.log.close(),
+      });
+      channels.initiative.close();
+      this.watchItems(id);
+      this.status.set('ready');
+    };
+    this.stops.push(
+      this.campaigns.watch(
+        campaignId,
+        (c) => {
+          campaign = c;
+          update();
+        },
+        fail,
+      ),
+      this.backend.watch(
+        id,
+        (c) => {
+          found = c;
+          update();
+        },
+        fail,
+      ),
+    );
   }
 
   /**
@@ -266,6 +345,7 @@ export class SheetStore {
    * the new state is set, queued for saving and logged.
    */
   apply(result: ActionResult): string | null {
+    if (this.readOnly()) return READ_ONLY_PROBLEM;
     if ('problem' in result) return result.problem;
     const character = this.character();
     const data = this.data();
@@ -282,7 +362,7 @@ export class SheetStore {
   /** Notes are saved like the rest, but not logged. */
   setNotes(notes: string): void {
     const state = this.state();
-    if (!state || state.notes === notes) return;
+    if (this.readOnly() || !state || state.notes === notes) return;
     this.state.set({ ...state, notes });
     this.autosaver.touch();
   }
@@ -291,7 +371,7 @@ export class SheetStore {
   async writeLog(line: LogLine): Promise<void> {
     const character = this.character();
     const uid = this.auth.user()?.uid;
-    if (!character || !uid) return;
+    if (this.readOnly() || !character || !uid) return;
     try {
       await this.log().append({
         ...line,
@@ -315,6 +395,7 @@ export class SheetStore {
 
   /** Equips or unequips an item (saved straight away, not logged). */
   async setEquipped(item: WithId<InventoryItem>, equipped: boolean): Promise<string | null> {
+    if (this.readOnly()) return READ_ONLY_PROBLEM;
     const character = this.character();
     if (!character) return null;
     if (equipped) {
@@ -357,6 +438,7 @@ export class SheetStore {
    * effects and weapon poisons are play state too, and are handled the same way.
    */
   async commitInventory(result: InventoryResult): Promise<string | null> {
+    if (this.readOnly()) return READ_ONLY_PROBLEM;
     if ('problem' in result) return result.problem;
     const character = this.character();
     const uid = this.auth.user()?.uid;
@@ -401,6 +483,7 @@ export class SheetStore {
    * shown at once and undone if the write fails. Returns the problem to show, or null.
    */
   async changeLevel(change: LevelChange): Promise<string | null> {
+    if (this.readOnly()) return READ_ONLY_PROBLEM;
     const character = this.character();
     const uid = this.auth.user()?.uid;
     if (!character || !uid || !this.state()) return 'The sheet is still loading';
@@ -428,6 +511,7 @@ export class SheetStore {
 
   /** After a long rest: enchanted items regain 1 use, or 2 when proficient in Enchant. */
   async longRestCharges(): Promise<string | null> {
+    if (this.readOnly()) return READ_ONLY_PROBLEM;
     const view = this.view();
     if (!view) return null;
     const proficient = view.skills.find((s) => s.skill.id === 'enchant')?.proficient ?? false;
@@ -448,7 +532,7 @@ export class SheetStore {
   private async save(): Promise<void> {
     const character = this.character();
     const state = this.state();
-    if (!character || !state) return;
+    if (this.readOnly() || !character || !state) return;
     await this.backend.savePlayState(character.id, state);
   }
 }

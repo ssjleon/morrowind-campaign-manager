@@ -5,7 +5,7 @@ import { AuthService } from '../../core/auth.service';
 import { reportWriteError } from '../../core/firestore-errors';
 import { Campaign, Character, JoinRequest, JoinRequestStatus, WithId } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
-import { SheetStore } from './sheet-store';
+import { READ_ONLY_PROBLEM, SheetStore } from './sheet-store';
 
 /** What the header's campaign button shows. */
 export type MembershipState =
@@ -58,7 +58,8 @@ export class CampaignMembership {
 
   constructor() {
     // The request: watched once the character is loaded.
-    const id = computed(() => this.character()?.id ?? null);
+    // Nothing on the DM's read-only sheet: confirming an answer would write.
+    const id = computed(() => (this.store.readOnly() ? null : (this.character()?.id ?? null)));
     effect(() => {
       const characterId = id();
       untracked(() => {
@@ -73,7 +74,9 @@ export class CampaignMembership {
       });
     });
     // The campaign: watched while the character is in one.
-    const campaignId = computed(() => this.character()?.campaignId ?? null);
+    const campaignId = computed(() =>
+      this.store.readOnly() ? null : (this.character()?.campaignId ?? null),
+    );
     effect(() => {
       const current = campaignId();
       untracked(() => {
@@ -150,6 +153,7 @@ export class CampaignMembership {
   }
 
   private async run(context: string, action: () => Promise<string | null>): Promise<string | null> {
+    if (this.store.readOnly()) return READ_ONLY_PROBLEM;
     if (this.busy()) return null;
     this.busy.set(true);
     this.error.set(null);

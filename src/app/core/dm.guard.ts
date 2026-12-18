@@ -1,5 +1,5 @@
 /**
- * The guard of DM-only campaign pages (/campaigns/:id): only the campaign's DM
+ * The guard of DM-only campaign pages (/campaigns/:id, /campaigns/:campaignId/party/:id): only the campaign's DM
  * (campaign.dmId == uid) gets in; anyone else goes to the dashboard with a notice.
  *
  * The campaign backend (and with it Firestore) is loaded with a dynamic import(): this file
@@ -19,7 +19,8 @@ export const dmGuard: CanActivateFn = async (route) => {
   const notice = inject(NoticeService);
   const injector = inject(Injector);
   const user = await auth.ready();
-  const id = route.paramMap.get('id');
+  // /campaigns/:id, or /campaigns/:campaignId/party/:id (there :id is the character).
+  const id = route.paramMap.get('campaignId') ?? route.paramMap.get('id');
   if (!user || !id) return router.parseUrl('/dashboard');
   try {
     const { CampaignBackend } = await import('../services/campaign-backend');

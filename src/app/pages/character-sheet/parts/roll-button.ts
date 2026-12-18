@@ -5,7 +5,8 @@ import {
   ConnectedPosition,
   STANDARD_DROPDOWN_BELOW_POSITIONS,
 } from '@angular/cdk/overlay';
-import { Component, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, signal, viewChild } from '@angular/core';
+import { SheetStore } from '../sheet-store';
 import { refusal, RollOutcome } from '../roller';
 import { RollModeDialogService } from './roll-mode-dialog';
 import { RollResults } from './roll-results';
@@ -37,9 +38,12 @@ export class RollButton {
   readonly blocked = input<string | null>(null);
   /** 'roll' is the compact bonus button; 'action' a normal button (Cast). */
   readonly variant = input<'roll' | 'action'>('roll');
+  /** The DM's read-only sheet: nothing is rolled or spent (SheetStore.readOnly). */
+  protected readonly readOnly = computed(() => this.store?.readOnly() ?? false);
+  private readonly store = inject(SheetStore, { optional: true });
 
   private readonly modeDialog = inject(RollModeDialogService);
-  private readonly button = viewChild.required<ElementRef<HTMLButtonElement>>('button');
+  private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
   /** The result shown in the popover (follow-ups are added by RollResults); null when closed. */
   protected readonly outcome = signal<RollOutcome | null>(null);
   protected readonly busy = signal(false);
@@ -48,7 +52,7 @@ export class RollButton {
   protected readonly positions: ConnectedPosition[] = STANDARD_DROPDOWN_BELOW_POSITIONS;
 
   protected async roll(): Promise<void> {
-    if (this.busy()) return;
+    if (this.busy() || this.readOnly()) return;
     const blocked = this.blocked();
     if (blocked) {
       this.show(refusal(this.label(), blocked));
@@ -57,7 +61,7 @@ export class RollButton {
     this.busy.set(true);
     // Closing another button's popover moved the focus there; the roll's choice opens next to
     // the focused button and gives the focus back to it.
-    this.button().nativeElement.focus();
+    this.button()?.nativeElement.focus();
     try {
       const outcome = await this.run()();
       if (outcome) this.show(outcome);
@@ -78,7 +82,7 @@ export class RollButton {
   protected close(): void {
     if (!this.outcome()) return;
     this.outcome.set(null);
-    this.button().nativeElement.focus();
+    this.button()?.nativeElement.focus();
   }
 
   protected onKeydown(event: KeyboardEvent): void {

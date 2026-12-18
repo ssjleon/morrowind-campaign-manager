@@ -55,74 +55,79 @@ let nextId = 0;
     @if (!f.automated) {
       <p class="muted">Counted here; apply its effect by hand.</p>
     }
-    <div class="controls">
-      @if (!f.on) {
-        @for (need of needs(); track need) {
-          @switch (need) {
-            @case ('amount') {
-              <label [for]="id + '-amount'">Amount</label>
-              <input
-                [id]="id + '-amount'"
-                type="number"
-                min="0"
-                inputmode="numeric"
-                class="number"
-                [value]="amount()"
-                (input)="amount.set(+$any($event.target).value)"
-              />
-            }
-            @case ('hitDice') {
-              <label [for]="id + '-dice'">Hit dice</label>
-              <select [id]="id + '-dice'" (change)="dice.set(+$any($event.target).value)">
-                @for (n of diceCounts(); track n) {
-                  <option [value]="n" [selected]="n === dice()">{{ n }}</option>
-                }
-              </select>
-            }
-            @case ('technique') {
-              <label [for]="id + '-technique'">Technique</label>
-              <select [id]="id + '-technique'" (change)="technique.set($any($event.target).value)">
-                @for (t of techniques(); track t.label) {
-                  <option [value]="t.label" [selected]="t.label === techniqueLabel()">
-                    {{ t.label }} ({{ t.fatigue }} fatigue)
-                  </option>
-                }
-              </select>
-            }
-            @case ('spell') {
-              <label [for]="id + '-spell'">Spell</label>
-              <select [id]="id + '-spell'" (change)="spell.set($any($event.target).value)">
-                @for (s of f.freeCastSpells; track s.id) {
-                  <option [value]="s.id" [selected]="s.id === spellId()">{{ s.name }}</option>
-                }
-              </select>
+    @if (!store.readOnly()) {
+      <div class="controls">
+        @if (!f.on) {
+          @for (need of needs(); track need) {
+            @switch (need) {
+              @case ('amount') {
+                <label [for]="id + '-amount'">Amount</label>
+                <input
+                  [id]="id + '-amount'"
+                  type="number"
+                  min="0"
+                  inputmode="numeric"
+                  class="number"
+                  [value]="amount()"
+                  (input)="amount.set(+$any($event.target).value)"
+                />
+              }
+              @case ('hitDice') {
+                <label [for]="id + '-dice'">Hit dice</label>
+                <select [id]="id + '-dice'" (change)="dice.set(+$any($event.target).value)">
+                  @for (n of diceCounts(); track n) {
+                    <option [value]="n" [selected]="n === dice()">{{ n }}</option>
+                  }
+                </select>
+              }
+              @case ('technique') {
+                <label [for]="id + '-technique'">Technique</label>
+                <select
+                  [id]="id + '-technique'"
+                  (change)="technique.set($any($event.target).value)"
+                >
+                  @for (t of techniques(); track t.label) {
+                    <option [value]="t.label" [selected]="t.label === techniqueLabel()">
+                      {{ t.label }} ({{ t.fatigue }} fatigue)
+                    </option>
+                  }
+                </select>
+              }
+              @case ('spell') {
+                <label [for]="id + '-spell'">Spell</label>
+                <select [id]="id + '-spell'" (change)="spell.set($any($event.target).value)">
+                  @for (s of f.freeCastSpells; track s.id) {
+                    <option [value]="s.id" [selected]="s.id === spellId()">{{ s.name }}</option>
+                  }
+                </select>
+              }
             }
           }
+          @if (f.choiceKind === 'attribute') {
+            <label [for]="id + '-attr'">Attribute</label>
+            <select [id]="id + '-attr'" (change)="choice.set($any($event.target).value)">
+              @for (a of attributes(); track a.id) {
+                <option [value]="a.id" [selected]="a.id === choiceId()">{{ a.name }}</option>
+              }
+            </select>
+          }
+          <app-roll-button
+            variant="action"
+            [text]="f.kind === 'toggle' ? 'Turn on' : 'Use'"
+            [label]="f.name"
+            [blocked]="f.problem"
+            [run]="use"
+          />
+        } @else {
+          @for (b of f.rollButtons; track b.label) {
+            <app-roll-button [text]="b.dice" [label]="f.name + ': ' + b.label" [run]="rollFor(b)" />
+          }
+          <button type="button" class="small" (click)="end()">
+            End<span class="visually-hidden"> {{ f.name }}</span>
+          </button>
         }
-        @if (f.choiceKind === 'attribute') {
-          <label [for]="id + '-attr'">Attribute</label>
-          <select [id]="id + '-attr'" (change)="choice.set($any($event.target).value)">
-            @for (a of attributes(); track a.id) {
-              <option [value]="a.id" [selected]="a.id === choiceId()">{{ a.name }}</option>
-            }
-          </select>
-        }
-        <app-roll-button
-          variant="action"
-          [text]="f.kind === 'toggle' ? 'Turn on' : 'Use'"
-          [label]="f.name"
-          [blocked]="f.problem"
-          [run]="use"
-        />
-      } @else {
-        @for (b of f.rollButtons; track b.label) {
-          <app-roll-button [text]="b.dice" [label]="f.name + ': ' + b.label" [run]="rollFor(b)" />
-        }
-        <button type="button" class="small" (click)="end()">
-          End<span class="visually-hidden"> {{ f.name }}</span>
-        </button>
-      }
-    </div>
+      </div>
+    }
     @if (problem(); as text) {
       <p class="field-error" role="alert">{{ text }}</p>
     }
@@ -178,7 +183,7 @@ export class FeatureRow {
   readonly feature = input.required<FeatureView>();
   readonly compact = input(false);
 
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly runner = inject(FeatureRunner);
   protected readonly id = `feature-${nextId++}`;
 

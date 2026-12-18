@@ -1,3 +1,4 @@
+import { afflictionLabel } from '../logic/affliction-badges';
 import { Component, computed, inject, signal } from '@angular/core';
 import { AddedDefense, ConditionId } from '../../../models';
 import { DAMAGE_TYPES, DamageType, damageTypeLabel, DefenseKind } from '../../../rules/defenses';
@@ -72,7 +73,7 @@ let nextId = 0;
                 <span class="source">{{ b.label }}</span>
               }
             </button>
-            @if (b.remove) {
+            @if (b.remove && !store.readOnly()) {
               <button type="button" class="remove" (click)="remove(b)">
                 <span aria-hidden="true">×</span>
                 <span class="visually-hidden">Remove {{ b.name }} {{ b.label }}</span>
@@ -91,57 +92,59 @@ let nextId = 0;
         </p>
       }
     </div>
-    <form class="add" (submit)="$event.preventDefault(); add()">
-      <label>
-        <span>Effect</span>
-        <select [value]="picked()" (change)="picked.set($any($event.target).value)">
-          <option value="">Pick an effect</option>
-          <optgroup label="Conditions">
-            @for (r of conditions(); track r.id) {
-              <option [value]="'condition:' + r.id">{{ r.name }}</option>
-            }
-          </optgroup>
-          @for (g of groups; track g.kind) {
-            <optgroup [label]="g.label">
-              @for (t of types; track t) {
-                <option [value]="g.kind + ':' + t">{{ g.label }} {{ typeLabel(t) }}</option>
+    @if (!store.readOnly()) {
+      <form class="add" (submit)="$event.preventDefault(); add()">
+        <label>
+          <span>Effect</span>
+          <select [value]="picked()" (change)="picked.set($any($event.target).value)">
+            <option value="">Pick an effect</option>
+            <optgroup label="Conditions">
+              @for (r of conditions(); track r.id) {
+                <option [value]="'condition:' + r.id">{{ r.name }}</option>
               }
             </optgroup>
-          }
-        </select>
-      </label>
-      <label>
-        <span>Source (optional)</span>
-        <input
-          type="text"
-          placeholder="Weakness to Fire spell"
-          [maxLength]="sourceMax"
-          [value]="source()"
-          (input)="source.set($any($event.target).value)"
-        />
-      </label>
-      <label>
-        <span>Duration (optional)</span>
-        <input
-          type="text"
-          placeholder="10 rounds"
-          [maxLength]="durationMax"
-          [value]="duration()"
-          (input)="duration.set($any($event.target).value)"
-        />
-      </label>
-      @if (picked().startsWith('resistance:')) {
-        <label class="check">
-          <input
-            type="checkbox"
-            [checked]="resistEffect()"
-            (change)="resistEffect.set($any($event.target).checked)"
-          />
-          From a Resist spell or potion (immunity if already resistant)
+            @for (g of groups; track g.kind) {
+              <optgroup [label]="g.label">
+                @for (t of types; track t) {
+                  <option [value]="g.kind + ':' + t">{{ g.label }} {{ typeLabel(t) }}</option>
+                }
+              </optgroup>
+            }
+          </select>
         </label>
-      }
-      <button type="submit" class="small" [disabled]="!picked()">Add</button>
-    </form>
+        <label>
+          <span>Source (optional)</span>
+          <input
+            type="text"
+            placeholder="Weakness to Fire spell"
+            [maxLength]="sourceMax"
+            [value]="source()"
+            (input)="source.set($any($event.target).value)"
+          />
+        </label>
+        <label>
+          <span>Duration (optional)</span>
+          <input
+            type="text"
+            placeholder="10 rounds"
+            [maxLength]="durationMax"
+            [value]="duration()"
+            (input)="duration.set($any($event.target).value)"
+          />
+        </label>
+        @if (picked().startsWith('resistance:')) {
+          <label class="check">
+            <input
+              type="checkbox"
+              [checked]="resistEffect()"
+              (change)="resistEffect.set($any($event.target).checked)"
+            />
+            From a Resist spell or potion (immunity if already resistant)
+          </label>
+        }
+        <button type="submit" class="small" [disabled]="!picked()">Add</button>
+      </form>
+    }
     @if (problem(); as p) {
       <p class="field-error" role="alert">{{ p }}</p>
     }
@@ -232,7 +235,7 @@ let nextId = 0;
   `,
 })
 export class AfflictionsPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly view = computed(() => this.store.view()!);
   protected readonly id = `afflictions-${nextId++}`;
   protected readonly groups = DEFENSE_GROUPS;
@@ -314,7 +317,4 @@ export class AfflictionsPanel {
   }
 }
 
-/** "Paralyze poison · 10 rounds", or "". */
-export function afflictionLabel(source: string | null, duration: string | null): string {
-  return [source, duration].filter(Boolean).join(' · ');
-}
+export { afflictionLabel };

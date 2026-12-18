@@ -131,6 +131,50 @@ export class FakeSheetBackend {
     },
   );
 
+  private readonly docListeners = new Map<
+    string,
+    Set<{ next: (doc: WithId<CharacterDoc> | null) => void; error: (e: unknown) => void }>
+  >();
+  /** Live: the stored document now and after every setDoc (the DM's party views). */
+  readonly watch = vi.fn(
+    (id: string, next: (doc: WithId<CharacterDoc> | null) => void, error: (e: unknown) => void) => {
+      const listener = { next, error };
+      const set = this.docListeners.get(id) ?? new Set();
+      set.add(listener);
+      this.docListeners.set(id, set);
+      next(this.docs.get(id) ?? null);
+      return () => set.delete(listener);
+    },
+  );
+
+  /** Stores a document and tells its listeners, like a new snapshot. */
+  setDoc(doc: WithId<CharacterDoc>): void {
+    this.docs.set(doc.id, doc);
+    for (const l of [...(this.docListeners.get(doc.id) ?? [])]) l.next(doc);
+  }
+
+  /** Fails the listeners of a document (e.g. permission-denied once access is gone). */
+  failWatch(id: string, error: unknown): void {
+    for (const l of [...(this.docListeners.get(id) ?? [])]) l.error(error);
+  }
+
+  /** How many listeners of a document are open. */
+  watchers(id: string): number {
+    return this.docListeners.get(id)?.size ?? 0;
+  }
+
+  /** Every write method called so far (read-only checks expect none). */
+  writes(): string[] {
+    const methods = {
+      savePlayState: this.savePlayState,
+      setEquipped: this.setEquipped,
+      commitInventory: this.commitInventory,
+      learnSpell: this.learnSpell,
+      saveLevel: this.saveLevel,
+    };
+    return Object.entries(methods).flatMap(([name, fn]) => (fn.mock.calls.length ? [name] : []));
+  }
+
   setItems(items: WithId<InventoryItem>[]): void {
     this.items = items;
     this.itemListener?.(items);

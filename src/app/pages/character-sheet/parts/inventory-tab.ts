@@ -31,7 +31,9 @@ import { TabBlock } from './tab-block';
   template: `
     <section class="block" aria-labelledby="gold-heading">
       <h3 id="gold-heading" class="heading">Gold: {{ gold() }}</h3>
-      <app-amount-control label="Gold" [actions]="goldActions" />
+      @if (!store.readOnly()) {
+        <app-amount-control label="Gold" [actions]="goldActions" />
+      }
     </section>
 
     <section class="block" aria-labelledby="load-heading">
@@ -41,18 +43,20 @@ import { TabBlock } from './tab-block';
       @if (load().effects) {
         <p class="muted">{{ load().effects }}</p>
       }
-      <div class="brew">
-        <app-roll-button
-          variant="action"
-          text="Brew potion…"
-          label="Brew a potion"
-          [blocked]="brewBlocked()"
-          [run]="brew"
-        />
-        @if (brewBlocked(); as reason) {
-          <span class="muted">{{ reason }}</span>
-        }
-      </div>
+      @if (!store.readOnly()) {
+        <div class="brew">
+          <app-roll-button
+            variant="action"
+            text="Brew potion…"
+            label="Brew a potion"
+            [blocked]="brewBlocked()"
+            [run]="brew"
+          />
+          @if (brewBlocked(); as reason) {
+            <span class="muted">{{ reason }}</span>
+          }
+        </div>
+      }
     </section>
 
     <section aria-labelledby="items-heading">

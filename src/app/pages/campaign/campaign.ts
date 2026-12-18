@@ -15,16 +15,8 @@ import { inviteLink, freeJoinCode, spacedJoinCode } from '../../campaigns/join-c
 import { levelNote, playerCountText } from '../../campaigns/join';
 import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { NoticeService } from '../../core/notice.service';
-import {
-  Campaign,
-  CampaignSettings,
-  CharacterDoc,
-  CharacterSummary,
-  JoinRequest,
-  WithId,
-} from '../../models';
+import { Campaign, CampaignSettings, JoinRequest, WithId } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
-import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { CampaignForm } from '../../shared/campaign-form/campaign-form';
 import { CampaignPreview } from '../../shared/campaign-preview/campaign-preview';
@@ -33,15 +25,8 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { Panel } from '../../shared/panel/panel';
 import { raceClassNames } from '../../shared/race-class-names';
-
-/** A party member's character as the page shows it (summary null: loading or unreadable). */
-interface PartyRow {
-  playerId: string;
-  playerName: string;
-  characterId: string;
-  summary: CharacterSummary | null;
-  loading: boolean;
-}
+import { PartyCard } from './party-card';
+import { PartyEntry, PartyWatch } from './party-watch';
 
 /** What comes in later parts, shown as text (no dead buttons). */
 export const COMING_NEXT = [
@@ -52,14 +37,15 @@ export const COMING_NEXT = [
 ];
 
 /**
- * The DM's page of one campaign (dmGuard lets only the DM in): the header, the invite (code,
- * link, new code), pending requests, the party, the settings with Delete campaign, and what
- * comes next. The campaign and the requests are live (onSnapshot), so a player leaving or a
- * new request shows at once.
+ * The DM's page of one campaign (dmGuard lets only the DM in): the header, the party as live
+ * cards (PartyWatch; a card opens the read-only sheet), the invite (code, link, new code),
+ * pending requests, the settings with Delete campaign, and what comes next. The campaign, the
+ * requests and the party's characters are live (onSnapshot).
  */
 @Component({
   selector: 'app-campaign',
-  imports: [CampaignForm, CampaignPreview, CharacterSummaryView, Panel, RouterLink],
+  imports: [CampaignForm, CampaignPreview, CharacterSummaryView, PartyCard, Panel, RouterLink],
+  providers: [PartyWatch],
   templateUrl: './campaign.html',
   styleUrl: './campaign.scss',
 })
@@ -68,7 +54,7 @@ export class CampaignPage implements OnInit {
   readonly id = input.required<string>();
 
   private readonly backend = inject(CampaignBackend);
-  private readonly characters = inject(CharacterBackend);
+  private readonly partyWatch = inject(PartyWatch);
   private readonly rulesData = inject(RulesDataService);
   private readonly confirm = inject(ConfirmService);
   private readonly notice = inject(NoticeService);
@@ -81,10 +67,6 @@ export class CampaignPage implements OnInit {
   protected readonly loadError = signal(false);
   protected readonly requests = signal<JoinRequest[]>([]);
   protected readonly requestsError = signal(false);
-  /** Party characters by id: the document, 'loading', or null when it couldn't be read. */
-  private readonly partyDocs = signal<Map<string, WithId<CharacterDoc> | null | 'loading'>>(
-    new Map(),
-  );
   private readonly stops: (() => void)[] = [];
 
   protected readonly names = resource({ loader: () => raceClassNames(this.rulesData) });
@@ -127,54 +109,19 @@ export class CampaignPage implements OnInit {
       : null;
   });
 
-  protected readonly party = computed<PartyRow[]>(() => {
-    const docs = this.partyDocs();
-    return Object.entries(this.campaign()?.members ?? {})
-      .map(([playerId, m]) => {
-        const doc = docs.get(m.characterId);
-        const loading = doc === undefined || doc === 'loading';
-        const summary: CharacterSummary | null =
-          doc && doc !== 'loading' && doc.status === 'active'
-            ? {
-                name: doc.name,
-                raceId: doc.raceId,
-                sex: doc.sex,
-                classId: doc.classId,
-                level: doc.level,
-              }
-            : null;
-        return {
-          playerId,
-          playerName: m.playerName,
-          characterId: m.characterId,
-          summary,
-          loading,
-        };
-      })
-      .sort((a, b) => (a.summary?.name ?? '').localeCompare(b.summary?.name ?? ''));
-  });
+  /** The party as live cards (or loading / unreadable), sorted by name. */
+  protected readonly party = this.partyWatch.party;
+  protected readonly partyDataError = this.partyWatch.dataError;
 
   protected readonly comingNext = COMING_NEXT;
   protected readonly levelNote = levelNote;
 
   constructor() {
-    // Loads the party's characters as members come and go (each once).
+    // Watches the party's characters live as members come and go.
     effect(() => {
-      const members = Object.values(this.campaign()?.members ?? {});
-      const missing = members.filter((m) => !untracked(this.partyDocs).has(m.characterId));
-      if (!missing.length) return;
-      untracked(() =>
-        this.partyDocs.update((map) => {
-          const next = new Map(map);
-          for (const m of missing) next.set(m.characterId, 'loading');
-          return next;
-        }),
-      );
-      for (const m of missing) {
-        const done = (doc: WithId<CharacterDoc> | null) =>
-          this.partyDocs.update((map) => new Map(map).set(m.characterId, doc));
-        this.characters.get(m.characterId).then(done, () => done(null));
-      }
+      const c = this.campaign();
+      const members = c && c.status === 'active' ? c.members : {};
+      untracked(() => this.partyWatch.follow(members));
     });
 
     // The requests need the DM's uid (the query is "where dmId == uid"): start once loaded.
@@ -267,10 +214,14 @@ export class CampaignPage implements OnInit {
     });
   }
 
-  protected async remove(row: PartyRow): Promise<void> {
+  protected nameOf(row: PartyEntry): string {
+    return typeof row.card === 'object' ? row.card.name : row.playerName;
+  }
+
+  protected async remove(row: PartyEntry): Promise<void> {
     const c = this.campaign();
     if (!c) return;
-    const name = row.summary?.name ?? 'this character';
+    const name = typeof row.card === 'object' ? row.card.name : 'this character';
     const ok = await this.confirm.ask({
       title: `Remove ${name}?`,
       message: `${name} leaves ${c.name}. ${row.playerName} sees it on the character's sheet. Nothing about the character is deleted.`,

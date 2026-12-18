@@ -27,20 +27,23 @@ type Row = 'successes' | 'failures';
                   type="checkbox"
                   [attr.aria-label]="row.one + ' ' + n"
                   [checked]="saves()[row.id] >= n"
+                  [disabled]="store.readOnly()"
                   (change)="tick(row.id, n, $any($event.target).checked)"
                 />
               }
             </fieldset>
           }
-          <button
-            type="button"
-            class="button"
-            [attr.aria-disabled]="status() !== 'dying'"
-            aria-describedby="death-save-status"
-            (click)="roll($event)"
-          >
-            Roll death save
-          </button>
+          @if (!store.readOnly()) {
+            <button
+              type="button"
+              class="button"
+              [attr.aria-disabled]="status() !== 'dying'"
+              aria-describedby="death-save-status"
+              (click)="roll($event)"
+            >
+              Roll death save
+            </button>
+          }
         </div>
         <p id="death-save-status" class="status" role="status">
           @switch (status()) {
@@ -115,7 +118,7 @@ type Row = 'successes' | 'failures';
   host: { '[style.display]': "shown() ? 'block' : 'none'" },
 })
 export class DeathSavesPanel {
-  private readonly store = inject(SheetStore);
+  protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   private readonly results = inject(RollResultDialogService);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);

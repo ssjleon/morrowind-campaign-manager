@@ -95,6 +95,17 @@ export const routes: Routes = [
     data: background,
     loadComponent: () => import('./pages/campaign/campaign').then((m) => m.CampaignPage),
   },
+  // The DM's read-only view of a party member's sheet (campaigns part 2): the same sheet page
+  // (campaignId input = DM mode), a full-screen work page like the player's sheet. dmGuard
+  // reads :campaignId; the sheet itself checks the character is in that campaign.
+  {
+    path: 'campaigns/:campaignId/party/:id',
+    title: `Party member · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard, dmGuard],
+    data: { fullWidth: true },
+    loadComponent: () =>
+      import('./pages/character-sheet/character-sheet').then((m) => m.CharacterSheetPage),
+  },
   // Joining with a code, or an invite link (/join/<code>). Signed-out users sign in first
   // (authGuard's returnUrl brings them back).
   ...['join', 'join/:code'].map((path) => ({

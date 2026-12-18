@@ -45,6 +45,7 @@ export class DiceRoller {
   }
 
   open(button: HTMLElement): void {
+    if (this.store.readOnly()) return;
     const wide = typeof window !== 'undefined' && !!window.matchMedia?.(TABLET_QUERY).matches;
     this.dialog.open<void>(DiceRollerDialog, {
       data: this,
