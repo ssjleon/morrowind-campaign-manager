@@ -22,3 +22,4 @@ export * from './character-defaults';
 export * from './log.model';
 export * from './initiative.model';
 export * from './campaign.model';
+export * from './prepared-encounter.model';

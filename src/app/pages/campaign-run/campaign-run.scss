@@ -73,6 +73,21 @@ h1 {
   border: 1px dashed $color-brass-dark;
 }
 
+.loaded + .loaded {
+  margin-top: $space-3;
+}
+
+.loaded h3 {
+  margin: 0;
+  font-size: $font-size-base;
+}
+
+.notes {
+  margin: $space-1 0 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 // Phones: the order first, the party at the end.
 .layout {
   display: grid;
@@ -120,6 +135,11 @@ h1 {
 
   .tools {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  // Prepared encounters under both tools, full width.
+  .tools .wide {
+    grid-column: 1 / -1;
   }
 }
 

@@ -1,0 +1,89 @@
+<app-panel heading="Encounter library" [level]="1">
+  <p class="intro">
+    Encounters you prepare once and reuse in any campaign. Copy one into a campaign to load it on
+    the DM screen; the copy is separate, so editing one never changes the other. Only you see them.
+  </p>
+  <div class="tools">
+    <button type="button" class="button-primary" [disabled]="!!list.busy()" (click)="create()">
+      New encounter
+    </button>
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  </div>
+
+  @switch (list.state()) {
+    @case ('loading') {
+      <p class="muted" role="status">Loading your library…</p>
+    }
+    @case ('error') {
+      <p class="error" role="alert">
+        Couldn't load your library. Check your connection and reload the page.
+      </p>
+    }
+    @default {
+      @if (!items().length) {
+        <p class="muted">No encounters in your library yet. Create one to get started.</p>
+      } @else {
+        <ul class="items">
+          @for (row of items(); track row.item.id) {
+            <li>
+              <div class="text">
+                <h2 class="name">{{ row.item.name }}</h2>
+                <p class="summary">
+                  {{ row.summary }}
+                  @if (row.shown) {
+                    · {{ row.shown }} shown to players
+                  }
+                </p>
+                @if (row.item.notes) {
+                  <p class="notes">{{ row.item.notes }}</p>
+                }
+              </div>
+              <div class="actions">
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="!!list.busy()"
+                  [attr.aria-label]="'Edit ' + row.item.name"
+                  (click)="edit(row.item)"
+                >
+                  Edit
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="!!list.busy()"
+                  [attr.aria-label]="'Duplicate ' + row.item.name"
+                  (click)="list.duplicate(row.item)"
+                >
+                  Duplicate
+                </button>
+                <button
+                  type="button"
+                  class="button"
+                  [disabled]="!!list.busy() || !!copying()"
+                  [attr.aria-label]="'Copy ' + row.item.name + ' to a campaign'"
+                  (click)="copyToCampaign(row.item)"
+                >
+                  {{ copying() === row.item.id ? 'Opening…' : 'Copy to campaign…' }}
+                </button>
+                <button
+                  type="button"
+                  class="button-danger"
+                  [disabled]="!!list.busy()"
+                  [attr.aria-label]="'Delete ' + row.item.name"
+                  (click)="remove(row.item)"
+                >
+                  Delete
+                </button>
+              </div>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+  <p class="status" role="status">{{ list.status() }}</p>
+  @if (list.error(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+</app-panel>

@@ -6,6 +6,7 @@ import { AuthService } from '../../core/auth.service';
 import { AppUser } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { PreparedBackend } from '../../services/prepared-backend';
 import { DELETION_NOW, RECENT_SIGN_IN_MS } from './account-deletion';
 import { AccountPage } from './account';
 
@@ -66,6 +67,7 @@ describe('AccountPage', () => {
           provide: CampaignBackend,
           useValue: { listMine: vi.fn(async () => []), deleteCampaign: vi.fn(async () => {}) },
         },
+        { provide: PreparedBackend, useValue: { deleteAll: vi.fn(async () => {}) } },
         { provide: DELETION_NOW, useValue: () => NOW },
       ],
     });

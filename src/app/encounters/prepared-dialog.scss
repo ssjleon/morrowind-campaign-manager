@@ -1,0 +1,141 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// Full screen on phones, a wide panel from tablets up.
+.dialog {
+  @include bevel-border;
+  @include panel-surface;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: $space-4;
+
+  @media (min-width: $breakpoint-tablet) {
+    width: min(44rem, calc(100vw - #{$space-8}));
+    height: auto;
+    max-height: calc(100dvh - #{$space-8});
+    padding: $space-6;
+  }
+}
+
+h2 {
+  margin: 0 0 $space-3;
+}
+
+h3 {
+  margin: $space-4 0 0;
+  font-size: $font-size-base;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: $space-1;
+  margin-bottom: $space-3;
+
+  textarea {
+    resize: vertical;
+  }
+}
+
+.muted,
+.status {
+  @include muted-small;
+}
+
+.status:empty {
+  display: none;
+}
+
+.row {
+  margin: $space-3 0 0;
+  padding: $space-2 $space-3 $space-3;
+  border: 1px solid $color-brass-dark;
+
+  legend {
+    padding: 0 $space-1;
+    font-family: $font-heading;
+    color: $color-heading;
+  }
+}
+
+.row-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: $space-2;
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    font-size: $font-size-small;
+  }
+
+  input {
+    width: 5rem;
+  }
+}
+
+.enemies {
+  margin: $space-2 0 0;
+  padding-left: $space-6;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-1 $space-3;
+    margin-top: $space-1;
+  }
+
+  .name {
+    flex: 1 1 12rem;
+
+    input {
+      box-sizing: border-box;
+      width: 100%;
+    }
+  }
+
+  .shown {
+    display: inline-flex;
+    align-items: center;
+    gap: $space-1;
+    min-height: $touch-target;
+    font-size: $font-size-small;
+  }
+}
+
+.add {
+  margin-top: $space-4;
+
+  summary {
+    @include focus-ring;
+    min-height: $touch-target;
+    display: flex;
+    align-items: center;
+    cursor: pointer;
+    color: $color-heading;
+  }
+}
+
+.small {
+  @include small-button;
+}
+
+.problems {
+  margin: $space-3 0 0;
+  color: $color-error-text;
+  font-size: $font-size-small;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-2;
+  margin-top: $space-4;
+}

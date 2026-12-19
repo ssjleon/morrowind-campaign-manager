@@ -1,6 +1,5 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
-import { BestiaryEntry, bestiaryEntries } from '../../campaigns/bestiary';
+import { BestiaryEntry } from '../../campaigns/bestiary';
 import {
   addEnemies,
   dmCharacterEntry,
@@ -10,6 +9,13 @@ import {
   sortChanges,
 } from '../../campaigns/encounter-actions';
 import { notRolled, publicName, sortedEntries } from '../../campaigns/initiative-order';
+import { runLoad } from '../../campaigns/load-prepared';
+import {
+  LoadChoice,
+  loadSteps,
+  resolveEnemies,
+  shownCount,
+} from '../../campaigns/prepared-encounters';
 import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import {
   Campaign,
@@ -17,12 +23,14 @@ import {
   Encounter,
   EntryChange,
   InitiativeEntry,
+  LoadedEncounters,
+  PreparedEncounter,
   WithId,
 } from '../../models';
 import { rollCreatureInitiative } from '../../rules/creature-initiative';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { InitiativeBackend } from '../../services/initiative-backend';
-import { RulesDataService } from '../../services/rules-data.service';
+import { BestiaryService } from '../../encounters/bestiary.service';
 import { DICE_RANDOM } from '../../shared/dice-random';
 
 /** One row of the DM's order: the public entry with what only the DM sees. */
@@ -58,7 +66,7 @@ export type LoadState = 'loading' | 'ready' | 'error';
 export class EncounterStore {
   private readonly campaigns = inject(CampaignBackend);
   private readonly backend = inject(InitiativeBackend);
-  private readonly rulesData = inject(RulesDataService);
+  private readonly bestiaryService = inject(BestiaryService);
   private readonly random = inject(DICE_RANDOM);
   private stops: (() => void)[] = [];
 
@@ -71,9 +79,12 @@ export class EncounterStore {
   readonly details = signal<WithId<EnemyDetails>[]>([]);
   readonly orderState = signal<LoadState>('loading');
 
-  /** The Bestiary list, loaded when the Add enemies panel is first opened. */
-  readonly bestiary = signal<BestiaryEntry[] | null>(null);
-  readonly bestiaryState = signal<LoadState | 'idle'>('idle');
+  /** DM only: the prepared encounters loaded into the running one (null: none). */
+  readonly loaded = signal<LoadedEncounters | null>(null);
+
+  /** The Bestiary list, loaded when Add enemies or a prepared encounter first needs it. */
+  readonly bestiary = this.bestiaryService.entries;
+  readonly bestiaryState = this.bestiaryService.state;
 
   /** The action running ('start', 'end', 'add', 'sort', 'move:<id>', ...). */
   readonly busy = signal<string | null>(null);
@@ -150,6 +161,7 @@ export class EncounterStore {
         failOrder,
       ),
       this.backend.watchEnemies(campaignId, (list) => this.details.set(list), failOrder),
+      this.backend.watchLoaded(campaignId, (l) => this.loaded.set(l), failOrder),
     ];
   }
 
@@ -160,14 +172,7 @@ export class EncounterStore {
 
   /** Loads creatures.json (about 440 KB) the first time the DM wants enemies. */
   async loadBestiary(): Promise<void> {
-    if (this.bestiaryState() === 'loading' || this.bestiaryState() === 'ready') return;
-    this.bestiaryState.set('loading');
-    try {
-      this.bestiary.set(bestiaryEntries(await firstValueFrom(this.rulesData.load('creatures'))));
-      this.bestiaryState.set('ready');
-    } catch {
-      this.bestiaryState.set('error');
-    }
+    await this.bestiaryService.load();
   }
 
   private get id(): string {
@@ -207,6 +212,62 @@ export class EncounterStore {
       const names = plan.enemies.map((e, i) => `${e.details.name} ${rolls[i].total}`);
       this.status.set(`Added ${names.join(', ')} (hidden from players).`);
     });
+  }
+
+  /**
+   * Loads a prepared encounter (its enemies rolled, numbered, hidden or shown as prepared).
+   * Nothing running: starts one. Running: `choice` says whether to Replace it (the same
+   * cleanup as End, then Start) or Add the enemies as reinforcements; null does nothing.
+   * The prepared encounter itself is never changed.
+   */
+  async load(prepared: WithId<PreparedEncounter>, choice: LoadChoice): Promise<boolean> {
+    const steps = loadSteps(this.running(), choice);
+    if (!steps.length || this.busy()) return false;
+    const context = `Loading ${prepared.name}`;
+    const bestiary = await this.bestiaryService.load();
+    if (!bestiary) {
+      this.error.set(`${context} didn't work: couldn't load the Bestiary. Try again.`);
+      return false;
+    }
+    const resolved = resolveEnemies(prepared.enemies, bestiary);
+    if ('problem' in resolved) {
+      this.error.set(`${context} didn't work. ${resolved.problem} Edit the encounter first.`);
+      return false;
+    }
+    const progress = { startedEmpty: false };
+    const ok = await this.run(`load:${prepared.id}`, context, async () => {
+      const added = await runLoad(
+        this.backend,
+        {
+          campaignId: this.id,
+          prepared,
+          steps,
+          sources: resolved.sources,
+          current: {
+            entries: this.entries(),
+            details: this.details(),
+            lastEnemyNo: this.encounter()?.lastEnemyNo ?? 0,
+            loaded: this.loaded()?.loaded ?? [],
+          },
+          roll: (source) => rollCreatureInitiative(source, this.random),
+        },
+        progress,
+      );
+      const names = added.map((a) => `${a.name} ${a.roll.total}`);
+      const shown = shownCount(prepared.enemies);
+      this.status.set(
+        `Loaded ${prepared.name}` +
+          (names.length ? `: ${names.join(', ')}` : ' (no enemies)') +
+          (shown ? ` (${shown} shown to players).` : '.'),
+      );
+    });
+    if (!ok && progress.startedEmpty) {
+      // Start and the enemies are two writes: say what happened, so the DM can fill it.
+      this.error.update(
+        (e) => `${e} The encounter was started without its enemies: Load it again and pick Add.`,
+      );
+    }
+    return ok;
   }
 
   /** The DM types a party member's number (rolled at the table). */

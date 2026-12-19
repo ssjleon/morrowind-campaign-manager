@@ -7,6 +7,7 @@ import { NoticeService } from '../../core/notice.service';
 import { AppUser } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { PreparedBackend } from '../../services/prepared-backend';
 import {
   ACCOUNT_DELETED_NOTICE,
   AccountDeletion,
@@ -38,7 +39,11 @@ describe('AccountDeletion', () => {
       <T>(name: string, result?: T) =>
       async (...args: unknown[]) => {
         const text = (arg: unknown) =>
-          typeof arg === 'object' && arg && 'id' in arg ? String(arg.id) : String(arg);
+          typeof arg === 'object' && arg && 'id' in arg
+            ? String(arg.id)
+            : typeof arg === 'object' && arg && 'uid' in arg
+              ? `uid ${arg.uid}`
+              : String(arg);
         calls.push(args.length ? `${name}(${args.map(text).join(',')})` : name);
         return result;
       };
@@ -70,6 +75,10 @@ describe('AccountDeletion', () => {
         { provide: AuthBackend, useValue: authBackend },
         { provide: CharacterBackend, useValue: characters },
         { provide: CampaignBackend, useValue: campaigns },
+        {
+          provide: PreparedBackend,
+          useValue: { deleteAll: vi.fn(record('deleteLibrary')) },
+        },
         { provide: Router, useValue: { navigateByUrl: navigate } },
         { provide: DELETION_NOW, useValue: () => NOW },
       ],
@@ -85,6 +94,7 @@ describe('AccountDeletion', () => {
       'deleteCharacter(c2)',
       'listCampaigns(alice)',
       'deleteCampaign(camp-1)',
+      'deleteLibrary(uid alice)',
       'deleteProfile(alice)',
       'deleteUser',
     ]);
@@ -122,7 +132,12 @@ describe('AccountDeletion', () => {
     campaigns['listMine'].mockResolvedValueOnce([]);
     await deletion.signInAgainAndDelete('s3cret');
     expect(authBackend['reauthenticateWithPassword']).toHaveBeenCalledWith('s3cret');
-    expect(calls).toEqual(['reauthPassword(s3cret)', 'deleteProfile(alice)', 'deleteUser']);
+    expect(calls).toEqual([
+      'reauthPassword(s3cret)',
+      'deleteLibrary(uid alice)',
+      'deleteProfile(alice)',
+      'deleteUser',
+    ]);
     expect(deletion.state()).toEqual({ kind: 'done' });
   });
 

@@ -12,11 +12,16 @@ import {
   InitiativeEntry,
   JoinPreview,
   JoinRequest,
+  LoadedEncounter,
+  LoadedEncounters,
   NewEnemy,
+  PreparedEncounter,
+  PreparedEncounterData,
   WithId,
 } from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
 import { InitiativeBackend } from '../services/initiative-backend';
+import { PreparedBackend, PreparedPlace } from '../services/prepared-backend';
 import { previewOf } from './join';
 
 type Listener = () => void;
@@ -218,6 +223,7 @@ export class FakeInitiativeBackend {
   encounter: Encounter | null = null;
   entries = new Map<string, WithId<InitiativeEntry>>();
   details = new Map<string, WithId<EnemyDetails>>();
+  loaded: LoadedEncounters | null = null;
   calls: string[] = [];
   /** Set to make the next write fail. */
   failNext: Error | null = null;
@@ -263,10 +269,15 @@ export class FakeInitiativeBackend {
     return this.live(() => next([...this.details.values()]));
   }
 
+  watchLoaded(_c: string, next: (l: LoadedEncounters | null) => void): () => void {
+    return this.live(() => next(this.loaded));
+  }
+
   async startEncounter(): Promise<void> {
     this.write('startEncounter');
     this.entries.clear();
     this.details.clear();
+    this.loaded = null;
     this.encounter = { startedAt: new Date(), updatedAt: new Date(), lastEnemyNo: 0 };
     this.changed();
   }
@@ -274,6 +285,7 @@ export class FakeInitiativeBackend {
   async endEncounter(): Promise<void> {
     this.write('endEncounter');
     this.encounter = null;
+    this.loaded = null;
     this.entries.clear();
     this.details.clear();
     this.changed();
@@ -284,9 +296,11 @@ export class FakeInitiativeBackend {
     enemies: NewEnemy[],
     changes: EntryChange[],
     lastEnemyNo: number,
+    loaded: LoadedEncounter[] | null = null,
   ): Promise<void> {
     this.write(`addEnemies(${enemies.length})`);
     if (this.encounter) this.encounter = { ...this.encounter, lastEnemyNo };
+    if (loaded) this.loaded = { loaded, updatedAt: null };
     for (const e of enemies) {
       this.entries.set(e.id, { id: e.id, kind: 'enemy', ...e.entry, updatedAt: null });
       this.details.set(e.id, { id: e.id, ...e.details, updatedAt: null });
@@ -330,6 +344,87 @@ export class FakeInitiativeBackend {
       const d = this.details.get(c.id);
       if (d && c.details) this.details.set(c.id, { ...d, ...c.details });
     }
+    this.changed();
+  }
+}
+
+const placeKey = (place: PreparedPlace) =>
+  'campaignId' in place ? `campaign:${place.campaignId}` : `library:${place.uid}`;
+
+/** Spec-only: an in-memory PreparedBackend (campaign lists and libraries). */
+export class FakePreparedBackend {
+  places = new Map<string, Map<string, WithId<PreparedEncounter>>>();
+  calls: string[] = [];
+  failNext: Error | null = null;
+  private nextId = 1;
+  private listeners = new Set<Listener>();
+
+  asBackend(): PreparedBackend {
+    return this as unknown as PreparedBackend;
+  }
+
+  private place(place: PreparedPlace): Map<string, WithId<PreparedEncounter>> {
+    const key = placeKey(place);
+    if (!this.places.has(key)) this.places.set(key, new Map());
+    return this.places.get(key)!;
+  }
+
+  /** Puts one in directly (no call recorded). */
+  put(place: PreparedPlace, item: WithId<PreparedEncounter>): void {
+    this.place(place).set(item.id, item);
+    this.changed();
+  }
+
+  itemsOf(place: PreparedPlace): WithId<PreparedEncounter>[] {
+    return [...this.place(place).values()];
+  }
+
+  private changed(): void {
+    for (const l of [...this.listeners]) l();
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    if (this.failNext) {
+      const error = this.failNext;
+      this.failNext = null;
+      throw error;
+    }
+  }
+
+  watch(place: PreparedPlace, next: (list: WithId<PreparedEncounter>[]) => void): () => void {
+    const call = () => next(this.itemsOf(place));
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  async list(place: PreparedPlace): Promise<WithId<PreparedEncounter>[]> {
+    return this.itemsOf(place);
+  }
+
+  async create(place: PreparedPlace, data: PreparedEncounterData): Promise<string> {
+    this.write(`create(${placeKey(place)}, ${data.name})`);
+    const id = `prep-${this.nextId++}`;
+    this.put(place, { id, ...structuredClone(data), createdAt: null, updatedAt: null });
+    return id;
+  }
+
+  async update(place: PreparedPlace, id: string, data: PreparedEncounterData): Promise<void> {
+    this.write(`update(${placeKey(place)}, ${id})`);
+    const before = this.place(place).get(id)!;
+    this.put(place, { ...before, ...structuredClone(data) });
+  }
+
+  async delete(place: PreparedPlace, id: string): Promise<void> {
+    this.write(`delete(${placeKey(place)}, ${id})`);
+    this.place(place).delete(id);
+    this.changed();
+  }
+
+  async deleteAll(place: PreparedPlace): Promise<void> {
+    this.write(`deleteAll(${placeKey(place)})`);
+    this.place(place).clear();
     this.changed();
   }
 }

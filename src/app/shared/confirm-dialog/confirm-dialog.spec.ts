@@ -83,4 +83,34 @@ describe('ConfirmService', () => {
     document.querySelector<HTMLButtonElement>('app-confirm-dialog .confirm-cancel')!.click();
     expect(await answer).toBe(false);
   });
+
+  describe('choose', () => {
+    const options = {
+      title: 'An encounter is running',
+      message: 'Replace it or add these enemies?',
+      choices: [
+        { id: 'replace', label: 'Replace', style: 'danger' as const },
+        { id: 'add', label: 'Add', style: 'primary' as const },
+      ],
+    };
+    const buttons = () => [
+      ...document.querySelectorAll<HTMLButtonElement>('app-choice-dialog button'),
+    ];
+
+    it('offers Cancel first, then the choices, and answers with the chosen id', async () => {
+      const answer = service.choose(options);
+      await settle();
+      expect(buttons().map((b) => b.textContent!.trim())).toEqual(['Cancel', 'Replace', 'Add']);
+      expect(buttons()[1].className).toBe('button-danger');
+      buttons()[2].click();
+      expect(await answer).toBe('add');
+    });
+
+    it('answers null on Cancel', async () => {
+      const answer = service.choose(options);
+      await settle();
+      buttons()[0].click();
+      expect(await answer).toBeNull();
+    });
+  });
 });

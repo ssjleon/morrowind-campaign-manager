@@ -2,9 +2,17 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { of } from 'rxjs';
 import creaturesJson from '../../../../public/data/creatures.json';
-import { FakeCampaignBackend, FakeInitiativeBackend, testCampaign } from '../../campaigns/testing';
+import {
+  FakeCampaignBackend,
+  FakeInitiativeBackend,
+  FakePreparedBackend,
+  testCampaign,
+} from '../../campaigns/testing';
+import { PickDialogService } from '../../encounters/pick-dialog';
+import { PreparedEncounter, PreparedEnemy } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { InitiativeBackend } from '../../services/initiative-backend';
+import { PreparedBackend } from '../../services/prepared-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
@@ -16,13 +24,17 @@ import { ordinal } from './encounter-store';
 describe('CampaignRunPage (the DM screen)', () => {
   let campaigns: FakeCampaignBackend;
   let initiative: FakeInitiativeBackend;
-  let confirm: { ask: ReturnType<typeof vi.fn> };
+  let confirm: { ask: ReturnType<typeof vi.fn>; choose: ReturnType<typeof vi.fn> };
+  let prepared: FakePreparedBackend;
+  let pick: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
     localStorage.clear();
     campaigns = new FakeCampaignBackend();
     initiative = new FakeInitiativeBackend();
-    confirm = { ask: vi.fn(async () => true) };
+    confirm = { ask: vi.fn(async () => true), choose: vi.fn(async () => null) };
+    prepared = new FakePreparedBackend();
+    pick = vi.fn(async () => null);
     const fakes = sheetProviders();
     fakes.backend.docs.set('char-bob', {
       ...testCharacter({ name: 'Vivec' }, { ownerId: 'bob', campaignId: 'camp-1' }),
@@ -41,6 +53,8 @@ describe('CampaignRunPage (the DM screen)', () => {
         { provide: CampaignBackend, useValue: campaigns.asBackend() },
         { provide: InitiativeBackend, useValue: initiative.asBackend() },
         { provide: ConfirmService, useValue: confirm },
+        { provide: PreparedBackend, useValue: prepared.asBackend() },
+        { provide: PickDialogService, useValue: { pick } },
         {
           provide: RulesDataService,
           useValue: { load: (f: string) => of(files[f as keyof typeof files]) },
@@ -282,5 +296,219 @@ describe('CampaignRunPage (the DM screen)', () => {
       '22nd',
       '101st',
     ]);
+  });
+
+  describe('prepared encounters', () => {
+    const here = { campaignId: 'camp-1' };
+    const enemy = (
+      sourceKey: string,
+      baseName: string,
+      name: string | null = null,
+      shown = false,
+    ): PreparedEnemy => ({
+      sourceKey,
+      baseName,
+      name,
+      shown,
+    });
+    const ambush = (): WithIdPrepared => ({
+      id: 'prep-a',
+      name: 'Ambush at the Foyada',
+      notes: 'They wait on the ridge.\nLoot: 40 gold.',
+      enemies: [
+        enemy('creature:cliff-racer', 'Cliff Racer', 'Racer Matriarch', true),
+        enemy('creature:cliff-racer', 'Cliff Racer'),
+        enemy('creature:cliff-racer', 'Cliff Racer'),
+      ],
+      createdAt: null,
+      updatedAt: null,
+    });
+    type WithIdPrepared = PreparedEncounter & { id: string };
+    const panel = (el: HTMLElement) => el.querySelector('app-prepared-panel')!;
+
+    it("lists the campaign's prepared encounters with a summary, even with nothing running", async () => {
+      prepared.put(here, ambush());
+      const { el } = await render();
+      expect(panel(el).textContent).toContain('Ambush at the Foyada');
+      expect(panel(el).textContent).toContain('3 Cliff Racer');
+      expect(panel(el).textContent).toContain('1 shown to players');
+    });
+
+    it('Load with nothing running: starts, rolls the enemies in, shows its notes to the DM', async () => {
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      button(panel(el), 'Load').click();
+      await settle();
+      expect(confirm.choose).not.toHaveBeenCalled();
+      expect(initiative.calls).toEqual(['startEncounter', 'addEnemies(3)']);
+      const details = [...initiative.details.values()].map((d) => d.name);
+      expect(details).toEqual(['Racer Matriarch', 'Cliff Racer 1', 'Cliff Racer 2']);
+      // Shown as prepared: only the Matriarch has a public name.
+      expect([...initiative.entries.values()].map((e) => e.kind === 'enemy' && e.name)).toEqual([
+        'Racer Matriarch',
+        null,
+        null,
+      ]);
+      expect(initiative.loaded?.loaded).toEqual([
+        { preparedId: 'prep-a', name: 'Ambush at the Foyada' },
+      ]);
+      expect(el.textContent).toContain('Loaded encounter (only you see this)');
+      expect(el.querySelector('.notes')!.textContent).toContain('They wait on the ridge.');
+      expect(el.querySelector('.status')!.textContent).toContain('Loaded Ambush at the Foyada');
+      // The prepared encounter itself never changes.
+      expect(prepared.calls).toEqual([]);
+      expect(prepared.itemsOf(here)[0]).toEqual(ambush());
+    });
+
+    it('Load while one runs: Cancel does nothing', async () => {
+      initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      confirm.choose.mockResolvedValueOnce(null);
+      button(panel(el), 'Load').click();
+      await settle();
+      expect(confirm.choose).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Load Ambush at the Foyada?' }),
+      );
+      expect(initiative.calls).toEqual([]);
+    });
+
+    it('Load while one runs: Replace ends it (same cleanup as End) and starts the new one', async () => {
+      initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 4 };
+      initiative.entries.set('old', {
+        id: 'old',
+        kind: 'enemy',
+        name: null,
+        enemyNo: 4,
+        value: 3,
+        order: 1024,
+        updatedAt: null,
+      });
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      confirm.choose.mockResolvedValueOnce('replace');
+      button(panel(el), 'Load').click();
+      await settle();
+      expect(initiative.calls).toEqual(['endEncounter', 'startEncounter', 'addEnemies(3)']);
+      expect(initiative.entries.has('old')).toBe(false);
+      // A fresh encounter: numbers start again at 1.
+      expect([...initiative.entries.values()].map((e) => e.kind === 'enemy' && e.enemyNo)).toEqual([
+        1, 2, 3,
+      ]);
+    });
+
+    it('Load while one runs: Add brings reinforcements, numbers continue, names kept', async () => {
+      initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 5 };
+      initiative.entries.set('old', {
+        id: 'old',
+        kind: 'enemy',
+        name: null,
+        enemyNo: 2,
+        value: 30,
+        order: 1024,
+        updatedAt: null,
+      });
+      initiative.details.set('old', {
+        id: 'old',
+        name: 'Cliff Racer',
+        baseName: 'Cliff Racer',
+        sourceKey: 'creature:cliff-racer',
+        initiativeMod: 2,
+        advantage: false,
+        updatedAt: null,
+      });
+      initiative.loaded = { loaded: [{ preparedId: 'prep-x', name: 'Opening' }], updatedAt: null };
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      confirm.choose.mockResolvedValueOnce('add');
+      button(panel(el), 'Load').click();
+      await settle();
+      expect(initiative.calls).toEqual(['addEnemies(3)']);
+      expect(initiative.details.get('old')!.name).toBe('Cliff Racer 1');
+      const added = [...initiative.details.values()].filter((d) => d.id !== 'old');
+      expect(added.map((d) => d.name)).toEqual([
+        'Racer Matriarch',
+        'Cliff Racer 2',
+        'Cliff Racer 3',
+      ]);
+      const numbers = [...initiative.entries.values()]
+        .filter((e) => e.id !== 'old')
+        .map((e) => e.kind === 'enemy' && e.enemyNo);
+      expect(numbers).toEqual([6, 7, 8]);
+      expect(initiative.encounter!.lastEnemyNo).toBe(8);
+      // Slotted by their numbers: the old 30 stays first.
+      expect(rows(el)[0]).toContain('Cliff Racer 1');
+      expect(initiative.loaded!.loaded.map((l) => l.name)).toEqual([
+        'Opening',
+        'Ambush at the Foyada',
+      ]);
+      // A loaded encounter deleted since: its name stays, its notes are gone.
+      expect(el.textContent).toContain('Deleted from the campaign since');
+    });
+
+    it("refuses to load enemies that aren't in the Bestiary any more", async () => {
+      prepared.put(here, { ...ambush(), enemies: [enemy('creature:gone', 'Old Thing')] });
+      const { el, settle } = await render();
+      button(panel(el), 'Load').click();
+      await settle();
+      expect(initiative.calls).toEqual([]);
+      expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+        'Not in the Bestiary any more: Old Thing.',
+      );
+    });
+
+    it('says when the encounter started but its enemies failed', async () => {
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      const add = initiative.addEnemies.bind(initiative);
+      initiative.addEnemies = async () => {
+        throw Object.assign(new Error('denied'), { code: 'permission-denied' });
+      };
+      button(panel(el), 'Load').click();
+      await settle();
+      initiative.addEnemies = add;
+      expect(el.querySelector('[role="alert"]')!.textContent).toContain(
+        'started without its enemies',
+      );
+    });
+
+    it('duplicates, saves to the library and deletes (after asking)', async () => {
+      prepared.put(here, ambush());
+      const { el, settle } = await render();
+      button(panel(el), 'Duplicate').click();
+      await settle();
+      expect(
+        prepared
+          .itemsOf(here)
+          .map((p) => p.name)
+          .sort(),
+      ).toEqual(['Ambush at the Foyada', 'Ambush at the Foyada (copy)']);
+      const first = panel(el).querySelector('li')!;
+      button(first, 'Save to library').click();
+      await settle();
+      expect(prepared.itemsOf({ uid: 'dm' }).map((p) => p.name)).toEqual(['Ambush at the Foyada']);
+      confirm.ask.mockResolvedValueOnce(false);
+      button(first, 'Delete').click();
+      await settle();
+      expect(prepared.itemsOf(here)).toHaveLength(2);
+      button(panel(el).querySelector('li')!, 'Delete').click();
+      await settle();
+      expect(prepared.itemsOf(here)).toHaveLength(1);
+      // The library copy is separate.
+      expect(prepared.itemsOf({ uid: 'dm' })).toHaveLength(1);
+    });
+
+    it('From library… copies the picked one into the campaign', async () => {
+      prepared.put({ uid: 'dm' }, { ...ambush(), id: 'lib-1', name: 'Library ambush' });
+      pick.mockResolvedValueOnce('lib-1');
+      const { el, settle } = await render();
+      button(panel(el), 'From library').click();
+      await settle();
+      expect(pick).toHaveBeenCalledWith(
+        expect.objectContaining({ items: [expect.objectContaining({ id: 'lib-1' })] }),
+      );
+      expect(prepared.itemsOf(here).map((p) => p.name)).toEqual(['Library ambush']);
+      expect(prepared.itemsOf(here)[0].id).not.toBe('lib-1');
+    });
   });
 });

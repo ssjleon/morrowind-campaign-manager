@@ -96,10 +96,30 @@
         <app-panel heading="Initiative order">
           <p class="muted">
             No encounter is running. Start one to build the turn order: add enemies from the
-            Bestiary, type your players' numbers, or let them roll on their sheets.
+            Bestiary, type your players' numbers, or let them roll on their sheets. Or load a
+            prepared encounter below.
           </p>
         </app-panel>
+        <app-panel heading="Prepared encounters">
+          <app-prepared-panel />
+        </app-panel>
       } @else if (store.encounter() && store.orderState() === 'ready') {
+        @if (loadedNotes().length) {
+          <app-panel heading="Loaded encounter (only you see this)">
+            @for (l of loadedNotes(); track l.id) {
+              <section class="loaded">
+                <h3>{{ l.name }}</h3>
+                @if (l.deleted) {
+                  <p class="muted">Deleted from the campaign since: its notes are gone.</p>
+                } @else if (l.notes) {
+                  <p class="notes">{{ l.notes }}</p>
+                } @else {
+                  <p class="muted">No notes.</p>
+                }
+              </section>
+            }
+          </app-panel>
+        }
         <app-panel heading="Initiative order">
           <app-order-panel />
         </app-panel>
@@ -109,6 +129,9 @@
           </app-panel>
           <app-panel heading="Add enemies">
             <app-add-enemies />
+          </app-panel>
+          <app-panel heading="Prepared encounters" class="wide">
+            <app-prepared-panel />
           </app-panel>
         </div>
       } @else {

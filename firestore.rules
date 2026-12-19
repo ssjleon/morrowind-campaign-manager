@@ -160,6 +160,16 @@ rules_version = '2';
 //     updatedAt }: DM only (read and write), so a hidden enemy's name and creature never
 //     reach players.
 //
+// Prepared encounters (prepared-encounter.model.ts): DM only, never read by players.
+//   { name (1-60), notes (<= 5000), enemies: [{ sourceKey, baseName, name (null or 1-60),
+//     shown }] (<= 50; only the first is looked into), createdAt, updatedAt }
+//   campaigns/{id}/prepared/{eid}: the campaign's DM reads and deletes; writes while the
+//     campaign is active.
+//   users/{uid}/encounters/{eid}: the DM's library, the owner only (verified email).
+//   campaigns/{id}/encounterDm/current { loaded: [{ preparedId, name }] (<= 10), updatedAt }:
+//     which prepared encounters were loaded into the running one; DM only, deleted with the
+//     order (End, Start, deleting the campaign).
+//
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
 // (e.g. that a race id exists, or an item's price); the app does that.
@@ -1196,6 +1206,80 @@ service cloud.firestore {
         && isEnemyDetails(request.resource.data)
         && request.resource.data.sourceKey == resource.data.sourceKey;
 
+      allow delete: if isVerified() && isCampaignDm(campaignId);
+    }
+
+    // ---------------------------------------------------------------
+    // Prepared encounters (DM only) and what was loaded. See the data model above.
+    // ---------------------------------------------------------------
+
+    function isPreparedEnemy(e) {
+      return e is map
+        && e.keys().hasOnly(['baseName', 'name', 'shown', 'sourceKey'])
+        && e.keys().size() == 4
+        && isShortString(e.sourceKey, 120) && e.sourceKey.size() >= 1
+        && validDisplayName(e.baseName)
+        && (e.name == null || validDisplayName(e.name))
+        && e.shown is bool;
+    }
+
+    // Lists can't be looped over: the size is checked and the first enemy looked into.
+    function isPreparedEncounter(d) {
+      return d.keys().hasOnly(['createdAt', 'enemies', 'name', 'notes', 'updatedAt'])
+        && d.keys().size() == 5
+        && validDisplayName(d.name)
+        && isShortString(d.notes, 5000)
+        && isListUpTo(d.enemies, 50)
+        && (d.enemies.size() == 0 || isPreparedEnemy(d.enemies[0]))
+        && d.updatedAt == request.time;
+    }
+
+    function isNewPrepared(d) {
+      return isPreparedEncounter(d) && d.createdAt == request.time;
+    }
+
+    function isPreparedUpdate(before, after) {
+      return isPreparedEncounter(after) && after.createdAt == before.createdAt;
+    }
+
+    match /campaigns/{campaignId}/prepared/{preparedId} {
+      allow read: if isVerified() && isCampaignDm(campaignId);
+      allow create: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && isNewPrepared(request.resource.data);
+      allow update: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && isPreparedUpdate(resource.data, request.resource.data);
+      allow delete: if isVerified() && isCampaignDm(campaignId);
+    }
+
+    match /users/{uid}/encounters/{preparedId} {
+      allow read, delete: if isVerified() && isOwner(uid);
+      allow create: if isVerified() && isOwner(uid) && isNewPrepared(request.resource.data);
+      allow update: if isVerified()
+        && isOwner(uid)
+        && isPreparedUpdate(resource.data, request.resource.data);
+    }
+
+    function isLoadedEncounter(l) {
+      return l is map
+        && l.keys().hasOnly(['name', 'preparedId'])
+        && l.keys().size() == 2
+        && isId(l.preparedId)
+        && validDisplayName(l.name);
+    }
+
+    match /campaigns/{campaignId}/encounterDm/{docId} {
+      allow get: if isVerified() && isCampaignDm(campaignId);
+      allow create, update: if isVerified()
+        && docId == 'current'
+        && isActiveCampaignDm(campaignId)
+        && request.resource.data.keys().hasOnly(['loaded', 'updatedAt'])
+        && request.resource.data.keys().size() == 2
+        && isListUpTo(request.resource.data.loaded, 10)
+        && (request.resource.data.loaded.size() == 0
+            || isLoadedEncounter(request.resource.data.loaded[0]))
+        && request.resource.data.updatedAt == request.time;
       allow delete: if isVerified() && isCampaignDm(campaignId);
     }
   }

@@ -43,6 +43,56 @@ export class ConfirmDialog {
   }
 }
 
+/** A question with several answers besides Cancel (ConfirmService.choose). */
+export interface ChoiceOptions {
+  title: string;
+  message: string;
+  /** In order; Cancel comes first and is focused first. */
+  choices: { id: string; label: string; style?: 'primary' | 'danger' }[];
+  cancelLabel?: string;
+}
+
+interface ChoiceData extends ChoiceOptions {
+  titleId: string;
+  messageId: string;
+}
+
+/** The choice dialog's content. Open it through ConfirmService.choose. */
+@Component({
+  selector: 'app-choice-dialog',
+  template: `
+    <div class="dialog">
+      <h2 [id]="options.titleId">{{ options.title }}</h2>
+      <p [id]="options.messageId">{{ options.message }}</p>
+      <div class="actions">
+        <button type="button" class="button confirm-cancel" (click)="ref.close(null)">
+          {{ options.cancelLabel ?? 'Cancel' }}
+        </button>
+        @for (c of options.choices; track c.id) {
+          <button
+            type="button"
+            [class]="
+              c.style === 'danger'
+                ? 'button-danger'
+                : c.style === 'primary'
+                  ? 'button-primary'
+                  : 'button'
+            "
+            (click)="ref.close(c.id)"
+          >
+            {{ c.label }}
+          </button>
+        }
+      </div>
+    </div>
+  `,
+  styleUrl: './confirm-dialog.scss',
+})
+export class ChoiceDialog {
+  protected readonly options = inject<ChoiceData>(DIALOG_DATA);
+  protected readonly ref = inject<DialogRef<string | null>>(DialogRef);
+}
+
 interface DialogData extends ConfirmOptions {
   titleId: string;
   messageId: string;
@@ -81,5 +131,25 @@ export class ConfirmService {
       autoFocus: options.requireText ? '.confirm-input' : '.confirm-cancel',
     });
     return (await firstValueFrom(ref.closed)) === true;
+  }
+
+  /** Asks a question with several answers: the chosen id, or null for Cancel / Escape. */
+  async choose(options: ChoiceOptions): Promise<string | null> {
+    const id = nextId++;
+    const data: ChoiceData = {
+      ...options,
+      titleId: `choice-title-${id}`,
+      messageId: `choice-message-${id}`,
+    };
+    const ref = this.dialog.open<string | null, ChoiceData, ChoiceDialog>(ChoiceDialog, {
+      data,
+      role: 'alertdialog',
+      ariaLabelledBy: data.titleId,
+      ariaDescribedBy: data.messageId,
+      backdropClass: 'app-dialog-backdrop',
+      panelClass: 'app-dialog-panel',
+      autoFocus: '.confirm-cancel',
+    });
+    return (await firstValueFrom(ref.closed)) ?? null;
   }
 }

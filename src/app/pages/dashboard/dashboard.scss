@@ -101,3 +101,9 @@ a.character-name {
 .campaign-line {
   color: $color-text;
 }
+
+.campaign-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+}

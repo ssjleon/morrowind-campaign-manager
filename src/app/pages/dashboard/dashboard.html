@@ -138,6 +138,11 @@
         <p class="empty">You aren't running any campaigns yet.</p>
       }
     }
-    <a class="button-primary" routerLink="/campaigns/new">Create a campaign</a>
+    <div class="campaign-links">
+      <a class="button-primary" routerLink="/campaigns/new">Create a campaign</a>
+      @if (verified()) {
+        <a class="button" routerLink="/encounters">Encounter library</a>
+      }
+    </div>
   </app-panel>
 </div>

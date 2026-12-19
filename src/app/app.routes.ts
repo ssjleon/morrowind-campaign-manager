@@ -88,6 +88,15 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/campaign-new/campaign-new').then((m) => m.CampaignNewPage),
   },
   { path: 'campaigns/join', redirectTo: 'join' },
+  // The DM's encounter library: prepared encounters not tied to a campaign (normal page).
+  {
+    path: 'encounters',
+    title: `Encounter library · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    data: background,
+    loadComponent: () =>
+      import('./pages/encounter-library/encounter-library').then((m) => m.EncounterLibraryPage),
+  },
   {
     path: 'campaigns/:id',
     title: `Campaign · ${APP_NAME}`,

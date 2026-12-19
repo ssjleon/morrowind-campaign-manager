@@ -29,6 +29,8 @@ import {
   Encounter,
   EntryChange,
   InitiativeEntry,
+  LoadedEncounter,
+  LoadedEncounters,
   NewEnemy,
   WithId,
 } from '../models';
@@ -38,6 +40,8 @@ export const ENCOUNTER = 'encounter';
 export const ENCOUNTER_ID = 'current';
 export const INITIATIVE = 'initiative';
 export const ENEMIES = 'enemies';
+/** DM only: which prepared encounters were loaded into the running one (`current`). */
+export const ENCOUNTER_DM = 'encounterDm';
 /** Firestore allows 500 writes per batch; stay below it. */
 const BATCH_SIZE = 450;
 
@@ -123,6 +127,28 @@ export class InitiativeBackend {
     );
   }
 
+  /** Live, DM only: the prepared encounters loaded into the running one, or null. */
+  watchLoaded(
+    campaignId: string,
+    next: (loaded: LoadedEncounters | null) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    return listen(
+      (db) =>
+        onSnapshot(
+          doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID),
+          (s) => {
+            const data = s.data({ serverTimestamps: 'estimate' });
+            next(
+              data ? { loaded: data['loaded'] ?? [], updatedAt: toDate(data['updatedAt']) } : null,
+            );
+          },
+          error,
+        ),
+      error,
+    );
+  }
+
   /** DM: starts an encounter (after clearing what a failed End may have left). */
   async startEncounter(campaignId: string): Promise<void> {
     const db = await firestore();
@@ -146,8 +172,12 @@ export class InitiativeBackend {
     await this.clearOrder(db, campaignId);
   }
 
-  /** Deletes every entry and enemy detail (End, Start, deleting the campaign). */
+  /**
+   * Deletes every entry and enemy detail, and what was loaded (End, Start, deleting the
+   * campaign).
+   */
   private async clearOrder(db: Firestore, campaignId: string): Promise<void> {
+    await deleteDoc(doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID));
     for (const name of [INITIATIVE, ENEMIES]) {
       const snapshot = await getDocs(collection(db, CAMPAIGNS, campaignId, name));
       for (let start = 0; start < snapshot.docs.length; start += BATCH_SIZE) {
@@ -165,13 +195,15 @@ export class InitiativeBackend {
 
   /**
    * DM: adds enemies (public entries + hidden details), any renames, and the encounter's
-   * raised enemy counter, in one batch.
+   * raised enemy counter, in one batch. Loading a prepared encounter also writes the loaded
+   * list (`loaded`, DM only) in the same batch.
    */
   async addEnemies(
     campaignId: string,
     enemies: NewEnemy[],
     changes: EntryChange[],
     lastEnemyNo: number,
+    loaded: LoadedEncounter[] | null = null,
   ): Promise<void> {
     const db = await firestore();
     const batch = writeBatch(db);
@@ -191,6 +223,12 @@ export class InitiativeBackend {
       });
     }
     this.applyChanges(db, batch, campaignId, changes);
+    if (loaded) {
+      batch.set(doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID), {
+        loaded: loaded.map((l) => ({ preparedId: l.preparedId, name: l.name })),
+        updatedAt: serverTimestamp(),
+      });
+    }
     await batch.commit();
   }
 

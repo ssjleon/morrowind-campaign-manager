@@ -1,5 +1,6 @@
-import { Component, effect, inject, input, OnInit, untracked } from '@angular/core';
+import { Component, computed, effect, inject, input, OnInit, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { PreparedList } from '../../encounters/prepared-list';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
 import { PartyCard } from '../campaign/party-card';
@@ -8,18 +9,20 @@ import { AddEnemies } from './add-enemies';
 import { EncounterStore } from './encounter-store';
 import { NotRolledPanel } from './not-rolled';
 import { OrderPanel } from './order-panel';
+import { PreparedPanel } from './prepared-panel';
 
 /**
  * The DM screen (/campaigns/:id/run, dmGuard): a full-screen work page for running a
  * session. The encounter's initiative ORDER is the main area (never a current turn or a
  * round counter: those are kept at the table, CLAUDE.md), with who hasn't rolled and the
- * Bestiary picker under it; the party's live cards sit in a sidebar on desktops, a strip
+ * Bestiary picker and the campaign's prepared encounters under it (a loaded one's name and
+ * notes above the order, DM only); the party's live cards sit in a sidebar on desktops, a strip
  * above the order on tablets, and at the end on phones. Everything is live (onSnapshot).
  */
 @Component({
   selector: 'app-campaign-run',
-  imports: [AddEnemies, NotRolledPanel, OrderPanel, Panel, PartyCard, RouterLink],
-  providers: [EncounterStore, PartyWatch],
+  imports: [AddEnemies, NotRolledPanel, OrderPanel, Panel, PartyCard, PreparedPanel, RouterLink],
+  providers: [EncounterStore, PartyWatch, PreparedList],
   templateUrl: './campaign-run.html',
   styleUrl: './campaign-run.scss',
 })
@@ -30,6 +33,15 @@ export class CampaignRunPage implements OnInit {
   protected readonly store = inject(EncounterStore);
   private readonly partyWatch = inject(PartyWatch);
   private readonly confirm = inject(ConfirmService);
+  private readonly prepared = inject(PreparedList);
+
+  /** The prepared encounters loaded into the running one, with their live notes. */
+  protected readonly loadedNotes = computed(() =>
+    (this.store.loaded()?.loaded ?? []).map((l) => {
+      const p = this.prepared.byId(l.preparedId);
+      return { id: l.preparedId, name: p?.name ?? l.name, notes: p?.notes ?? null, deleted: !p };
+    }),
+  );
   protected readonly party = this.partyWatch.party;
   protected readonly partyDataError = this.partyWatch.dataError;
 
@@ -44,6 +56,7 @@ export class CampaignRunPage implements OnInit {
 
   ngOnInit(): void {
     this.store.open(this.id());
+    this.prepared.open({ campaignId: this.id() });
   }
 
   protected async end(): Promise<void> {

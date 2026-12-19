@@ -27,6 +27,7 @@ import {
 import { previewOf } from '../campaigns/join';
 import { firestore } from '../core/firebase';
 import { INITIATIVE, InitiativeBackend } from './initiative-backend';
+import { PreparedBackend } from './prepared-backend';
 import {
   Campaign,
   CampaignMember,
@@ -83,6 +84,7 @@ function withMembers(
 export class CampaignBackend {
   /** No dependencies: CharacterBackend creates a CampaignBackend with `new` too. */
   private readonly initiative = new InitiativeBackend();
+  private readonly prepared = new PreparedBackend();
 
   /** A new, unused campaign id (no network). */
   async newId(): Promise<string> {
@@ -407,7 +409,8 @@ export class CampaignBackend {
   /**
    * Deletes a campaign (repeatable after a failure): it is marked 'deleting' and its code
    * goes (no more requests), pending requests are closed, every character is released with
-   * a notice, the encounter and initiative order go, then the campaign document goes.
+   * a notice, the encounter, initiative order and prepared encounters go, then the campaign
+   * document goes.
    * Nothing about the characters is deleted.
    */
   async deleteCampaign(campaignId: string): Promise<void> {
@@ -442,6 +445,8 @@ export class CampaignBackend {
     // The encounter, its order and the hidden enemy details (subcollections outlive their
     // parent in Firestore, so they go first).
     await this.initiative.deleteAll(campaignId);
+    // The DM's prepared encounters for this campaign.
+    await this.prepared.deleteAll({ campaignId });
     for (const playerId of Object.keys(campaign.members)) {
       await this.removeMember(campaign, playerId, 'closed');
       campaign = withMembers(campaign, (m) => delete m[playerId]);

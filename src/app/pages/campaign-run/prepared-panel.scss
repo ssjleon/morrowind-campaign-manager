@@ -1,0 +1,80 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+}
+
+.tools,
+.actions,
+.more-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.muted,
+.summary {
+  @include muted-small;
+}
+
+.items {
+  @include plain-list;
+  margin-top: $space-3;
+
+  li {
+    padding: $space-2 0;
+    border-top: 1px solid $color-brass-dark;
+  }
+}
+
+.name {
+  margin: 0;
+  font-size: $font-size-base;
+  overflow-wrap: anywhere;
+}
+
+.summary {
+  margin: 0 0 $space-2;
+}
+
+.small {
+  @include small-button;
+}
+
+.danger {
+  color: $color-error-text;
+}
+
+.more summary {
+  @include focus-ring;
+  @include small-button;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  list-style: none;
+
+  &::-webkit-details-marker {
+    display: none;
+  }
+}
+
+.more[open] .more-actions {
+  margin-top: $space-2;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  margin: $space-2 0 0;
+  color: $color-success-text;
+}
+
+.problem {
+  margin: $space-2 0 0;
+  color: $color-error-text;
+}

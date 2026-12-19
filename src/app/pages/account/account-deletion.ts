@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { NoticeService } from '../../core/notice.service';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { PreparedBackend } from '../../services/prepared-backend';
 
 /**
  * Firebase only lets an account be deleted within about 5 minutes of signing in. Older
@@ -36,10 +37,11 @@ export type DeletionState =
  *
  * 1. their characters, each with its inventory and log (each leaves its campaign first);
  * 2. the campaigns they run, each with its join code, its characters released (their players
- *    are told; nothing about those characters is deleted). Steps 1 and 2 only for verified
- *    emails: others can't have characters or campaigns, and the rules would refuse the query;
- * 3. their profile, users/{uid};
- * 4. the Firebase Auth user (which also signs them out).
+ *    are told; nothing about those characters is deleted) and its prepared encounters;
+ * 3. their encounter library, users/{uid}/encounters. Steps 1 to 3 only for verified emails:
+ *    others can't have characters, campaigns or a library, and the rules would refuse them;
+ * 4. their profile, users/{uid};
+ * 5. the Firebase Auth user (which also signs them out).
  *
  * Every step can be repeated safely, so after a failure or a new sign-in the whole thing
  * simply runs again. The account goes last: if it went first, the data could no longer be
@@ -55,6 +57,7 @@ export class AccountDeletion {
   private readonly authBackend = inject(AuthBackend);
   private readonly characters = inject(CharacterBackend);
   private readonly campaigns = inject(CampaignBackend);
+  private readonly prepared = inject(PreparedBackend);
   private readonly notice = inject(NoticeService);
   private readonly router = inject(Router);
   private readonly now = inject(DELETION_NOW);
@@ -86,6 +89,8 @@ export class AccountDeletion {
         for (const campaign of await this.campaigns.listMine(user.uid)) {
           await this.campaigns.deleteCampaign(campaign.id);
         }
+        this.state.set({ kind: 'working', step: 'Deleting your encounter library…' });
+        await this.prepared.deleteAll({ uid: user.uid });
       }
 
       this.state.set({ kind: 'working', step: 'Deleting your profile…' });

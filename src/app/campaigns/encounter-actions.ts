@@ -17,6 +17,7 @@ import { BestiaryEntry } from './bestiary';
 import {
   moveTo,
   nextEnemyNo,
+  NumberedEnemy,
   numberEnemies,
   placeByValue,
   sortByInitiative,
@@ -58,11 +59,120 @@ function merge(changes: EntryChange[]): EntryChange[] {
   return [...byId.values()];
 }
 
+/** One enemy to add: its Bestiary entry, initiative roll, new id, and how it starts. */
+export interface EnemySpawn {
+  source: BestiaryEntry;
+  /** The initiative total. */
+  roll: number;
+  id: string;
+  /** A custom name ("Bandit Leader"), or null for the usual numbering. */
+  name: string | null;
+  /** Shown to players from the start (the public name is the real one). */
+  shown: boolean;
+}
+
+/** An enemy as numbering sees it (a spawn only needs its source and custom name). */
+interface Nameable {
+  sourceKey: string;
+  baseName: string;
+  name: string | null;
+}
+
 /**
- * Adds `rolls.length` enemies of one Bestiary entry, hidden from players: numbered names
- * ("Cliff Racer 1", ...), the enemy numbers after the highest ever used in the encounter
- * (`lastEnemyNo`, written back with the batch), each placed by its initiative number (the
- * DM's write may renumber the others).
+ * The real names of new enemies: custom names are kept; the unnamed ones of each Bestiary
+ * entry are numbered with `numberEnemies`, after what the encounter already has of it (custom
+ * named ones of the same kind count as "already there", so a lone unnamed one next to them is
+ * "Bandit 1"). `renames` are existing enemies renamed to "... 1".
+ */
+export function spawnNames(
+  existing: readonly NumberedEnemy[],
+  spawns: readonly Nameable[],
+): { names: string[]; renames: { id: string; name: string }[] } {
+  const names: (string | null)[] = spawns.map((s) => s.name);
+  const renames: { id: string; name: string }[] = [];
+  const keys = [...new Set(spawns.map((s) => s.sourceKey))];
+  for (const key of keys) {
+    const indices = spawns.flatMap((s, i) => (s.sourceKey === key ? [i] : []));
+    const baseName = spawns[indices[0]].baseName;
+    const custom = indices
+      .filter((i) => names[i] !== null)
+      .map((i) => ({ id: `spawn:${i}`, name: names[i]!, baseName, sourceKey: key }));
+    const unnamed = indices.filter((i) => names[i] === null);
+    if (!unnamed.length) continue;
+    const numbered = numberEnemies([...existing, ...custom], baseName, key, unnamed.length);
+    unnamed.forEach((i, n) => (names[i] = numbered.names[n]));
+    renames.push(...numbered.renames.filter((r) => !r.id.startsWith('spawn:')));
+  }
+  return { names: names as string[], renames };
+}
+
+/**
+ * Adds enemies (Add enemies, or loading a prepared encounter): real names from
+ * `spawnNames`, the enemy numbers after the highest ever used in the encounter
+ * (`lastEnemyNo`, written back with the batch), each placed by its initiative number in the
+ * order given (the DM's write may renumber the others). Hidden ones have no public name;
+ * shown ones have their real name (what the rules' reveal check wants). Changes aimed at a
+ * new enemy are folded into it, so the batch writes each document once.
+ */
+export function addEnemySpawns(input: {
+  entries: readonly Entry[];
+  details: readonly WithId<EnemyDetails>[];
+  spawns: readonly EnemySpawn[];
+  /** The encounter's counter (Encounter.lastEnemyNo). */
+  lastEnemyNo: number;
+}): { enemies: NewEnemy[]; changes: EntryChange[]; lastEnemyNo: number } {
+  const { entries, details, spawns } = input;
+  const { names, renames } = spawnNames(
+    details,
+    spawns.map((s) => ({ sourceKey: s.source.key, baseName: s.source.name, name: s.name })),
+  );
+  let list: Entry[] = [...entries];
+  let changes: EntryChange[] = renames.map((r) => {
+    const entry = entries.find((e) => e.id === r.id);
+    const revealed = entry?.kind === 'enemy' && entry.name !== null;
+    return { id: r.id, details: { name: r.name }, ...(revealed && { entry: { name: r.name } }) };
+  });
+  let enemyNo = nextEnemyNo(entries, input.lastEnemyNo);
+  const newIds = new Set(spawns.map((s) => s.id));
+  const numbers: number[] = [];
+  spawns.forEach((spawn) => {
+    const orders = placeByValue(list, spawn.id, spawn.roll);
+    numbers.push(enemyNo);
+    const entry: Entry = {
+      id: spawn.id,
+      kind: 'enemy',
+      name: null,
+      enemyNo: enemyNo++,
+      value: spawn.roll,
+      order: orders[spawn.id],
+      updatedAt: null,
+    };
+    list = [...withOrders(list, orders), entry];
+    changes = [...changes, ...orderChanges(orders, newIds)];
+  });
+  const finalOrder = new Map(list.map((e) => [e.id, e.order]));
+  const enemies: NewEnemy[] = spawns.map((s, i) => ({
+    id: s.id,
+    entry: {
+      name: s.shown ? names[i] : null,
+      enemyNo: numbers[i],
+      value: s.roll,
+      order: finalOrder.get(s.id)!,
+    },
+    details: {
+      name: names[i],
+      baseName: s.source.name,
+      sourceKey: s.source.key,
+      initiativeMod: s.source.initiativeMod,
+      advantage: s.source.advantage,
+    },
+  }));
+  return { enemies, changes: merge(changes), lastEnemyNo: enemyNo - 1 };
+}
+
+/**
+ * Adds `rolls.length` enemies of one Bestiary entry, hidden from players ("Add enemies"):
+ * numbered names ("Cliff Racer 1", ...), see addEnemySpawns.
  */
 export function addEnemies(input: {
   entries: readonly Entry[];
@@ -73,51 +183,18 @@ export function addEnemies(input: {
   /** The encounter's counter (Encounter.lastEnemyNo). */
   lastEnemyNo: number;
 }): { enemies: NewEnemy[]; changes: EntryChange[]; lastEnemyNo: number } {
-  const { entries, details, source, rolls, ids } = input;
-  const { names, renames } = numberEnemies(details, source.name, source.key, rolls.length);
-  let list: Entry[] = [...entries];
-  let changes: EntryChange[] = renames.map((r) => {
-    const entry = entries.find((e) => e.id === r.id);
-    const revealed = entry?.kind === 'enemy' && entry.name !== null;
-    return { id: r.id, details: { name: r.name }, ...(revealed && { entry: { name: r.name } }) };
-  });
-  let enemyNo = nextEnemyNo(entries, input.lastEnemyNo);
-  const newIds = new Set(ids);
-  const added: Entry[] = [];
-  rolls.forEach((value, i) => {
-    const id = ids[i];
-    const orders = placeByValue(list, id, value);
-    const entry: Entry = {
-      id,
-      kind: 'enemy',
+  return addEnemySpawns({
+    entries: input.entries,
+    details: input.details,
+    lastEnemyNo: input.lastEnemyNo,
+    spawns: input.rolls.map((roll, i) => ({
+      source: input.source,
+      roll,
+      id: input.ids[i],
       name: null,
-      enemyNo: enemyNo++,
-      value,
-      order: orders[id],
-      updatedAt: null,
-    };
-    list = [...withOrders(list, orders), entry];
-    added.push(entry);
-    changes = [...changes, ...orderChanges(orders, newIds)];
+      shown: false,
+    })),
   });
-  const finalOrder = new Map(list.map((e) => [e.id, e.order]));
-  const enemies: NewEnemy[] = added.map((e, i) => ({
-    id: e.id,
-    entry: {
-      name: null,
-      enemyNo: (e as { enemyNo: number }).enemyNo,
-      value: e.value,
-      order: finalOrder.get(e.id)!,
-    },
-    details: {
-      name: names[i],
-      baseName: source.name,
-      sourceKey: source.key,
-      initiativeMod: source.initiativeMod,
-      advantage: source.advantage,
-    },
-  }));
-  return { enemies, changes: merge(changes), lastEnemyNo: enemyNo - 1 };
 }
 
 /** The DM types a party member's number (they rolled at the table): set by the DM. */

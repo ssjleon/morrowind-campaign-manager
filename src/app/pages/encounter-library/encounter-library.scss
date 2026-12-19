@@ -1,0 +1,93 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.intro,
+.muted,
+.summary {
+  color: $color-text-muted;
+}
+
+.summary {
+  margin: 0;
+  font-size: $font-size-small;
+}
+
+.tools,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.items {
+  @include plain-list;
+  margin-top: $space-4;
+
+  li {
+    display: flex;
+    flex-direction: column;
+    gap: $space-2;
+    padding: $space-3 0;
+    border-top: 1px solid $color-brass-dark;
+  }
+}
+
+.name {
+  margin: 0;
+  font-size: $font-size-h2;
+  overflow-wrap: anywhere;
+}
+
+// Notes clipped to three lines in the list; the editor shows them all.
+.notes {
+  display: -webkit-box;
+  margin: $space-1 0 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+// Tablets and up: the buttons beside the text.
+@media (min-width: $breakpoint-tablet) {
+  .items li {
+    flex-direction: row;
+    align-items: flex-start;
+    justify-content: space-between;
+  }
+
+  .text {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .actions {
+    flex: 0 0 auto;
+    max-width: 22rem;
+    justify-content: flex-end;
+  }
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  margin: $space-3 0 0;
+  color: $color-success-text;
+}
+
+.error {
+  margin: $space-3 0 0;
+  color: $color-error-text;
+}
