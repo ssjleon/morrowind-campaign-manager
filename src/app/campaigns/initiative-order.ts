@@ -147,9 +147,13 @@ export function numberEnemies(
   return { names, renames };
 }
 
-/** The next enemy number: one above the highest in the order. */
-export function nextEnemyNo(list: readonly Entry[]): number {
-  return 1 + Math.max(0, ...list.map((e) => (e.kind === 'enemy' ? e.enemyNo : 0)));
+/**
+ * The next enemy number: one above the highest ever used in the encounter (`lastEnemyNo`,
+ * kept on the encounter document), so numbers of removed enemies are never given again.
+ * The order's own numbers count too (a safety net for an encounter without the counter).
+ */
+export function nextEnemyNo(list: readonly Entry[], lastEnemyNo = 0): number {
+  return 1 + Math.max(lastEnemyNo, ...list.map((e) => (e.kind === 'enemy' ? e.enemyNo : 0)));
 }
 
 /**

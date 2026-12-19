@@ -137,14 +137,17 @@ rules_version = '2';
 //
 // Encounters and initiative (campaigns part 3, initiative.model.ts). The app never tracks
 // rounds or turns: this is only the ORDER of the encounter's combatants.
-//   campaigns/{id}/encounter/current { startedAt, updatedAt }: exists while an encounter
-//     runs (one per campaign). The DM creates it (Start) and deletes it (End). Read by the
-//     DM and members.
+//   campaigns/{id}/encounter/current { startedAt, updatedAt, lastEnemyNo }: exists while an
+//     encounter runs (one per campaign). The DM creates it (Start, lastEnemyNo 0), raises
+//     lastEnemyNo (never lowers it) in the batch that adds enemies, and deletes it (End).
+//     Read by the DM and members. (Encounters started before the counter: missing = 0.)
 //   campaigns/{id}/initiative/{entryId}: the public order, read by the DM and members.
 //     character { kind, characterId (== entryId), ownerId, name, value, order, dmSet,
 //                 updatedAt }
 //     enemy     { kind, name (null while hidden; else the real name), enemyNo, value, order,
-//                 updatedAt }
+//                 updatedAt }; a new enemy's enemyNo is above the encounter's lastEnemyNo
+//                 before the batch and at most the one after it, so numbers of removed
+//                 enemies are never given again
 //     value int -20..99, order a number (the list sorts by it). The DM writes any entry
 //     (characters only for members) while the campaign is active and, to add, while an
 //     encounter runs; and deletes any. A player writes only their own character's entry
@@ -1100,6 +1103,14 @@ service cloud.firestore {
         && d.name == get(characterPath(entryId)).data.name;
     }
 
+    // A new enemy's number was never used in this encounter: above the counter before the
+    // batch, within the counter the same batch raises it to.
+    function isNewEnemyNo(campaignId, d) {
+      return d.kind != 'enemy'
+        || (d.enemyNo > get(encounterPath(campaignId)).data.get('lastEnemyNo', 0)
+            && d.enemyNo <= getAfter(encounterPath(campaignId)).data.get('lastEnemyNo', 0));
+    }
+
     function isPlayerReplacing(before) {
       return before.kind == 'character'
         && before.ownerId == request.auth.uid
@@ -1112,10 +1123,20 @@ service cloud.firestore {
       allow create: if isVerified()
         && encounterId == 'current'
         && isActiveCampaignDm(campaignId)
-        && request.resource.data.keys().hasOnly(['startedAt', 'updatedAt'])
-        && request.resource.data.keys().size() == 2
+        && request.resource.data.keys().hasOnly(['lastEnemyNo', 'startedAt', 'updatedAt'])
+        && request.resource.data.keys().size() == 3
+        && request.resource.data.lastEnemyNo == 0
         && request.resource.data.startedAt == request.time
         && request.resource.data.updatedAt == request.time;
+
+      // The DM raises the enemy counter (adding enemies); it never goes down.
+      allow update: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['lastEnemyNo', 'updatedAt'])
+        && request.resource.data.updatedAt == request.time
+        && isIntBetween(request.resource.data.lastEnemyNo,
+                        resource.data.get('lastEnemyNo', 0), 999);
 
       // End encounter, or deleting the campaign.
       allow delete: if isVerified() && isCampaignDm(campaignId);
@@ -1126,7 +1147,8 @@ service cloud.firestore {
 
       allow create: if isVerified()
         && ((isDmEntry(campaignId, entryId, request.resource.data)
-              && exists(encounterPath(campaignId)))
+              && exists(encounterPath(campaignId))
+              && isNewEnemyNo(campaignId, request.resource.data))
             || isPlayerEntry(campaignId, entryId, request.resource.data));
 
       allow update: if isVerified()

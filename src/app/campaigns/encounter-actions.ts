@@ -60,8 +60,9 @@ function merge(changes: EntryChange[]): EntryChange[] {
 
 /**
  * Adds `rolls.length` enemies of one Bestiary entry, hidden from players: numbered names
- * ("Cliff Racer 1", ...), the next enemy numbers, each placed by its initiative number
- * (the DM's write may renumber the others).
+ * ("Cliff Racer 1", ...), the enemy numbers after the highest ever used in the encounter
+ * (`lastEnemyNo`, written back with the batch), each placed by its initiative number (the
+ * DM's write may renumber the others).
  */
 export function addEnemies(input: {
   entries: readonly Entry[];
@@ -69,7 +70,9 @@ export function addEnemies(input: {
   source: BestiaryEntry;
   rolls: readonly number[];
   ids: readonly string[];
-}): { enemies: NewEnemy[]; changes: EntryChange[] } {
+  /** The encounter's counter (Encounter.lastEnemyNo). */
+  lastEnemyNo: number;
+}): { enemies: NewEnemy[]; changes: EntryChange[]; lastEnemyNo: number } {
   const { entries, details, source, rolls, ids } = input;
   const { names, renames } = numberEnemies(details, source.name, source.key, rolls.length);
   let list: Entry[] = [...entries];
@@ -78,7 +81,7 @@ export function addEnemies(input: {
     const revealed = entry?.kind === 'enemy' && entry.name !== null;
     return { id: r.id, details: { name: r.name }, ...(revealed && { entry: { name: r.name } }) };
   });
-  let enemyNo = nextEnemyNo(entries);
+  let enemyNo = nextEnemyNo(entries, input.lastEnemyNo);
   const newIds = new Set(ids);
   const added: Entry[] = [];
   rolls.forEach((value, i) => {
@@ -114,7 +117,7 @@ export function addEnemies(input: {
       advantage: source.advantage,
     },
   }));
-  return { enemies, changes: merge(changes) };
+  return { enemies, changes: merge(changes), lastEnemyNo: enemyNo - 1 };
 }
 
 /** The DM types a party member's number (they rolled at the table): set by the DM. */

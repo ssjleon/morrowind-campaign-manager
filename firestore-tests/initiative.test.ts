@@ -25,7 +25,7 @@ import {
   revealChange,
   sortChanges,
 } from '../src/app/campaigns/encounter-actions';
-import { playerAddPlan, sortedEntries } from '../src/app/campaigns/initiative-order';
+import { playerAddPlan, publicName, sortedEntries } from '../src/app/campaigns/initiative-order';
 import { Character, CreaturesData, EnemyDetails, InitiativeEntry, WithId } from '../src/app/models';
 import { CharacterBackend } from '../src/app/services/character-backend';
 import { InitiativeBackend } from '../src/app/services/initiative-backend';
@@ -72,6 +72,12 @@ async function party(start = true) {
   return { campaign, alice, bob };
 }
 
+/** The encounter's enemy counter, as the DM screen reads it. */
+async function lastEnemyNoOf(campaignId: string): Promise<number> {
+  const snapshot = await getDoc(doc(await db(), 'campaigns', campaignId, 'encounter', 'current'));
+  return (snapshot.get('lastEnemyNo') as number | undefined) ?? 0;
+}
+
 /** The DM adds `count` Cliff Racers with the given rolls (signed in as the DM). */
 async function addRacers(campaignId: string, rolls: number[]): Promise<void> {
   signInAs(DM);
@@ -82,8 +88,9 @@ async function addRacers(campaignId: string, rolls: number[]): Promise<void> {
     source: racer,
     rolls,
     ids,
+    lastEnemyNo: await lastEnemyNoOf(campaignId),
   });
-  await initiative.addEnemies(campaignId, plan.enemies, plan.changes);
+  await initiative.addEnemies(campaignId, plan.enemies, plan.changes, plan.lastEnemyNo);
 }
 
 /** The player's "Add to initiative" as the sheet does it (signed in as the owner). */
@@ -123,6 +130,7 @@ describe('encounters', () => {
       setDoc(doc(await db(), 'campaigns', campaign.id, 'encounter', 'current'), {
         startedAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
+        lastEnemyNo: 0,
         round: 1,
       }),
     );
@@ -206,6 +214,50 @@ describe('the DM', () => {
       'Cliff Racer 1',
       'Cliff Racer 2',
     ]);
+  });
+
+  it('never reuses an enemy number: add 3, remove Enemy 3, add 1 → Enemy 4', async () => {
+    const { campaign } = await party();
+    await addRacers(campaign.id, [15, 10, 5]);
+    let entries = await entriesOf(campaign.id);
+    expect(entries.map((e) => (e.kind === 'enemy' ? e.enemyNo : 0))).toEqual([1, 2, 3]);
+    const third = entries.find((e) => e.kind === 'enemy' && e.enemyNo === 3)!;
+    expect(publicName(third, entries)).toBe('Enemy 3');
+    await assertSucceeds(initiative.remove(campaign.id, third.id, 'enemy'));
+    await addRacers(campaign.id, [8]);
+    entries = await entriesOf(campaign.id);
+    const added = entries.find((e) => e.kind === 'enemy' && e.value === 8)!;
+    expect(added).toMatchObject({ enemyNo: 4 });
+    signInAs(ALICE);
+    expect(publicName(added, await entriesOf(campaign.id))).toBe('Enemy 4');
+    expect(await lastEnemyNoOf(campaign.id)).toBe(4);
+  });
+
+  it('refuses a reused enemy number, a lower counter, and a player raising it', async () => {
+    const { campaign } = await party();
+    await addRacers(campaign.id, [15, 10, 5]);
+    const third = (await entriesOf(campaign.id)).find(
+      (e) => e.kind === 'enemy' && e.enemyNo === 3,
+    )!;
+    await initiative.remove(campaign.id, third.id, 'enemy');
+    const id = await initiative.newId(campaign.id);
+    const reuse = addEnemies({
+      entries: await entriesOf(campaign.id),
+      details: await detailsOf(campaign.id),
+      source: racer,
+      rolls: [8],
+      ids: [id],
+      lastEnemyNo: 2, // as if the counter weren't read: would give Enemy 3 again
+    });
+    expect(reuse.enemies[0].entry.enemyNo).toBe(3);
+    await assertFails(initiative.addEnemies(campaign.id, reuse.enemies, reuse.changes, 3));
+    await assertFails(initiative.addEnemies(campaign.id, reuse.enemies, reuse.changes, 2));
+    const encounterRef = doc(await db(), 'campaigns', campaign.id, 'encounter', 'current');
+    await assertFails(updateDoc(encounterRef, { lastEnemyNo: 1, updatedAt: serverTimestamp() }));
+    await assertSucceeds(updateDoc(encounterRef, { lastEnemyNo: 5, updatedAt: serverTimestamp() }));
+    signInAs(ALICE);
+    const asAlice = doc(await db(), 'campaigns', campaign.id, 'encounter', 'current');
+    await assertFails(updateDoc(asAlice, { lastEnemyNo: 9, updatedAt: serverTimestamp() }));
   });
 
   it("refuses revealing a name that isn't the enemy's real one", async () => {
@@ -335,8 +387,15 @@ describe('players', () => {
 /** Alice tries to add an enemy as the DM would. */
 async function addRacers2(campaignId: string): Promise<void> {
   const id = await initiative.newId(campaignId);
-  const plan = addEnemies({ entries: [], details: [], source: racer, rolls: [12], ids: [id] });
-  await initiative.addEnemies(campaignId, plan.enemies, plan.changes);
+  const plan = addEnemies({
+    entries: [],
+    details: [],
+    source: racer,
+    rolls: [12],
+    ids: [id],
+    lastEnemyNo: 1,
+  });
+  await initiative.addEnemies(campaignId, plan.enemies, plan.changes, plan.lastEnemyNo);
 }
 
 describe('set by the DM (dmSet)', () => {

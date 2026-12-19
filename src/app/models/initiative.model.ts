@@ -3,7 +3,8 @@
  * only: the app never tracks rounds, turns or whose turn it is (CLAUDE.md, permanent).
  *
  * - campaigns/{campaignId}/encounter/current (Encounter): exists while an encounter runs.
- *   One fixed id, so a campaign has at most one. The DM creates it (Start) and deletes it (End).
+ *   One fixed id, so a campaign has at most one. The DM creates it (Start) and deletes it
+ *   (End), and raises its enemy counter when adding enemies.
  * - campaigns/{campaignId}/initiative/{entryId} (InitiativeEntry): the public order, read by
  *   the DM and the campaign's members. A character's entry id is the character id.
  * - campaigns/{campaignId}/enemies/{entryId} (EnemyDetails): a DM-only document per enemy
@@ -14,6 +15,12 @@
 export interface Encounter {
   startedAt: Date | null;
   updatedAt: Date | null;
+  /**
+   * The highest enemy number used in this encounter (0 at the start; DM write only, never
+   * lower). New enemies get the numbers after it, so a removed enemy's number is never
+   * given again ("Enemy 3" removed: the next one is "Enemy 4").
+   */
+  lastEnemyNo: number;
 }
 
 /** A party member's place in the order. */

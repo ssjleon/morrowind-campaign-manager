@@ -142,8 +142,13 @@ Bestiary). They are the single source of truth for every number.
     `services/initiative-backend.ts` `InitiativeBackend`, pure logic in
     `campaigns/initiative-order.ts`, `campaigns/encounter-actions.ts`, `campaigns/bestiary.ts`,
     `rules/creature-initiative.ts`). The app only keeps the ORDER, never rounds or turns.
-    - `campaigns/{id}/encounter/current` (`{ startedAt, updatedAt }`): exists while an encounter
-      runs; one fixed id, so one at a time. The DM creates it (Start encounter) and deletes it
+    - `campaigns/{id}/encounter/current` (`{ startedAt, updatedAt, lastEnemyNo }`): exists while
+      an encounter runs; one fixed id, so one at a time. `lastEnemyNo` is the highest enemy
+      number ever used in the encounter (0 at Start; missing on older documents = 0): the batch
+      that adds enemies raises it (DM only, never lower), and **enemy numbers are never reused**
+      (add 3, remove "Enemy 3", add 1 → "Enemy 4"; `nextEnemyNo(list, lastEnemyNo)`). The rules
+      check a new enemy's `enemyNo` is above the counter before the batch and at most the one
+      after it. The DM creates it (Start encounter) and deletes it
       (End encounter: asks first; the encounter document goes first so players can't add
       themselves, then every entry and enemy detail, `endEncounter`, repeatable; Start clears
       leftovers too).
@@ -158,7 +163,7 @@ Bestiary). They are the single source of truth for every number.
     - `campaigns/{id}/enemies/{entryId}` (DM only, read and write): `{ name, baseName, sourceKey,
       initiativeMod, advantage, updatedAt }`. **A hidden enemy's real name and creature are only
       here, so players can't read them at all**; players see "Enemy" (the only enemy) or "Enemy
-      <enemyNo>" (`publicName`), and never stats. The per-enemy "Shown to players" switch
+      <enemyNo>" (`publicName`; enemyNo is fixed when added), and never stats. The per-enemy "Shown to players" switch
       (Reveal) copies the real name into the public entry (the rules check it equals the details'
       name) or sets it back to null. Renaming a revealed enemy changes both.
     - Enemies come from all of creatures.json (creatures, every NPC template rank (named by the

@@ -211,6 +211,9 @@ describe('what players see', () => {
     expect(publicName(list[0], list)).toBe('Manami');
     expect(nextEnemyNo(list)).toBe(4);
     expect(nextEnemyNo([])).toBe(1);
+    // The encounter's counter wins over what is left in the order.
+    expect(nextEnemyNo(list, 9)).toBe(10);
+    expect(nextEnemyNo([], 3)).toBe(4);
   });
 });
 

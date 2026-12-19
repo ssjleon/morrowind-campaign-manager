@@ -111,7 +111,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   });
 
   it("types a player's number: set by the DM, out of Not rolled yet", async () => {
-    initiative.encounter = { startedAt: null, updatedAt: null };
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     const { el, settle } = await render();
     const form = [...el.querySelectorAll('app-not-rolled form')].find((f) =>
       f.textContent!.includes('Vivec'),
@@ -133,7 +133,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   });
 
   it('adds enemies from the Bestiary: rolled, numbered and hidden from players', async () => {
-    initiative.encounter = { startedAt: null, updatedAt: null };
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     const { el, settle } = await render();
     const add = el.querySelector('app-add-enemies')!;
     type(add.querySelector('input[type="search"]')!, 'cliff');
@@ -156,7 +156,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   });
 
   it('reveals an enemy, moves it with the keyboard buttons, sorts and removes', async () => {
-    initiative.encounter = { startedAt: null, updatedAt: null };
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     initiative.entries.set('e1', {
       id: 'e1',
       kind: 'enemy',
@@ -214,7 +214,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   });
 
   it("edits a character's number: it moves and counts as set by the DM", async () => {
-    initiative.encounter = { startedAt: null, updatedAt: null };
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     initiative.entries.set('char-bob', {
       id: 'char-bob',
       kind: 'character',
@@ -238,7 +238,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   });
 
   it('asks before ending the encounter, and keeps it when cancelled', async () => {
-    initiative.encounter = { startedAt: null, updatedAt: null };
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     const { el, settle } = await render();
     confirm.ask.mockResolvedValueOnce(false);
     button(el, 'End encounter').click();

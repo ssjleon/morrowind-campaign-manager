@@ -74,7 +74,12 @@ export class InitiativeBackend {
             const data = s.data({ serverTimestamps: 'estimate' });
             next(
               data
-                ? { startedAt: toDate(data['startedAt']), updatedAt: toDate(data['updatedAt']) }
+                ? {
+                    startedAt: toDate(data['startedAt']),
+                    updatedAt: toDate(data['updatedAt']),
+                    // Encounters started before the counter existed: none used yet.
+                    lastEnemyNo: typeof data['lastEnemyNo'] === 'number' ? data['lastEnemyNo'] : 0,
+                  }
                 : null,
             );
           },
@@ -126,6 +131,7 @@ export class InitiativeBackend {
     batch.set(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID), {
       startedAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
+      lastEnemyNo: 0,
     });
     await batch.commit();
   }
@@ -157,14 +163,22 @@ export class InitiativeBackend {
     await this.endEncounter(campaignId);
   }
 
-  /** DM: adds enemies (public entries + hidden details) and any renames, in one batch. */
+  /**
+   * DM: adds enemies (public entries + hidden details), any renames, and the encounter's
+   * raised enemy counter, in one batch.
+   */
   async addEnemies(
     campaignId: string,
     enemies: NewEnemy[],
-    changes: EntryChange[] = [],
+    changes: EntryChange[],
+    lastEnemyNo: number,
   ): Promise<void> {
     const db = await firestore();
     const batch = writeBatch(db);
+    batch.update(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID), {
+      lastEnemyNo,
+      updatedAt: serverTimestamp(),
+    });
     for (const e of enemies) {
       batch.set(doc(db, CAMPAIGNS, campaignId, INITIATIVE, e.id), {
         kind: 'enemy',

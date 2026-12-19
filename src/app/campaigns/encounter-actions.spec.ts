@@ -10,6 +10,7 @@ import {
   revealChange,
   sortChanges,
 } from './encounter-actions';
+import { publicName } from './initiative-order';
 
 const racer: BestiaryEntry = {
   key: 'creature:cliff-racer',
@@ -72,6 +73,7 @@ describe('adding enemies', () => {
       source: racer,
       rolls: [18, 10],
       ids: ['n1', 'n2'],
+      lastEnemyNo: 1,
     });
     expect(
       enemies.map((e) => [e.details.name, e.entry.name, e.entry.enemyNo, e.entry.value]),
@@ -101,11 +103,60 @@ describe('adding enemies', () => {
       source: racer,
       rolls: [5],
       ids: ['n'],
+      lastEnemyNo: 1,
     });
     expect(enemies[0].details.name).toBe('Cliff Racer 2');
     expect(changes).toEqual([
       { id: 'x', details: { name: 'Cliff Racer 1' }, entry: { name: 'Cliff Racer 1' } },
     ]);
+  });
+});
+
+describe('enemy numbers are never reused in an encounter', () => {
+  it('add 3, remove "Enemy 3", add 1: the new one is Enemy 4', () => {
+    const first = addEnemies({
+      entries: [],
+      details: [],
+      source: racer,
+      rolls: [15, 10, 5],
+      ids: ['a', 'b', 'c'],
+      lastEnemyNo: 0,
+    });
+    expect(first.enemies.map((e) => e.entry.enemyNo)).toEqual([1, 2, 3]);
+    expect(first.lastEnemyNo).toBe(3);
+    // "Enemy 3" (c) is removed; the order holds Enemy 1 and Enemy 2.
+    const left = first.enemies
+      .filter((e) => e.id !== 'c')
+      .map((e) => ({ id: e.id, kind: 'enemy' as const, ...e.entry, updatedAt: null }));
+    const second = addEnemies({
+      entries: left,
+      details: first.enemies
+        .filter((e) => e.id !== 'c')
+        .map((e) => ({ id: e.id, ...e.details, updatedAt: null })),
+      source: racer,
+      rolls: [8],
+      ids: ['d'],
+      lastEnemyNo: first.lastEnemyNo,
+    });
+    expect(second.enemies[0].entry.enemyNo).toBe(4);
+    expect(second.lastEnemyNo).toBe(4);
+    const all = [
+      ...left,
+      { id: 'd', kind: 'enemy' as const, ...second.enemies[0].entry, updatedAt: null },
+    ];
+    expect(publicName(all[2], all)).toBe('Enemy 4');
+  });
+
+  it('continues after the counter even when the order is empty', () => {
+    const plan = addEnemies({
+      entries: [],
+      details: [],
+      source: racer,
+      rolls: [8],
+      ids: ['x'],
+      lastEnemyNo: 7,
+    });
+    expect(plan.enemies[0].entry.enemyNo).toBe(8);
   });
 });
 

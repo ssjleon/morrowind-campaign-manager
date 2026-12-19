@@ -201,8 +201,9 @@ export class EncounterStore {
         source,
         rolls: rolls.map((r) => r.total),
         ids,
+        lastEnemyNo: this.encounter()?.lastEnemyNo ?? 0,
       });
-      await this.backend.addEnemies(this.id, plan.enemies, plan.changes);
+      await this.backend.addEnemies(this.id, plan.enemies, plan.changes, plan.lastEnemyNo);
       const names = plan.enemies.map((e, i) => `${e.details.name} ${rolls[i].total}`);
       this.status.set(`Added ${names.join(', ')} (hidden from players).`);
     });

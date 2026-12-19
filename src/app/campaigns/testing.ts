@@ -267,7 +267,7 @@ export class FakeInitiativeBackend {
     this.write('startEncounter');
     this.entries.clear();
     this.details.clear();
-    this.encounter = { startedAt: new Date(), updatedAt: new Date() };
+    this.encounter = { startedAt: new Date(), updatedAt: new Date(), lastEnemyNo: 0 };
     this.changed();
   }
 
@@ -279,8 +279,14 @@ export class FakeInitiativeBackend {
     this.changed();
   }
 
-  async addEnemies(_c: string, enemies: NewEnemy[], changes: EntryChange[] = []): Promise<void> {
+  async addEnemies(
+    _c: string,
+    enemies: NewEnemy[],
+    changes: EntryChange[],
+    lastEnemyNo: number,
+  ): Promise<void> {
     this.write(`addEnemies(${enemies.length})`);
+    if (this.encounter) this.encounter = { ...this.encounter, lastEnemyNo };
     for (const e of enemies) {
       this.entries.set(e.id, { id: e.id, kind: 'enemy', ...e.entry, updatedAt: null });
       this.details.set(e.id, { id: e.id, ...e.details, updatedAt: null });
