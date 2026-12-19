@@ -124,6 +124,13 @@
                   {{ playerCountText(memberCount(c.members), c.maxPlayers) }}</span
                 >
               </div>
+              @if (c.status === 'active') {
+                <div class="character-actions">
+                  <a class="button" [routerLink]="['/campaigns', c.id, 'run']">
+                    Run session<span class="visually-hidden"> {{ c.name }}</span>
+                  </a>
+                </div>
+              }
             </li>
           }
         </ul>

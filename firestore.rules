@@ -135,6 +135,28 @@ rules_version = '2';
 // The DM of a campaign reads the characters in it (members[ownerId].characterId == id),
 // with their inventories and journals (read-only party sheets, part 2). Never writes them.
 //
+// Encounters and initiative (campaigns part 3, initiative.model.ts). The app never tracks
+// rounds or turns: this is only the ORDER of the encounter's combatants.
+//   campaigns/{id}/encounter/current { startedAt, updatedAt }: exists while an encounter
+//     runs (one per campaign). The DM creates it (Start) and deletes it (End). Read by the
+//     DM and members.
+//   campaigns/{id}/initiative/{entryId}: the public order, read by the DM and members.
+//     character { kind, characterId (== entryId), ownerId, name, value, order, dmSet,
+//                 updatedAt }
+//     enemy     { kind, name (null while hidden; else the real name), enemyNo, value, order,
+//                 updatedAt }
+//     value int -20..99, order a number (the list sorts by it). The DM writes any entry
+//     (characters only for members) while the campaign is active and, to add, while an
+//     encounter runs; and deletes any. A player writes only their own character's entry
+//     (id = members[uid].characterId), only while an encounter runs, with the character's
+//     name and dmSet false, never once the DM has set it (dmSet true); deletes it unless
+//     dmSet (except in the batch that takes them out of members: leaving).
+//     Limit: a player's own value and order come from their client (the roll is in their
+//     journal, the DM sees the order and can drag or edit it).
+//   campaigns/{id}/enemies/{entryId} { name, baseName, sourceKey, initiativeMod, advantage,
+//     updatedAt }: DM only (read and write), so a hidden enemy's name and creature never
+//     reach players.
+//
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
 // (e.g. that a race id exists, or an item's price); the app does that.
@@ -998,6 +1020,161 @@ service cloud.firestore {
 
       // The owner: cancelling, or the answer seen and written to the journal.
       allow delete: if isVerified() && resource.data.ownerId == request.auth.uid;
+    }
+
+    // ---------------------------------------------------------------
+    // Encounters and the initiative order (campaigns part 3). See the data model above.
+    // ---------------------------------------------------------------
+
+    function encounterPath(campaignId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/encounter/current;
+    }
+
+    function initiativePath(campaignId, entryId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/initiative/$(entryId);
+    }
+
+    function enemyPath(campaignId, entryId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/enemies/$(entryId);
+    }
+
+    // The campaign's DM, or one of its members.
+    function isCampaignReader(campaignId) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return campaign.dmId == request.auth.uid || request.auth.uid in campaign.members;
+    }
+
+    function isCampaignDm(campaignId) {
+      return get(campaignPath(campaignId)).data.dmId == request.auth.uid;
+    }
+
+    function isActiveCampaignDm(campaignId) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return campaign.dmId == request.auth.uid && campaign.status == 'active';
+    }
+
+    function isEntryShape(entryId, d) {
+      return isIntBetween(d.value, -20, 99)
+        && d.order is number
+        && d.updatedAt == request.time
+        && ((d.kind == 'character'
+              && d.keys().hasOnly(['characterId', 'dmSet', 'kind', 'name', 'order', 'ownerId',
+                                   'updatedAt', 'value'])
+              && d.keys().size() == 8
+              && d.characterId == entryId
+              && isId(d.ownerId)
+              && validDisplayName(d.name)
+              && d.dmSet is bool)
+            || (d.kind == 'enemy'
+              && d.keys().hasOnly(['enemyNo', 'kind', 'name', 'order', 'updatedAt', 'value'])
+              && d.keys().size() == 6
+              && (d.name == null || validDisplayName(d.name))
+              && isIntBetween(d.enemyNo, 1, 999)));
+    }
+
+    // The DM writes an entry: characters only for the campaign's members; a revealed
+    // enemy's public name is its real name (the details after the same batch).
+    function isDmEntry(campaignId, entryId, d) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return campaign.dmId == request.auth.uid
+        && campaign.status == 'active'
+        && isEntryShape(entryId, d)
+        && ((d.kind == 'character'
+              && campaign.members.get(d.ownerId, {}).get('characterId', '') == entryId)
+            || (d.kind == 'enemy'
+              && existsAfter(enemyPath(campaignId, entryId))
+              && (d.name == null || d.name == getAfter(enemyPath(campaignId, entryId)).data.name)));
+    }
+
+    // A player writes their own character's entry while an encounter runs (on update also
+    // isPlayerReplacing: the DM hasn't set it).
+    function isPlayerEntry(campaignId, entryId, d) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return campaign.status == 'active'
+        && campaign.members.get(request.auth.uid, {}).get('characterId', '') == entryId
+        && exists(encounterPath(campaignId))
+        && d.kind == 'character'
+        && isEntryShape(entryId, d)
+        && d.ownerId == request.auth.uid
+        && d.dmSet == false
+        && d.name == get(characterPath(entryId)).data.name;
+    }
+
+    function isPlayerReplacing(before) {
+      return before.kind == 'character'
+        && before.ownerId == request.auth.uid
+        && before.dmSet == false;
+    }
+
+    match /campaigns/{campaignId}/encounter/{encounterId} {
+      allow get: if isVerified() && isCampaignReader(campaignId);
+
+      allow create: if isVerified()
+        && encounterId == 'current'
+        && isActiveCampaignDm(campaignId)
+        && request.resource.data.keys().hasOnly(['startedAt', 'updatedAt'])
+        && request.resource.data.keys().size() == 2
+        && request.resource.data.startedAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      // End encounter, or deleting the campaign.
+      allow delete: if isVerified() && isCampaignDm(campaignId);
+    }
+
+    match /campaigns/{campaignId}/initiative/{entryId} {
+      allow read: if isVerified() && isCampaignReader(campaignId);
+
+      allow create: if isVerified()
+        && ((isDmEntry(campaignId, entryId, request.resource.data)
+              && exists(encounterPath(campaignId)))
+            || isPlayerEntry(campaignId, entryId, request.resource.data));
+
+      allow update: if isVerified()
+        && ((isDmEntry(campaignId, entryId, request.resource.data)
+              && request.resource.data.kind == resource.data.kind
+              && ((resource.data.kind == 'enemy'
+                    && request.resource.data.enemyNo == resource.data.enemyNo)
+                  || (resource.data.kind == 'character'
+                    && request.resource.data.ownerId == resource.data.ownerId)))
+            || (isPlayerReplacing(resource.data)
+                && isPlayerEntry(campaignId, entryId, request.resource.data)));
+
+      // The DM: anything. A player: their own entry unless the DM set it, which they may
+      // only drop in the batch that takes them out of the campaign (leaving).
+      allow delete: if isVerified()
+        && (isCampaignDm(campaignId)
+            || (resource.data.kind == 'character'
+                && resource.data.ownerId == request.auth.uid
+                && (resource.data.dmSet == false
+                    || !(request.auth.uid in getAfter(campaignPath(campaignId)).data.members))));
+    }
+
+    function isEnemyDetails(d) {
+      return d.keys().hasOnly(['advantage', 'baseName', 'initiativeMod', 'name', 'sourceKey',
+                               'updatedAt'])
+        && d.keys().size() == 6
+        && validDisplayName(d.name)
+        && validDisplayName(d.baseName)
+        && isShortString(d.sourceKey, 120) && d.sourceKey.size() >= 1
+        && isIntBetween(d.initiativeMod, -10, 10)
+        && d.advantage is bool
+        && d.updatedAt == request.time;
+    }
+
+    match /campaigns/{campaignId}/enemies/{entryId} {
+      allow read: if isVerified() && isCampaignDm(campaignId);
+
+      allow create: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && isEnemyDetails(request.resource.data)
+        && getAfter(initiativePath(campaignId, entryId)).data.kind == 'enemy';
+
+      allow update: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && isEnemyDetails(request.resource.data)
+        && request.resource.data.sourceKey == resource.data.sourceKey;
+
+      allow delete: if isVerified() && isCampaignDm(campaignId);
     }
   }
 }

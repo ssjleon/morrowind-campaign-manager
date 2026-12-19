@@ -1,0 +1,145 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// A full-screen work page (no background), like the character sheet.
+:host {
+  display: block;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-3;
+}
+
+h1 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.sub,
+.muted {
+  @include muted-small;
+}
+
+.sub {
+  margin: 0;
+}
+
+.encounter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-3;
+}
+
+.badge {
+  padding: $space-1 $space-2;
+  border: 1px solid $color-brass-dark;
+  font-size: $font-size-small;
+  color: $color-text-muted;
+
+  &.running {
+    border-color: $color-brass;
+    color: $color-heading;
+  }
+}
+
+.state {
+  text-align: center;
+  color: $color-text-muted;
+}
+
+.status:empty {
+  display: none;
+}
+
+.status {
+  margin: 0 0 $space-3;
+  color: $color-success-text;
+}
+
+.error {
+  color: $color-error-text;
+}
+
+.placeholder {
+  margin: 0;
+  padding: $space-3;
+  border: 1px dashed $color-brass-dark;
+}
+
+// Phones: the order first, the party at the end.
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $space-6;
+  align-items: start;
+}
+
+.main,
+.tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: $space-6;
+  min-width: 0;
+}
+
+.party {
+  order: 1;
+  min-width: 0;
+}
+
+.party-title {
+  margin: 0 0 $space-2;
+  font-size: $font-size-h2;
+}
+
+.cards {
+  @include plain-list;
+  display: grid;
+  gap: $space-3;
+}
+
+// Tablets: the party as a strip above the order, scrolling sideways; tools side by side.
+@media (min-width: $breakpoint-tablet) {
+  .party {
+    order: 0;
+  }
+
+  .cards {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(18rem, 22rem);
+    overflow-x: auto;
+    padding-bottom: $space-2;
+  }
+
+  .tools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+// Desktops: the order in the main column, the party in a sidebar on the right.
+@media (min-width: $breakpoint-desktop) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .party {
+    order: 1;
+    position: sticky;
+    top: $space-4;
+    max-height: calc(100vh - #{$space-8});
+    overflow-y: auto;
+  }
+
+  .cards {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    overflow-x: visible;
+  }
+}

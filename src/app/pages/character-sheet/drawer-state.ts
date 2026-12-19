@@ -37,7 +37,10 @@ export class DrawerState {
     effect(() => {
       const open = this.open();
       const lists = { log: this.entries(), initiative: this.order() };
-      const ready = { log: this.log().state() === 'ready', initiative: true };
+      const ready = {
+        log: this.log().state() === 'ready',
+        initiative: this.tracker().state() === 'ready',
+      };
       const seen = this.seen();
       for (const id of ['log', 'initiative'] as const) {
         if (ready[id] && (seen[id] === null || open === id)) this.markSeen(id, lists[id]);

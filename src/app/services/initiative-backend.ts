@@ -1,0 +1,255 @@
+/**
+ * The Firestore calls for a campaign's encounter and initiative order (initiative.model.ts):
+ * campaigns/{id}/encounter/current, campaigns/{id}/initiative/{entryId} and the DM-only
+ * campaigns/{id}/enemies/{entryId}. Logic-free like CampaignBackend: the decisions (order
+ * numbers, names, rolls) are in src/app/campaigns/ and the pages. The rules tests
+ * (firestore-tests/initiative.test.ts) write through it, so every write here is exactly what
+ * firestore.rules checks.
+ *
+ * Firestore is imported statically: only lazy pages use this file.
+ */
+import { Injectable } from '@angular/core';
+import {
+  collection,
+  deleteDoc,
+  doc,
+  DocumentData,
+  Firestore,
+  getDocs,
+  onSnapshot,
+  QueryDocumentSnapshot,
+  serverTimestamp,
+  Timestamp,
+  writeBatch,
+} from 'firebase/firestore';
+import { firestore } from '../core/firebase';
+import {
+  CharacterEntryWrite,
+  EnemyDetails,
+  Encounter,
+  EntryChange,
+  InitiativeEntry,
+  NewEnemy,
+  WithId,
+} from '../models';
+
+const CAMPAIGNS = 'campaigns';
+export const ENCOUNTER = 'encounter';
+export const ENCOUNTER_ID = 'current';
+export const INITIATIVE = 'initiative';
+export const ENEMIES = 'enemies';
+/** Firestore allows 500 writes per batch; stay below it. */
+const BATCH_SIZE = 450;
+
+const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() : null);
+
+function toEntry(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<InitiativeEntry> {
+  const data = snapshot.data({ serverTimestamps: 'estimate' });
+  return { ...(data as InitiativeEntry), id: snapshot.id, updatedAt: toDate(data['updatedAt']) };
+}
+
+function toEnemy(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<EnemyDetails> {
+  const data = snapshot.data({ serverTimestamps: 'estimate' });
+  return { ...(data as EnemyDetails), id: snapshot.id, updatedAt: toDate(data['updatedAt']) };
+}
+
+@Injectable({ providedIn: 'root' })
+export class InitiativeBackend {
+  /** A new, unused entry id (no network). */
+  async newId(campaignId: string): Promise<string> {
+    return doc(collection(await firestore(), CAMPAIGNS, campaignId, INITIATIVE)).id;
+  }
+
+  /** Live: the running encounter, or null. Returns the stop. */
+  watchEncounter(
+    campaignId: string,
+    next: (encounter: Encounter | null) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    return listen(
+      (db) =>
+        onSnapshot(
+          doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID),
+          (s) => {
+            const data = s.data({ serverTimestamps: 'estimate' });
+            next(
+              data
+                ? { startedAt: toDate(data['startedAt']), updatedAt: toDate(data['updatedAt']) }
+                : null,
+            );
+          },
+          error,
+        ),
+      error,
+    );
+  }
+
+  /** Live: the order's entries (unsorted; see sortedEntries). */
+  watchEntries(
+    campaignId: string,
+    next: (entries: WithId<InitiativeEntry>[]) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    return listen(
+      (db) =>
+        onSnapshot(
+          collection(db, CAMPAIGNS, campaignId, INITIATIVE),
+          (s) => next(s.docs.map(toEntry)),
+          error,
+        ),
+      error,
+    );
+  }
+
+  /** Live, DM only: the enemies' hidden details. */
+  watchEnemies(
+    campaignId: string,
+    next: (enemies: WithId<EnemyDetails>[]) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    return listen(
+      (db) =>
+        onSnapshot(
+          collection(db, CAMPAIGNS, campaignId, ENEMIES),
+          (s) => next(s.docs.map(toEnemy)),
+          error,
+        ),
+      error,
+    );
+  }
+
+  /** DM: starts an encounter (after clearing what a failed End may have left). */
+  async startEncounter(campaignId: string): Promise<void> {
+    const db = await firestore();
+    await this.clearOrder(db, campaignId);
+    const batch = writeBatch(db);
+    batch.set(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID), {
+      startedAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    await batch.commit();
+  }
+
+  /**
+   * DM: ends the encounter and clears the order (repeatable). The encounter document goes
+   * first, so players can't add themselves while the entries are deleted.
+   */
+  async endEncounter(campaignId: string): Promise<void> {
+    const db = await firestore();
+    await deleteDoc(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID));
+    await this.clearOrder(db, campaignId);
+  }
+
+  /** Deletes every entry and enemy detail (End, Start, deleting the campaign). */
+  private async clearOrder(db: Firestore, campaignId: string): Promise<void> {
+    for (const name of [INITIATIVE, ENEMIES]) {
+      const snapshot = await getDocs(collection(db, CAMPAIGNS, campaignId, name));
+      for (let start = 0; start < snapshot.docs.length; start += BATCH_SIZE) {
+        const batch = writeBatch(db);
+        for (const d of snapshot.docs.slice(start, start + BATCH_SIZE)) batch.delete(d.ref);
+        await batch.commit();
+      }
+    }
+  }
+
+  /** DM, deleting a campaign: the encounter and everything in it. */
+  async deleteAll(campaignId: string): Promise<void> {
+    await this.endEncounter(campaignId);
+  }
+
+  /** DM: adds enemies (public entries + hidden details) and any renames, in one batch. */
+  async addEnemies(
+    campaignId: string,
+    enemies: NewEnemy[],
+    changes: EntryChange[] = [],
+  ): Promise<void> {
+    const db = await firestore();
+    const batch = writeBatch(db);
+    for (const e of enemies) {
+      batch.set(doc(db, CAMPAIGNS, campaignId, INITIATIVE, e.id), {
+        kind: 'enemy',
+        ...e.entry,
+        updatedAt: serverTimestamp(),
+      });
+      batch.set(doc(db, CAMPAIGNS, campaignId, ENEMIES, e.id), {
+        ...e.details,
+        updatedAt: serverTimestamp(),
+      });
+    }
+    this.applyChanges(db, batch, campaignId, changes);
+    await batch.commit();
+  }
+
+  /**
+   * Writes a character's entry: the player's own roll (dmSet false), or the DM's typed number
+   * (dmSet true). `changes` carry other entries' new orders (the DM renumbering).
+   */
+  async setCharacterEntry(
+    campaignId: string,
+    entry: CharacterEntryWrite,
+    changes: EntryChange[] = [],
+  ): Promise<void> {
+    const db = await firestore();
+    const batch = writeBatch(db);
+    batch.set(doc(db, CAMPAIGNS, campaignId, INITIATIVE, entry.characterId), {
+      kind: 'character',
+      ...entry,
+      updatedAt: serverTimestamp(),
+    });
+    this.applyChanges(db, batch, campaignId, changes);
+    await batch.commit();
+  }
+
+  /** Changes entries (numbers, orders, names, reveal) in one batch. */
+  async update(campaignId: string, changes: EntryChange[]): Promise<void> {
+    if (!changes.length) return;
+    const db = await firestore();
+    const batch = writeBatch(db);
+    this.applyChanges(db, batch, campaignId, changes);
+    await batch.commit();
+  }
+
+  /** Removes an entry (and an enemy's details). A player removes only their own. */
+  async remove(campaignId: string, id: string, kind: InitiativeEntry['kind']): Promise<void> {
+    const db = await firestore();
+    const batch = writeBatch(db);
+    batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, id));
+    if (kind === 'enemy') batch.delete(doc(db, CAMPAIGNS, campaignId, ENEMIES, id));
+    await batch.commit();
+  }
+
+  private applyChanges(
+    db: Firestore,
+    batch: ReturnType<typeof writeBatch>,
+    campaignId: string,
+    changes: EntryChange[],
+  ): void {
+    for (const c of changes) {
+      if (c.entry && Object.keys(c.entry).length) {
+        batch.update(doc(db, CAMPAIGNS, campaignId, INITIATIVE, c.id), {
+          ...c.entry,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      if (c.details && Object.keys(c.details).length) {
+        batch.update(doc(db, CAMPAIGNS, campaignId, ENEMIES, c.id), {
+          ...c.details,
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+  }
+}
+
+/** Starts a listener once Firestore has loaded; returns the stop, even before it started. */
+function listen(start: (db: Firestore) => () => void, onError: (error: unknown) => void) {
+  let stop: (() => void) | null = null;
+  let stopped = false;
+  void firestore().then((db) => {
+    if (!stopped) stop = start(db);
+  }, onError);
+  return () => {
+    stopped = true;
+    stop?.();
+  };
+}

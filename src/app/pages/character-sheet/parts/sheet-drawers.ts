@@ -1,5 +1,6 @@
 import { reportWriteError } from '../../../core/firestore-errors';
 import { Component, computed, inject } from '@angular/core';
+import { publicName } from '../../../campaigns/initiative-order';
 import { DrawerState } from '../drawer-state';
 import { SheetStore } from '../sheet-store';
 
@@ -26,10 +27,23 @@ export class SheetDrawers {
   protected readonly entries = this.drawers.entries;
   protected readonly order = this.drawers.order;
 
-  /** The character's own entry in the tracker, if they joined. */
+  /** The character's own entry in the order, if they are in it. */
   protected readonly mine = computed(() => {
     const id = this.store.character()?.id;
-    return this.order().find((e) => e.characterId === id) ?? null;
+    return this.order().find((e) => e.id === id) ?? null;
+  });
+
+  /** The order as players see it: hidden enemies are "Enemy" / "Enemy 2". */
+  protected readonly rows = computed(() => {
+    const list = this.order();
+    const id = this.store.character()?.id;
+    return list.map((e) => ({
+      id: e.id,
+      value: e.value,
+      label: publicName(e, list),
+      mine: e.id === id,
+      dmSet: e.kind === 'character' && e.dmSet,
+    }));
   });
 
   protected close(): void {

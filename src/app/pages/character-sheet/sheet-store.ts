@@ -25,6 +25,7 @@ import {
   CombatLog,
   InitiativeTracker,
   NoInitiative,
+  ReadOnlyInitiative,
   SessionChannelsFactory,
 } from '../../services/session-channels';
 import { Autosaver } from './autosave';
@@ -163,7 +164,13 @@ export class SheetStore {
    * the local copy changes: campaignId is written by the campaign batches, never autosaved.
    */
   setCampaign(campaignId: string | null): void {
+    const before = this.character()?.campaignId ?? null;
     this.character.update((c) => (c ? { ...c, campaignId } : c));
+    // The initiative order follows the campaign (joined: its encounter; left: none).
+    if (before !== campaignId && !this.readOnly()) {
+      this.initiative().close();
+      this.initiative.set(this.channelsFactory.initiative(campaignId));
+    }
   }
 
   private stopListening(): void {
@@ -294,7 +301,8 @@ export class SheetStore {
         },
         close: () => channels.log.close(),
       });
-      channels.initiative.close();
+      // The order is shown read-only (the player's view: hidden enemies stay "Enemy").
+      this.initiative.set(new ReadOnlyInitiative(channels.initiative, READ_ONLY_PROBLEM));
       this.watchItems(id);
       this.status.set('ready');
     };

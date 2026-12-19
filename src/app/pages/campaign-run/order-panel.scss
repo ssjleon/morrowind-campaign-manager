@@ -1,0 +1,164 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: $space-2 $space-4;
+  margin-bottom: $space-3;
+}
+
+.hint,
+.empty,
+.note,
+.sub {
+  @include muted-small;
+}
+
+.hint {
+  flex: 1 1 18rem;
+  margin: 0;
+}
+
+.empty {
+  font-style: italic;
+}
+
+.order {
+  @include plain-list;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto 3rem minmax(0, 1fr);
+  align-items: center;
+  gap: $space-1 $space-3;
+  padding: $space-2;
+  background: $color-panel;
+  border-left: 3px solid $color-brass;
+
+  & + & {
+    margin-top: $space-1;
+  }
+
+  &.enemy {
+    border-left-color: $color-error-border;
+  }
+}
+
+.handle {
+  cursor: grab;
+  padding: $space-1;
+  color: $color-text-muted;
+  user-select: none;
+  touch-action: none;
+}
+
+.value {
+  font-family: $font-heading;
+  font-size: $font-size-h2;
+  color: $color-heading;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.who {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.name {
+  font-family: $font-heading;
+  overflow-wrap: anywhere;
+}
+
+.sub strong {
+  font-weight: normal;
+  color: $color-text;
+}
+
+.warn,
+.problem {
+  color: $color-error-text;
+}
+
+.actions,
+.edit {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+// Tablets and up: the actions sit beside the name.
+@media (min-width: $breakpoint-tablet) {
+  .row {
+    grid-template-columns: auto 3rem minmax(10rem, 1fr) auto;
+  }
+  .actions {
+    grid-column: auto;
+    justify-content: flex-end;
+  }
+}
+
+.small {
+  @include small-button;
+}
+
+.reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-1;
+  font-size: $font-size-small;
+  min-height: $touch-target-compact;
+}
+
+.edit {
+  padding-top: $space-2;
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    font-size: $font-size-small;
+  }
+
+  input[type='number'] {
+    width: 6rem;
+  }
+
+  input[type='text'] {
+    width: min(16rem, 60vw);
+  }
+
+  .problem,
+  .note {
+    flex-basis: 100%;
+    margin: 0;
+  }
+}
+
+.cdk-drag-preview {
+  box-shadow: $shadow-drag;
+}
+
+.cdk-drag-placeholder {
+  opacity: 0.4;
+}
+
+.cdk-drag-animating,
+.order.cdk-drop-list-dragging .row:not(.cdk-drag-placeholder) {
+  transition: transform 200ms ease;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
+}

@@ -79,7 +79,7 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/spellbook/spellbook').then((m) => m.SpellbookPage),
   },
   // Campaigns. /campaigns/:id is the DM's page (dmGuard lets only the campaign's DM in); it is
-  // a normal page with a background. The future full-screen DM screen will stay plain.
+  // a normal page with a background. The DM screen (/campaigns/:id/run) stays plain.
   {
     path: 'campaigns/new',
     title: `Create a campaign · ${APP_NAME}`,
@@ -94,6 +94,15 @@ export const routes: Routes = [
     canActivate: [authGuard, verifiedGuard, dmGuard],
     data: background,
     loadComponent: () => import('./pages/campaign/campaign').then((m) => m.CampaignPage),
+  },
+  // The DM screen (campaigns part 3): running a session, the encounter's initiative order and
+  // the party's live cards. A full-screen work page without a background, like the sheet.
+  {
+    path: 'campaigns/:id/run',
+    title: `Run session · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard, dmGuard],
+    data: { fullWidth: true },
+    loadComponent: () => import('./pages/campaign-run/campaign-run').then((m) => m.CampaignRunPage),
   },
   // The DM's read-only view of a party member's sheet (campaigns part 2): the same sheet page
   // (campaignId input = DM mode), a full-screen work page like the player's sheet. dmGuard

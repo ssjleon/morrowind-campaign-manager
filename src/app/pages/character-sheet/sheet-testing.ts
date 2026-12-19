@@ -8,7 +8,14 @@ import { Provider, signal } from '@angular/core';
 import { of } from 'rxjs';
 import { vi } from 'vitest';
 import { AuthService } from '../../core/auth.service';
-import { CharacterDoc, InventoryItem, LogEntry, NewLogEntry, WithId } from '../../models';
+import {
+  CharacterDoc,
+  InitiativeEntry,
+  InventoryItem,
+  LogEntry,
+  NewLogEntry,
+  WithId,
+} from '../../models';
 import {
   CharacterBackend,
   InventoryBatch,
@@ -19,9 +26,12 @@ import { RulesDataService } from '../../services/rules-data.service';
 import {
   ChannelState,
   CombatLog,
-  NoInitiative,
+  DM_SET_PROBLEM,
+  InitiativeTracker,
   SessionChannelsFactory,
 } from '../../services/session-channels';
+import { ownEntry } from '../../campaigns/encounter-actions';
+import { PlayerAddPlan, playerAddPlan, sortedEntries } from '../../campaigns/initiative-order';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import itemsJson from '../../../../public/data/items.json';
 import { D20Choice, suggestMode } from '../../rules/roll-mode';
@@ -197,6 +207,56 @@ export class FakeCombatLog implements CombatLog {
 }
 
 /** Answers the roll's choice at once with the pre-selected mode; a spec can answer otherwise. */
+/**
+ * An in-memory initiative order. `available` follows the character's campaign (set by the
+ * factory below); `active` and `list` are set by the spec.
+ */
+export class FakeInitiative implements InitiativeTracker {
+  available = false;
+  readonly active = signal(false);
+  readonly list = signal<WithId<InitiativeEntry>[]>([]);
+  readonly status = signal<ChannelState>('ready');
+  readonly state = this.status.asReadonly();
+  readonly entries = this.list.asReadonly();
+  readonly encounterActive = this.active.asReadonly();
+  /** When set, the next write fails with this error. */
+  failWrite: unknown = null;
+  readonly writes: { op: 'add' | 'leave'; id: string; value?: number }[] = [];
+
+  plan(characterId: string, value: number): PlayerAddPlan {
+    return playerAddPlan(this.list(), characterId, value);
+  }
+
+  async addSelf(character: { id: string; ownerId: string; name: string }, value: number) {
+    this.check();
+    const plan = this.plan(character.id, value);
+    if (plan.kind === 'dmSet') throw new Error(DM_SET_PROBLEM);
+    const entry = ownEntry(character, value, plan.order);
+    this.writes.push({ op: 'add', id: character.id, value });
+    this.list.update((list) =>
+      sortedEntries([
+        ...list.filter((e) => e.id !== character.id),
+        { ...entry, id: character.id, kind: 'character', updatedAt: null },
+      ]),
+    );
+  }
+
+  async leave(characterId: string): Promise<void> {
+    this.check();
+    this.writes.push({ op: 'leave', id: characterId });
+    this.list.update((list) => list.filter((e) => e.id !== characterId));
+  }
+
+  close(): void {}
+
+  private check(): void {
+    if (!this.failWrite) return;
+    const error = this.failWrite;
+    this.failWrite = null;
+    throw error;
+  }
+}
+
 export class FakeRollMode {
   readonly isOpen = signal(false).asReadonly();
   readonly ask = vi.fn(async (data: RollModeRequest): Promise<D20Choice | null> => ({
@@ -208,6 +268,11 @@ export class FakeRollMode {
 export function sheetProviders() {
   const backend = new FakeSheetBackend();
   const log = new FakeCombatLog();
+  const initiative = new FakeInitiative();
+  const trackerFor = (campaignId: string | null) => {
+    initiative.available = campaignId !== null;
+    return initiative;
+  };
   backend.log = log;
   const confirm = { ask: vi.fn(async () => true) };
   const rollMode = new FakeRollMode();
@@ -229,11 +294,17 @@ export function sheetProviders() {
     { provide: RulesDataService, useValue: { load: (file: string) => of(files[file]) } },
     {
       provide: SessionChannelsFactory,
-      useValue: { open: () => ({ log, initiative: new NoInitiative() }) },
+      useValue: {
+        open: (c: { campaignId?: string | null }) => ({
+          log,
+          initiative: trackerFor(c.campaignId ?? null),
+        }),
+        initiative: trackerFor,
+      },
     },
     { provide: ConfirmService, useValue: confirm },
     { provide: RollModeDialogService, useValue: rollMode },
     { provide: CampaignBackend, useValue: campaigns.asBackend() },
   ];
-  return { backend, log, confirm, rollMode, campaigns, providers };
+  return { backend, log, initiative, confirm, rollMode, campaigns, files, providers };
 }

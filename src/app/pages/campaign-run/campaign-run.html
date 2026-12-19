@@ -1,0 +1,119 @@
+@let c = store.campaign();
+@if (store.campaignError() && c === undefined) {
+  <app-panel heading="Couldn't load the campaign" [level]="1">
+    <p role="alert">Check your connection and reload the page.</p>
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  </app-panel>
+} @else if (c === undefined) {
+  <p class="state" role="status">Loading the session…</p>
+} @else if (c === null || c.status === 'deleting') {
+  <app-panel heading="Campaign not found" [level]="1">
+    <p>This campaign doesn't exist any more.</p>
+    <a class="button" routerLink="/dashboard">Back to your dashboard</a>
+  </app-panel>
+} @else {
+  <header class="head">
+    <div class="title">
+      <h1>{{ c.name }}</h1>
+      <p class="sub">
+        Running the session ·
+        <a [routerLink]="['/campaigns', c.id]">Back to the campaign page</a>
+      </p>
+    </div>
+    <div class="encounter">
+      @switch (store.encounter()) {
+        @case (undefined) {
+          <span class="sub" role="status">Checking for an encounter…</span>
+        }
+        @case (null) {
+          <span class="badge">No encounter</span>
+          <button
+            type="button"
+            class="button-primary"
+            [disabled]="!!store.busy()"
+            (click)="store.start()"
+          >
+            {{ store.busy() === 'start' ? 'Starting…' : 'Start encounter' }}
+          </button>
+        }
+        @default {
+          <span class="badge running">Encounter running</span>
+          <button type="button" class="button" [disabled]="!!store.busy()" (click)="end()">
+            {{ store.busy() === 'end' ? 'Ending…' : 'End encounter' }}
+          </button>
+        }
+      }
+    </div>
+  </header>
+
+  <p class="status" role="status">{{ store.status() }}</p>
+  @if (store.error(); as e) {
+    <p class="error" role="alert">{{ e }}</p>
+  }
+
+  <div class="layout">
+    <aside class="party" aria-labelledby="party-heading">
+      <h2 id="party-heading" class="party-title">Party</h2>
+      @if (partyDataError()) {
+        <p class="error" role="alert">Couldn't load the rules data for the party's sheets.</p>
+      }
+      @if (!party().length) {
+        <p class="muted">No characters in the campaign yet.</p>
+      } @else {
+        <ul class="cards">
+          @for (p of party(); track p.playerId) {
+            <li>
+              @switch (p.card) {
+                @case ('loading') {
+                  <p class="muted placeholder" role="status">
+                    Loading {{ p.playerName }}'s character…
+                  </p>
+                }
+                @case ('error') {
+                  <p class="muted placeholder">Couldn't read {{ p.playerName }}'s character.</p>
+                }
+                @case ('inactive') {
+                  <p class="muted placeholder">
+                    {{ p.playerName }}'s character is no longer available.
+                  </p>
+                }
+                @default {
+                  <app-party-card [card]="p.card" [campaignId]="c.id" />
+                }
+              }
+            </li>
+          }
+        </ul>
+      }
+    </aside>
+
+    <div class="main">
+      @if (store.orderState() === 'error') {
+        <p class="error" role="alert">
+          Couldn't load the initiative order. Reload the page to try again.
+        </p>
+      } @else if (store.encounter() === null) {
+        <app-panel heading="Initiative order">
+          <p class="muted">
+            No encounter is running. Start one to build the turn order: add enemies from the
+            Bestiary, type your players' numbers, or let them roll on their sheets.
+          </p>
+        </app-panel>
+      } @else if (store.encounter() && store.orderState() === 'ready') {
+        <app-panel heading="Initiative order">
+          <app-order-panel />
+        </app-panel>
+        <div class="tools">
+          <app-panel heading="Not rolled yet">
+            <app-not-rolled />
+          </app-panel>
+          <app-panel heading="Add enemies">
+            <app-add-enemies />
+          </app-panel>
+        </div>
+      } @else {
+        <p class="state" role="status">Loading the initiative order…</p>
+      }
+    </div>
+  </div>
+}

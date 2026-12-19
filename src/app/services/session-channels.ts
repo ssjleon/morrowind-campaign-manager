@@ -1,23 +1,20 @@
 /**
  * Where a character sheet sends its log entries and initiative rolls.
  *
- * - Now (also in a campaign, campaigns part 1): the character's own journal
- *   characters/{id}/log, and no initiative tracker.
- * - Later: the campaign's shared journal campaigns/{campaignId}/log and the encounter's
- *   tracker campaigns/{campaignId}/initiative, once their rules exist (TODO campaign rules
- *   in CLAUDE.md). CampaignInitiative below is written for that and not used yet.
+ * - The journal: the character's own characters/{id}/log (also in a campaign until the
+ *   campaign journal comes: campaigns/{campaignId}/log, TODO campaign rules in CLAUDE.md).
+ * - Initiative: in a campaign, the encounter's order (CampaignInitiative, campaigns part 3);
+ *   outside one, none (NoInitiative).
  *
  * The sheet only talks to the CombatLog and InitiativeTracker interfaces, so switching
  * a character to the campaign path needs no change in the sheet.
  *
  * Firestore is imported statically: only the lazy-loaded character sheet uses this file.
  */
-import { Injectable, Signal, signal } from '@angular/core';
+import { inject, Injectable, Signal, signal } from '@angular/core';
 import {
   addDoc,
   collection,
-  deleteDoc,
-  doc,
   DocumentData,
   Firestore,
   limit,
@@ -26,10 +23,12 @@ import {
   query,
   QueryDocumentSnapshot,
   serverTimestamp,
-  setDoc,
   Timestamp,
 } from 'firebase/firestore';
+import { ownEntry } from '../campaigns/encounter-actions';
+import { PlayerAddPlan, playerAddPlan, sortedEntries } from '../campaigns/initiative-order';
 import { firestore } from '../core/firebase';
+import { InitiativeBackend } from './initiative-backend';
 import {
   ChannelOwner,
   InitiativeEntry,
@@ -57,25 +56,27 @@ export interface CombatLog {
   close(): void;
 }
 
-/** The turn order only: rounds and whose turn it is are tracked at the table, never here. */
+/**
+ * The encounter's initiative ORDER as a character's sheet sees it. Only the order: the app
+ * never tracks rounds, turns or whose turn it is (CLAUDE.md, permanent).
+ */
 export interface InitiativeTracker {
   /** False outside a campaign: the drawer says "Join a campaign to use initiative". */
   readonly available: boolean;
-  /** Highest first, live. Empty when unavailable. */
+  /** The order's listener ('ready' at once when unavailable). */
+  readonly state: Signal<ChannelState>;
+  /** The order, live, by position (not by number). Empty when unavailable. */
   readonly entries: Signal<WithId<InitiativeEntry>[]>;
-  /** Whether the DM has started an encounter: only then does a roll add the character. */
+  /** Whether the DM has started an encounter: only then can a roll be added. */
   readonly encounterActive: Signal<boolean>;
+  /** What "Add to initiative" would do with this roll (add, replace, or set by the DM). */
+  plan(characterId: string, value: number): PlayerAddPlan;
   /**
-   * Adds the character with the result of an in-app roll (or updates their own entry).
-   * Players can't type a number: the value always comes from the roll.
+   * Writes the character's own entry with the result of an in-app roll (adding or
+   * replacing). Players can't type a number: the value always comes from the roll.
    */
-  addSelf(entry: {
-    characterId: string;
-    ownerId: string;
-    name: string;
-    value: number;
-  }): Promise<void>;
-  /** Removes the character from the tracker. */
+  addSelf(character: { id: string; ownerId: string; name: string }, value: number): Promise<void>;
+  /** Removes the character's own entry from the order. */
   leave(characterId: string): Promise<void>;
   close(): void;
 }
@@ -88,11 +89,20 @@ export interface SessionChannels {
 /** Opens the channels for a character; tests replace it through DI. */
 @Injectable({ providedIn: 'root' })
 export class SessionChannelsFactory {
+  private readonly initiativeBackend = inject(InitiativeBackend);
+
   open(character: ChannelOwner): SessionChannels {
     return {
       log: new FirestoreCombatLog(logCollectionPath(character)),
-      initiative: new NoInitiative(),
+      initiative: this.initiative(character.campaignId ?? null),
     };
+  }
+
+  /** The order of the campaign's encounter; none outside a campaign. */
+  initiative(campaignId: string | null): InitiativeTracker {
+    return campaignId
+      ? new CampaignInitiative(campaignId, this.initiativeBackend)
+      : new NoInitiative();
   }
 }
 
@@ -160,90 +170,99 @@ function toLogEntry(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<LogEn
 /** Outside a campaign there is no tracker. */
 export class NoInitiative implements InitiativeTracker {
   readonly available = false;
+  readonly state = signal<ChannelState>('ready').asReadonly();
   readonly entries = signal<WithId<InitiativeEntry>[]>([]).asReadonly();
   readonly encounterActive = signal(false).asReadonly();
+  plan(characterId: string, value: number): PlayerAddPlan {
+    return playerAddPlan([], characterId, value);
+  }
   async addSelf(): Promise<void> {}
   async leave(): Promise<void> {}
   close(): void {}
 }
 
 /**
- * The encounter tracker of a campaign: campaigns/{id}/initiative/{entryId}, plus the
- * campaign document's `encounter` field ({ active }), which the DM sets.
- * A player's entry id is their character id, so rolling again replaces it.
- * Not reachable until campaigns exist.
+ * The order of a campaign's encounter: campaigns/{id}/initiative plus whether
+ * campaigns/{id}/encounter/current exists. A player's entry id is their character id, so
+ * rolling again replaces it (unless the DM set it: dmSet).
  */
 export class CampaignInitiative implements InitiativeTracker {
   readonly available = true;
   private readonly list = signal<WithId<InitiativeEntry>[]>([]);
   private readonly active = signal(false);
+  private readonly status = signal<ChannelState>('loading');
   readonly entries = this.list.asReadonly();
   readonly encounterActive = this.active.asReadonly();
-  private readonly stops: (() => void)[] = [];
+  readonly state = this.status.asReadonly();
+  private readonly stops: (() => void)[];
 
-  constructor(private readonly campaignId: string) {
-    const ignore = () => {};
-    this.stops.push(
-      listen(
-        (db) =>
-          onSnapshot(
-            query(collection(db, 'campaigns', campaignId, 'initiative'), orderBy('value', 'desc')),
-            (snapshot) =>
-              this.list.set(
-                snapshot.docs
-                  .map((d) => {
-                    const data = d.data({ serverTimestamps: 'estimate' });
-                    return {
-                      ...(data as InitiativeEntry),
-                      id: d.id,
-                      createdAt: toDate(data['createdAt']),
-                    };
-                  })
-                  .sort((a, b) => b.value - a.value || a.tieBreak - b.tieBreak),
-              ),
-            ignore,
-          ),
-        ignore,
+  constructor(
+    private readonly campaignId: string,
+    private readonly backend: InitiativeBackend,
+  ) {
+    const fail = () => this.status.set('error');
+    this.stops = [
+      backend.watchEntries(
+        campaignId,
+        (entries) => {
+          this.list.set(sortedEntries(entries));
+          this.status.set('ready');
+        },
+        fail,
       ),
-      listen(
-        (db) =>
-          onSnapshot(
-            doc(db, 'campaigns', campaignId),
-            (snapshot) => {
-              const encounter = snapshot.get('encounter') as { active?: boolean } | undefined;
-              this.active.set(encounter?.active === true);
-            },
-            ignore,
-          ),
-        ignore,
-      ),
-    );
+      backend.watchEncounter(campaignId, (encounter) => this.active.set(encounter !== null), fail),
+    ];
   }
 
-  async addSelf(entry: {
-    characterId: string;
-    ownerId: string;
-    name: string;
-    value: number;
-  }): Promise<void> {
-    const db = await firestore();
-    await setDoc(doc(db, 'campaigns', this.campaignId, 'initiative', entry.characterId), {
-      kind: 'player',
-      name: entry.name,
-      characterId: entry.characterId,
-      ownerId: entry.ownerId,
-      value: entry.value,
-      tieBreak: 0,
-      createdAt: serverTimestamp(),
-    });
+  plan(characterId: string, value: number): PlayerAddPlan {
+    return playerAddPlan(this.list(), characterId, value);
+  }
+
+  async addSelf(character: { id: string; ownerId: string; name: string }, value: number) {
+    const plan = this.plan(character.id, value);
+    if (plan.kind === 'dmSet') throw new Error(DM_SET_PROBLEM);
+    await this.backend.setCharacterEntry(this.campaignId, ownEntry(character, value, plan.order));
   }
 
   async leave(characterId: string): Promise<void> {
-    const db = await firestore();
-    await deleteDoc(doc(db, 'campaigns', this.campaignId, 'initiative', characterId));
+    await this.backend.remove(this.campaignId, characterId, 'character');
   }
 
   close(): void {
     for (const stop of this.stops) stop();
   }
 }
+
+/** The DM's read-only party sheet: the order is shown, never written. */
+export class ReadOnlyInitiative implements InitiativeTracker {
+  readonly available: boolean;
+  readonly state: Signal<ChannelState>;
+  readonly entries: Signal<WithId<InitiativeEntry>[]>;
+  readonly encounterActive: Signal<boolean>;
+
+  constructor(
+    private readonly inner: InitiativeTracker,
+    private readonly problem: string,
+  ) {
+    this.available = inner.available;
+    this.state = inner.state;
+    this.entries = inner.entries;
+    this.encounterActive = inner.encounterActive;
+  }
+
+  plan(characterId: string, value: number): PlayerAddPlan {
+    return this.inner.plan(characterId, value);
+  }
+  async addSelf(): Promise<void> {
+    throw new Error(this.problem);
+  }
+  async leave(): Promise<void> {
+    throw new Error(this.problem);
+  }
+  close(): void {
+    this.inner.close();
+  }
+}
+
+/** Thrown when the player tries to replace a number the DM set. */
+export const DM_SET_PROBLEM = 'The DM has set your initiative.';

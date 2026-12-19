@@ -59,10 +59,15 @@ describe('CampaignPage', () => {
     expect(el.textContent).toContain('No requests waiting.');
     expect(el.textContent).toContain('No characters yet.');
     // What comes next is text, not buttons.
-    for (const name of ['Initiative', 'Bestiary', 'Items', 'Journal']) {
+    for (const name of ['Bestiary', 'Items', 'Journal']) {
       expect(el.querySelector('.coming')?.textContent).toContain(name);
       expect(button(el, name)).toBeUndefined();
     }
+    // Initiative is here now: the DM screen.
+    expect(el.querySelector('.coming')?.textContent).not.toContain('Initiative');
+    const run = el.querySelector<HTMLAnchorElement>('a.run');
+    expect(run?.textContent).toContain('Run session');
+    expect(run?.getAttribute('href')).toMatch(/\/campaigns\/[^/]+\/run$/);
   });
 
   it('says when the campaign does not exist', async () => {

@@ -1,0 +1,86 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+}
+
+.filters,
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-2 $space-3;
+
+  label {
+    display: inline-flex;
+    flex-direction: column;
+    font-size: $font-size-small;
+  }
+}
+
+.filters label:first-child {
+  flex: 1 1 12rem;
+}
+
+.add {
+  margin-top: $space-3;
+
+  input {
+    width: 6rem;
+  }
+}
+
+.count,
+.muted,
+.sub {
+  @include muted-small;
+}
+
+.count {
+  margin: $space-2 0;
+}
+
+.results {
+  @include plain-list;
+  max-height: 20rem;
+  overflow-y: auto;
+  border: 1px solid $color-brass-dark;
+}
+
+.pick {
+  @include focus-ring;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-height: $touch-target;
+  padding: $space-1 $space-2;
+  border: 1px solid transparent;
+  background: none;
+  color: $color-text;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover,
+  &.selected {
+    background: $color-highlight;
+    border-color: $color-highlight-border;
+  }
+}
+
+.name {
+  font-family: $font-heading;
+}
+
+.small {
+  @include small-button;
+}
+
+.problem {
+  flex-basis: 100%;
+  margin: 0;
+  color: $color-error-text;
+  font-size: $font-size-small;
+}

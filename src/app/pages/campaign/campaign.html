@@ -20,6 +20,9 @@
     @if (c.description) {
       <p class="description">{{ c.description }}</p>
     }
+    @if (c.status === 'active') {
+      <a class="button-primary run" [routerLink]="['/campaigns', c.id, 'run']">Run session</a>
+    }
   </header>
 
   <p class="status backdrop-plate" role="status">{{ status() }}</p>

@@ -30,8 +30,7 @@ import { PartyEntry, PartyWatch } from './party-watch';
 
 /** What comes in later parts, shown as text (no dead buttons). */
 export const COMING_NEXT = [
-  { name: 'Initiative', text: 'The turn order for encounters, with your creatures.' },
-  { name: 'Bestiary', text: 'Creatures and NPCs from the Bestiary to add to encounters.' },
+  { name: 'Bestiary', text: 'Stat blocks of the creatures and NPCs in your encounters.' },
   { name: 'Items', text: "Adding and removing items in your players' inventories." },
   { name: 'Journal', text: "The campaign's shared journal of rolls and events." },
 ];

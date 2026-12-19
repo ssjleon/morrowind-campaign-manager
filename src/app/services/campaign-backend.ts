@@ -26,6 +26,7 @@ import {
 } from 'firebase/firestore';
 import { previewOf } from '../campaigns/join';
 import { firestore } from '../core/firebase';
+import { INITIATIVE, InitiativeBackend } from './initiative-backend';
 import {
   Campaign,
   CampaignMember,
@@ -80,6 +81,9 @@ function withMembers(
 
 @Injectable({ providedIn: 'root' })
 export class CampaignBackend {
+  /** No dependencies: CharacterBackend creates a CampaignBackend with `new` too. */
+  private readonly initiative = new InitiativeBackend();
+
   /** A new, unused campaign id (no network). */
   async newId(): Promise<string> {
     return doc(collection(await firestore(), CAMPAIGNS)).id;
@@ -344,6 +348,8 @@ export class CampaignBackend {
         updatedAt: serverTimestamp(),
       });
     }
+    // Their place in the initiative order goes too (a missing entry is fine for the DM).
+    batch.delete(doc(db, CAMPAIGNS, campaign.id, INITIATIVE, member.characterId));
     if (campaign.status === 'active') {
       batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaign.id, after));
     }
@@ -363,8 +369,14 @@ export class CampaignBackend {
     const campaignId = character.campaignId;
     if (!campaignId) return;
     let campaign: WithId<Campaign> | null = null;
+    let inOrder = false;
     try {
       campaign = await this.get(campaignId);
+      // Their initiative entry goes in the same batch; the rules refuse deleting one that
+      // doesn't exist, so it is read first (still a member, so readable).
+      if (campaign) {
+        inOrder = (await getDoc(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id))).exists();
+      }
     } catch {
       // Not readable: no longer a member.
     }
@@ -386,6 +398,7 @@ export class CampaignBackend {
         const after = withMembers(campaign, (m) => delete m[character.ownerId]);
         batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaignId, after));
       }
+      if (inOrder) batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id));
     }
     if (log) addLog(db, batch, log);
     await batch.commit();
@@ -394,7 +407,8 @@ export class CampaignBackend {
   /**
    * Deletes a campaign (repeatable after a failure): it is marked 'deleting' and its code
    * goes (no more requests), pending requests are closed, every character is released with
-   * a notice, then the campaign document goes. Nothing about the characters is deleted.
+   * a notice, the encounter and initiative order go, then the campaign document goes.
+   * Nothing about the characters is deleted.
    */
   async deleteCampaign(campaignId: string): Promise<void> {
     const db = await firestore();
@@ -425,6 +439,9 @@ export class CampaignBackend {
       }
       await batch.commit();
     }
+    // The encounter, its order and the hidden enemy details (subcollections outlive their
+    // parent in Firestore, so they go first).
+    await this.initiative.deleteAll(campaignId);
     for (const playerId of Object.keys(campaign.members)) {
       await this.removeMember(campaign, playerId, 'closed');
       campaign = withMembers(campaign, (m) => delete m[playerId]);

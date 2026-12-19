@@ -68,6 +68,12 @@
   gap: $space-3;
   align-items: baseline;
 }
+.mine .text {
+  color: $color-heading;
+}
+.you {
+  @include muted-small;
+}
 .value {
   min-width: 2rem;
   font-family: $font-heading;

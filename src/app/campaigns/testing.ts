@@ -2,8 +2,21 @@
  * Spec-only: an in-memory CampaignBackend for page specs (the rules tests use the real one
  * against the emulator). Live methods call back at once and again after every change.
  */
-import { Campaign, CampaignSettings, JoinPreview, JoinRequest, WithId } from '../models';
+import {
+  Campaign,
+  CampaignSettings,
+  CharacterEntryWrite,
+  EnemyDetails,
+  Encounter,
+  EntryChange,
+  InitiativeEntry,
+  JoinPreview,
+  JoinRequest,
+  NewEnemy,
+  WithId,
+} from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
+import { InitiativeBackend } from '../services/initiative-backend';
 import { previewOf } from './join';
 
 type Listener = () => void;
@@ -193,6 +206,124 @@ export class FakeCampaignBackend {
   async deleteCampaign(id: string): Promise<void> {
     this.write(`deleteCampaign(${id})`);
     this.campaigns.delete(id);
+    this.changed();
+  }
+}
+
+/**
+ * Spec-only: an in-memory InitiativeBackend (one campaign). Live methods call back at once
+ * and after every change; writes apply the same changes the real batches would.
+ */
+export class FakeInitiativeBackend {
+  encounter: Encounter | null = null;
+  entries = new Map<string, WithId<InitiativeEntry>>();
+  details = new Map<string, WithId<EnemyDetails>>();
+  calls: string[] = [];
+  /** Set to make the next write fail. */
+  failNext: Error | null = null;
+  private nextId = 1;
+  private listeners = new Set<Listener>();
+
+  asBackend(): InitiativeBackend {
+    return this as unknown as InitiativeBackend;
+  }
+
+  private changed(): void {
+    for (const l of [...this.listeners]) l();
+  }
+
+  private live(call: () => void): () => void {
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    if (this.failNext) {
+      const error = this.failNext;
+      this.failNext = null;
+      throw error;
+    }
+  }
+
+  async newId(): Promise<string> {
+    return `new-${this.nextId++}`;
+  }
+
+  watchEncounter(_c: string, next: (e: Encounter | null) => void): () => void {
+    return this.live(() => next(this.encounter));
+  }
+
+  watchEntries(_c: string, next: (e: WithId<InitiativeEntry>[]) => void): () => void {
+    return this.live(() => next([...this.entries.values()]));
+  }
+
+  watchEnemies(_c: string, next: (e: WithId<EnemyDetails>[]) => void): () => void {
+    return this.live(() => next([...this.details.values()]));
+  }
+
+  async startEncounter(): Promise<void> {
+    this.write('startEncounter');
+    this.entries.clear();
+    this.details.clear();
+    this.encounter = { startedAt: new Date(), updatedAt: new Date() };
+    this.changed();
+  }
+
+  async endEncounter(): Promise<void> {
+    this.write('endEncounter');
+    this.encounter = null;
+    this.entries.clear();
+    this.details.clear();
+    this.changed();
+  }
+
+  async addEnemies(_c: string, enemies: NewEnemy[], changes: EntryChange[] = []): Promise<void> {
+    this.write(`addEnemies(${enemies.length})`);
+    for (const e of enemies) {
+      this.entries.set(e.id, { id: e.id, kind: 'enemy', ...e.entry, updatedAt: null });
+      this.details.set(e.id, { id: e.id, ...e.details, updatedAt: null });
+    }
+    this.apply(changes);
+  }
+
+  async setCharacterEntry(
+    _c: string,
+    entry: CharacterEntryWrite,
+    changes: EntryChange[] = [],
+  ): Promise<void> {
+    this.write(`setCharacterEntry(${entry.characterId}, ${entry.value})`);
+    this.entries.set(entry.characterId, {
+      id: entry.characterId,
+      kind: 'character',
+      ...entry,
+      updatedAt: null,
+    });
+    this.apply(changes);
+  }
+
+  async update(_c: string, changes: EntryChange[]): Promise<void> {
+    if (!changes.length) return;
+    this.write(`update(${changes.map((c) => c.id).join(',')})`);
+    this.apply(changes);
+  }
+
+  async remove(_c: string, id: string): Promise<void> {
+    this.write(`remove(${id})`);
+    this.entries.delete(id);
+    this.details.delete(id);
+    this.changed();
+  }
+
+  private apply(changes: EntryChange[]): void {
+    for (const c of changes) {
+      const entry = this.entries.get(c.id);
+      if (entry && c.entry)
+        this.entries.set(c.id, { ...entry, ...c.entry } as WithId<InitiativeEntry>);
+      const d = this.details.get(c.id);
+      if (d && c.details) this.details.set(c.id, { ...d, ...c.details });
+    }
     this.changed();
   }
 }

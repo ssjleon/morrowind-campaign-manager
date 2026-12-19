@@ -64,29 +64,49 @@
     </button>
   </header>
   @if (!tracker().available) {
-    @if (store.character()?.campaignId) {
-      <p class="muted">Initiative for campaigns comes in a later update.</p>
-    } @else {
-      <p class="muted">Join a campaign to use initiative.</p>
-    }
+    <p class="muted">Join a campaign to use initiative.</p>
+  } @else if (tracker().state() === 'loading') {
+    <p class="muted" role="status">Loading the initiative order…</p>
+  } @else if (tracker().state() === 'error') {
+    <p class="field-error" role="alert">
+      Couldn't load the initiative order. Reload the page to try again.
+    </p>
   } @else {
     @if (!tracker().encounterActive()) {
       <p class="muted">No encounter is running.</p>
     }
-    @if (order().length) {
-      <ol class="entries">
-        @for (e of order(); track e.id) {
-          <li class="entry order">
-            <span class="value">{{ e.value }}</span>
-            <span class="text">{{ e.name }}</span>
+    @if (rows().length) {
+      <p class="muted">The turn order, highest first. Rounds and turns are kept at the table.</p>
+      <ol class="entries" aria-live="polite">
+        @for (row of rows(); track row.id) {
+          <li class="entry order" [class.mine]="row.mine">
+            <span class="value">{{ row.value }}</span>
+            <span class="text">
+              {{ row.label }}
+              @if (row.mine) {
+                <span class="you">(you{{ row.dmSet ? ', set by the DM' : '' }})</span>
+              }
+            </span>
           </li>
         }
       </ol>
-    } @else {
-      <p class="muted">Nobody has rolled yet. Roll initiative on your sheet to join.</p>
+    } @else if (tracker().encounterActive()) {
+      <p class="muted">
+        @if (store.readOnly()) {
+          Nobody is in the order yet.
+        } @else {
+          Nobody is in the order yet. Roll Initiative on your sheet, then Add to initiative.
+        }
+      </p>
     }
-    @if (mine()) {
-      <button type="button" class="leave" (click)="leave()">Leave the initiative order</button>
+    @if (mine(); as m) {
+      @if (m.kind === 'character' && m.dmSet) {
+        <p class="muted">The DM has set your initiative.</p>
+      } @else if (!store.readOnly()) {
+        <button type="button" class="leave" (click)="leave()">Leave the initiative order</button>
+      }
+    } @else if (tracker().encounterActive() && !store.readOnly()) {
+      <p class="muted">Roll Initiative on your sheet to add yourself.</p>
     }
   }
 </section>

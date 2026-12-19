@@ -14,6 +14,7 @@ import { formatBonus, sumParts } from '../../rules/roll-parts';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { RollModeDialogService } from './parts/roll-mode-dialog';
 import { SheetStore } from './sheet-store';
+import { DM_SET_PROBLEM } from '../../services/session-channels';
 
 /** A damage roll that can follow a hit roll (or a cast). */
 export interface DamageOption {
@@ -496,33 +497,21 @@ export class SheetRoller {
 
   /**
    * Rolls initiative (d20 + Agility mod). In a campaign with an encounter running, the
-   * character is added to the tracker with the result; otherwise the roll is only logged.
+   * result offers "Add to initiative"; otherwise the roll is only logged.
    */
   async rollInitiative(parts: RollPart[], modes: ModeSource[]): Promise<RollOutcome | null> {
     const choice = await this.choose({ title: 'Initiative', parts, modes });
     if (!choice) return null;
     const roll = rollD20(parts, this.random, choice);
     const tracker = this.store.initiative();
-    const character = this.store.character();
+    const followUps: FollowUp[] = [];
     let note: string | null = null;
     if (!tracker.available) {
-      note = 'Join a campaign to use the initiative tracker. The roll is in your log.';
+      note = 'Join a campaign to use the initiative order. The roll is in your journal.';
     } else if (!tracker.encounterActive()) {
-      note = 'No encounter is running. The roll is in your log.';
-    } else if (character) {
-      try {
-        await tracker.addSelf({
-          characterId: character.id,
-          ownerId: character.ownerId,
-          name: character.name,
-          value: roll.total,
-        });
-        note = 'Added to the initiative tracker.';
-      } catch (error) {
-        reportWriteError('Joining the initiative tracker', error);
-        note =
-          "Couldn't join the initiative tracker (details in the browser console). The roll is in your log.";
-      }
+      note = 'No encounter is running. The roll is in your journal.';
+    } else if (!this.store.readOnly()) {
+      followUps.push(this.addToInitiative(roll.total));
     }
     const reminders = this.store.view()?.featureNotes.initiative ?? [];
     // Second Breath, Living Legend: what rolling initiative gives back.
@@ -550,6 +539,73 @@ export class SheetRoller {
       autoMiss: false,
       note,
       ...this.twoDice(roll, choice, modes),
+      followUps,
+    };
+  }
+
+  /**
+   * "Add to initiative (17)": adds the character to the encounter's order. Already in it:
+   * says so and offers "Replace 12 with 17" (the asking). Set by the DM: refused.
+   */
+  private addToInitiative(value: number): FollowUp {
+    return {
+      label: `Add to initiative (${value})`,
+      run: () => {
+        const character = this.store.character();
+        const tracker = this.store.initiative();
+        const title = 'Initiative order';
+        if (!character) return null;
+        if (!tracker.encounterActive()) return refusal(title, 'The encounter has ended.');
+        const plan = tracker.plan(character.id, value);
+        if (plan.kind === 'dmSet') {
+          return refusal(
+            title,
+            `The DM has set your initiative (${plan.previous}). Ask the DM if it should change.`,
+          );
+        }
+        if (plan.kind === 'add') return this.writeInitiative(value, null);
+        return {
+          title,
+          total: null,
+          detail: `You're already in the order at ${plan.previous}.`,
+          critical: false,
+          autoMiss: false,
+          note: null,
+          followUps: [
+            {
+              label: `Replace ${plan.previous} with ${value}`,
+              run: () => this.writeInitiative(value, plan.previous),
+            },
+          ],
+        };
+      },
+    };
+  }
+
+  private async writeInitiative(value: number, previous: number | null): Promise<RollOutcome> {
+    const character = this.store.character()!;
+    const title = 'Initiative order';
+    try {
+      await this.store.initiative().addSelf(character, value);
+    } catch (error) {
+      if ((error as Error).message === DM_SET_PROBLEM) {
+        return refusal(title, `${DM_SET_PROBLEM} Ask the DM if it should change.`);
+      }
+      const reason = reportWriteError('Adding to the initiative order', error);
+      return refusal(title, `Couldn't add you to the initiative order: ${reason}`);
+    }
+    const text =
+      previous === null
+        ? `Added to the initiative order (${value})`
+        : `Replaced initiative ${previous} with ${value} in the order`;
+    void this.store.writeLog({ kind: 'initiative', text, detail: null, flag: null });
+    return {
+      title,
+      total: null,
+      detail: `${text}.`,
+      critical: false,
+      autoMiss: false,
+      note: null,
       followUps: [],
     };
   }

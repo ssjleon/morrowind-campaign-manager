@@ -1,5 +1,5 @@
 /**
- * The guard of DM-only campaign pages (/campaigns/:id, /campaigns/:campaignId/party/:id): only the campaign's DM
+ * The guard of DM-only campaign pages (/campaigns/:id, /campaigns/:id/run, /campaigns/:campaignId/party/:id): only the campaign's DM
  * (campaign.dmId == uid) gets in; anyone else goes to the dashboard with a notice.
  *
  * The campaign backend (and with it Firestore) is loaded with a dynamic import(): this file

@@ -26,6 +26,11 @@ h1 {
   margin: 0 0 $space-2;
 }
 
+.run {
+  display: inline-flex;
+  margin-top: $space-2;
+}
+
 .description {
   max-width: 60rem;
   white-space: pre-line;
