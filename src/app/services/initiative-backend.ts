@@ -18,14 +18,19 @@ import {
   getDocs,
   onSnapshot,
   QueryDocumentSnapshot,
+  runTransaction,
   serverTimestamp,
   Timestamp,
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
+import type { EnemyNow, EnemyRefusal, EnemyUpdate } from '../campaigns/enemy-actions';
 import {
   CharacterEntryWrite,
+  DM_ROLLS_KEPT,
+  DmRoll,
   EnemyDetails,
+  EnemyInitiativeEntry,
   Encounter,
   EntryChange,
   InitiativeEntry,
@@ -140,7 +145,13 @@ export class InitiativeBackend {
           (s) => {
             const data = s.data({ serverTimestamps: 'estimate' });
             next(
-              data ? { loaded: data['loaded'] ?? [], updatedAt: toDate(data['updatedAt']) } : null,
+              data
+                ? {
+                    loaded: data['loaded'] ?? [],
+                    rolls: data['rolls'] ?? [],
+                    updatedAt: toDate(data['updatedAt']),
+                  }
+                : null,
             );
           },
           error,
@@ -224,10 +235,15 @@ export class InitiativeBackend {
     }
     this.applyChanges(db, batch, campaignId, changes);
     if (loaded) {
-      batch.set(doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID), {
-        loaded: loaded.map((l) => ({ preparedId: l.preparedId, name: l.name })),
-        updatedAt: serverTimestamp(),
-      });
+      // Merged, so the DM's recent rolls stay.
+      batch.set(
+        doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID),
+        {
+          loaded: loaded.map((l) => ({ preparedId: l.preparedId, name: l.name })),
+          updatedAt: serverTimestamp(),
+        },
+        { merge: true },
+      );
     }
     await batch.commit();
   }
@@ -270,6 +286,59 @@ export class InitiativeBackend {
     await batch.commit();
   }
 
+  /**
+   * DM: changes one enemy's Health, state or conditions (or its reveal) in a transaction:
+   * reads the details and the entry as they are now, lets `compute` (a builder from
+   * campaigns/enemy-actions.ts) work out the result from them, and writes both documents.
+   * Firestore runs it again if either changed meanwhile, so two quick clicks or two DM tabs
+   * never overwrite each other. A refusal throws EnemyRefusedError and writes nothing.
+   */
+  async changeEnemy(
+    campaignId: string,
+    id: string,
+    compute: (now: EnemyNow) => EnemyUpdate | EnemyRefusal,
+  ): Promise<EnemyUpdate> {
+    const db = await firestore();
+    const detailsRef = doc(db, CAMPAIGNS, campaignId, ENEMIES, id);
+    const entryRef = doc(db, CAMPAIGNS, campaignId, INITIATIVE, id);
+    return runTransaction(db, async (tx) => {
+      const [details, entry] = [await tx.get(detailsRef), await tx.get(entryRef)];
+      if (!details.exists() || !entry.exists() || entry.get('kind') !== 'enemy') {
+        throw new EnemyRefusedError('That enemy is no longer in the order.');
+      }
+      const result = compute({
+        details: details.data() as EnemyDetails,
+        entry: entry.data() as EnemyInitiativeEntry,
+      });
+      if (result.kind === 'problem') throw new EnemyRefusedError(result.problem, !!result.changed);
+      if (result.kind === 'remove') {
+        tx.delete(entryRef);
+        tx.delete(detailsRef);
+        return result;
+      }
+      tx.update(detailsRef, { ...result.details, updatedAt: serverTimestamp() });
+      tx.update(entryRef, { ...result.entry, updatedAt: serverTimestamp() });
+      return result;
+    });
+  }
+
+  /**
+   * DM: puts a roll at the top of the encounter's recent rolls (the last DM_ROLLS_KEPT), in a
+   * transaction so rolls from two tabs both stay. DM only (encounterDm), never seen by players.
+   */
+  async addRoll(campaignId: string, roll: DmRoll): Promise<void> {
+    const db = await firestore();
+    const ref = doc(db, CAMPAIGNS, campaignId, ENCOUNTER_DM, ENCOUNTER_ID);
+    await runTransaction(db, async (tx) => {
+      const current = await tx.get(ref);
+      const rolls = [roll, ...((current.get('rolls') as DmRoll[] | undefined) ?? [])].slice(
+        0,
+        DM_ROLLS_KEPT,
+      );
+      tx.set(ref, { rolls, updatedAt: serverTimestamp() }, { merge: true });
+    });
+  }
+
   private applyChanges(
     db: Firestore,
     batch: ReturnType<typeof writeBatch>,
@@ -290,6 +359,18 @@ export class InitiativeBackend {
         });
       }
     }
+  }
+}
+
+/** A change the enemy's current state refuses (nothing was written). */
+export class EnemyRefusedError extends Error {
+  constructor(
+    message: string,
+    /** Its Health moved since the DM's screen showed it. */
+    readonly changed = false,
+  ) {
+    super(message);
+    this.name = 'EnemyRefusedError';
   }
 }
 

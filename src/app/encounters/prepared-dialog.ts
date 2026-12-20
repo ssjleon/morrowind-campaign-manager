@@ -20,7 +20,10 @@ import {
   PreparedEncounterData,
 } from '../models';
 import { ConfirmService } from '../shared/confirm-dialog/confirm-dialog';
+import { bestiaryColorClass } from '../shared/bestiary-color';
 import { BestiaryPicker } from './bestiary-picker';
+import { BestiaryService } from './bestiary.service';
+import { StatBlockDialogService } from './stat-block-dialog';
 
 export interface PreparedDialogOptions {
   /** The encounter to edit, or null for a new one. */
@@ -78,7 +81,7 @@ const same = (a: PreparedDraft, b: PreparedDraft) => JSON.stringify(a) === JSON.
         }
         @for (row of draft().rows; track row.sourceKey; let r = $index) {
           <fieldset class="row">
-            <legend>{{ row.baseName }}</legend>
+            <legend [class]="colorOf(row.sourceKey)">{{ row.baseName }}</legend>
             <div class="row-head">
               <label>
                 How many
@@ -92,6 +95,11 @@ const same = (a: PreparedDraft, b: PreparedDraft) => JSON.stringify(a) === JSON.
                   (change)="setCount(r, $any($event.target))"
                 />
               </label>
+              @if (bestiary.block(row.sourceKey); as b) {
+                <button type="button" class="small" (click)="blocks.open(b)">
+                  Stat block<span class="visually-hidden">: {{ row.baseName }}</span>
+                </button>
+              }
               <button type="button" class="small" (click)="removeRow(r)">
                 Remove {{ row.baseName }}
               </button>
@@ -159,6 +167,11 @@ export class PreparedDialog {
   protected readonly options = inject<PreparedDialogOptions>(DIALOG_DATA);
   private readonly ref = inject<DialogRef<boolean>>(DialogRef);
   private readonly confirm = inject(ConfirmService);
+  protected readonly bestiary = inject(BestiaryService);
+  protected readonly blocks = inject(StatBlockDialogService);
+  private readonly colors = computed(
+    () => new Map((this.bestiary.entries() ?? []).map((e) => [e.key, e.color])),
+  );
   protected readonly nameMax = PREPARED_NAME_MAX;
   protected readonly notesMax = PREPARED_NOTES_MAX;
   protected readonly enemiesMax = PREPARED_ENEMIES_MAX;
@@ -176,6 +189,10 @@ export class PreparedDialog {
   protected readonly saving = signal(false);
   protected readonly saveError = signal<string | null>(null);
   protected readonly added = signal('');
+
+  protected colorOf(key: string): string {
+    return bestiaryColorClass(this.colors().get(key));
+  }
 
   protected patch(change: Partial<PreparedDraft>): void {
     this.draft.update((d) => ({ ...d, ...change }));

@@ -154,6 +154,39 @@ describe('CharacterSheetPage: the initiative order', () => {
     expect(buttonIn(drawer, 'Leave the initiative order')).toBeDefined();
   });
 
+  it("shows every enemy's Health bar without numbers; colour and conditions only when revealed", async () => {
+    const { fixture, el } = await render();
+    const stunned = [{ id: 'stunned' as const, source: null, duration: '1 round' }];
+    initiative.list.set([
+      // Hidden: the rules keep its colour null and its conditions empty.
+      { ...enemy('e1', 18, 1024, 1), bar: 40, state: 'alive', conditions: [], color: null },
+      {
+        ...enemy('e2', 9, 2048, 2, 'Kagouti'),
+        bar: 0,
+        state: 'dead',
+        conditions: stunned,
+        color: 'beasts',
+      },
+      { ...enemy('e3', 5, 3072, 3, 'Old Rat') },
+    ]);
+    buttonIn(el.querySelector('app-sheet-header .session')!, 'Initiative')!.click();
+    await fixture.whenStable();
+    const drawer = el.querySelector('#drawer-initiative')!;
+    const [hidden, dead, older] = [...drawer.querySelectorAll('li')];
+    const bar = (li: Element) => li.querySelector('app-enemy-bar [role="img"]')!;
+    expect(bar(hidden).getAttribute('aria-label')).toBe('Health: Badly hurt');
+    expect(hidden.querySelector('[class*="bestiary-"]')).toBeNull();
+    expect(hidden.textContent).not.toMatch(/\d+ \/ \d+/);
+    expect(hidden.querySelector('.conds')).toBeNull();
+    expect(bar(dead).getAttribute('aria-label')).toBe('Health: Dead');
+    expect(dead.textContent).toContain('Dead');
+    expect(dead.querySelector('.bestiary-beasts')!.textContent).toContain('Kagouti');
+    expect(dead.querySelector('.conds')!.textContent).toContain('Stunned (1 round)');
+    // Entries from before Health existed: full and alive.
+    expect(bar(older).getAttribute('aria-label')).toBe('Health: Unhurt');
+    expect(drawer.textContent).not.toMatch(/\d+ \/ \d+/);
+  });
+
   it('hides Leave once the DM has set the number', async () => {
     const { fixture, el } = await render();
     initiative.list.set([mine(14, 1024, true)]);

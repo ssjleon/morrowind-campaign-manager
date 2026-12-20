@@ -9,8 +9,22 @@
  *   the DM and the campaign's members. A character's entry id is the character id.
  * - campaigns/{campaignId}/enemies/{entryId} (EnemyDetails): a DM-only document per enemy
  *   entry (same id) with its real name and Bestiary source. Players can't read it, so a
- *   hidden enemy's name never reaches them.
+ *   hidden enemy's name never reaches them. Since part 5 it also holds the real Health,
+ *   the state and the conditions; the public entry only mirrors what players may see: a
+ *   whole-percent bar, the state, and (only while revealed) the conditions and colour.
+ * - campaigns/{campaignId}/encounterDm/current (LoadedEncounters): DM only, the prepared
+ *   encounters loaded and the DM's recent rolls.
+ *
+ * Enemies added before part 5 have none of the Health fields: missing means full Health (the
+ * Bestiary's), alive, no conditions, a full bar. The first change writes all of them.
  */
+import type { AddedCondition } from './character.model';
+
+/** Alive, or at 0 Health kept in the order as unconscious or dead (the DM's choice). */
+export type EnemyState = 'alive' | 'unconscious' | 'dead';
+
+/** A condition on an enemy: like a character's, the source and duration are labels only. */
+export type EnemyCondition = AddedCondition;
 
 export interface Encounter {
   startedAt: Date | null;
@@ -52,6 +66,17 @@ export interface EnemyInitiativeEntry {
   enemyNo: number;
   value: number;
   order: number;
+  /**
+   * Part 5 (missing on older entries: full, alive). The share of Health left, a whole
+   * percent 0-100 (rounded up, so 0 only at 0 Health); the rules check it against the
+   * DM-only details. Never the real numbers.
+   */
+  bar?: number;
+  state?: EnemyState;
+  /** The conditions, only while revealed ([] while hidden). */
+  conditions?: EnemyCondition[];
+  /** The Bestiary colour key (campaigns/bestiary.ts), only while revealed (null while hidden). */
+  color?: string | null;
   updatedAt: Date | null;
 }
 
@@ -69,7 +94,30 @@ export interface EnemyDetails {
   initiativeMod: number;
   /** Rolls initiative with advantage (Feral Instinct). */
   advantage: boolean;
+  /** Part 5 (all four missing on older documents: the Bestiary's Health, alive, none). */
+  health?: number;
+  /** The Bestiary's Health, set when added; never changed. */
+  maxHealth?: number;
+  /** 'alive' exactly when health > 0. */
+  state?: EnemyState;
+  conditions?: EnemyCondition[];
   updatedAt: Date | null;
+}
+
+/** The Health part of an enemy, always complete (enemyHealthOf fills in older documents). */
+export interface EnemyHealth {
+  health: number;
+  maxHealth: number;
+  state: EnemyState;
+  conditions: EnemyCondition[];
+}
+
+/** What the public entry mirrors of it. */
+export interface EnemyPublic {
+  bar: number;
+  state: EnemyState;
+  conditions: EnemyCondition[];
+  color: string | null;
 }
 
 /** Valid initiative numbers (also checked by the rules). */
@@ -89,9 +137,22 @@ export interface CharacterEntryWrite {
 /** A new enemy as written: its public entry and its DM-only details (same id). */
 export interface NewEnemy {
   id: string;
-  entry: { name: string | null; enemyNo: number; value: number; order: number };
-  details: Omit<EnemyDetails, 'updatedAt'>;
+  entry: { name: string | null; enemyNo: number; value: number; order: number } & EnemyPublic;
+  details: Omit<EnemyDetails, 'updatedAt'> & EnemyHealth;
 }
+
+/** One of the DM's recent rolls on the DM screen (encounterDm/current `rolls`). */
+export interface DmRoll {
+  /** "Kagouti 2: Bite (attack)". */
+  title: string;
+  /** "d20 (14) + 5 = 19: hit". */
+  text: string;
+  /** Milliseconds since 1970, from the DM's clock. */
+  at: number;
+}
+
+/** The most rolls kept (newest first). */
+export const DM_ROLLS_KEPT = 30;
 
 /** A change to an existing entry, written in one batch with others. */
 export interface EntryChange {

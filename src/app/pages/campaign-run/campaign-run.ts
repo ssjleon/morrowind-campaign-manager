@@ -7,9 +7,12 @@ import { PartyCard } from '../campaign/party-card';
 import { PartyWatch } from '../campaign/party-watch';
 import { AddEnemies } from './add-enemies';
 import { EncounterStore } from './encounter-store';
+import { EnemyDialogService } from './enemy-dialog';
+import { EnemyRoller } from './enemy-roller';
 import { NotRolledPanel } from './not-rolled';
 import { OrderPanel } from './order-panel';
 import { PreparedPanel } from './prepared-panel';
+import { RecentRolls } from './recent-rolls';
 
 /**
  * The DM screen (/campaigns/:id/run, dmGuard): a full-screen work page for running a
@@ -21,8 +24,17 @@ import { PreparedPanel } from './prepared-panel';
  */
 @Component({
   selector: 'app-campaign-run',
-  imports: [AddEnemies, NotRolledPanel, OrderPanel, Panel, PartyCard, PreparedPanel, RouterLink],
-  providers: [EncounterStore, PartyWatch, PreparedList],
+  imports: [
+    AddEnemies,
+    NotRolledPanel,
+    OrderPanel,
+    Panel,
+    PartyCard,
+    PreparedPanel,
+    RecentRolls,
+    RouterLink,
+  ],
+  providers: [EncounterStore, EnemyDialogService, EnemyRoller, PartyWatch, PreparedList],
   templateUrl: './campaign-run.html',
   styleUrl: './campaign-run.scss',
 })

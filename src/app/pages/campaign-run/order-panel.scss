@@ -48,9 +48,61 @@
     margin-top: $space-1;
   }
 
+  // An enemy's colour is the row's `color`: the bar (currentColor) and the name take it;
+  // everything else sets its own.
   &.enemy {
-    border-left-color: $color-error-border;
+    color: $color-heading;
+    @include bestiary-color(color);
+    border-left-color: currentColor;
   }
+}
+
+.name-button {
+  align-self: flex-start;
+  padding: 0;
+  min-height: $touch-target-compact;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: inherit;
+  text-align: start;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+
+  &:focus-visible {
+    @include focus-ring;
+  }
+}
+
+.health,
+.conds,
+.actions,
+.edit,
+.inline {
+  color: $color-text;
+}
+
+.health,
+.conds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1 $space-3;
+  font-size: $font-size-small;
+}
+
+.numbers {
+  font-variant-numeric: tabular-nums;
+}
+
+.cond {
+  padding: 0 $space-1;
+  border: 1px solid $color-brass-dark;
+}
+
+.inline {
+  grid-column: 2 / -1;
 }
 
 .handle {

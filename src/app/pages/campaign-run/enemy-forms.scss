@@ -1,0 +1,86 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: $space-2 $space-3;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    font-size: $font-size-small;
+  }
+
+  input[type='number'] {
+    width: 6rem;
+  }
+
+  input[type='text'] {
+    width: min(12rem, 70vw);
+  }
+
+  .check {
+    flex-direction: row;
+    align-items: center;
+    gap: $space-2;
+    flex-basis: 100%;
+  }
+}
+
+.buttons {
+  display: flex;
+  gap: $space-2;
+}
+
+.small {
+  @include small-button;
+}
+
+.note,
+.badge-sub {
+  @include muted-small;
+}
+
+.note {
+  flex-basis: 100%;
+  margin: 0;
+}
+
+.result {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: $font-size-small;
+}
+
+.result:empty {
+  display: none;
+}
+
+.badges {
+  @include plain-list;
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  margin-bottom: $space-2;
+
+  li {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $space-1 $space-2;
+    padding: $space-1 $space-2;
+    border: 1px solid $color-brass-dark;
+  }
+}
+
+.badge-name {
+  color: $color-heading;
+}

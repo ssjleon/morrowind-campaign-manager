@@ -81,10 +81,18 @@
         @for (row of rows(); track row.id) {
           <li class="entry order" [class.mine]="row.mine">
             <span class="value">{{ row.value }}</span>
-            <span class="text">
-              {{ row.label }}
+            <span class="text"
+              >&ngsp;<span [class]="row.enemy?.color ? 'enemy-name ' + row.enemy!.color : null">{{
+                row.label
+              }}</span>
               @if (row.mine) {
-                <span class="you">(you{{ row.dmSet ? ', set by the DM' : '' }})</span>
+                &ngsp;<span class="you">(you{{ row.dmSet ? ', set by the DM' : '' }})</span>
+              }
+              @if (row.enemy; as en) {
+                <app-enemy-bar class="bar" [bar]="en.bar" [state]="en.state" />
+                @if (en.conditions.length) {
+                  <span class="conds">{{ en.conditions.join(', ') }}</span>
+                }
               }
             </span>
           </li>

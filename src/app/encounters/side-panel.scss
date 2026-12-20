@@ -1,0 +1,36 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// A stat block's dialog: full screen on phones, a full-height panel on the right from
+// tablets up (shared by the read-only view and the DM screen's live one).
+.panel {
+  @include bevel-border;
+  @include panel-surface;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: $space-3 $space-4 $space-6;
+
+  @media (min-width: $breakpoint-tablet) {
+    width: min(36rem, 100vw);
+  }
+}
+
+.bar {
+  position: sticky;
+  top: calc(-1 * #{$space-3});
+  z-index: 1;
+  display: flex;
+  justify-content: flex-end;
+  gap: $space-2;
+  margin: calc(-1 * #{$space-3}) calc(-1 * #{$space-4}) $space-2;
+  padding: $space-2 $space-4;
+  background: $color-panel;
+  border-bottom: 1px solid $color-brass-dark;
+}
+
+.small {
+  @include small-button;
+}

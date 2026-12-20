@@ -162,3 +162,23 @@
     }
   }
 }
+
+// The Bestiary colours: sets $property for each `bestiary-<key>` class (bestiaryColorClass()
+// in shared/bestiary-color.ts). Only for names, headings, borders and bars.
+@mixin bestiary-color($property: color) {
+  @each $name, $color in $bestiary-colors {
+    &.bestiary-#{$name} {
+      #{$property}: $color;
+    }
+  }
+}
+
+// The expansion labels (the book's: Tribunal in gold, Bloodmoon in blue; expansionClass()).
+@mixin expansion-color {
+  &.bestiary-tribunal {
+    color: $color-bestiary-tribunal-text;
+  }
+  &.bestiary-bloodmoon {
+    color: $color-bestiary-bloodmoon-text;
+  }
+}

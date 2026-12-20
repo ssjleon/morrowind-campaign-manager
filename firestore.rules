@@ -145,7 +145,12 @@ rules_version = '2';
 //     character { kind, characterId (== entryId), ownerId, name, value, order, dmSet,
 //                 updatedAt }
 //     enemy     { kind, name (null while hidden; else the real name), enemyNo, value, order,
-//                 updatedAt }; a new enemy's enemyNo is above the encounter's lastEnemyNo
+//                 bar, state, conditions, color, updatedAt } (the four part 5 fields all or
+//                 none: older entries); bar int 0-100 = ceil(health × 100 / maxHealth) of
+//                 the details after the write, state the same as the details', conditions
+//                 the details' while revealed and [] while hidden, color null while hidden
+//                 (else null or a Bestiary colour key); never the real Health; a new
+//                 enemy's enemyNo is above the encounter's lastEnemyNo
 //                 before the batch and at most the one after it, so numbers of removed
 //                 enemies are never given again
 //     value int -20..99, order a number (the list sorts by it). The DM writes any entry
@@ -157,8 +162,13 @@ rules_version = '2';
 //     Limit: a player's own value and order come from their client (the roll is in their
 //     journal, the DM sees the order and can drag or edit it).
 //   campaigns/{id}/enemies/{entryId} { name, baseName, sourceKey, initiativeMod, advantage,
-//     updatedAt }: DM only (read and write), so a hidden enemy's name and creature never
-//     reach players.
+//     health, maxHealth, state, conditions, updatedAt }: DM only (read and write), so a
+//     hidden enemy's name, creature, real Health and conditions never reach players.
+//     Part 5 (all four or none: older documents): maxHealth int 1-10000 (the Bestiary's,
+//     never changed once set), health int 0..maxHealth, state 'alive' | 'unconscious' |
+//     'dead' ('alive' exactly when health > 0), conditions <= 12 { id, source, duration }
+//     (the first one's shape checked). Written with the entry in one batch (adding) or
+//     transaction (Damage, Heal, conditions, reveal), and the entry must mirror it.
 //
 // Prepared encounters (prepared-encounter.model.ts): DM only, never read by players.
 //   { name (1-60), notes (<= 5000), enemies: [{ sourceKey, baseName, name (null or 1-60),
@@ -166,8 +176,10 @@ rules_version = '2';
 //   campaigns/{id}/prepared/{eid}: the campaign's DM reads and deletes; writes while the
 //     campaign is active.
 //   users/{uid}/encounters/{eid}: the DM's library, the owner only (verified email).
-//   campaigns/{id}/encounterDm/current { loaded: [{ preparedId, name }] (<= 10), updatedAt }:
-//     which prepared encounters were loaded into the running one; DM only, deleted with the
+//   campaigns/{id}/encounterDm/current { loaded: [{ preparedId, name }] (<= 10), rolls:
+//     [{ title (1-80), text (1-300), at (int ms) }] (<= 30, newest first; part 5), updatedAt }:
+//     which prepared encounters were loaded into the running one, and the DM's recent enemy
+//     rolls (both optional); DM only, written only while an encounter runs, deleted with the
 //     order (End, Start, deleting the campaign).
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
@@ -1079,10 +1091,38 @@ service cloud.firestore {
               && validDisplayName(d.name)
               && d.dmSet is bool)
             || (d.kind == 'enemy'
-              && d.keys().hasOnly(['enemyNo', 'kind', 'name', 'order', 'updatedAt', 'value'])
-              && d.keys().size() == 6
+              && d.keys().hasOnly(['bar', 'color', 'conditions', 'enemyNo', 'kind', 'name',
+                                   'order', 'state', 'updatedAt', 'value'])
+              && (d.keys().size() == 6 || (d.keys().size() == 10 && isEnemyPublic(d)))
               && (d.name == null || validDisplayName(d.name))
               && isIntBetween(d.enemyNo, 1, 999)));
+    }
+
+    // Part 5: what players see of an enemy's Health (all four, or none on older entries): a
+    // whole-percent bar, the state, and only while revealed the conditions and the colour.
+    // Never the real numbers (no other keys are allowed).
+    function isEnemyPublic(d) {
+      return isIntBetween(d.bar, 0, 100)
+        && d.state in ['alive', 'unconscious', 'dead']
+        && isListUpTo(d.conditions, 12)
+        && ((d.name == null && d.color == null && d.conditions.size() == 0)
+            || (d.name != null
+                && (d.color == null
+                    || d.color in ['beasts', 'goblins', 'undead', 'daedra', 'constructs',
+                                   'sixth-house', 'common', 'divine', 'warrior', 'mage', 'thief',
+                                   'barbarian', 'sorcerer', 'bard', 'assassin', 'monk',
+                                   'archer'])));
+    }
+
+    // The public entry mirrors the DM-only details after the write: the bar is the Health
+    // share rounded up (0 only at 0 Health), the state is the same, the conditions are the
+    // details' while revealed. Entries and details from before part 5 have neither.
+    function enemyMirrors(e, det) {
+      return ('bar' in e) == ('health' in det)
+        && (!('bar' in e)
+            || (e.bar == math.ceil(det.health * 100.0 / det.maxHealth)
+                && e.state == det.state
+                && (e.name == null || e.conditions == det.conditions)));
     }
 
     // The DM writes an entry: characters only for the campaign's members; a revealed
@@ -1096,7 +1136,8 @@ service cloud.firestore {
               && campaign.members.get(d.ownerId, {}).get('characterId', '') == entryId)
             || (d.kind == 'enemy'
               && existsAfter(enemyPath(campaignId, entryId))
-              && (d.name == null || d.name == getAfter(enemyPath(campaignId, entryId)).data.name)));
+              && (d.name == null || d.name == getAfter(enemyPath(campaignId, entryId)).data.name)
+              && enemyMirrors(d, getAfter(enemyPath(campaignId, entryId)).data)));
     }
 
     // A player writes their own character's entry while an encounter runs (on update also
@@ -1182,9 +1223,9 @@ service cloud.firestore {
     }
 
     function isEnemyDetails(d) {
-      return d.keys().hasOnly(['advantage', 'baseName', 'initiativeMod', 'name', 'sourceKey',
-                               'updatedAt'])
-        && d.keys().size() == 6
+      return d.keys().hasOnly(['advantage', 'baseName', 'conditions', 'health', 'initiativeMod',
+                               'maxHealth', 'name', 'sourceKey', 'state', 'updatedAt'])
+        && (d.keys().size() == 6 || (d.keys().size() == 10 && isEnemyHealth(d)))
         && validDisplayName(d.name)
         && validDisplayName(d.baseName)
         && isShortString(d.sourceKey, 120) && d.sourceKey.size() >= 1
@@ -1193,18 +1234,44 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
+    // Part 5: the real Health (0..max; max 1-10000, the Bestiary's, never changed), alive
+    // exactly above 0 Health, and up to 12 conditions { id, source, duration } (labels only).
+    function isEnemyHealth(d) {
+      return isIntBetween(d.maxHealth, 1, 10000)
+        && isIntBetween(d.health, 0, d.maxHealth)
+        && d.state in ['alive', 'unconscious', 'dead']
+        && (d.health == 0) == (d.state != 'alive')
+        && isListUpTo(d.conditions, 12)
+        && (d.conditions.size() == 0 || isEnemyCondition(d.conditions[0]));
+    }
+
+    function isEnemyCondition(c) {
+      return c is map
+        && c.keys().hasOnly(['duration', 'id', 'source'])
+        && c.keys().size() == 3
+        && c.id in ['blinded', 'calmed', 'charmed', 'commanded', 'frenzied', 'frightened',
+                    'invisible', 'paralyzed', 'prone', 'silenced', 'stunned', 'unconscious']
+        && (c.source == null || (isShortString(c.source, 60) && c.source.size() >= 1))
+        && (c.duration == null || (isShortString(c.duration, 60) && c.duration.size() >= 1));
+    }
+
     match /campaigns/{campaignId}/enemies/{entryId} {
       allow read: if isVerified() && isCampaignDm(campaignId);
 
+      // The public entry is written in the same batch or transaction and mirrors it.
       allow create: if isVerified()
         && isActiveCampaignDm(campaignId)
         && isEnemyDetails(request.resource.data)
-        && getAfter(initiativePath(campaignId, entryId)).data.kind == 'enemy';
+        && getAfter(initiativePath(campaignId, entryId)).data.kind == 'enemy'
+        && enemyMirrors(getAfter(initiativePath(campaignId, entryId)).data, request.resource.data);
 
       allow update: if isVerified()
         && isActiveCampaignDm(campaignId)
         && isEnemyDetails(request.resource.data)
-        && request.resource.data.sourceKey == resource.data.sourceKey;
+        && request.resource.data.sourceKey == resource.data.sourceKey
+        && (!('maxHealth' in resource.data)
+            || request.resource.data.maxHealth == resource.data.maxHealth)
+        && enemyMirrors(getAfter(initiativePath(campaignId, entryId)).data, request.resource.data);
 
       allow delete: if isVerified() && isCampaignDm(campaignId);
     }
@@ -1269,16 +1336,30 @@ service cloud.firestore {
         && validDisplayName(l.name);
     }
 
+    function isDmRoll(r) {
+      return r is map
+        && r.keys().hasOnly(['at', 'text', 'title'])
+        && r.keys().size() == 3
+        && isShortString(r.title, 80) && r.title.size() >= 1
+        && isShortString(r.text, 300) && r.text.size() >= 1
+        && r.at is int;
+    }
+
     match /campaigns/{campaignId}/encounterDm/{docId} {
       allow get: if isVerified() && isCampaignDm(campaignId);
+      // `loaded` (prepared encounters loaded) and `rolls` (the DM's recent rolls, part 5) are
+      // each optional; only while an encounter runs.
       allow create, update: if isVerified()
         && docId == 'current'
         && isActiveCampaignDm(campaignId)
-        && request.resource.data.keys().hasOnly(['loaded', 'updatedAt'])
-        && request.resource.data.keys().size() == 2
-        && isListUpTo(request.resource.data.loaded, 10)
-        && (request.resource.data.loaded.size() == 0
+        && exists(encounterPath(campaignId))
+        && request.resource.data.keys().hasOnly(['loaded', 'rolls', 'updatedAt'])
+        && isListUpTo(request.resource.data.get('loaded', []), 10)
+        && (request.resource.data.get('loaded', []).size() == 0
             || isLoadedEncounter(request.resource.data.loaded[0]))
+        && isListUpTo(request.resource.data.get('rolls', []), 30)
+        && (request.resource.data.get('rolls', []).size() == 0
+            || isDmRoll(request.resource.data.rolls[0]))
         && request.resource.data.updatedAt == request.time;
       allow delete: if isVerified() && isCampaignDm(campaignId);
     }

@@ -7,25 +7,43 @@
 }
 
 .filters {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
   gap: $space-2 $space-3;
 
+  @media (min-width: $breakpoint-tablet) {
+    display: flex;
+    flex-wrap: wrap;
+  }
+
   label {
-    display: inline-flex;
+    display: flex;
     flex-direction: column;
+    min-width: 0;
     font-size: $font-size-small;
   }
 
-  label:first-child {
+  select,
+  input {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .search {
+    grid-column: 1 / -1;
     flex: 1 1 12rem;
+  }
+
+  .level input {
+    width: 5rem;
   }
 }
 
 .count,
 .muted,
-.sub {
+.sub,
+.none {
   @include muted-small;
 }
 
@@ -35,21 +53,42 @@
 
 .results {
   @include plain-list;
-  max-height: 20rem;
+  max-height: 24rem;
   overflow-y: auto;
   border: 1px solid $color-brass-dark;
+
+  // The entry's colour is the row's `color`: the bar (currentColor), the name and the type
+  // line take it; everything else sets its own.
+  li {
+    color: $color-brass-dark;
+    @include bestiary-color(color);
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    padding-right: $space-2;
+    border-left: $class-bar solid currentColor;
+  }
+
+  li + li {
+    border-top: 1px solid $color-brass-dark;
+  }
+}
+
+.none {
+  padding: $space-2;
 }
 
 .pick {
   @include focus-ring;
   display: flex;
+  flex: 1;
   flex-direction: column;
-  width: 100%;
+  min-width: 0;
   min-height: $touch-target;
   padding: $space-1 $space-2;
   border: 1px solid transparent;
   background: none;
-  color: $color-text;
+  color: inherit;
   font: inherit;
   text-align: left;
   cursor: pointer;
@@ -61,12 +100,37 @@
   }
 }
 
+// The book's colour on names and types, never on the highlight (too little contrast there).
+.pick:hover,
+.pick.selected {
+  color: $color-text;
+}
+
+.results .none {
+  color: $color-text-muted;
+}
+
+.line {
+  font-size: $font-size-small;
+}
+
 .name {
   font-family: $font-heading;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  @include expansion-color;
+  text-transform: uppercase;
+  font-size: 0.875rem;
 }
 
 .small {
   @include small-button;
+}
+
+.block {
+  flex: none;
 }
 
 .problem {

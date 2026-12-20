@@ -1,0 +1,204 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+}
+
+// The block's colour (the book's, lightened) is the element's `color`: names, labels and
+// rules take it (currentColor); body text is set back to the text colour.
+.block {
+  @include bestiary-color(color);
+  color: $color-heading;
+  border-top: $class-bar solid currentColor;
+  padding-top: $space-2;
+}
+
+p,
+dd,
+td,
+li > span {
+  color: $color-text;
+}
+
+header p {
+  margin: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: $font-size-h2;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  overflow-wrap: anywhere;
+}
+
+.type {
+  font-style: italic;
+}
+
+.class {
+  text-transform: uppercase;
+  font-size: $font-size-small;
+  color: inherit;
+}
+
+.tag {
+  @include expansion-color;
+  font-style: normal;
+  font-size: $font-size-small;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.core,
+.lines {
+  margin: $space-2 0;
+  padding: $space-2 0;
+  border-block: 1px solid currentColor;
+
+  div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 $space-2;
+  }
+
+  dt {
+    font-weight: bold;
+  }
+
+  dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+.lines.about {
+  border-top: none;
+}
+
+.attrs {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  text-align: center;
+  font-size: $font-size-small;
+
+  th {
+    font-weight: bold;
+  }
+
+  abbr {
+    text-decoration: none;
+  }
+
+  td {
+    padding: $space-1 0;
+    overflow-wrap: anywhere;
+  }
+}
+
+// Phones: two rows of four attributes would need a second table; the cells wrap instead.
+@media (max-width: $breakpoint-phone) {
+  .attrs td {
+    font-size: 0.875rem;
+  }
+}
+
+.checks {
+  margin: $space-2 0;
+
+  summary {
+    cursor: pointer;
+    font-weight: bold;
+  }
+
+  ul {
+    @include plain-list;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: $space-1 $space-3;
+    margin-top: $space-2;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+
+    span {
+      flex: 1;
+    }
+  }
+}
+
+h3 {
+  margin: $space-3 0 $space-1;
+  padding-bottom: $space-1;
+  border-bottom: 1px solid currentColor;
+  font-size: $font-size-base;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.entry p {
+  margin: $space-1 0;
+}
+
+.entry strong {
+  color: $color-heading;
+}
+
+.rolls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-1 $space-2;
+  margin-bottom: $space-2;
+}
+
+.dc,
+.note {
+  @include muted-small;
+}
+
+.small {
+  @include small-button;
+}
+
+.lines .small {
+  margin: 0 $space-1 $space-1 0;
+}
+
+.scroll {
+  overflow-x: auto;
+}
+
+.ranks {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: $font-size-small;
+
+  th,
+  td {
+    padding: $space-1 $space-2;
+    text-align: left;
+    border-bottom: 1px solid $color-brass-dark;
+  }
+
+  tbody th {
+    font-weight: normal;
+    color: $color-text;
+  }
+
+  .current th {
+    font-weight: bold;
+  }
+}
+
+.description {
+  font-style: italic;
+  color: $color-text-muted;
+}

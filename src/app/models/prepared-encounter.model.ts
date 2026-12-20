@@ -6,11 +6,13 @@
  * - users/{uid}/encounters/{id}: the DM's personal library, not tied to a campaign.
  * - campaigns/{campaignId}/encounterDm/current (LoadedEncounters): which prepared encounters
  *   were loaded into the running encounter, so the DM screen shows their names and notes.
- *   DM only (encounter/current is read by members, so it can't go there).
+ *   DM only (encounter/current is read by members, so it can't go there). Since part 5 it
+ *   also keeps the DM's recent enemy rolls (`rolls`).
  *
  * No initiative numbers are stored: every load rolls them (d20 + Agility mod), exactly like
  * "Add enemies". Copies (Copy to campaign, Save to library, Duplicate) are new documents.
  */
+import type { DmRoll } from './initiative.model';
 
 /** One enemy of a prepared encounter. */
 export interface PreparedEnemy {
@@ -48,6 +50,8 @@ export interface LoadedEncounter {
 /** campaigns/{id}/encounterDm/current. */
 export interface LoadedEncounters {
   loaded: LoadedEncounter[];
+  /** The DM's recent enemy rolls in this encounter, newest first (part 5; may be missing). */
+  rolls: DmRoll[];
   updatedAt: Date | null;
 }
 

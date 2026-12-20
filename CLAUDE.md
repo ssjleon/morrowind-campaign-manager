@@ -206,8 +206,7 @@ Bestiary). They are the single source of truth for every number.
       initiative), `NotRolledPanel` and `AddEnemies` (search, kind, 25 shown, how many 1-20),
       plus the part 2 party cards (`PartyWatch`, `<app-party-card>`). Layout: phones stacked
       (order, Not rolled yet, Add enemies, party); tablets the party as a sideways-scrolling strip
-      above the order; desktops the party in a sticky right sidebar. Bestiary stat blocks and
-      items come in later parts (no buttons for them yet).
+      above the order; desktops the party in a sticky right sidebar. Stat blocks, Health and rolls: see part 5.
   - **Part 4: prepared encounters** (`models/prepared-encounter.model.ts`,
     `services/prepared-backend.ts` `PreparedBackend` (logic-free; `PreparedPlace` =
     `{ campaignId } | { uid }`), pure logic in `campaigns/prepared-encounters.ts`, the load in
@@ -258,6 +257,72 @@ Bestiary). They are the single source of truth for every number.
       "Shown to players", the `BestiaryPicker`; Cancel asks only when something changed). The
       Bestiary search is `encounters/bestiary-picker.ts` (also in Add enemies) and the list is
       loaded once by `BestiaryService` (`encounters/bestiary.service.ts`).
+  - **Part 5: the Bestiary in play** (enemies you fight on the DM screen; pure logic in
+    `rules/enemy-health.ts`, `rules/stat-block-rolls.ts`, `campaigns/enemy-actions.ts`,
+    `campaigns/enemy-rolls.ts`, `campaigns/stat-block.ts`; UI in `encounters/` and
+    `pages/campaign-run/`). Still no rounds or turns: durations are text.
+    - Colours (Bestiary PDF, the stat-block headings): creatures by family, NPCs by class (the
+      Classes colours). Tokens `$color-bestiary-<key>` (the book's, reference only) and
+      `-text` (on screen: 4.8:1 on `$color-panel`, 4.5:1 raised; `shared/bestiary-color.spec.ts`),
+      the `$bestiary-colors` map (class keys map to `$color-class-*-text`), the `bestiary-color`
+      mixin and `bestiaryColorClass()` (`bestiary-<key>`); `expansion-color` for the TRIBUNAL
+      (gold) / BLOODMOON (blue) tags. Keys: beasts, goblins, undead, daedra, constructs (data
+      family "Dwemer"), sixth-house (also the Dreamer), common ("no class", Yagrum Bagarn),
+      divine (Vivec, Dagoth Ur), then the class ids. Only names, headings, borders and bars; a
+      component uses the mixin **once** on the coloured element and takes borders from
+      `currentColor` (each include is ~1 kB of CSS, the 4 kB style budget). **A hidden enemy
+      shows no colour to players** (`color` null on the public entry, the rules check it).
+    - Search (`BestiaryPicker`, `filterBestiary`, `bestiaryOptions`): text + Kind, Group (the
+      book's 13 chapters), Type (the book's creature types; NPC classes), Level from/to, Game;
+      only options that exist under the other choices. Rows: name and type line in colour, group,
+      tag, Level · AC · Health · Init, and a separate "Stat block" button (read only).
+    - Stat blocks: `statBlockOf(data, key)` → `EnemyBlock` (creatures, template ranks with the
+      ranks table, named NPCs; passive Perception 10 + listed bonus or Luck mod),
+      `<app-stat-block>` laid out like the book. `StatBlockDialogService` (read only: picker,
+      prepared editor rows) and `EnemyDialogService` (live, from the enemy's name in the order:
+      Health, Damage / Heal, conditions, roll buttons, the last roll) share `sidePanelConfig`:
+      full screen on phones, a right-side panel (36rem) from `$breakpoint-tablet`.
+    - Health (`campaigns/{id}/enemies/{eid}` gains `health`, `maxHealth` (the Bestiary's, never
+      changed), `state` 'alive' | 'unconscious' | 'dead' (`health == 0` ⇔ not alive),
+      `conditions` (<= 12 `{ id, source, duration }`, never Collapsed); the public entry gains
+      `bar` (`ceil(health × 100 / max)`, so 0 only at 0), `state`, `conditions` ([] while hidden)
+      and `color` (null while hidden); nothing else, so the real Health never reaches players.
+      The rules mirror the entry against `getAfter` of the details. **Older enemies have none of
+      the fields: read as full Bestiary Health, alive (`enemyHealthOf`), no migration**; the first
+      change writes them all.) Players' drawer: `<app-enemy-bar>` (#EE0000, `$color-enemy-health`,
+      no numbers; `aria-label` "Health: Badly hurt", `healthWords` bands 100 / 75 / 50 / 25),
+      the Dead / Unconscious mark; colour and conditions only when revealed.
+    - Damage / Heal (`<app-enemy-health-form>` in the order row and the panel): amount, damage
+      type (or Untyped), "Not a normal weapon" when a defense says "from normal weapons" (book p.
+      6: silver-grade or better, bound, enchanted, spells bypass). `enemyDefenses(block)` parses
+      the stat block's immunities / resistances / weaknesses into `Defense[]` and **`damageTaken`
+      / `netDefense` do the maths, as for characters** (never a second rule). At 0 the DM picks
+      Remove / Keep as dead / Keep as unconscious (`ConfirmService.choose`; Cancel deals nothing);
+      healing above 0 clears the mark. Conditions (`<app-enemy-conditions>`): the Basic Rules list
+      without Collapsed; immune ones refused with the reason (`conditionProblem`).
+    - **Every enemy change is a Firestore transaction** (`InitiativeBackend.changeEnemy(campaignId,
+      id, compute)`: reads details + entry, `compute` = a pure builder from `enemy-actions.ts`
+      (`damageUpdate`, `healUpdate`, `addConditionUpdate`, `removeConditionUpdate`,
+      `revealUpdate`) on the fresh values, writes both or deletes both), so two clicks or two DM
+      tabs add up. The store previews from the screen to ask the 0-Health question; if the fresh
+      result needs an answer that wasn't asked, it refuses ("Health changed meanwhile",
+      `EnemyRefusedError`) and writes nothing. Transactions need a connection (no offline queue).
+    - Rolls (`EnemyRoller`, provided by the page): stat block buttons (attacks and spells "Roll to
+      hit", damage (dice doubled on a critical), other dice, checks, saves (the listed bonus or the
+      mod), skills) use the book's numbers (`parseRollText`), ask Normal / Advantage /
+      Disadvantage through the sheet's `RollModeDialogService` (**it stayed in
+      `pages/character-sheet/parts/`**; the DM page imports it from there), pre-selected from the
+      enemy's own conditions, trait "advantage on ..." sentences as hints; can't-act conditions
+      refuse, Str/Agi saves auto-fail. Nothing is applied to characters: the DM tells the player.
+      Each result goes to `encounterDm/current.rolls` (<= 30 `DmRoll { title 1-80, text 1-300, at
+      ms }`, newest first, `addRoll` transaction; the load writes `encounterDm` with `merge`, so
+      rolls survive loading; deleted with the order) and the "Recent rolls (only you see this)"
+      panel under the order.
+    - Rules headroom (measured 2026-12-20 with a padded copy of the rules against the emulator;
+      one padding comparison ≈ 6.5 expressions; a near-empty rule takes 148): enemy details update
+      (a Damage transaction with 12 conditions) 88 extra comparisons left, its entry update 96;
+      adding 20 enemies at once: entry create 88, details create 108; the level 1 -> 20 write in
+      a campaign 12 (unchanged by part 5). `firestore-tests/enemies.test.ts`.
 - Deleting: a character is deleted together with its inventory and log subcollections
   (Firestore never deletes subcollections with their parent). The log is append-only, so
   an active character is first marked `status: 'deleting'` (one way; the rules then allow
@@ -473,7 +538,7 @@ Bestiary). They are the single source of truth for every number.
 ## Current state
 
 Angular 22, Firebase JS SDK 13. Accounts (with the password policy checklist and account deletion), the home page, the dashboard (with the user's characters, which can be deleted), the look (with random background screenshots and the disclaimer footer) and character creation (with Firestore drafts) are done; the public Spellbook page (learning spells for a character) is done; campaigns part 1 is done (creating a campaign, join codes and invite links, join requests from the sheet or `/join/<code>` with Accept / Decline, the party with Remove, leaving, settings, deleting; see Data, Campaigns); the character sheet is playable (rolls, resources, effects, rests, spells, inventory, the Armory (buy and add items, scrolls, enchantment charge and uses, soul gems), enchanting your own items and scrolls, alchemy (known ingredient effects, eating, brewing), weapon poisons, automatic Strikes, an Inventory with category tabs, search, filters and paging, scroll descriptions, armor points next to the AC, a searchable paged Spells tab, a Proficiencies block, journal, levelling up and down with
-every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the campaign journal, bestiary stat blocks and items are next.
+every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the Bestiary in play is done (part 5: the book's colours, a detailed search, full stat blocks, enemy Health with a players' bar, damage through the same defenses as characters in transactions, conditions, DM-only rolls); the campaign journal and items are next.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (`InventoryItem { catalogId, quantity, equipped, acquiredBy: 'bought' | 'added', pricePaid, usesSpent, charge, soul, customName, customEnchantment, addedAt, fades?, durability? }`: every stat comes from the catalog; `fades: true` only on a Scroll Hoard scroll; `soul` is set only on a filled soul gem; `charge` / `customName` / `customEnchantment` see Data; `CustomEnchantment`, `EnchantedSpell`), `items.model.ts` (`items.json`: a union on `category`, generic enchantments with `charge`/`costPerUse`, unique ones with `usesText` like "5 (300/60)"; `models/items-data.spec.ts` checks `baseItem` and `spellId` resolve), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
@@ -769,7 +834,7 @@ Done so far:
     temporary Health, damage through temporary Health, Meditation's short rest + item use in one
     batch), death saves (`death-saves.test.ts`: damage, ticks, rolls, the healing, inventory and
     level writes that clear them, 1 -> 20 from an older document without the newer fields),
-    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
+    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), enemies in play (`enemies.test.ts`: Health, damage and two damage writes in a row, 0-Health states, conditions hidden / revealed, older enemies, refusals, recent rolls), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
     Health outside 0-1000), a damage option's use in a Strikes batch, a power attack's fatigue.
   - `firestore-tests/level-drafts.ts` fills level pages like a player (`fillDrafts`).
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
@@ -795,6 +860,10 @@ Done so far:
     one's shape checked, server timestamps, `createdAt` unchanged on edits) and
     `campaigns/{id}/encounterDm/current` (see Data, Campaigns, part 4);
     `firestore-tests/prepared.test.ts`.
+  - Enemy rules (part 5): the optional Health block on `enemies/{eid}` (`isEnemyHealth`,
+    `maxHealth` unchanged once set) and its public mirror on the enemy entry (`isEnemyPublic`,
+    `enemyMirrors` against `getAfter`), `encounterDm/current.rolls` (`isDmRoll`, <= 30, only while
+    the encounter exists); `firestore-tests/enemies.test.ts`.
   - **TODO campaign rules** (with `email_verified` on all of them): `campaigns/{id}/log`: campaign members create (`authorId == uid`, server timestamp) and read; nobody updates or deletes (except when the campaign is deleted, via a 'deleting' status like characters). The DM creates and deletes inventory items of characters in their campaign. Draft rules are deliberately looser than the app (e.g. a draft may hold a typed score, or a manual Warwyrd of `null` or 5, that the app still flags; the active rule keeps 1-4): a draft rule stricter than the UI would make autosave fail forever. Lists can only be size-checked in rules. Before deploying rules: `npm run test:rules` (also the predeploy hook), and `firebase deploy --only firestore:rules --dry-run` to compile them against the real project. Rules for characters and campaigns must also require `request.auth.token.email_verified == true` (see Data). The database location is `eur3`.
 - **Hosting.** `firebase.json` serves the build output with a rewrite to `index.html` for client-side routing, except `.js`/`.css`/`.mjs`/`.map`/`.pdf` paths, so a missing chunk or rulebook is a real 404 instead of HTML. Caching: `.js`/`.css` (all hashed in production) get `max-age=31536000, immutable`; everything else (index.html, data, fonts, icons, backgrounds) `no-cache` (revalidated each time).
   - Stale tabs after a deploy: `core/stale-chunk.ts` (`isChunkLoadError`, `StaleChunkRecovery`). A failed lazy chunk (router: `withNavigationErrorHandler` in `app.config.ts`; anything else, e.g. the dynamic Firestore import: `AppErrorHandler`) reloads the page once (at the target URL for navigations); a second failure within 60 s (`CHUNK_RELOAD_KEY` in sessionStorage), or no sessionStorage, shows the shell's "A new version of the app is available" banner with Reload instead, so it never loops.

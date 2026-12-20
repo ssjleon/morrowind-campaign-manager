@@ -68,6 +68,21 @@
   gap: $space-3;
   align-items: baseline;
 }
+.text {
+  min-width: 0;
+  flex: 1;
+}
+.bar {
+  display: flex;
+  margin-top: $space-1;
+}
+.conds {
+  display: block;
+  @include muted-small;
+}
+.enemy-name {
+  @include bestiary-color;
+}
 .mine .text {
   color: $color-heading;
 }

@@ -14,6 +14,7 @@ import {
   WithId,
 } from '../models';
 import { BestiaryEntry } from './bestiary';
+import { freshHealth, publicOf } from './enemy-actions';
 import {
   moveTo,
   nextEnemyNo,
@@ -151,22 +152,28 @@ export function addEnemySpawns(input: {
     changes = [...changes, ...orderChanges(orders, newIds)];
   });
   const finalOrder = new Map(list.map((e) => [e.id, e.order]));
-  const enemies: NewEnemy[] = spawns.map((s, i) => ({
-    id: s.id,
-    entry: {
-      name: s.shown ? names[i] : null,
-      enemyNo: numbers[i],
-      value: s.roll,
-      order: finalOrder.get(s.id)!,
-    },
-    details: {
-      name: names[i],
-      baseName: s.source.name,
-      sourceKey: s.source.key,
-      initiativeMod: s.source.initiativeMod,
-      advantage: s.source.advantage,
-    },
-  }));
+  const enemies: NewEnemy[] = spawns.map((s, i) => {
+    // Every enemy starts at the Health its Bestiary entry lists (no roll, no override).
+    const health = freshHealth(s.source.health);
+    return {
+      id: s.id,
+      entry: {
+        name: s.shown ? names[i] : null,
+        enemyNo: numbers[i],
+        value: s.roll,
+        order: finalOrder.get(s.id)!,
+        ...publicOf(health, s.shown, s.source.color),
+      },
+      details: {
+        name: names[i],
+        baseName: s.source.name,
+        sourceKey: s.source.key,
+        initiativeMod: s.source.initiativeMod,
+        advantage: s.source.advantage,
+        ...health,
+      },
+    };
+  });
   return { enemies, changes: merge(changes), lastEnemyNo: enemyNo - 1 };
 }
 
@@ -248,7 +255,11 @@ export function editEntry(
   return merge(changes);
 }
 
-/** Reveal (the real name becomes public) or hide an enemy. */
+/**
+ * Reveal or hide by the name alone (enemies from before part 5, without the Health fields).
+ * The DM screen uses revealUpdate (enemy-actions.ts) in a transaction, which also copies the
+ * conditions and the colour.
+ */
 export function revealChange(id: string, details: EnemyDetails, revealed: boolean): EntryChange {
   return { id, entry: { name: revealed ? details.name : null } };
 }

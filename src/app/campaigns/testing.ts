@@ -6,7 +6,10 @@ import {
   Campaign,
   CampaignSettings,
   CharacterEntryWrite,
+  DM_ROLLS_KEPT,
+  DmRoll,
   EnemyDetails,
+  EnemyInitiativeEntry,
   Encounter,
   EntryChange,
   InitiativeEntry,
@@ -20,7 +23,8 @@ import {
   WithId,
 } from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
-import { InitiativeBackend } from '../services/initiative-backend';
+import { EnemyRefusedError, InitiativeBackend } from '../services/initiative-backend';
+import type { EnemyNow, EnemyRefusal, EnemyUpdate } from './enemy-actions';
 import { PreparedBackend, PreparedPlace } from '../services/prepared-backend';
 import { previewOf } from './join';
 
@@ -300,7 +304,7 @@ export class FakeInitiativeBackend {
   ): Promise<void> {
     this.write(`addEnemies(${enemies.length})`);
     if (this.encounter) this.encounter = { ...this.encounter, lastEnemyNo };
-    if (loaded) this.loaded = { loaded, updatedAt: null };
+    if (loaded) this.loaded = { loaded, rolls: this.loaded?.rolls ?? [], updatedAt: null };
     for (const e of enemies) {
       this.entries.set(e.id, { id: e.id, kind: 'enemy', ...e.entry, updatedAt: null });
       this.details.set(e.id, { id: e.id, ...e.details, updatedAt: null });
@@ -327,6 +331,41 @@ export class FakeInitiativeBackend {
     if (!changes.length) return;
     this.write(`update(${changes.map((c) => c.id).join(',')})`);
     this.apply(changes);
+  }
+
+  /**
+   * Like the real transaction: `compute` sees the documents as they are when it runs (not as
+   * the caller's screen showed them), and a refusal writes nothing.
+   */
+  async changeEnemy(
+    _c: string,
+    id: string,
+    compute: (now: EnemyNow) => EnemyUpdate | EnemyRefusal,
+  ): Promise<EnemyUpdate> {
+    this.write(`changeEnemy(${id})`);
+    const details = this.details.get(id);
+    const entry = this.entries.get(id);
+    if (!details || entry?.kind !== 'enemy') {
+      throw new EnemyRefusedError('That enemy is no longer in the order.');
+    }
+    const result = compute({ details, entry: entry as EnemyInitiativeEntry });
+    if (result.kind === 'problem') throw new EnemyRefusedError(result.problem, !!result.changed);
+    if (result.kind === 'remove') {
+      this.entries.delete(id);
+      this.details.delete(id);
+    } else {
+      this.details.set(id, { ...details, ...result.details });
+      this.entries.set(id, { ...entry, ...result.entry } as WithId<InitiativeEntry>);
+    }
+    this.changed();
+    return result;
+  }
+
+  async addRoll(_c: string, roll: DmRoll): Promise<void> {
+    this.write(`addRoll(${roll.title})`);
+    const rolls = [roll, ...(this.loaded?.rolls ?? [])].slice(0, DM_ROLLS_KEPT);
+    this.loaded = { loaded: this.loaded?.loaded ?? [], rolls, updatedAt: null };
+    this.changed();
   }
 
   async remove(_c: string, id: string): Promise<void> {

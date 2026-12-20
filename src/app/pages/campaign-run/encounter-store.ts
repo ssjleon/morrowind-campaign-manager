@@ -1,11 +1,26 @@
-import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { BestiaryEntry } from '../../campaigns/bestiary';
+import { computed, DestroyRef, effect, inject, Injectable, signal, untracked } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { BestiaryColor, BestiaryEntry } from '../../campaigns/bestiary';
+import {
+  addConditionUpdate,
+  damagePreview,
+  damageUpdate,
+  EnemyContext,
+  enemyHealthOf,
+  EnemyNow,
+  EnemyRefusal,
+  EnemyUpdate,
+  healUpdate,
+  removeConditionUpdate,
+  revealUpdate,
+  ZeroChoice,
+} from '../../campaigns/enemy-actions';
+import { EnemyBlock } from '../../campaigns/stat-block';
 import {
   addEnemies,
   dmCharacterEntry,
   editEntry,
   moveChanges,
-  revealChange,
   sortChanges,
 } from '../../campaigns/encounter-actions';
 import { notRolled, publicName, sortedEntries } from '../../campaigns/initiative-order';
@@ -19,7 +34,12 @@ import {
 import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import {
   Campaign,
+  ConditionId,
+  ConditionRule,
+  DmRoll,
   EnemyDetails,
+  EnemyHealth,
+  EnemyInitiativeEntry,
   Encounter,
   EntryChange,
   InitiativeEntry,
@@ -28,9 +48,13 @@ import {
   WithId,
 } from '../../models';
 import { rollCreatureInitiative } from '../../rules/creature-initiative';
+import { DamageType } from '../../rules/defenses';
+import { conditionProblem } from '../../rules/enemy-health';
 import { CampaignBackend } from '../../services/campaign-backend';
-import { InitiativeBackend } from '../../services/initiative-backend';
+import { EnemyRefusedError, InitiativeBackend } from '../../services/initiative-backend';
+import { RulesDataService } from '../../services/rules-data.service';
 import { BestiaryService } from '../../encounters/bestiary.service';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
 
 /** One row of the DM's order: the public entry with what only the DM sees. */
@@ -52,6 +76,20 @@ export interface OrderRow {
   canReroll: boolean;
   /** A character entry whose character has left the campaign. */
   departed: boolean;
+  /** Enemies: the Bestiary colour (null until the Bestiary is loaded, or for characters). */
+  color: BestiaryColor | null;
+  /** Enemies: the Bestiary key. */
+  sourceKey: string | null;
+  /** Enemies: Health, state and conditions (null for characters, or while unknown). */
+  health: EnemyHealth | null;
+}
+
+/** A Damage or Heal from the DM screen. */
+export interface HealthChange {
+  amount: number;
+  type: DamageType | null;
+  /** A normal weapon (false: silver-grade or better, bound, enchanted, or a spell). */
+  normalWeapon: boolean;
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -68,7 +106,12 @@ export class EncounterStore {
   private readonly backend = inject(InitiativeBackend);
   private readonly bestiaryService = inject(BestiaryService);
   private readonly random = inject(DICE_RANDOM);
+  private readonly confirm = inject(ConfirmService);
+  private readonly rulesData = inject(RulesDataService);
   private stops: (() => void)[] = [];
+
+  /** The Basic Rules conditions (names and texts), for enemies' conditions. */
+  readonly conditionRules = signal<ConditionRule[]>([]);
 
   /** undefined while loading, null when it doesn't exist (any more). */
   readonly campaign = signal<WithId<Campaign> | null | undefined>(undefined);
@@ -113,9 +156,13 @@ export class EncounterStore {
           dmSet: e.dmSet,
           canReroll: false,
           departed: member?.characterId !== e.id,
+          color: null,
+          sourceKey: null,
+          health: null,
         };
       }
       const d = details.get(e.id);
+      const source = d ? sources.get(d.sourceKey) : undefined;
       return {
         id: e.id,
         kind: e.kind,
@@ -123,10 +170,13 @@ export class EncounterStore {
         name: d?.name ?? publicName(e, list),
         publicName: publicName(e, list),
         revealed: e.name !== null,
-        subtitle: d ? (sources.get(d.sourceKey)?.subtitle ?? d.baseName) : '',
+        subtitle: d ? (source?.subtitle ?? d.baseName) : '',
         dmSet: false,
         canReroll: !!d,
         departed: false,
+        color: source?.color ?? null,
+        sourceKey: d?.sourceKey ?? null,
+        health: d ? enemyHealthOf(d, source?.health ?? null) : null,
       };
     });
   });
@@ -134,8 +184,28 @@ export class EncounterStore {
   /** Party members not in the order yet. */
   readonly notRolled = computed(() => notRolled(this.campaign()?.members ?? {}, this.entries()));
 
+  /** The DM's recent rolls in this encounter, newest first. */
+  readonly rolls = computed(() => this.loaded()?.rolls ?? []);
+  /** A roll couldn't be saved (it still shows in the result). */
+  readonly rollError = signal<string | null>(null);
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
+    // Enemies in the order need the Bestiary for their colours, Health and stat blocks.
+    effect(() => {
+      const enemies = this.entries().some((e) => e.kind === 'enemy');
+      if (enemies && this.bestiaryState() === 'idle') untracked(() => void this.loadBestiary());
+    });
+  }
+
+  /** The full stat block of a row's enemy (null until the Bestiary is loaded). */
+  blockOf(row: Pick<OrderRow, 'sourceKey'>): EnemyBlock | null {
+    return row.sourceKey ? this.bestiaryService.block(row.sourceKey) : null;
+  }
+
+  /** The Basic Rules condition name ("Prone"). */
+  conditionName(id: ConditionId): string {
+    return this.conditionRules().find((c) => c.id === id)?.name ?? id;
   }
 
   /** Starts watching the campaign, its encounter and the order. */
@@ -163,6 +233,12 @@ export class EncounterStore {
       this.backend.watchEnemies(campaignId, (list) => this.details.set(list), failOrder),
       this.backend.watchLoaded(campaignId, (l) => this.loaded.set(l), failOrder),
     ];
+    if (!this.conditionRules().length) {
+      firstValueFrom(this.rulesData.load('rules')).then(
+        (r) => this.conditionRules.set(r.conditions),
+        () => this.conditionRules.set([]),
+      );
+    }
   }
 
   private stop(): void {
@@ -306,15 +382,134 @@ export class EncounterStore {
     );
   }
 
+  /** Reveal (name, conditions and colour become public) or hide; a transaction. */
   reveal(id: string, revealed: boolean): Promise<boolean> {
-    const d = this.details().find((x) => x.id === id);
-    if (!d) return Promise.resolve(false);
-    return this.write(
+    const row = this.rowOf(id);
+    if (!row) return Promise.resolve(false);
+    return this.changeEnemy(
       `reveal:${id}`,
       revealed ? 'Revealing an enemy' : 'Hiding an enemy',
-      [revealChange(id, d, revealed)],
-      revealed ? `Players now see ${d.name}.` : `${d.name} is hidden from players again.`,
+      row,
+      (now, ctx) => revealUpdate(now, ctx, revealed),
     );
+  }
+
+  /**
+   * Damage after the enemy's defenses. When it would take the enemy to 0 Health the DM is
+   * asked first (Remove / Keep as dead / Keep as unconscious; Cancel applies nothing). The
+   * write is a transaction on the enemy as it is then, so quick clicks add up.
+   */
+  async damage(id: string, change: HealthChange): Promise<boolean> {
+    const row = this.rowOf(id);
+    const block = row ? this.blockOf(row) : null;
+    if (!row || !block || this.busy()) return false;
+    const input = { ...change, defenses: block.defenses };
+    const local = this.nowOf(row.id);
+    if (!local) return false;
+    const preview = damagePreview(local, this.contextOf(row), input);
+    if ('kind' in preview) {
+      this.error.set(preview.problem);
+      return false;
+    }
+    let zero: ZeroChoice | null = null;
+    if (preview.after === 0 && preview.before > 0) {
+      const why = preview.parts.length ? ` (${preview.parts.join('; ')})` : '';
+      zero = (await this.confirm.choose({
+        title: `${row.name} drops to 0 Health`,
+        message: `${preview.before} → 0: ${preview.taken} taken${why}. What happens to it?`,
+        choices: [
+          { id: 'remove', label: 'Remove from the order', style: 'danger' },
+          { id: 'dead', label: 'Keep as dead' },
+          { id: 'unconscious', label: 'Keep as unconscious' },
+        ],
+        cancelLabel: 'Cancel (no damage)',
+      })) as ZeroChoice | null;
+      if (!zero) return false;
+    }
+    return this.changeEnemy(`damage:${id}`, 'Dealing damage', row, (now, ctx) =>
+      damageUpdate(now, ctx, { ...input, zero }),
+    );
+  }
+
+  /** Healing, never above the maximum; above 0 the dead or unconscious mark goes. */
+  heal(id: string, amount: number): Promise<boolean> {
+    const row = this.rowOf(id);
+    if (!row) return Promise.resolve(false);
+    return this.changeEnemy(`heal:${id}`, 'Healing', row, (now, ctx) =>
+      healUpdate(now, ctx, amount),
+    );
+  }
+
+  /** Adds a condition, unless the stat block's immunities forbid it (with the reason). */
+  addCondition(
+    id: string,
+    condition: { id: ConditionId; source: string | null; duration: string | null },
+  ): Promise<boolean> {
+    const row = this.rowOf(id);
+    const block = row ? this.blockOf(row) : null;
+    if (!row || !block) return Promise.resolve(false);
+    const name = this.conditionName(condition.id);
+    const problem = conditionProblem(condition.id, block.defenses, row.name, name);
+    if (problem) {
+      this.error.set(problem);
+      return Promise.resolve(false);
+    }
+    return this.changeEnemy(`condition:${id}`, 'Adding a condition', row, (now, ctx) =>
+      addConditionUpdate(now, ctx, condition, name),
+    );
+  }
+
+  removeCondition(id: string, index: number, condition: ConditionId): Promise<boolean> {
+    const row = this.rowOf(id);
+    if (!row) return Promise.resolve(false);
+    return this.changeEnemy(`condition:${id}`, 'Removing a condition', row, (now, ctx) =>
+      removeConditionUpdate(now, ctx, index, condition, this.conditionName(condition)),
+    );
+  }
+
+  /** Puts one of the DM's rolls at the top of the encounter's recent rolls (DM only). */
+  async saveRoll(roll: DmRoll): Promise<void> {
+    const campaign = this.campaign();
+    if (!campaign || !this.running()) return;
+    this.rollError.set(null);
+    try {
+      await withTimeout(this.backend.addRoll(campaign.id, roll));
+    } catch (error) {
+      this.rollError.set(
+        `Couldn't save the roll to the list: ${reportWriteError('Saving a roll', error)}`,
+      );
+    }
+  }
+
+  private rowOf(id: string): OrderRow | undefined {
+    return this.rows().find((r) => r.id === id && r.kind === 'enemy');
+  }
+
+  private nowOf(id: string): EnemyNow | null {
+    const details = this.details().find((d) => d.id === id);
+    const entry = this.entries().find((e) => e.id === id);
+    return details && entry?.kind === 'enemy'
+      ? { details, entry: entry as EnemyInitiativeEntry }
+      : null;
+  }
+
+  private contextOf(row: OrderRow): EnemyContext {
+    const source = (this.bestiary() ?? []).find((b) => b.key === row.sourceKey);
+    return { bestiaryHealth: source?.health ?? null, color: source?.color ?? null };
+  }
+
+  /** One enemy change as a transaction (InitiativeBackend.changeEnemy). */
+  private changeEnemy(
+    key: string,
+    context: string,
+    row: OrderRow,
+    build: (now: EnemyNow, ctx: EnemyContext) => EnemyUpdate | EnemyRefusal,
+  ): Promise<boolean> {
+    const ctx = this.contextOf(row);
+    return this.run(key, context, async () => {
+      const result = await this.backend.changeEnemy(this.id, row.id, (now) => build(now, ctx));
+      this.status.set(result.summary);
+    });
   }
 
   /** Drag or Move up / Move down: `toIndex` is the new position in the whole order. */
@@ -376,7 +571,11 @@ export class EncounterStore {
       await withTimeout(action());
       return true;
     } catch (error) {
-      this.error.set(`${context} didn't work: ${reportWriteError(context, error)}`);
+      this.error.set(
+        error instanceof EnemyRefusedError
+          ? error.message
+          : `${context} didn't work: ${reportWriteError(context, error)}`,
+      );
       return false;
     } finally {
       this.busy.set(null);

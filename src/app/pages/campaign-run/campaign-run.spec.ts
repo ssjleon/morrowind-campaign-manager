@@ -95,7 +95,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   const rows = (el: HTMLElement) =>
     [...el.querySelectorAll('app-order-panel li.row')].map(
       (li) =>
-        `${li.querySelector('.value')!.textContent!.trim()} ${li.querySelector('.name')!.textContent!.trim()}`,
+        `${li.querySelector('.value')!.textContent!.trim()} ${li.querySelector('.name')!.firstChild!.textContent!.trim()}`,
     );
   const type = (input: HTMLInputElement, value: string) => {
     input.value = value;
@@ -154,7 +154,7 @@ describe('CampaignRunPage (the DM screen)', () => {
     await settle();
     button(add, 'Cliff Racer').click();
     await settle();
-    type(add.querySelector('input[type="number"]')!, '2');
+    type(add.querySelector('form.add input[type="number"]')!, '2');
     button(add, 'Roll initiative and add').click();
     await settle();
     expect(initiative.calls).toEqual(['addEnemies(2)']);
@@ -417,7 +417,11 @@ describe('CampaignRunPage (the DM screen)', () => {
         advantage: false,
         updatedAt: null,
       });
-      initiative.loaded = { loaded: [{ preparedId: 'prep-x', name: 'Opening' }], updatedAt: null };
+      initiative.loaded = {
+        loaded: [{ preparedId: 'prep-x', name: 'Opening' }],
+        rolls: [],
+        updatedAt: null,
+      };
       prepared.put(here, ambush());
       const { el, settle } = await render();
       confirm.choose.mockResolvedValueOnce('add');
@@ -509,6 +513,160 @@ describe('CampaignRunPage (the DM screen)', () => {
       );
       expect(prepared.itemsOf(here).map((p) => p.name)).toEqual(['Library ambush']);
       expect(prepared.itemsOf(here)[0].id).not.toBe('lib-1');
+    });
+  });
+
+  describe('enemies in play (part 5)', () => {
+    /** A Kagouti (Health 39, no defenses) in the order, hidden. */
+    function kagouti(health = 39, id = 'e1', sourceKey = 'creature:kagouti', name = 'Kagouti') {
+      initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 1 };
+      const state = health === 0 ? 'dead' : 'alive';
+      initiative.entries.set(id, {
+        id,
+        kind: 'enemy',
+        name: null,
+        enemyNo: 1,
+        value: 5,
+        order: 1024,
+        bar: Math.ceil((health * 100) / 39),
+        state,
+        conditions: [],
+        color: null,
+        updatedAt: null,
+      });
+      initiative.details.set(id, {
+        id,
+        name,
+        baseName: name,
+        sourceKey,
+        initiativeMod: 1,
+        advantage: false,
+        health,
+        maxHealth: 39,
+        state,
+        conditions: [],
+        updatedAt: null,
+      });
+    }
+    const details = (id = 'e1') => initiative.details.get(id)!;
+    const entry = (id = 'e1') => initiative.entries.get(id) as unknown as Record<string, unknown>;
+
+    async function openHealth() {
+      const r = await render();
+      await r.settle();
+      button(r.el.querySelector('app-order-panel')!, 'Damage / Heal').click();
+      await r.settle();
+      const form = r.el.querySelector('app-enemy-health-form')!;
+      const hit = async (amount: string, label = 'Damage') => {
+        type(form.querySelector('input[type="number"]')!, amount);
+        button(form, label).click();
+        await r.settle();
+      };
+      return { ...r, form, hit };
+    }
+
+    it('shows the exact Health to the DM and only a bar to players', async () => {
+      kagouti(25);
+      const { el, settle } = await render();
+      await settle();
+      const row = el.querySelector('app-order-panel li.row')!;
+      expect(row.textContent).toContain('25 / 39 · Hurt');
+      expect(entry()).not.toHaveProperty('health');
+      expect(entry()['bar']).toBe(65);
+    });
+
+    it('two damage writes from a stale screen add up (read in the transaction)', async () => {
+      kagouti();
+      const { el, hit } = await openHealth();
+      await hit('10');
+      expect(details().health).toBe(29);
+      expect(entry()['bar']).toBe(75);
+      // Another DM tab deals 10 more; this screen hasn't heard about it yet.
+      initiative.details.set('e1', { ...details(), health: 19 });
+      initiative.entries.set('e1', { ...initiative.entries.get('e1')!, bar: 49 } as never);
+      await hit('10');
+      expect(details().health).toBe(9);
+      expect(entry()['bar']).toBe(24);
+      expect(el.querySelector('app-order-panel li.row')!.textContent).toContain('9 / 39');
+      expect(initiative.calls.filter((c) => c.startsWith('changeEnemy'))).toHaveLength(2);
+    });
+
+    it('refuses when the fresh Health would reach 0 without the DM having been asked', async () => {
+      kagouti();
+      const { el, hit } = await openHealth();
+      initiative.details.set('e1', { ...details(), health: 5 });
+      await hit('10');
+      expect(confirm.choose).not.toHaveBeenCalled();
+      expect(details().health).toBe(5);
+      expect(el.textContent).toContain("Kagouti's Health changed meanwhile");
+    });
+
+    it('asks at 0 Health: kept as dead, healing clears the mark; Cancel deals nothing', async () => {
+      kagouti(8);
+      const { hit } = await openHealth();
+      confirm.choose.mockResolvedValueOnce(null);
+      await hit('20');
+      expect(details().health).toBe(8);
+      confirm.choose.mockResolvedValueOnce('dead');
+      await hit('20');
+      expect(confirm.choose).toHaveBeenCalledWith(
+        expect.objectContaining({ title: 'Kagouti drops to 0 Health' }),
+      );
+      expect(details()).toMatchObject({ health: 0, state: 'dead' });
+      expect(entry()).toMatchObject({ bar: 0, state: 'dead' });
+      await hit('4', 'Heal');
+      expect(details()).toMatchObject({ health: 4, state: 'alive' });
+      expect(entry()).toMatchObject({ bar: 11, state: 'alive' });
+    });
+
+    it('removes the enemy at 0 when the DM picks Remove', async () => {
+      kagouti(8);
+      const { el, hit } = await openHealth();
+      confirm.choose.mockResolvedValueOnce('remove');
+      await hit('8');
+      expect(initiative.details.has('e1')).toBe(false);
+      expect(initiative.entries.has('e1')).toBe(false);
+      expect(el.querySelectorAll('app-order-panel li.row')).toHaveLength(0);
+    });
+
+    it('refuses a condition the enemy is immune to, with the reason', async () => {
+      kagouti(20, 'e1', 'creature:skeletal-minion', 'Skeletal Minion');
+      const { el, settle } = await render();
+      await settle();
+      button(el.querySelector('app-order-panel')!, 'Conditions').click();
+      await settle();
+      const form = el.querySelector('app-enemy-conditions')!;
+      const select = form.querySelector('select')!;
+      select.value = 'paralyzed';
+      select.dispatchEvent(new Event('change'));
+      button(form, 'Add').click();
+      await settle();
+      expect(form.textContent).toContain('immune to paralysis');
+      expect(details().conditions).toEqual([]);
+      select.value = 'prone';
+      select.dispatchEvent(new Event('change'));
+      button(form, 'Add').click();
+      await settle();
+      expect(details().conditions).toEqual([{ id: 'prone', source: null, duration: null }]);
+      // Hidden: players get no conditions.
+      expect(entry()['conditions']).toEqual([]);
+    });
+
+    it("rolls a stat block's attack and keeps it in the DM's recent rolls", async () => {
+      kagouti();
+      const { el, settle } = await render();
+      await settle();
+      button(el.querySelector('app-order-panel')!, 'Kagouti').click();
+      await settle();
+      const panel = document.querySelector('app-enemy-dialog')!;
+      expect(panel.querySelector('#stat-block-title')!.textContent).toContain('Kagouti');
+      button(panel, 'Roll to hit').click();
+      await settle();
+      expect(panel.querySelector('.r-headline')!.textContent).toMatch(/\d+/);
+      expect(initiative.calls.some((c) => c.startsWith('addRoll('))).toBe(true);
+      expect(el.querySelector('app-recent-rolls')!.textContent).toContain('Kagouti');
+      button(panel, 'Close').click();
+      await settle();
     });
   });
 });

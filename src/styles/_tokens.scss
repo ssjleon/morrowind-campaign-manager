@@ -221,6 +221,56 @@ $class-colors: (
 );
 $class-bar: 4px; // the coloured bar left of a class or one of its features
 
+// The Bestiary's stat-block colours (Morrowind_Bestiary.pdf): creatures by family, people by
+// class (the class tokens above), with "no class" people in the Common folk slate, the
+// Sixth House sleepers in the Sixth House purple and the two gods in the Main-quest gold.
+// Like the classes: the exact colour is the reference, the -text one (same hue, 4.8:1 on
+// $color-panel, 4.5:1 raised) is used on screen for names, headings, borders and bars only.
+// bestiary-color.spec.ts checks the contrasts.
+$color-bestiary-beasts: #5b6b2e;
+$color-bestiary-goblins: #6b4e2e;
+$color-bestiary-undead: #4f5d43;
+$color-bestiary-daedra: #8b1e1e;
+$color-bestiary-constructs: #8a6a2f;
+$color-bestiary-sixth-house: #6e2c5a;
+$color-bestiary-common: #5a6b73;
+$color-bestiary-divine: #8a6a2f;
+$color-bestiary-tribunal: #a0781c;
+$color-bestiary-bloodmoon: #2f6e9e;
+$color-bestiary-beasts-text: #768a3b; // 4.9:1
+$color-bestiary-goblins-text: #a67947; // 4.9:1
+$color-bestiary-undead-text: #748862; // 4.9:1
+$color-bestiary-daedra-text: #da5555; // 4.9:1
+$color-bestiary-constructs-text: #a17c37; // 4.9:1
+$color-bestiary-sixth-house-text: #c060a3; // 4.9:1
+$color-bestiary-common-text: #70858f; // 4.9:1
+$color-bestiary-divine-text: #a17c37; // 4.9:1
+$color-bestiary-tribunal-text: #a47b1d; // 4.9:1
+$color-bestiary-bloodmoon-text: #3a87c1; // 4.9:1
+// Bestiary colour key -> on-screen colour, for the `.bestiary-<key>` classes (the
+// bestiary-color mixin; shared/bestiary-color.ts). People use their class's colour.
+$bestiary-colors: (
+  beasts: $color-bestiary-beasts-text,
+  goblins: $color-bestiary-goblins-text,
+  undead: $color-bestiary-undead-text,
+  daedra: $color-bestiary-daedra-text,
+  constructs: $color-bestiary-constructs-text,
+  sixth-house: $color-bestiary-sixth-house-text,
+  common: $color-bestiary-common-text,
+  divine: $color-bestiary-divine-text,
+  tribunal: $color-bestiary-tribunal-text,
+  bloodmoon: $color-bestiary-bloodmoon-text,
+  warrior: $color-class-warrior-text,
+  mage: $color-class-mage-text,
+  thief: $color-class-thief-text,
+  barbarian: $color-class-barbarian-text,
+  sorcerer: $color-class-sorcerer-text,
+  bard: $color-class-bard-text,
+  assassin: $color-class-assassin-text,
+  monk: $color-class-monk-text,
+  archer: $color-class-archer-text,
+);
+
 // Art (design/images/). The exact colours are the ones in the original SVGs; `npm run art`
 // swaps each for its -art version, where there is one, in public/images/. Below 4:1 on
 // $color-panel they are lightened to it (the birthsigns a little more, for 3:1 on a
@@ -244,6 +294,8 @@ $color-birthsign: #004f5b;
 $color-birthsign-art: #00879b; // 4.4:1
 $color-attribute: #d4479e; // 4.7:1
 $color-resource-health: #ee0000; // 4.2:1
+// Enemies' Health bar for players (and the DM): the same red, never with numbers.
+$color-enemy-health: $color-resource-health;
 $color-resource-magicka: #007deb; // 4.6:1
 $color-resource-fatigue: #00b050; // 6.6:1
 $art-icon: 1.75rem; // attribute icons in character creation

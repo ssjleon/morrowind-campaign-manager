@@ -1,18 +1,27 @@
 import { CdkDrag, CdkDragDrop, CdkDragHandle, CdkDropList } from '@angular/cdk/drag-drop';
 import { Component, inject, signal } from '@angular/core';
 import { initiativeProblem } from '../../campaigns/encounter-actions';
+import { healthLine } from '../../campaigns/enemy-actions';
 import { INITIATIVE_MAX, INITIATIVE_MIN } from '../../models';
+import { healthBar } from '../../rules/enemy-health';
+import { bestiaryColorClass } from '../../shared/bestiary-color';
+import { EnemyBar } from '../../shared/enemy-bar';
 import { EncounterStore, OrderRow } from './encounter-store';
+import { EnemyConditions } from './enemy-conditions';
+import { EnemyDialogService } from './enemy-dialog';
+import { EnemyHealthForm } from './enemy-health-form';
 
 /**
  * The encounter's initiative ORDER on the DM screen: highest first, never a current turn or
  * a round (CLAUDE.md). Drag a row by its handle, or use Move up / Move down; "Sort by
  * initiative" sorts by number (ties keep their order). Each row: Edit (number, name),
- * Re-roll (enemies), the Reveal switch (enemies) and Remove.
+ * Re-roll (enemies), the Reveal switch (enemies) and Remove. Enemies also show their exact
+ * Health with the bar players see, the Dead / Unconscious mark and their conditions; the name
+ * opens the live stat block, and Damage / Heal and Conditions open inline forms.
  */
 @Component({
   selector: 'app-order-panel',
-  imports: [CdkDropList, CdkDrag, CdkDragHandle],
+  imports: [CdkDropList, CdkDrag, CdkDragHandle, EnemyBar, EnemyConditions, EnemyHealthForm],
   template: `
     @let rows = store.rows();
     <div class="tools">
@@ -38,11 +47,21 @@ import { EncounterStore, OrderRow } from './encounter-store';
         (cdkDropListDropped)="drop($event)"
       >
         @for (row of rows; track row.id; let i = $index; let last = $last) {
-          <li class="row" cdkDrag [cdkDragData]="row" [class.enemy]="row.kind === 'enemy'">
+          <li
+            cdkDrag
+            [cdkDragData]="row"
+            [class]="'row' + (row.kind === 'enemy' ? ' enemy ' + colorOf(row) : '')"
+          >
             <span class="handle" cdkDragHandle aria-hidden="true" title="Drag to reorder">⠿</span>
             <span class="value" [attr.aria-label]="'Initiative ' + row.value">{{ row.value }}</span>
             <div class="who">
-              <span class="name">{{ row.name }}</span>
+              @if (row.kind === 'enemy') {
+                <button type="button" class="name name-button" (click)="dialogs.open(row.id)">
+                  {{ row.name }}<span class="visually-hidden">: open the stat block</span>
+                </button>
+              } @else {
+                <span class="name">{{ row.name }}</span>
+              }
               <span class="sub">
                 @if (row.kind === 'enemy') {
                   {{ row.subtitle }} · players see
@@ -55,6 +74,22 @@ import { EncounterStore, OrderRow } from './encounter-store';
                   }
                 }
               </span>
+              @if (row.health; as h) {
+                <span class="health">
+                  <span class="numbers">{{ line(row) }}</span>
+                  <app-enemy-bar [bar]="bar(row)" [state]="h.state" />
+                </span>
+                @if (h.conditions.length) {
+                  <span class="conds">
+                    @for (c of h.conditions; track $index) {
+                      <span class="cond"
+                        >{{ store.conditionName(c.id)
+                        }}{{ c.duration ? ' (' + c.duration + ')' : '' }}</span
+                      >
+                    }
+                  </span>
+                }
+              }
             </div>
             <div class="actions">
               <button
@@ -86,6 +121,22 @@ import { EncounterStore, OrderRow } from './encounter-store';
                 <button
                   type="button"
                   class="small"
+                  [attr.aria-expanded]="open() === 'health:' + row.id"
+                  (click)="toggle('health', row.id)"
+                >
+                  Damage / Heal<span class="visually-hidden"> {{ row.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="small"
+                  [attr.aria-expanded]="open() === 'conditions:' + row.id"
+                  (click)="toggle('conditions', row.id)"
+                >
+                  Conditions<span class="visually-hidden"> of {{ row.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="small"
                   [disabled]="!row.canReroll || !!store.busy()"
                   (click)="store.reroll(row.id)"
                 >
@@ -109,6 +160,16 @@ import { EncounterStore, OrderRow } from './encounter-store';
                 Remove<span class="visually-hidden"> {{ row.name }}</span>
               </button>
             </div>
+            @if (open() === 'health:' + row.id) {
+              <app-enemy-health-form
+                class="inline"
+                [rowId]="row.id"
+                [idPrefix]="'order-' + row.id"
+              />
+            }
+            @if (open() === 'conditions:' + row.id) {
+              <app-enemy-conditions class="inline" [rowId]="row.id" />
+            }
             @if (editing() === row.id) {
               <form class="edit" novalidate (submit)="$event.preventDefault(); save(row)">
                 <label>
@@ -159,6 +220,7 @@ import { EncounterStore, OrderRow } from './encounter-store';
 })
 export class OrderPanel {
   protected readonly store = inject(EncounterStore);
+  protected readonly dialogs = inject(EnemyDialogService);
   protected readonly min = INITIATIVE_MIN;
   protected readonly max = INITIATIVE_MAX;
 
@@ -166,6 +228,25 @@ export class OrderPanel {
   protected readonly draftValue = signal('');
   protected readonly draftName = signal('');
   protected readonly editProblem = signal<string | null>(null);
+  /** The open inline enemy form: 'health:<id>' or 'conditions:<id>'. */
+  protected readonly open = signal<string | null>(null);
+
+  protected colorOf(row: OrderRow): string {
+    return bestiaryColorClass(row.color);
+  }
+
+  protected line(row: OrderRow): string {
+    return row.health ? healthLine(row.health) : '';
+  }
+
+  protected bar(row: OrderRow): number {
+    return row.health ? healthBar(row.health.health, row.health.maxHealth) : 100;
+  }
+
+  protected toggle(form: 'health' | 'conditions', id: string): void {
+    const key = `${form}:${id}`;
+    this.open.set(this.open() === key ? null : key);
+  }
 
   protected drop(event: CdkDragDrop<unknown, unknown, OrderRow>): void {
     if (event.previousIndex === event.currentIndex) return;
