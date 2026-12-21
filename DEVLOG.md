@@ -373,3 +373,65 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 
 **AI**
 - Claude Code's plan left out remembering the Menu tab ("not asked for"), while the Actions tab was remembered. I asked for both to work the same.
+
+## 2026-12-15 (evening): Campaigns, creating and joining
+
+**Worked on**
+- Any user can now create a campaign and be its DM.
+- Players join with a code or an invite link. The join button is on the character sheet next to Level, and shows the campaign's name once you're in.
+- The DM accepts or declines each request on the campaign page.
+
+**Decisions**
+- Joining is per character, not per account. My characters can be in different campaigns, but each one only in one at a time.
+- Only the DM's accept puts a character into a campaign. A code alone isn't enough.
+- There are no separate DM and player accounts. The same person can run one campaign and play in another.
+
+## 2026-12-18 to 12-19 (night): Backgrounds, the party and initiative
+
+**Worked on**
+- Every page has a background image now, except the full-screen work pages (the character sheet and the DM's screens). Text at the top of a page sits on a dark plate so it stays readable.
+- The DM can see the party: an overview with portrait, race, class, level, resource bars, AC, passives, conditions and death saves. The DM can also open each full sheet and its Journal.
+- A new full-screen DM screen with the initiative order. Players roll from their sheet or the DM types the number in, and enemies come from the Bestiary.
+
+**Decisions**
+- The DM can read a player's sheet but never edit it. Players stay in charge of their own characters.
+- Initiative is only an order. There's no round counter, no "current turn" and no Next button, because the app never tracks rounds.
+- Players see hidden enemies as "Enemy 1", "Enemy 2". The real names are stored in documents only the DM can read, so they can't be found in the browser either.
+
+**AI**
+- It got wrong: the DM's read-only sheet used texts written for the player who owns the character. I had them changed to neutral ones.
+- It got wrong: enemy numbers were reused after an enemy was removed, so a new enemy could get a dead one's number. Now a number is never used twice in one encounter.
+
+## 2026-12-19: Prepared encounters
+
+**Worked on**
+- The DM can prepare as many encounters as they want and load one when it's needed. Each has a name, DM notes, enemies with optional custom names, and a hidden or shown setting per enemy.
+- Encounters are kept per campaign, and there's also a personal library that works across campaigns.
+
+**Decisions**
+- Loading while another encounter is running asks whether to replace it or add the enemies as reinforcements.
+- Initiative is rolled on load, not saved, so the same encounter can be run again.
+- Copies between the library and a campaign are independent. Editing one doesn't change the other.
+
+**Stuck**
+- This wasn't in my first design. With the initiative screen finished, I noticed the DM would have to build every encounter at the table, at the moment it happens, every single time.
+
+## 2026-12-20 to 12-21: The Bestiary in play
+
+**Worked on**
+- Enemies have Health now. The DM can damage and heal them, add conditions, open their full stat block and roll their attacks, spells, checks and saves.
+- Damage follows the Bestiary: resistances, weaknesses, immunities, and the "normal weapons" rule for silver and enchanted weapons.
+- The enemy search can filter by creature type, NPC class, level and expansion.
+- Stat blocks, search results, the initiative order and prepared encounters use the colours from my Bestiary.
+
+**Decisions**
+- Players see a red Health bar for each enemy, but no numbers. They see its name, colour and conditions only after the DM reveals it.
+- At 0 Health the app asks the DM: remove it, keep it as dead, or keep it as unconscious.
+- The DM's rolls stay on the DM's screen and never change a player's sheet. The DM says what hit, and the player applies it.
+
+**AI**
+- I had Claude review Claude Code's plan before I approved it. It noticed that two quick clicks on Damage, or two open tabs, could overwrite each other and lose damage. Each change now runs as a Firestore transaction (it re-reads the current Health before writing).
+- It got wrong: Claude Code left the colours out of the prepared encounter lists, although I had asked for them, to avoid loading the whole Bestiary there. The fix was to save each enemy's colour with the encounter.
+
+**Stuck**
+- Firestore rules can only check 1000 expressions per write. This is per write, not per site, so many players levelling up at once is fine. But one level up in a campaign is already close to the limit, so I have to be careful when adding new checks to it.
