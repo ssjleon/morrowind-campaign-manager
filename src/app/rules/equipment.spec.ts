@@ -5,7 +5,7 @@ import weaponsJson from '../../../public/data/weapons.json';
 import { ArmorData, ClassesData, InventoryItem, ItemsData, WeaponsData } from '../models';
 import { armorClass } from './armor-class';
 import { buildCatalog, indexCatalog } from './catalog';
-import { withCustomEntries } from './enchanting';
+import { withCustomEntries } from './custom-items';
 import { carryingCapacity, encumbranceTier } from './encumbrance';
 import {
   canEquip,

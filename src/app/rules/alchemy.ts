@@ -361,7 +361,7 @@ export const APPARATUS_NAME: Record<ApparatusKind, string> = {
   retort: 'Retort',
 };
 
-const GRADES = ['Apprentice', 'Journeyman', 'Master', 'Grandmaster'];
+export const APPARATUS_GRADES: readonly string[] = ['Apprentice', 'Journeyman', 'Master', 'Grandmaster'];
 
 export interface Apparatus {
   kind: ApparatusKind;
@@ -375,8 +375,13 @@ export interface Apparatus {
 /** The apparatus an item is (by its name and grade), or null. */
 export function apparatusOf(name: string, grade: string | null): Apparatus | null {
   const kind = APPARATUS_KINDS.find((k) => name.includes(APPARATUS_NAME[k]));
-  const rank = GRADES.indexOf(grade ?? '') + 1;
-  if (!kind || rank < 1) return null;
+  return kind ? apparatusFor(kind, grade) : null;
+}
+
+/** An apparatus of a kind and grade (its bonus follows the grade), or null. */
+export function apparatusFor(kind: ApparatusKind, grade: string | null): Apparatus | null {
+  const rank = APPARATUS_GRADES.indexOf(grade ?? '') + 1;
+  if (rank < 1) return null;
   const bonus = kind === 'mortar' ? rank - 1 : kind === 'calcinator' ? rank : 0;
   return { kind, grade: grade!, rank, bonus };
 }

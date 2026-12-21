@@ -3,7 +3,6 @@ import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import {
   APPARATUS_KINDS,
   APPARATUS_NAME,
-  apparatusOf,
   apparatusText,
   bestApparatus,
   brewPotion,
@@ -733,7 +732,7 @@ export class InventoryActions {
     const rows = inventoryRows(this.store.items(), this.store.catalog());
     return bestApparatus(
       rows.map((r) =>
-        r.entry?.slot === 'alchemy apparatus' ? apparatusOf(r.entry.name, r.entry.quality) : null,
+        r.entry?.apparatus ?? null,
       ),
     );
   }
@@ -760,8 +759,7 @@ export class InventoryActions {
     const apparatus = this.apparatus();
     const owned = new Map(
       inventoryRows(this.store.items(), this.store.catalog()).flatMap((r) => {
-        const a =
-          r.entry?.slot === 'alchemy apparatus' ? apparatusOf(r.entry.name, r.entry.quality) : null;
+        const a = r.entry?.apparatus;
         return a && apparatus[a.kind]?.rank === a.rank ? [[a.kind, r.name] as const] : [];
       }),
     );

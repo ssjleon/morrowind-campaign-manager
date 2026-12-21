@@ -74,6 +74,11 @@
                 />
               </div>
             }
+            @if (offers.pending().length; as n) {
+              <button type="button" class="offers" (click)="ui.openOffers()">
+                {{ n }} {{ n === 1 ? 'offer' : 'offers' }} from the DM
+              </button>
+            }
           </div>
           <app-tab-list
             prefix="section"

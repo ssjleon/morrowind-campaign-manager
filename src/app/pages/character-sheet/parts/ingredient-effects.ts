@@ -1,11 +1,9 @@
-import { Component, computed, inject, input } from '@angular/core';
-import { knownEffects } from '../../../rules/alchemy';
-import { CatalogEntry } from '../../../rules/catalog';
-import { SheetStore } from '../sheet-store';
+import { Component, input } from '@angular/core';
+import { KnownEffect } from '../../../rules/alchemy';
 
 /**
- * An ingredient's effects in order, as this character knows them (Armory, "Knowing an
- * ingredient"): known by training or learned by eating or brewing, the rest "???".
+ * An ingredient's effects in order, as the reader knows them (Armory, "Knowing an ingredient"):
+ * the ones a character knows by training, eating or brewing, the rest "???"; the DM sees all.
  */
 @Component({
   selector: 'app-ingredient-effects',
@@ -43,15 +41,5 @@ import { SheetStore } from '../sheet-store';
   `,
 })
 export class IngredientEffects {
-  readonly entry = input.required<CatalogEntry>();
-  private readonly store = inject(SheetStore);
-
-  protected readonly known = computed(() =>
-    knownEffects(
-      this.entry().id,
-      this.entry().ingredientEffects ?? [],
-      this.store.view()?.alchemy.knownCount ?? 1,
-      this.store.state()?.learnedIngredientEffects ?? {},
-    ),
-  );
+  readonly known = input.required<readonly KnownEffect[]>();
 }

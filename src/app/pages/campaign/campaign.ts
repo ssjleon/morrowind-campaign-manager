@@ -16,6 +16,8 @@ import { levelNote, playerCountText } from '../../campaigns/join';
 import { reportWriteError, withTimeout } from '../../core/firestore-errors';
 import { NoticeService } from '../../core/notice.service';
 import { Campaign, CampaignSettings, JoinRequest, WithId } from '../../models';
+import { GiveDialogService } from '../../items/give-dialog';
+import { OffersPanel } from '../../items/offers-panel';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { CampaignForm } from '../../shared/campaign-form/campaign-form';
@@ -26,12 +28,10 @@ import { DICE_RANDOM } from '../../shared/dice-random';
 import { Panel } from '../../shared/panel/panel';
 import { raceClassNames } from '../../shared/race-class-names';
 import { PartyCard } from './party-card';
-import { PartyEntry, PartyWatch } from './party-watch';
+import { giftParty, PartyEntry, PartyWatch } from './party-watch';
 
 /** What comes in later parts, shown as text (no dead buttons). */
 export const COMING_NEXT = [
-  { name: 'Bestiary', text: 'Stat blocks of the creatures and NPCs in your encounters.' },
-  { name: 'Items', text: "Adding and removing items in your players' inventories." },
   { name: 'Journal', text: "The campaign's shared journal of rolls and events." },
 ];
 
@@ -43,7 +43,15 @@ export const COMING_NEXT = [
  */
 @Component({
   selector: 'app-campaign',
-  imports: [CampaignForm, CampaignPreview, CharacterSummaryView, PartyCard, Panel, RouterLink],
+  imports: [
+    CampaignForm,
+    CampaignPreview,
+    CharacterSummaryView,
+    OffersPanel,
+    PartyCard,
+    Panel,
+    RouterLink,
+  ],
   providers: [PartyWatch],
   templateUrl: './campaign.html',
   styleUrl: './campaign.scss',
@@ -56,6 +64,7 @@ export class CampaignPage implements OnInit {
   private readonly partyWatch = inject(PartyWatch);
   private readonly rulesData = inject(RulesDataService);
   private readonly confirm = inject(ConfirmService);
+  private readonly giveDialog = inject(GiveDialogService);
   private readonly notice = inject(NoticeService);
   private readonly router = inject(Router);
   private readonly random = inject(DICE_RANDOM);
@@ -215,6 +224,16 @@ export class CampaignPage implements OnInit {
 
   protected nameOf(row: PartyEntry): string {
     return typeof row.card === 'object' ? row.card.name : row.playerName;
+  }
+
+  /** Offers an item to the character; the player accepts or declines it on their sheet. */
+  protected async give(row: PartyEntry): Promise<void> {
+    const done = await this.giveDialog.give({
+      campaignId: this.id(),
+      party: giftParty(this.party()),
+      to: row.playerId,
+    });
+    if (done) this.status.set(done);
   }
 
   protected async remove(row: PartyEntry): Promise<void> {

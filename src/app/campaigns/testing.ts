@@ -5,6 +5,7 @@
 import {
   Campaign,
   CampaignSettings,
+  CustomItem,
   CharacterEntryWrite,
   DM_ROLLS_KEPT,
   DmRoll,
@@ -18,11 +19,16 @@ import {
   LoadedEncounter,
   LoadedEncounters,
   NewEnemy,
+  NewOffer,
+  Offer,
   PreparedEncounter,
   PreparedEncounterData,
+  SavedCustomItem,
   WithId,
 } from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
+import { CustomItemBackend } from '../services/custom-item-backend';
+import { AnswerResult, OfferBackend } from '../services/offer-backend';
 import { EnemyRefusedError, InitiativeBackend } from '../services/initiative-backend';
 import type { EnemyNow, EnemyRefusal, EnemyUpdate } from './enemy-actions';
 import { PreparedBackend, PreparedPlace } from '../services/prepared-backend';
@@ -464,6 +470,149 @@ export class FakePreparedBackend {
   async deleteAll(place: PreparedPlace): Promise<void> {
     this.write(`deleteAll(${placeKey(place)})`);
     this.place(place).clear();
+    this.changed();
+  }
+}
+
+/** Spec-only: an in-memory OfferBackend (one campaign), live. */
+export class FakeOfferBackend {
+  offers = new Map<string, WithId<Offer>>();
+  calls: string[] = [];
+  failNext: Error | null = null;
+  /** What the accepting transaction puts in the inventory. */
+  onAccept: (offer: WithId<Offer>) => void = () => {};
+  private nextId = 1;
+  private listeners = new Set<Listener>();
+
+  asBackend(): OfferBackend {
+    return this as unknown as OfferBackend;
+  }
+
+  /** Puts one in directly (no call recorded). */
+  put(offer: WithId<Offer>): void {
+    this.offers.set(offer.id, offer);
+    for (const l of [...this.listeners]) l();
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    const error = this.failNext;
+    this.failNext = null;
+    if (error) throw error;
+  }
+
+  private live(call: () => void): () => void {
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  watchAll(_c: string, next: (offers: WithId<Offer>[]) => void): () => void {
+    return this.live(() => next([...this.offers.values()]));
+  }
+
+  watchMine(_c: string, uid: string, next: (offers: WithId<Offer>[]) => void): () => void {
+    const mine = (o: Offer) =>
+      o.ownerId === uid && (o.status === 'pending' || o.status === 'withdrawn');
+    return this.live(() => next([...this.offers.values()].filter(mine)));
+  }
+
+  async create(_c: string, offers: readonly NewOffer[]): Promise<void> {
+    this.write(`create(${offers.map((o) => `${o.quantity} ${o.item.name}`).join(', ')})`);
+    for (const o of offers)
+      this.put({
+        ...structuredClone(o),
+        id: `offer-${this.nextId++}`,
+        status: 'pending',
+        noted: null,
+        createdAt: new Date(),
+        updatedAt: null,
+      });
+  }
+
+  async withdraw(_c: string, id: string): Promise<void> {
+    this.write(`withdraw(${id})`);
+    this.put({ ...this.offers.get(id)!, status: 'withdrawn' });
+  }
+
+  async clear(_c: string, ids: readonly string[]): Promise<void> {
+    this.write(`clear(${ids.join(',')})`);
+    for (const id of ids) this.offers.delete(id);
+    for (const l of [...this.listeners]) l();
+  }
+
+  async note(_c: string, id: string): Promise<void> {
+    this.write(`note(${id})`);
+    const offer = this.offers.get(id)!;
+    this.put({ ...offer, noted: offer.status });
+  }
+
+  /** Like the real transaction: only a pending offer is answered. */
+  private async answer(id: string, status: 'accepted' | 'declined'): Promise<AnswerResult> {
+    this.write(`${status}(${id})`);
+    const offer = this.offers.get(id);
+    if (offer?.status !== 'pending') return 'alreadyAnswered';
+    if (status === 'accepted') this.onAccept(offer);
+    this.put({ ...offer, status, noted: status });
+    return 'done';
+  }
+
+  accept(_c: string, id: string): Promise<AnswerResult> {
+    return this.answer(id, 'accepted');
+  }
+
+  decline(_c: string, id: string): Promise<AnswerResult> {
+    return this.answer(id, 'declined');
+  }
+}
+
+/** Spec-only: an in-memory CustomItemBackend (one DM's library), live. */
+export class FakeCustomItemBackend {
+  items = new Map<string, WithId<SavedCustomItem>>();
+  calls: string[] = [];
+  failNext: Error | null = null;
+  private nextId = 1;
+  private listeners = new Set<Listener>();
+
+  asBackend(): CustomItemBackend {
+    return this as unknown as CustomItemBackend;
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    const error = this.failNext;
+    this.failNext = null;
+    if (error) throw error;
+  }
+
+  private changed(): void {
+    for (const l of [...this.listeners]) l();
+  }
+
+  watch(_uid: string, next: (items: WithId<SavedCustomItem>[]) => void): () => void {
+    const call = () => next([...this.items.values()]);
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  async create(_uid: string, item: CustomItem): Promise<string> {
+    this.write(`create(${item.name})`);
+    const id = `item-${this.nextId++}`;
+    this.items.set(id, { id, item: structuredClone(item), createdAt: null, updatedAt: null });
+    this.changed();
+    return id;
+  }
+
+  async update(_uid: string, id: string, item: CustomItem): Promise<void> {
+    this.write(`update(${id})`);
+    this.items.set(id, { ...this.items.get(id)!, item: structuredClone(item) });
+    this.changed();
+  }
+
+  async delete(_uid: string, id: string): Promise<void> {
+    this.write(`delete(${id})`);
+    this.items.delete(id);
     this.changed();
   }
 }

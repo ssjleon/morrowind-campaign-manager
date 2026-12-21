@@ -137,6 +137,14 @@ import { EnemyHealthForm } from './enemy-health-form';
                 <button
                   type="button"
                   class="small"
+                  [disabled]="!store.blockOf(row)"
+                  (click)="dialogs.loot(row)"
+                >
+                  Give loot<span class="visually-hidden"> of {{ row.name }}</span>
+                </button>
+                <button
+                  type="button"
+                  class="small"
                   [disabled]="!row.canReroll || !!store.busy()"
                   (click)="store.reroll(row.id)"
                 >

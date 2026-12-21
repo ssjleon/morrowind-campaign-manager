@@ -2,21 +2,18 @@ import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, Injectable, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { CustomEnchantmentKind, EnchantedSpell, Spell } from '../../../models';
-import { DiceExpression, parseDice } from '../../../rules/dice-expression';
 import {
   BoundSpell,
-  diceText,
-  dieSizesUpTo,
   fullChoice,
   isParchment,
   KIND_LABEL,
   kindOptions,
   constantMinSoul,
-  scaleBounds,
   spellFitProblem,
   suggestedName,
   MAX_NAME_LENGTH,
 } from '../../../rules/enchanting';
+import { SpellScale } from '../../../items/spell-scale';
 import { formatBonus } from '../../../rules/roll-parts';
 import { enchantPreview, EnchantInput } from '../logic/enchanting';
 import { InventoryRow } from '../logic/items';
@@ -45,23 +42,6 @@ export interface EnchantPlan {
 
 const STEPS = ['Item', 'Kind', 'Spells', 'Strength', 'Name', 'Enchant'] as const;
 
-/** One dice field: how many dice and which die. */
-interface DiceField {
-  full: DiceExpression;
-  chosen: DiceExpression;
-}
-
-function asDice(value: string | number | null): DiceExpression | null {
-  if (typeof value !== 'string') return null;
-  try {
-    return parseDice(value);
-  } catch {
-    return null;
-  }
-}
-
-const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
-
 /**
  * Enchanting an item or writing a scroll, step by step (Armory, Enchanting): item, kind,
  * spell(s), strength and duration (scaled down only), name, then the preview. Disabled
@@ -69,6 +49,7 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
  */
 @Component({
   selector: 'app-enchant-dialog',
+  imports: [SpellScale],
   template: `
     <form class="dialog" (submit)="$event.preventDefault(); next()">
       <h2 id="enchant-title">Enchant with {{ data.gemName }} (soul {{ data.soul }})</h2>
@@ -130,7 +111,8 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
               <option value="">Pick a spell you know</option>
               @for (s of spellOptions(); track s.spell.id) {
                 <option [value]="s.spell.id" [disabled]="!!s.problem">
-                  {{ s.spell.name }} ({{ s.spell.level }}){{ s.fromScroll ? ', from your scroll' : ''
+                  {{ s.spell.name }} ({{ s.spell.level }}){{
+                    s.fromScroll ? ', from your scroll' : ''
                   }}{{ s.problem ? ': ' + s.problem : '' }}
                 </option>
               }
@@ -159,97 +141,12 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
           @for (b of bound(); track b.spell.id; let i = $index) {
             <fieldset>
               <legend>{{ b.spell.name }}</legend>
-              @let bounds = boundsOf(b.spell);
-              @if (bounds.magnitude?.kind === 'dice') {
-                @let m = diceField(b.choice.magnitude, bounds.magnitude!.full);
-                <div class="row">
-                  <label class="field"
-                    >Dice
-                    <select
-                      [value]="m.chosen.count"
-                      (change)="
-                        setDice(i, 'magnitude', m, +$any($event.target).value, m.chosen.sides)
-                      "
-                    >
-                      @for (n of countsUpTo(m.full.count); track n) {
-                        <option [value]="n">{{ n }}</option>
-                      }
-                    </select>
-                  </label>
-                  <label class="field"
-                    >Die
-                    <select
-                      [value]="m.chosen.sides"
-                      (change)="
-                        setDice(i, 'magnitude', m, m.chosen.count, +$any($event.target).value)
-                      "
-                    >
-                      @for (d of sizesUpTo(m.full.sides); track d) {
-                        <option [value]="d">d{{ d }}</option>
-                      }
-                    </select>
-                  </label>
-                  <span class="muted">up to {{ dice(m.full) }}</span>
-                </div>
-              } @else if (bounds.magnitude?.kind === 'amount') {
-                <label class="field"
-                  >Strength (1 to {{ $any(bounds.magnitude).full }})
-                  <input
-                    type="number"
-                    min="1"
-                    [max]="$any(bounds.magnitude).full"
-                    [value]="b.choice.magnitude"
-                    (input)="setNumber(i, 'magnitude', $any($event.target).value)"
-                  />
-                </label>
-              } @else {
-                <p class="muted">Nothing to scale: the spell works as written.</p>
-              }
-              @if (kind() === 'constant') {
-                <p class="muted">Constant: always on while worn.</p>
-              } @else if (bounds.duration?.kind === 'dice') {
-                @let d = diceField(b.choice.duration, bounds.duration!.full);
-                <div class="row">
-                  <label class="field"
-                    >Duration dice
-                    <select
-                      [value]="d.chosen.count"
-                      (change)="
-                        setDice(i, 'duration', d, +$any($event.target).value, d.chosen.sides)
-                      "
-                    >
-                      @for (n of countsUpTo(d.full.count); track n) {
-                        <option [value]="n">{{ n }}</option>
-                      }
-                    </select>
-                  </label>
-                  <label class="field"
-                    >Die
-                    <select
-                      [value]="d.chosen.sides"
-                      (change)="
-                        setDice(i, 'duration', d, d.chosen.count, +$any($event.target).value)
-                      "
-                    >
-                      @for (s of sizesUpTo(d.full.sides); track s) {
-                        <option [value]="s">d{{ s }}</option>
-                      }
-                    </select>
-                  </label>
-                  <span class="muted">rounds, up to {{ dice(d.full) }}</span>
-                </div>
-              } @else if (bounds.duration?.kind === 'rounds') {
-                <label class="field"
-                  >Rounds (1 to {{ $any(bounds.duration).full }})
-                  <input
-                    type="number"
-                    min="1"
-                    [max]="$any(bounds.duration).full"
-                    [value]="b.choice.duration"
-                    (input)="setNumber(i, 'duration', $any($event.target).value)"
-                  />
-                </label>
-              }
+              <app-spell-scale
+                [spell]="b.spell"
+                [choice]="b.choice"
+                [kind]="kind()!"
+                (choiceChange)="setChoice(i, $event)"
+              />
             </fieldset>
           }
           <p class="muted">
@@ -369,12 +266,6 @@ const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
       gap: 0.125rem;
       margin-bottom: $space-2;
     }
-    .row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: $space-2;
-      align-items: flex-end;
-    }
     .preview {
       display: grid;
       grid-template-columns: auto 1fr;
@@ -404,10 +295,6 @@ export class EnchantDialog {
   protected readonly kindLabel = KIND_LABEL;
   protected readonly maxName = MAX_NAME_LENGTH;
   protected readonly bonus = formatBonus;
-  protected readonly dice = diceText;
-  protected readonly boundsOf = scaleBounds;
-  protected readonly sizesUpTo = dieSizesUpTo;
-  protected readonly countsUpTo = range;
 
   protected readonly step = signal(0);
   protected readonly rowKey = signal(this.data.rows[0]?.key ?? '');
@@ -527,26 +414,8 @@ export class EnchantDialog {
     this.suggestName();
   }
 
-  protected diceField(value: string | number | null, full: DiceExpression): DiceField {
-    return { full, chosen: asDice(value) ?? full };
-  }
-
-  protected setDice(
-    index: number,
-    part: 'magnitude' | 'duration',
-    field: DiceField,
-    count: number,
-    sides: number,
-  ): void {
-    const text = diceText({ count, sides, modifier: field.full.modifier });
-    this.choices.update((list) => list.map((c, i) => (i === index ? { ...c, [part]: text } : c)));
-  }
-
-  protected setNumber(index: number, part: 'magnitude' | 'duration', text: string): void {
-    const value = Number(text);
-    this.choices.update((list) =>
-      list.map((c, i) => (i === index ? { ...c, [part]: Number.isFinite(value) ? value : 0 } : c)),
-    );
+  protected setChoice(index: number, choice: EnchantedSpell): void {
+    this.choices.update((list) => list.map((c, i) => (i === index ? choice : c)));
   }
 
   protected setName(text: string): void {

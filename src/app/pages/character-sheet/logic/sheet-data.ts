@@ -1,9 +1,10 @@
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { Character, InventoryItem, Spell, WithId } from '../../../models';
 import { CatalogEntry, CatalogIndex, indexCatalog } from '../../../rules/catalog';
-import { withCustomEntries } from '../../../rules/enchanting';
+import { withCustomEntries } from '../../../rules/custom-items';
 import { RulesDataService } from '../../../services/rules-data.service';
 import { SheetData, SheetState } from './derive';
+import { PARCHMENT_ID } from './enchanting';
 
 /**
  * What the character sheet and the DM's party cards both need to run deriveSheet: the rules
@@ -84,5 +85,13 @@ export function needsFullCatalog(
   items: readonly WithId<InventoryItem>[],
   catalog: CatalogIndex,
 ): boolean {
-  return items.some((i) => !catalog.has(i.catalogId));
+  return items.some((i) =>
+    // A custom item carries its own stats; only a copied Armory enchantment is looked up.
+    // Eating and brewing need the potion tables, which come with it too.
+    i.custom
+      ? (i.custom.enchantment?.from === 'armory' && !catalog.has(i.custom.enchantment.itemId)) ||
+        ((i.custom.category === 'ingredient' || i.custom.category === 'tool') &&
+          !catalog.has(PARCHMENT_ID))
+      : !catalog.has(i.catalogId),
+  );
 }

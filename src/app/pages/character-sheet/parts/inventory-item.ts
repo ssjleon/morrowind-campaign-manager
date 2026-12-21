@@ -1,5 +1,7 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
+import { ItemDetails } from '../../../items/item-details';
+import { isQuestItem } from '../../../rules/custom-items';
 import { ItemUses } from '../../../rules/enchantment';
 import { InventoryActions } from '../inventory-actions';
 import { magickaToFill } from '../logic/armory-actions';
@@ -30,7 +32,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-inventory-item',
-  imports: [DurabilityBar, RollButton, IngredientEffects, ScrollDetails],
+  imports: [DurabilityBar, ItemDetails, RollButton, IngredientEffects, ScrollDetails],
   template: `
     <div class="main">
       <span class="name">
@@ -40,6 +42,9 @@ let nextId = 0;
         }
         @if (row().equipped) {
           <span class="tag">Equipped</span>
+        }
+        @if (row().custom) {
+          <span class="tag">Custom</span>
         }
         @if (row().durability?.broken) {
           <span class="tag broken">Broken</span>
@@ -55,7 +60,7 @@ let nextId = 0;
         >{{ row().detail }}{{ row().detail ? ' · ' : '' }}{{ row().weight }} lb</span
       >
       @if (row().entry?.ingredientEffects) {
-        <app-ingredient-effects [entry]="row().entry!" />
+        <app-ingredient-effects [known]="store.knownEffectsOf(row().entry!)" />
       }
       @if (row().entry?.potion?.effects?.length && row().docs[0].brew) {
         <p class="enchant">{{ row().entry?.description }}</p>
@@ -83,6 +88,20 @@ let nextId = 0;
             <span class="uses">{{ usesText(u) }}</span>
           }
         </p>
+      }
+      @if (custom(); as c) {
+        <details class="enchant">
+          <summary>{{ readable() ? 'Read' : 'Details' }}</summary>
+          @if (row().entry; as e) {
+            <app-item-details
+              [entry]="e"
+              [custom]="c"
+              [known]="e.ingredientEffects ? store.knownEffectsOf(e) : null"
+              [spells]="store.data()?.spells?.spells ?? []"
+              [showPrice]="true"
+            />
+          }
+        </details>
       }
     </div>
     @if (store.readOnly()) {
@@ -409,6 +428,13 @@ export class InventoryItemRow {
   protected readonly renaming = signal(false);
   protected readonly nameText = signal('');
 
+  /** The DM's custom item behind this row: its details, and a quest item's text to read. */
+  protected readonly custom = computed(() => this.row().docs[0].custom ?? null);
+  protected readonly readable = computed(() => {
+    const c = this.custom();
+    return c?.category === 'other' && !!c.stats.text;
+  });
+
   protected readonly enchantment = computed(() => this.row().entry?.enchantment ?? null);
   /** Potions are drunk (poisons go on a blade instead). */
   protected readonly canDrink = computed(() => this.row().entry?.category === 'potion');
@@ -602,14 +628,23 @@ export class InventoryItemRow {
 
   protected async drop(): Promise<void> {
     const row = this.row();
-    const message = 'Dropped items are gone from your inventory.';
+    const quest = isQuestItem(row.docs[0]);
+    const message = quest
+      ? 'This is a quest item. Dropped items are gone from your inventory.'
+      : 'Dropped items are gone from your inventory.';
     const count =
       row.quantity > 1
         ? await this.howMany({ title: `Drop ${row.name}`, confirmLabel: 'Drop', hint: message })
         : (await this.confirm.ask({ title: `Drop ${row.name}?`, message, confirmLabel: 'Drop' }))
           ? 1
           : null;
-    if (count !== null) await this.run(() => this.actions.drop(row, count));
+    if (count === null) return;
+    // A quest item in a stack asks as well, after how many.
+    if (quest && row.quantity > 1) {
+      const title = `Drop ${count}× ${row.name}?`;
+      if (!(await this.confirm.ask({ title, message, confirmLabel: 'Drop' }))) return;
+    }
+    await this.run(() => this.actions.drop(row, count));
   }
 
   protected readonly sellBlocked = computed(() => this.actions.sellBlocked(this.row()));

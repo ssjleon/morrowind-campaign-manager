@@ -2,7 +2,13 @@
  * Spec-only fakes for the character sheet: a Firestore stand-in for CharacterBackend,
  * in-memory log and initiative channels, and the rules data served without HTTP.
  */
-import { FakeCampaignBackend } from '../../campaigns/testing';
+import {
+  FakeCampaignBackend,
+  FakeCustomItemBackend,
+  FakeOfferBackend,
+} from '../../campaigns/testing';
+import { CustomItemBackend } from '../../services/custom-item-backend';
+import { OfferBackend } from '../../services/offer-backend';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { Provider, signal } from '@angular/core';
 import { of } from 'rxjs';
@@ -277,6 +283,8 @@ export function sheetProviders() {
   const confirm = { ask: vi.fn(async () => true) };
   const rollMode = new FakeRollMode();
   const campaigns = new FakeCampaignBackend();
+  const offers = new FakeOfferBackend();
+  const customItems = new FakeCustomItemBackend();
   const files: Record<string, unknown> = {
     ...sheetData,
     items: itemsJson,
@@ -305,6 +313,19 @@ export function sheetProviders() {
     { provide: ConfirmService, useValue: confirm },
     { provide: RollModeDialogService, useValue: rollMode },
     { provide: CampaignBackend, useValue: campaigns.asBackend() },
+    { provide: OfferBackend, useValue: offers.asBackend() },
+    { provide: CustomItemBackend, useValue: customItems.asBackend() },
   ];
-  return { backend, log, initiative, confirm, rollMode, campaigns, files, providers };
+  return {
+    backend,
+    log,
+    initiative,
+    confirm,
+    rollMode,
+    campaigns,
+    offers,
+    customItems,
+    files,
+    providers,
+  };
 }

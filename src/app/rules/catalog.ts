@@ -43,14 +43,15 @@ import {
   capacityFromRating,
   PARCHMENT_CAPACITY,
 } from './enchant-capacity';
-import { isHarmful, isInstant } from './alchemy';
+import { Apparatus, apparatusOf, isHarmful, isInstant } from './alchemy';
 import { fold } from './fold';
 
-export type CatalogCategory = ItemCategory;
+/** 'other': "Quest & other items", which only exist as custom items (the Armory has none). */
+export type CatalogCategory = ItemCategory | 'other';
 export type CatalogRarity = ItemRarity;
 
 /** Display order of the categories (the Armory's category filter). */
-export const CATALOG_CATEGORIES: readonly CatalogCategory[] = [
+export const CATALOG_CATEGORIES: readonly ItemCategory[] = [
   'weapon',
   'ammunition',
   'armor',
@@ -74,6 +75,7 @@ export const CATEGORY_LABEL: Record<CatalogCategory, string> = {
   ingredient: 'Ingredient',
   tool: 'Tool',
   scroll: 'Scroll',
+  other: 'Quest & other',
 };
 
 /** Items bought and carried as a stack with a quantity. */
@@ -84,6 +86,7 @@ const STACKABLE: ReadonlySet<CatalogCategory> = new Set([
   'ingredient',
   'tool',
   'scroll',
+  'other',
 ]);
 
 /** Azura's Star "works as a Grand soul gem" (Armory, Soul gems). */
@@ -95,6 +98,8 @@ export interface CatalogArmor {
   pieces: 1 | 2;
   type: ArmorType | null;
   armorPoints: number;
+  /** A single gauntlet made for the right hand (Wraithguard). */
+  rightOnly?: true;
 }
 
 export interface CatalogEnchantment {
@@ -155,6 +160,8 @@ export interface CatalogEntry {
   weapon: Weapon | null;
   armor: CatalogArmor | null;
   shield: { type: ArmorType; ac: number } | null;
+  /** Arrows and bolts: silver-grade (a held weapon has its own in `weapon`). */
+  silverGrade?: boolean;
   clothingSlot: ClothingSlot | null;
   enchantment: CatalogEnchantment | null;
   scroll: CatalogScroll | null;
@@ -167,6 +174,8 @@ export interface CatalogEntry {
   ingredientEffects: string[] | null;
   /** Soul gems: the largest soul it holds; null for anything else. */
   soulCapacity: number | null;
+  /** Azura's Star: no soul limit is written (it works as a Grand gem). */
+  noSoulLimit?: true;
   /** Azura's Star: emptied instead of used up. */
   reusableGem: boolean;
   /**
@@ -174,6 +183,10 @@ export interface CatalogEntry {
    * null for thrown weapons, ammunition, artifacts without a base item and everything else.
    */
   durability: number | null;
+  /** Alchemy apparatus: what it is and its grade. */
+  apparatus: Apparatus | null;
+  /** Lockpicks and probes: the bonus and the uses of a new one. */
+  pick: { bonus: number; uses: number } | null;
   /** Repair tools: what an Armorer check is multiplied by, and the uses of a new one. */
   repairTool: { multiplier: number; uses: number } | null;
   /** Armor and shields: the material rating R (an enchanted one: its base item's). */
@@ -198,7 +211,8 @@ export interface CatalogEntry {
 
 export type CatalogIndex = ReadonlyMap<string, CatalogEntry>;
 
-function blank(
+/** An entry with nothing set but its id, name and category. */
+export function blankEntry(
   id: string,
   name: string,
   category: CatalogCategory,
@@ -220,6 +234,8 @@ function blank(
     soulCapacity: null,
     reusableGem: false,
     durability: null,
+    apparatus: null,
+    pick: null,
     repairTool: null,
     armorRating: null,
     enchantCapacity: null,
@@ -292,13 +308,13 @@ function potionOf(item: PotionItem | PoisonItem): CatalogPotion {
 }
 
 /** Pairs and single right gauntlets of items.json, as worn armor. */
-function armorSlotOf(slot: ItemArmorSlot): { slot: ArmorSlot; pieces: 1 | 2 } {
+export function armorSlotOf(slot: ItemArmorSlot): { slot: ArmorSlot; pieces: 1 | 2 } {
   if (slot === 'gauntlets') return { slot: 'gauntlet', pieces: 2 };
   if (slot === 'gauntlet-right') return { slot: 'gauntlet', pieces: 1 };
   return { slot, pieces: 1 };
 }
 
-const SLOT_LABEL: Record<ArmorSlot, string> = {
+export const SLOT_LABEL: Record<ArmorSlot, string> = {
   cuirass: 'Cuirass',
   helm: 'Helm',
   pauldron: 'Pauldron',
@@ -311,7 +327,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
   const out: CatalogEntry[] = [];
   for (const w of weapons.weapons) {
     out.push({
-      ...blank(w.id, w.name, 'weapon'),
+      ...blankEntry(w.id, w.name, 'weapon'),
       stackable: w.properties.includes('Thrown'),
       price: w.price,
       weight: w.weight,
@@ -327,11 +343,12 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
   }
   for (const a of weapons.ammunition) {
     out.push({
-      ...blank(a.id, a.name, 'ammunition'),
+      ...blankEntry(a.id, a.name, 'ammunition'),
       price: a.price,
       weight: a.weight,
       rarity: 'common',
       keyStat: a.damageBonus,
+      silverGrade: a.silverGrade,
       skill: 'Marksman',
       slot: a.kind,
       material: a.name.replace(/ (Arrow|Bolt)$/, ''),
@@ -344,7 +361,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
   for (const set of armor.armorSets) {
     for (const piece of set.pieces) {
       out.push({
-        ...blank(`${set.id}:${piece.slot}`, piece.name, 'armor'),
+        ...blankEntry(`${set.id}:${piece.slot}`, piece.name, 'armor'),
         price: piece.price,
         weight: piece.weight,
         rarity: 'common',
@@ -361,7 +378,7 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
   }
   for (const s of armor.shields) {
     out.push({
-      ...blank(s.id, s.name, 'shield'),
+      ...blankEntry(s.id, s.name, 'shield'),
       price: s.price,
       weight: s.weight,
       rarity: 'common',
@@ -405,12 +422,14 @@ function artifactWeapon(item: Item & { category: 'weapon' }, weapons: WeaponsDat
   };
 }
 
+export const soulText = (capacity: number) => `holds up to ${capacity}`;
+
 function itemEntry(
   item: Item,
   plain: ReadonlyMap<string, CatalogEntry>,
   weapons: WeaponsData,
 ): CatalogEntry {
-  const base = blank(item.id, item.name, item.category);
+  const base = blankEntry(item.id, item.name, item.category);
   const common = {
     ...base,
     price: item.price,
@@ -449,6 +468,7 @@ function itemEntry(
         ...common,
         weight: item.weight ?? from?.weight ?? null,
         keyStat: weapon ? weaponDamageText(weapon) : (from?.keyStat ?? ''),
+        silverGrade: item.silverGrade,
         baseName: from?.name ?? null,
         weapon,
         skill: 'Marksman',
@@ -467,7 +487,13 @@ function itemEntry(
         weight: item.weight ?? (from?.weight != null ? from.weight * pieces : null),
         keyStat: `${points} armor points${each}`,
         baseName: from?.name ?? item.baseNote ?? null,
-        armor: { slot, pieces, type: item.armorType, armorPoints: points },
+        armor: {
+          slot,
+          pieces,
+          type: item.armorType,
+          armorPoints: points,
+          ...(item.slot === 'gauntlet-right' ? { rightOnly: true as const } : {}),
+        },
         durability: from?.durability ?? item.durability ?? null,
         armorType: item.armorType,
         slot: pieces === 2 ? 'Gauntlets (pair)' : SLOT_LABEL[slot],
@@ -531,12 +557,21 @@ function itemEntry(
             : ` ${item.bonus}`;
       return {
         ...common,
-        keyStat: gem ? `holds up to ${capacity}` : `${item.toolType}${bonus}`,
+        keyStat: gem ? soulText(capacity!) : `${item.toolType}${bonus}`,
         description: item.description,
         slot: item.toolType,
         quality: item.grade ?? null,
         soulCapacity: capacity,
+        ...(gem && item.holdsUpTo == null ? { noSoulLimit: true as const } : {}),
         reusableGem: gem && item.rarity === 'artifact',
+        apparatus:
+          item.toolType === 'alchemy apparatus'
+            ? apparatusOf(item.name, item.grade ?? null)
+            : null,
+        pick:
+          (item.toolType === 'lockpick' || item.toolType === 'probe') && item.uses
+            ? { bonus: Number(item.bonus ?? 0), uses: item.uses }
+            : null,
         repairTool:
           item.toolType === 'repair tool' && item.multiplier && item.uses
             ? { multiplier: item.multiplier, uses: item.uses }

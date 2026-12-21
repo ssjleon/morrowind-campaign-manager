@@ -1,0 +1,67 @@
+@use 'tokens' as *;
+@use 'sheet' as *;
+
+// The custom item form's fields: as many columns as fit, one on phones.
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(12rem, 100%), 1fr));
+  gap: $space-3;
+  align-items: start;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+label {
+  min-width: 0;
+  margin: 0;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: $space-2;
+  min-height: $touch-target;
+  margin-right: $space-4;
+  color: $color-text;
+}
+
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: $space-2 $space-3 $space-3;
+  border: 1px solid $color-brass-dark;
+
+  legend {
+    padding: 0 $space-1;
+    color: $color-heading;
+  }
+}
+
+.effect {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: $space-2;
+  align-items: end;
+  margin-bottom: $space-3;
+}
+
+.small {
+  @include small-button;
+  justify-self: start;
+}
+
+.hint,
+.fact {
+  @include muted-small;
+  margin: $space-2 0 0;
+}
+
+.fact strong {
+  color: $color-text;
+}

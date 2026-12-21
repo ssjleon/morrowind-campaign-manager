@@ -75,6 +75,11 @@
                 }
               }
               <div class="row-actions">
+                @if ($any(p.card).name) {
+                  <button type="button" class="button" (click)="give(p)">
+                    Give item<span class="visually-hidden"> to {{ nameOf(p) }}</span>
+                  </button>
+                }
                 <button
                   type="button"
                   class="button"
@@ -88,6 +93,10 @@
           }
         </ul>
       }
+    </app-panel>
+
+    <app-panel class="party-panel" heading="Offers">
+      <app-offers-panel [campaignId]="c.id" />
     </app-panel>
 
     <div class="columns">

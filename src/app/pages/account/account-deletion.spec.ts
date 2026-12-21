@@ -7,6 +7,7 @@ import { NoticeService } from '../../core/notice.service';
 import { AppUser } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { CustomItemBackend } from '../../services/custom-item-backend';
 import { PreparedBackend } from '../../services/prepared-backend';
 import {
   ACCOUNT_DELETED_NOTICE,
@@ -79,6 +80,10 @@ describe('AccountDeletion', () => {
           provide: PreparedBackend,
           useValue: { deleteAll: vi.fn(record('deleteLibrary')) },
         },
+        {
+          provide: CustomItemBackend,
+          useValue: { deleteAll: vi.fn(record('deleteCustomItems')) },
+        },
         { provide: Router, useValue: { navigateByUrl: navigate } },
         { provide: DELETION_NOW, useValue: () => NOW },
       ],
@@ -95,6 +100,7 @@ describe('AccountDeletion', () => {
       'listCampaigns(alice)',
       'deleteCampaign(camp-1)',
       'deleteLibrary(uid alice)',
+      'deleteCustomItems(alice)',
       'deleteProfile(alice)',
       'deleteUser',
     ]);
@@ -135,6 +141,7 @@ describe('AccountDeletion', () => {
     expect(calls).toEqual([
       'reauthPassword(s3cret)',
       'deleteLibrary(uid alice)',
+      'deleteCustomItems(alice)',
       'deleteProfile(alice)',
       'deleteUser',
     ]);

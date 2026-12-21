@@ -13,6 +13,7 @@ import {
 import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CampaignMembership } from './campaign-membership';
+import { CharacterOffers } from './character-offers';
 import { CanLeave } from '../../core/unsaved-changes.guard';
 import { POOLS } from '../../rules/resources';
 import { resourceIcon } from '../../shared/art/art';
@@ -104,6 +105,7 @@ const PHONE_TABS: TabDef[] = [
   providers: [
     SheetStore,
     CampaignMembership,
+    CharacterOffers,
     SheetRoller,
     SheetUi,
     InventoryActions,
@@ -118,7 +120,8 @@ const PHONE_TABS: TabDef[] = [
 export class CharacterSheetPage implements CanLeave {
   protected readonly store = inject(SheetStore);
   protected readonly membership = inject(CampaignMembership);
-  private readonly ui = inject(SheetUi);
+  protected readonly offers = inject(CharacterOffers);
+  protected readonly ui = inject(SheetUi);
   private readonly location = inject(Location);
   private readonly confirm = inject(ConfirmService);
   /** Loading counts as pending work, so whenStable() (tests) waits for it. */

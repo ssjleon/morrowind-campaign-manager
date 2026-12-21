@@ -1,3 +1,4 @@
+import type { CustomItem } from './custom-item.model';
 import { BrewedPotion } from './potion.model';
 
 /**
@@ -64,6 +65,17 @@ export interface InventoryItem {
    * full, so older items need nothing). 0 = broken: never equipped (rules/durability.ts).
    */
   durability?: number;
+  /**
+   * An item the DM made (catalogId CUSTOM_ITEM_ID): the full copy from the accepted offer,
+   * never changed. Absent on every other item. When the player enchants it, `customName` and
+   * `customEnchantment` come on top.
+   */
+  custom?: CustomItem;
+  /**
+   * Only on a custom item split off or enchanted from another document of the player's: that
+   * document's id. The rules check the item really came from there.
+   */
+  from?: string;
 }
 
 export type CustomEnchantmentKind = 'strikes' | 'used' | 'constant' | 'scroll';

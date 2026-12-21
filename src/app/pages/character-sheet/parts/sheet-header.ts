@@ -6,6 +6,7 @@ import { SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { CampaignMembership } from '../campaign-membership';
+import { CharacterOffers } from '../character-offers';
 import { DrawerId, DrawerState, drawerToggleId } from '../drawer-state';
 import { AcShield } from './ac-shield';
 import { DiceRoller } from './dice-roller-dialog';
@@ -144,6 +145,19 @@ import { RollButton } from './roll-button';
             {{ d.label }}<span class="visually-hidden">{{ d.hidden }}</span>
             @if (drawers.unread()[d.id]; as n) {
               <span class="badge">{{ n }}<span class="visually-hidden"> new</span></span>
+            }
+          </button>
+        }
+        @if (offers.campaignId()) {
+          <button
+            type="button"
+            class="small offers"
+            aria-haspopup="dialog"
+            (click)="ui.openOffers()"
+          >
+            Offers<span class="visually-hidden"> from the DM</span>
+            @if (offers.pending().length; as n) {
+              <span class="badge">{{ n }}<span class="visually-hidden"> waiting</span></span>
             }
           </button>
         }
@@ -330,6 +344,8 @@ export class SheetHeader {
   private readonly roller = inject(SheetRoller);
   protected readonly ui = inject(SheetUi);
   protected readonly membership = inject(CampaignMembership);
+  /** What the DM offers (nothing on the read-only sheet). */
+  protected readonly offers = inject(CharacterOffers);
   protected readonly drawers = inject(DrawerState);
   protected readonly dice = inject(DiceRoller);
   protected readonly toggleId = drawerToggleId;

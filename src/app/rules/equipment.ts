@@ -54,14 +54,14 @@ export const HANDS = 2;
 
 /**
  * The catalog entry an inventory item shows and works as. A player-made item (custom name
- * and enchantment) has its own entry (rules/enchanting.ts withCustomEntries), keyed by its
+ * and enchantment) has its own entry (rules/custom-items.ts withCustomEntries), keyed by its
  * document id; without one (spells not loaded yet) it falls back to the base item.
  */
 export function entryOf(
   item: InventoryItem & { id?: string },
   catalog: CatalogIndex,
 ): CatalogEntry | undefined {
-  if ((item.customEnchantment || item.brew) && item.id) {
+  if ((item.customEnchantment || item.brew || item.custom) && item.id) {
     const custom = catalog.get(customKey(item.id));
     if (custom) return custom;
   }

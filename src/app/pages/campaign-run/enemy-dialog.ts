@@ -1,12 +1,15 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, computed, inject, Injectable, Injector } from '@angular/core';
+import { Component, computed, forwardRef, inject, Injectable, Injector } from '@angular/core';
 import { StatRoll } from '../../campaigns/enemy-rolls';
 import { healthLine } from '../../campaigns/enemy-actions';
+import { lootText } from '../../campaigns/loot';
+import { LootDialogService } from '../../items/loot-dialog';
 import { StatBlockView } from '../../encounters/stat-block';
 import { sidePanelConfig } from '../../encounters/stat-block-dialog';
 import { healthBar } from '../../rules/enemy-health';
 import { EnemyBar } from '../../shared/enemy-bar';
-import { EncounterStore } from './encounter-store';
+import { giftParty, PartyWatch } from '../campaign/party-watch';
+import { EncounterStore, OrderRow } from './encounter-store';
 import { EnemyConditions } from './enemy-conditions';
 import { EnemyHealthForm } from './enemy-health-form';
 import { EnemyRoller } from './enemy-roller';
@@ -51,6 +54,7 @@ import { EnemyRoller } from './enemy-roller';
             </summary>
             <app-enemy-conditions [rowId]="row.id" />
           </details>
+          <button type="button" class="small" (click)="dialogs.loot(row)">Give loot…</button>
         </section>
         <app-stat-block
           [block]="b"
@@ -84,6 +88,7 @@ export class EnemyDialog {
   private readonly id = inject<string>(DIALOG_DATA);
   protected readonly store = inject(EncounterStore);
   protected readonly roller = inject(EnemyRoller);
+  protected readonly dialogs = inject(forwardRef(() => EnemyDialogService));
 
   protected readonly row = computed(() =>
     this.store.rows().find((r) => r.id === this.id && r.kind === 'enemy'),
@@ -116,6 +121,9 @@ export class EnemyDialog {
 export class EnemyDialogService {
   private readonly dialog = inject(Dialog);
   private readonly injector = inject(Injector);
+  private readonly store = inject(EncounterStore);
+  private readonly partyWatch = inject(PartyWatch);
+  private readonly lootDialog = inject(LootDialogService);
 
   /** Opens the live stat block of the order row `id` (the page's store and roller). */
   open(id: string): void {
@@ -124,6 +132,19 @@ export class EnemyDialogService {
       data: id,
       injector: this.injector,
       autoFocus: '#enemy-dialog-close',
+    });
+  }
+
+  /** "Give loot" of an enemy in the order, dead ones too: its Bestiary loot line. */
+  loot(row: OrderRow): void {
+    const block = this.store.blockOf(row);
+    const campaign = this.store.campaign();
+    if (!block || !campaign) return;
+    this.lootDialog.open({
+      campaignId: campaign.id,
+      party: giftParty(this.partyWatch.party()),
+      enemy: row.name,
+      loot: lootText(block),
     });
   }
 }

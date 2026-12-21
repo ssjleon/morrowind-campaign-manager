@@ -11,6 +11,7 @@ import {
   playStateOf,
   sheetCatalog,
 } from '../character-sheet/logic/sheet-data';
+import type { GiftPlayer } from '../../items/give-dialog';
 import { partyCard, PartyCardModel } from './party-card-model';
 
 /** A party member as the campaign page shows it. */
@@ -20,6 +21,13 @@ export interface PartyEntry {
   characterId: string;
   /** 'loading', 'error' (unreadable: e.g. just removed), 'inactive' (deleted or a draft), or the card. */
   card: PartyCardModel | 'loading' | 'error' | 'inactive';
+}
+
+/** The members something can be offered to: their character is loaded and active. */
+export function giftParty(party: readonly PartyEntry[]): GiftPlayer[] {
+  return party.flatMap(({ playerId, characterId, card }) =>
+    typeof card === 'object' ? [{ playerId, characterId, name: card.name }] : [],
+  );
 }
 
 type DocState = WithId<CharacterDoc> | null | 'loading' | 'error';

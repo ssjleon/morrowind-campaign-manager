@@ -9,6 +9,7 @@ import {
   testCampaign,
 } from '../../campaigns/testing';
 import { PickDialogService } from '../../encounters/pick-dialog';
+import { LootDialogService } from '../../items/loot-dialog';
 import { PreparedEncounter, PreparedEnemy } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { InitiativeBackend } from '../../services/initiative-backend';
@@ -632,6 +633,34 @@ describe('CampaignRunPage (the DM screen)', () => {
       expect(initiative.details.has('e1')).toBe(false);
       expect(initiative.entries.has('e1')).toBe(false);
       expect(el.querySelectorAll('app-order-panel li.row')).toHaveLength(0);
+    });
+
+    it("gives a dead enemy's loot: opens its Bestiary line for the party", async () => {
+      kagouti(0);
+      const open = vi.spyOn(TestBed.inject(LootDialogService), 'open').mockImplementation(() => {});
+      const { el, settle } = await render();
+      await settle();
+      const loot = creaturesJson.creatures.find((c) => c.id === 'kagouti')!.drops;
+      const expected = {
+        campaignId: 'camp-1',
+        enemy: 'Kagouti',
+        loot,
+        party: expect.arrayContaining([
+          expect.objectContaining({ playerId: 'bob', characterId: 'char-bob', name: 'Vivec' }),
+        ]),
+      };
+      button(el.querySelector('app-order-panel')!, 'Give loot').click();
+      await settle();
+      expect(open).toHaveBeenLastCalledWith(expected);
+      // The same from its stat block.
+      button(el.querySelector('app-order-panel')!, 'Kagouti').click();
+      await settle();
+      const panel = document.querySelector('app-enemy-dialog')!;
+      button(panel, 'Give loot').click();
+      await settle();
+      expect(open).toHaveBeenCalledTimes(2);
+      button(panel, 'Close').click();
+      await settle();
     });
 
     it('refuses a condition the enemy is immune to, with the reason', async () => {

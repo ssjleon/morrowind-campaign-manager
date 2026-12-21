@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
 import { FakeCampaignBackend, testCampaign, testRequest } from '../../campaigns/testing';
 import { NoticeService } from '../../core/notice.service';
+import { GiveDialogService } from '../../items/give-dialog';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { item, testCharacter } from '../character-sheet/logic/testing';
@@ -59,10 +60,9 @@ describe('CampaignPage', () => {
     expect(el.textContent).toContain('No requests waiting.');
     expect(el.textContent).toContain('No characters yet.');
     // What comes next is text, not buttons.
-    for (const name of ['Bestiary', 'Items', 'Journal']) {
-      expect(el.querySelector('.coming')?.textContent).toContain(name);
-      expect(button(el, name)).toBeUndefined();
-    }
+    expect(el.querySelector('.coming')?.textContent).toContain('Journal');
+    expect(button(el, 'Journal')).toBeUndefined();
+    expect(el.querySelector('.coming')?.textContent).not.toContain('Items');
     // Initiative is here now: the DM screen.
     expect(el.querySelector('.coming')?.textContent).not.toContain('Initiative');
     const run = el.querySelector<HTMLAnchorElement>('a.run');
@@ -251,6 +251,24 @@ describe('CampaignPage', () => {
       expect(el.querySelector('.party')!.textContent).toContain("Couldn't read Bob's character.");
       expect(button(el, 'Remove')).toBeDefined();
     });
+  });
+
+  it('Give item opens the dialog for that player and says what was offered', async () => {
+    campaigns.add(
+      testCampaign({ members: { bob: { characterId: 'char-bob', playerName: 'Bob' } } }),
+    );
+    const give = vi
+      .spyOn(TestBed.inject(GiveDialogService), 'give')
+      .mockResolvedValue('Offered Iron Dagger to Vivec.');
+    const { fixture, el } = await render();
+    button(el, 'Give item').click();
+    await fixture.whenStable();
+    expect(give).toHaveBeenCalledWith({
+      campaignId: 'camp-1',
+      party: [{ playerId: 'bob', characterId: 'char-bob', name: 'Vivec' }],
+      to: 'bob',
+    });
+    expect(el.textContent).toContain('Offered Iron Dagger to Vivec.');
   });
 
   it('makes a new code after asking', async () => {

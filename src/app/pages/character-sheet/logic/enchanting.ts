@@ -35,7 +35,7 @@ import {
   spellFitProblem,
   totalCost,
 } from '../../../rules/enchanting';
-import { gemSpent, InventoryResult, takeFrom } from './armory-actions';
+import { gemSpent, InventoryResult, splitOff, takeFrom } from './armory-actions';
 import { LogLine } from './actions';
 
 export interface EnchantInput {
@@ -76,6 +76,15 @@ function total(docs: readonly WithId<InventoryItem>[]): number {
 const topRank = (spells: readonly BoundSpell[]) =>
   Math.max(1, ...spells.map((s) => s.spell.levelRank));
 
+/**
+ * The documents the item is taken from: one only for a custom item, whose new document names
+ * the one it came from (firestore.rules).
+ */
+function sourceDocs(input: EnchantInput): WithId<InventoryItem>[] {
+  const docs = [...input.itemDocs].sort((a, b) => b.quantity - a.quantity);
+  return docs[0]?.custom ? docs.slice(0, 1) : docs;
+}
+
 export function enchantPreview(input: EnchantInput): EnchantPreview {
   const soul = input.gemDoc.soul ?? 0;
   const costResult = input.spells.length ? totalCost(input.spells, input.kind) : null;
@@ -88,7 +97,7 @@ export function enchantPreview(input: EnchantInput): EnchantPreview {
   );
   const uses = cost === null ? null : enchantUses(input.kind, charge, cost);
   const ammo = input.item.category === 'ammunition';
-  const pieces = ammo && uses !== null ? ammoPieces(uses, total(input.itemDocs)) : null;
+  const pieces = ammo && uses !== null ? ammoPieces(uses, total(sourceDocs(input))) : null;
   const preview: EnchantPreview = {
     charge,
     cost,
@@ -198,12 +207,14 @@ export function enchantResult(
     saveDC: preview.saveDC,
     spellAttack: preview.spellAttack,
   };
-  const taken = takeFrom(input.itemDocs, pieces);
-  const source = [...input.itemDocs].sort((a, b) => b.quantity - a.quantity)[0];
+  const docs = sourceDocs(input);
+  const taken = takeFrom(docs, pieces);
+  const source = docs[0];
   const share =
     source.pricePaid === null ? null : Math.round((source.pricePaid / source.quantity) * pieces);
   const made: NewInventoryItem = {
-    catalogId: input.item.id,
+    catalogId: source.catalogId,
+    ...splitOff(source),
     quantity: pieces,
     equipped: false,
     acquiredBy: source.acquiredBy,

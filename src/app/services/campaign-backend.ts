@@ -16,6 +16,7 @@ import {
   DocumentSnapshot,
   FieldPath,
   getDoc,
+  Firestore,
   getDocs,
   onSnapshot,
   query,
@@ -23,10 +24,12 @@ import {
   Timestamp,
   where,
   writeBatch,
+  WriteBatch,
 } from 'firebase/firestore';
 import { previewOf } from '../campaigns/join';
 import { firestore } from '../core/firebase';
 import { INITIATIVE, InitiativeBackend } from './initiative-backend';
+import { OfferBackend, OFFERS } from './offer-backend';
 import { PreparedBackend } from './prepared-backend';
 import {
   Campaign,
@@ -80,11 +83,34 @@ function withMembers(
   return { ...campaign, members };
 }
 
+/**
+ * A player leaves the campaign: their pending offers are cancelled in the same batch, before
+ * they stop being a member. Items they accepted stay theirs.
+ */
+async function cancelOffers(
+  db: Firestore,
+  batch: WriteBatch,
+  campaignId: string,
+  playerId: string,
+): Promise<void> {
+  const pending = await getDocs(
+    query(
+      collection(db, CAMPAIGNS, campaignId, OFFERS),
+      where('ownerId', '==', playerId),
+      where('status', '==', 'pending'),
+    ),
+  );
+  for (const d of pending.docs) {
+    batch.update(d.ref, { status: 'cancelled', updatedAt: serverTimestamp() });
+  }
+}
+
 @Injectable({ providedIn: 'root' })
 export class CampaignBackend {
   /** No dependencies: CharacterBackend creates a CampaignBackend with `new` too. */
   private readonly initiative = new InitiativeBackend();
   private readonly prepared = new PreparedBackend();
+  private readonly offers = new OfferBackend();
 
   /** A new, unused campaign id (no network). */
   async newId(): Promise<string> {
@@ -350,6 +376,7 @@ export class CampaignBackend {
         updatedAt: serverTimestamp(),
       });
     }
+    await cancelOffers(db, batch, campaign.id, playerId);
     // Their place in the initiative order goes too (a missing entry is fine for the DM).
     batch.delete(doc(db, CAMPAIGNS, campaign.id, INITIATIVE, member.characterId));
     if (campaign.status === 'active') {
@@ -400,6 +427,7 @@ export class CampaignBackend {
         const after = withMembers(campaign, (m) => delete m[character.ownerId]);
         batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaignId, after));
       }
+      await cancelOffers(db, batch, campaignId, character.ownerId);
       if (inOrder) batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id));
     }
     if (log) addLog(db, batch, log);
@@ -447,6 +475,8 @@ export class CampaignBackend {
     await this.initiative.deleteAll(campaignId);
     // The DM's prepared encounters for this campaign.
     await this.prepared.deleteAll({ campaignId });
+    // Items offered here; what was accepted stays in the characters' inventories.
+    await this.offers.deleteAll(campaignId);
     for (const playerId of Object.keys(campaign.members)) {
       await this.removeMember(campaign, playerId, 'closed');
       campaign = withMembers(campaign, (m) => delete m[playerId]);

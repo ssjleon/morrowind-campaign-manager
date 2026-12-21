@@ -1,0 +1,466 @@
+@let s = stats();
+<div class="grid">
+  @for (f of fields(); track f) {
+    @switch (f) {
+      @case ('questItem') {
+        <label class="check wide">
+          <input
+            type="checkbox"
+            id="custom-quest"
+            [checked]="s.questItem"
+            (change)="set({ questItem: $any($event.target).checked })"
+          />
+          Quest item: can't be sold or damaged, asks before dropping
+        </label>
+      }
+      @case ('text') {
+        <label class="wide">
+          Text to read (a letter, a book, an inscription; optional)
+          <textarea
+            rows="6"
+            maxlength="5000"
+            [value]="s.text"
+            (input)="set({ text: $any($event.target).value })"
+          ></textarea>
+        </label>
+      }
+      @case ('weaponType') {
+        <app-select-field
+          label="Weapon type (fills in the rest)"
+          none="Pick a type"
+          [value]="s.type"
+          [choices]="types()"
+          (valueChange)="setType($event)"
+        />
+      }
+      @case ('weaponSkill') {
+        <app-select-field
+          label="Skill"
+          [value]="s.skill"
+          [choices]="skills"
+          (valueChange)="set({ skill: $event })"
+        />
+      }
+      @case ('damageDie') {
+        <label>
+          Damage
+          <input
+            autocomplete="off"
+            placeholder="e.g. 1d8"
+            [value]="s.damageDie"
+            (input)="set({ damageDie: $any($event.target).value.trim() })"
+          />
+        </label>
+      }
+      @case ('versatileDie') {
+        <label>
+          Damage in two hands
+          <input
+            autocomplete="off"
+            placeholder="e.g. 1d10"
+            [value]="s.versatileDie ?? ''"
+            (input)="set({ versatileDie: $any($event.target).value.trim() || null })"
+          />
+        </label>
+      }
+      @case ('weaponMaterial') {
+        <app-select-field
+          label="Material"
+          none="None"
+          [value]="s.material"
+          [choices]="weaponMaterials()"
+          (valueChange)="setMaterial($event)"
+        />
+      }
+      @case ('materialBonus') {
+        <app-number-field
+          label="Damage bonus"
+          [min]="-20"
+          [max]="20"
+          [value]="s.materialBonus"
+          (valueChange)="set({ materialBonus: $event })"
+        />
+      }
+      @case ('hands') {
+        <app-select-field
+          label="Hands"
+          [value]="'' + s.hands"
+          [choices]="[
+            { value: '1', label: 'One-handed' },
+            { value: '2', label: 'Two-handed' },
+          ]"
+          (valueChange)="set({ hands: +$event })"
+        />
+      }
+      @case ('properties') {
+        <fieldset class="wide">
+          <legend>Properties</legend>
+          @for (p of properties; track p) {
+            <label class="check">
+              <input
+                type="checkbox"
+                [checked]="s.properties.includes(p)"
+                (change)="toggleProperty(p, $any($event.target).checked)"
+              />
+              {{ p }}
+            </label>
+          }
+        </fieldset>
+      }
+      @case ('range') {
+        <app-number-field
+          label="Normal range (ft)"
+          [min]="5"
+          [value]="s.range?.normal ?? null"
+          (valueChange)="setRange('normal', $event)"
+        />
+        <app-number-field
+          label="Long range (ft)"
+          [min]="5"
+          [value]="s.range?.long ?? null"
+          (valueChange)="setRange('long', $event)"
+        />
+      }
+      @case ('damageAttribute') {
+        <app-select-field
+          label="Damage attribute"
+          none="The skill's usual one"
+          [value]="s.damageAttribute"
+          [choices]="attributes"
+          (valueChange)="set({ damageAttribute: $event || null })"
+        />
+      }
+      @case ('silverGrade') {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="s.silverGrade"
+            (change)="set({ silverGrade: $any($event.target).checked })"
+          />
+          Silver-grade (not a normal weapon)
+        </label>
+      }
+      @case ('ammoKind') {
+        <app-select-field
+          label="Kind"
+          [value]="s.kind"
+          [choices]="['Arrow', 'Bolt']"
+          (valueChange)="set({ kind: $event })"
+        />
+      }
+      @case ('damageBonus') {
+        <label>
+          Damage bonus
+          <input
+            autocomplete="off"
+            maxlength="40"
+            placeholder="e.g. +1"
+            [value]="s.damageBonus"
+            (input)="set({ damageBonus: $any($event.target).value })"
+          />
+        </label>
+      }
+      @case ('armorSlot') {
+        <app-select-field
+          label="Slot"
+          [value]="s.slot"
+          [choices]="armorSlots"
+          (valueChange)="set({ slot: $event })"
+        />
+      }
+      @case ('armorType') {
+        <app-select-field
+          label="Armor type"
+          [none]="item().category === 'armor' ? 'None (not armor)' : ''"
+          [value]="s.type"
+          [choices]="['Light', 'Medium', 'Heavy']"
+          (valueChange)="set({ type: $event || null })"
+        />
+      }
+      @case ('armorPoints') {
+        <app-number-field
+          [label]="s.slot === 'gauntlets' ? 'Armor points (each)' : 'Armor points'"
+          [min]="0"
+          [value]="s.armorPoints"
+          (valueChange)="set({ armorPoints: $event })"
+        />
+      }
+      @case ('shieldAc') {
+        <app-number-field
+          label="AC bonus"
+          [min]="0"
+          [max]="20"
+          [value]="s.ac"
+          (valueChange)="set({ ac: $event })"
+        />
+      }
+      @case ('tower') {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="s.tower"
+            (change)="set({ tower: $any($event.target).checked })"
+          />
+          Tower shield
+        </label>
+      }
+      @case ('material') {
+        <app-select-field
+          label="Material"
+          none="None"
+          [value]="s.material"
+          [choices]="armorMaterials()"
+          (valueChange)="set({ material: $event || null })"
+        />
+      }
+      @case ('rating') {
+        <app-number-field
+          label="Material rating"
+          hint="1 to 8: which spells it can hold"
+          [optional]="true"
+          [min]="1"
+          [max]="8"
+          [value]="s.rating"
+          (valueChange)="set({ rating: $event })"
+        />
+      }
+      @case ('durability') {
+        <app-number-field
+          label="Durability"
+          hint="None: it can't be damaged"
+          [optional]="true"
+          [min]="1"
+          [value]="s.durability"
+          (valueChange)="set({ durability: $event })"
+        />
+      }
+      @case ('clothingSlot') {
+        <app-select-field
+          label="Slot"
+          [value]="s.slot"
+          [choices]="clothingSlots"
+          (valueChange)="set({ slot: $event })"
+        />
+      }
+      @case ('clothingQuality') {
+        <app-select-field
+          label="Quality"
+          none="None"
+          [value]="s.quality"
+          [choices]="['Common', 'Expensive', 'Extravagant', 'Exquisite']"
+          (valueChange)="set({ quality: $event || null })"
+        />
+      }
+      @case ('potionQuality') {
+        <app-select-field
+          label="Quality"
+          [none]="item().category === 'poison' ? 'Pick a quality' : 'None'"
+          [value]="s.quality"
+          [choices]="qualities"
+          (valueChange)="setQuality($event)"
+        />
+      }
+      @case ('poisonDC') {
+        <p class="fact">
+          Save DC <strong>{{ dc() ?? '—' }}</strong> (Endurance; it follows the quality)
+        </p>
+      }
+      @case ('potionEffects') {
+        <fieldset class="wide">
+          <legend>Effects</legend>
+          @for (e of s.effects; track $index; let i = $index) {
+            <div class="effect" role="group" [attr.aria-label]="'Effect ' + (i + 1)">
+              <app-select-field
+                label="Effect"
+                none="Pick an effect"
+                [value]="e.effect"
+                [choices]="effects()"
+                (valueChange)="pickEffect(i, $event)"
+              />
+              <label>
+                Strength
+                <input
+                  autocomplete="off"
+                  maxlength="40"
+                  placeholder="none"
+                  [value]="e.strength ?? ''"
+                  (input)="editEffect(i, { strength: $any($event.target).value.trim() || null })"
+                />
+              </label>
+              <app-number-field
+                label="Rounds (none: at once)"
+                [optional]="true"
+                [min]="1"
+                [value]="e.durationRounds"
+                (valueChange)="editEffect(i, { durationRounds: $event })"
+              />
+              <button type="button" class="small" (click)="removeAt(i)">
+                Remove<span class="visually-hidden"> effect {{ i + 1 }}</span>
+              </button>
+            </div>
+          }
+          @if (s.effects.length < 8) {
+            <button type="button" class="small" (click)="addEffect()">Add an effect</button>
+          }
+          <p class="hint">
+            Strength and rounds are the book's for the quality; you can change them. Anything the
+            list doesn't have goes in the description.
+          </p>
+        </fieldset>
+      }
+      @case ('ingredientEffects') {
+        <fieldset class="wide">
+          <legend>Effects, in order (players see the ones they know)</legend>
+          @for (e of s.effects; track $index; let i = $index) {
+            <div class="effect">
+              <app-select-field
+                [label]="'Effect ' + (i + 1)"
+                none="Pick an effect"
+                [value]="e"
+                [choices]="data().ingredientEffects"
+                (valueChange)="setIngredient(i, $event)"
+              />
+              @if (s.effects.length > 1) {
+                <button type="button" class="small" (click)="removeAt(i)">
+                  Remove<span class="visually-hidden"> effect {{ i + 1 }}</span>
+                </button>
+              }
+            </div>
+          }
+          @if (s.effects.length < 4) {
+            <button type="button" class="small" (click)="set({ effects: s.effects.concat('') })">
+              Add an effect
+            </button>
+          }
+        </fieldset>
+      }
+      @case ('where') {
+        <label class="wide">
+          Where it's found (optional)
+          <input
+            autocomplete="off"
+            maxlength="200"
+            [value]="s.where ?? ''"
+            (input)="set({ where: $any($event.target).value || null })"
+          />
+        </label>
+      }
+      @case ('spell') {
+        <app-select-field
+          class="wide"
+          label="Spell"
+          none="Pick a spell"
+          [value]="s.spellId"
+          [choices]="spells()"
+          (valueChange)="setSpell($event)"
+        />
+        @if (scrollSpell(); as spell) {
+          <div class="wide">
+            <app-spell-scale
+              [spell]="spell"
+              kind="scroll"
+              [choice]="s"
+              (choiceChange)="setScale($event)"
+            />
+            <p class="hint">Reading it: Enchant check against DC {{ readDC(spell.levelRank) }}.</p>
+          </div>
+        }
+      }
+      @case ('saveDC') {
+        <app-number-field
+          label="Save DC"
+          [min]="1"
+          [max]="40"
+          [value]="s.saveDC"
+          (valueChange)="set({ saveDC: $event })"
+        />
+      }
+      @case ('spellAttack') {
+        <app-number-field
+          label="Spell attack bonus"
+          [min]="-10"
+          [max]="40"
+          [value]="s.spellAttack"
+          (valueChange)="set({ spellAttack: $event })"
+        />
+      }
+      @case ('tool') {
+        <app-select-field
+          label="Kind of tool"
+          [value]="s.tool"
+          [choices]="tools"
+          (valueChange)="setTool($event)"
+        />
+      }
+      @case ('apparatus') {
+        <app-select-field
+          label="Apparatus"
+          [value]="s.apparatus"
+          [choices]="apparatus"
+          (valueChange)="set({ apparatus: $event })"
+        />
+        <app-select-field
+          label="Grade (gives its bonus)"
+          [value]="s.grade"
+          [choices]="grades"
+          (valueChange)="set({ grade: $event })"
+        />
+      }
+      @case ('bonus') {
+        <app-number-field
+          label="Bonus"
+          [min]="-20"
+          [max]="20"
+          [value]="s.bonus"
+          (valueChange)="set({ bonus: $event })"
+        />
+      }
+      @case ('multiplier') {
+        <app-number-field
+          label="Multiplies the Armorer check by"
+          [min]="1"
+          [max]="100"
+          [value]="s.multiplier"
+          (valueChange)="set({ multiplier: $event })"
+        />
+      }
+      @case ('uses') {
+        <app-number-field
+          label="Uses"
+          [min]="1"
+          [value]="s.uses"
+          (valueChange)="set({ uses: $event })"
+        />
+      }
+      @case ('soulLimit') {
+        <app-number-field
+          label="Holds a soul up to"
+          hint="None: any soul, up to a Grand one"
+          [optional]="true"
+          [min]="1"
+          [max]="1000"
+          [value]="s.holdsUpTo"
+          (valueChange)="set({ holdsUpTo: $event })"
+        />
+      }
+      @case ('reusable') {
+        <label class="check">
+          <input
+            type="checkbox"
+            [checked]="s.reusable"
+            (change)="set({ reusable: $any($event.target).checked })"
+          />
+          Reusable: emptied, not used up
+        </label>
+      }
+      @case ('enchantment') {
+        <app-custom-enchantment-fields
+          class="wide"
+          [item]="item()"
+          [data]="data()"
+          (enchantmentChange)="itemChange.emit($any({ ...item(), enchantment: $event }))"
+        />
+      }
+    }
+  }
+</div>

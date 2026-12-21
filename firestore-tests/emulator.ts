@@ -12,7 +12,8 @@ import { initializeTestEnvironment, RulesTestEnvironment } from '@firebase/rules
 import { deleteApp, FirebaseApp, initializeApp } from 'firebase/app';
 import { connectFirestoreEmulator, Firestore, getFirestore } from 'firebase/firestore';
 
-export const PROJECT_ID = 'demo-morrowind';
+/** One project per test worker: the emulator keeps their data and rules apart. */
+export const PROJECT_ID = `demo-morrowind-${process.env['VITEST_POOL_ID'] ?? '1'}`;
 
 function emulatorHost(): { host: string; port: number } {
   const value = process.env['FIRESTORE_EMULATOR_HOST'];

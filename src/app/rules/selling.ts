@@ -25,10 +25,12 @@ export const POTION_PRICES: Readonly<Record<PotionQuality, number>> = {
  */
 export function listPrice(
   entry: CatalogEntry,
-  item: Pick<InventoryItem, 'catalogId' | 'brew' | 'customEnchantment'>,
+  item: Pick<InventoryItem, 'catalogId' | 'brew' | 'customEnchantment' | 'custom'>,
   catalog: CatalogIndex,
 ): number | null {
   if (item.brew) return POTION_PRICES[item.brew.quality];
+  // The DM's own price, also after the player enchanted the item.
+  if (item.custom) return item.custom.price;
   if (item.customEnchantment) return catalog.get(item.catalogId)?.price ?? null;
   return entry.price;
 }

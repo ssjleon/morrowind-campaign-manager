@@ -16,6 +16,7 @@ import { LearnedEffects } from '../../../rules/alchemy';
 import { CatalogEntry } from '../../../rules/catalog';
 import { discountedPrice, PriceDiscount } from '../../../rules/features';
 import { sellTotal } from '../../../rules/selling';
+import { isQuestItem } from '../../../rules/custom-items';
 import { CHARGE_PER_MAGICKA } from '../../../rules/enchanting';
 import {
   chargeAfterLongRest,
@@ -112,6 +113,14 @@ function newItem(
   };
 }
 
+/**
+ * What a new document made from part of `doc` keeps of a custom item: the DM's copy, and where
+ * it came from (firestore.rules only accept a custom item from an offer or from such a split).
+ */
+export function splitOff(doc: WithId<InventoryItem>): Pick<NewInventoryItem, 'custom' | 'from'> {
+  return doc.custom ? { custom: doc.custom, from: doc.id } : {};
+}
+
 /** Price × quantity, less a discount (Trader's Eye -10%, rounded down). */
 export function buyTotal(
   entry: CatalogEntry,
@@ -203,6 +212,7 @@ export function sellProblem(
   docs: readonly WithId<InventoryItem>[],
   price: number | null,
 ): string | null {
+  if (docs.some(isQuestItem)) return `${entry.name} is a quest item: it can't be sold`;
   if (docs.some((d) => d.equipped)) return 'Unequip it first';
   if (!price) return `${entry.name} has no price`;
   return null;
@@ -456,7 +466,14 @@ export function fillGem(
   return {
     commit: {
       update: [{ id: doc.id, change: { quantity: doc.quantity - 1 } }],
-      create: [{ ...newItem(gem, 1, doc.acquiredBy, share), soul }],
+      create: [
+        {
+          ...newItem(gem, 1, doc.acquiredBy, share),
+          catalogId: doc.catalogId,
+          ...splitOff(doc),
+          soul,
+        },
+      ],
       log,
     },
   };

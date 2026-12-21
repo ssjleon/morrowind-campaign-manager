@@ -1,0 +1,105 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// The item dialogs (custom item form, Give, loot, offers): full screen on phones, a panel
+// from tablets up.
+.dialog {
+  @include bevel-border;
+  @include panel-surface;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  overflow-y: auto;
+  padding: $space-4;
+
+  @media (min-width: $breakpoint-tablet) {
+    width: min(46rem, calc(100vw - #{$space-8}));
+    height: auto;
+    max-height: calc(100dvh - #{$space-8});
+    padding: $space-6;
+  }
+}
+
+h2 {
+  margin: 0 0 $space-3;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: $space-4 0 $space-2;
+  font-size: $font-size-base;
+}
+
+form > label {
+  margin: $space-3 0;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(12rem, 100%), 1fr));
+  gap: $space-3;
+  align-items: start;
+}
+
+.copy {
+  margin-top: $space-3;
+
+  summary {
+    @include focus-ring;
+    line-height: $touch-target;
+    color: $color-heading;
+    cursor: pointer;
+  }
+}
+
+.hint {
+  @include muted-small;
+  margin: $space-1 0;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.message {
+  margin: $space-2 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.items {
+  @include plain-list;
+
+  > li {
+    padding: $space-3 0;
+    border-top: 1px solid $color-brass-dark;
+  }
+}
+
+.small {
+  @include small-button;
+}
+
+.problems {
+  margin: $space-3 0 0;
+  color: $color-error-text;
+  font-size: $font-size-small;
+}
+
+.actions,
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
+  align-items: center;
+}
+
+.actions {
+  justify-content: flex-end;
+  margin-top: $space-4;
+}

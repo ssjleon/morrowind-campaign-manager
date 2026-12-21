@@ -79,6 +79,9 @@
                 }
                 @default {
                   <app-party-card [card]="p.card" [campaignId]="c.id" />
+                  <button type="button" class="small give" (click)="give(p)">
+                    Give item<span class="visually-hidden"> to {{ p.card.name }}</span>
+                  </button>
                 }
               }
             </li>
@@ -140,6 +143,9 @@
       } @else {
         <p class="state" role="status">Loading the initiative order…</p>
       }
+      <app-panel heading="Offers">
+        <app-offers-panel [campaignId]="c.id" />
+      </app-panel>
     </div>
   </div>
 }

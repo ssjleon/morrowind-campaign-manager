@@ -15,10 +15,10 @@
  * - Enchant check DC by the (higher) spell level: 10/12/14/16/18, +4 Constant, +4 a second
  *   spell, -2 a scroll.
  */
-import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell, InventoryItem } from '../models';
+import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell } from '../models';
 import { BrewedPotion, Spell, SpellDamage, SpellLevel, StrikeDamage, UsedDice } from '../models';
 import { potionEffectsText } from './alchemy';
-import { CatalogEntry, CatalogIndex } from './catalog';
+import { blankEntry, CatalogEntry } from './catalog';
 import { SPELL_DEFENSES } from './defenses';
 import { DiceExpression, parseDice } from './dice-expression';
 
@@ -685,67 +685,17 @@ export function usedDiceOf(spells: readonly BoundSpell[]): UsedDice[] {
  * poison when every effect is harmful, under its custom name. It has no price.
  */
 export function brewedEntry(itemId: string, name: string, brew: BrewedPotion): CatalogEntry {
-  const text = potionEffectsText(brew.effects);
   return {
-    id: customKey(itemId),
-    name,
-    category: brew.poison ? 'poison' : 'potion',
+    ...blankEntry(customKey(itemId), name, brew.poison ? 'poison' : 'potion'),
     price: null,
     weight: null,
     rarity: 'common',
     stackable: false,
     keyStat: `${brew.quality} brew`,
     baseName: `Brewed ${brew.poison ? 'poison' : 'potion'} (${brew.quality})`,
-    weapon: null,
-    armor: null,
-    shield: null,
-    clothingSlot: null,
-    enchantment: null,
-    scroll: null,
     potion: { quality: brew.quality, poison: brew.poison, effects: brew.effects },
-    ingredientEffects: null,
-    soulCapacity: null,
-    reusableGem: false,
-    durability: null,
-    repairTool: null,
-    armorRating: null,
-    enchantCapacity: null,
-    skill: null,
-    armorType: null,
     slot: 'Brewed',
-    material: null,
     quality: brew.quality,
-    school: null,
-    spellLevel: null,
-    description: text,
-    note: null,
-    where: null,
+    description: potionEffectsText(brew.effects),
   };
-}
-
-/**
- * The catalog with an entry for every player-made item in the inventory (key
- * customKey(id)); entryOf() picks it for those items.
- */
-export function withCustomEntries(
-  catalog: CatalogIndex,
-  items: readonly (InventoryItem & { id: string })[],
-  spellsById: ReadonlyMap<string, Spell>,
-): CatalogIndex {
-  const custom = items.filter((i) => (i.customEnchantment || i.brew) && i.customName);
-  if (!custom.length) return catalog;
-  const map = new Map(catalog);
-  for (const item of custom) {
-    if (item.brew) {
-      map.set(customKey(item.id), brewedEntry(item.id, item.customName!, item.brew));
-      continue;
-    }
-    const base = catalog.get(item.catalogId);
-    if (!base) continue;
-    map.set(
-      customKey(item.id),
-      customEntry(base, item.id, item.customName!, item.customEnchantment!, spellsById),
-    );
-  }
-  return map;
 }

@@ -23,3 +23,5 @@ export * from './log.model';
 export * from './initiative.model';
 export * from './campaign.model';
 export * from './prepared-encounter.model';
+export * from './custom-item.model';
+export * from './offer.model';

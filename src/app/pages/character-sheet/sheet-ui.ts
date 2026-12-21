@@ -3,9 +3,11 @@ import { FortifyTarget } from '../../models';
 import { addEffect, targetLabel } from './logic/actions';
 import { SheetView } from './logic/derive';
 import { CampaignMembership } from './campaign-membership';
+import { CharacterOffers } from './character-offers';
 import { CampaignDialogService } from './parts/campaign-dialog';
 import { FortifyDialogService } from './parts/fortify-dialog';
 import { LevelDialogService } from './parts/level-dialog';
+import { OffersDialogService } from './parts/offers-dialog';
 import { SheetStore } from './sheet-store';
 
 /** A new effect id, unique within the character. */
@@ -33,6 +35,18 @@ export class SheetUi {
   private readonly level = inject(LevelDialogService);
   private readonly membership = inject(CampaignMembership);
   private readonly campaignDialog = inject(CampaignDialogService);
+
+  private readonly offers = inject(CharacterOffers);
+  private readonly offersDialog = inject(OffersDialogService);
+
+  /** Opens what the DM offers, to accept or decline. */
+  openOffers(): void {
+    if (this.store.readOnly()) return;
+    this.offersDialog.open({
+      offers: this.offers,
+      known: (entry) => this.store.knownEffectsOf(entry),
+    });
+  }
 
   /** Opens the campaign dialog (join with a code, a pending request, or the campaign). */
   openCampaign(code?: string): void {

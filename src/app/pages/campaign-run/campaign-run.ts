@@ -1,10 +1,12 @@
 import { Component, computed, effect, inject, input, OnInit, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PreparedList } from '../../encounters/prepared-list';
+import { GiveDialogService } from '../../items/give-dialog';
+import { OffersPanel } from '../../items/offers-panel';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
 import { PartyCard } from '../campaign/party-card';
-import { PartyWatch } from '../campaign/party-watch';
+import { giftParty, PartyEntry, PartyWatch } from '../campaign/party-watch';
 import { AddEnemies } from './add-enemies';
 import { EncounterStore } from './encounter-store';
 import { EnemyDialogService } from './enemy-dialog';
@@ -27,6 +29,7 @@ import { RecentRolls } from './recent-rolls';
   imports: [
     AddEnemies,
     NotRolledPanel,
+    OffersPanel,
     OrderPanel,
     Panel,
     PartyCard,
@@ -45,6 +48,7 @@ export class CampaignRunPage implements OnInit {
   protected readonly store = inject(EncounterStore);
   private readonly partyWatch = inject(PartyWatch);
   private readonly confirm = inject(ConfirmService);
+  private readonly giveDialog = inject(GiveDialogService);
   private readonly prepared = inject(PreparedList);
 
   /** The prepared encounters loaded into the running one, with their live notes. */
@@ -69,6 +73,16 @@ export class CampaignRunPage implements OnInit {
   ngOnInit(): void {
     this.store.open(this.id());
     this.prepared.open({ campaignId: this.id() });
+  }
+
+  /** Offers an item to the character; the player accepts or declines it on their sheet. */
+  protected async give(row: PartyEntry): Promise<void> {
+    const done = await this.giveDialog.give({
+      campaignId: this.id(),
+      party: giftParty(this.party()),
+      to: row.playerId,
+    });
+    if (done) this.store.status.set(done);
   }
 
   protected async end(): Promise<void> {

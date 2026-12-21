@@ -88,6 +88,14 @@ h1 {
   overflow-wrap: anywhere;
 }
 
+.small {
+  @include small-button;
+}
+
+.give {
+  margin-top: $space-1;
+}
+
 // Phones: the order first, the party at the end.
 .layout {
   display: grid;

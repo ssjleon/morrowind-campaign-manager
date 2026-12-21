@@ -31,6 +31,7 @@ import {
   Character,
   BrewedPotion,
   CustomEnchantment,
+  CustomItem,
   CharacterDoc,
   DraftToSave,
   InventoryItem,
@@ -127,6 +128,12 @@ function toBrew(value: unknown): BrewedPotion | null {
   };
 }
 
+/** A stored custom item: enough to show it (the rules and the form checked the rest). */
+export function isCustomItem(value: unknown): value is CustomItem {
+  const v = value as Partial<CustomItem> | null | undefined;
+  return !!v && typeof v === 'object' && typeof v.name === 'string' && !!v.category && !!v.stats;
+}
+
 /**
  * An inventory document as the app uses it, or null for a document it can't read (e.g.
  * one written before items pointed at the catalog). Missing counters default to 0 / null.
@@ -149,6 +156,9 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     addedAt: added instanceof Timestamp ? added.toDate() : null,
     ...(data['fades'] === true ? { fades: true as const } : {}),
     ...(typeof data['durability'] === 'number' ? { durability: data['durability'] } : {}),
+    // Checked by the DM's form and never changed since, so it is taken as it is.
+    ...(isCustomItem(data['custom']) ? { custom: data['custom'] } : {}),
+    ...(typeof data['from'] === 'string' ? { from: data['from'] } : {}),
   };
 }
 

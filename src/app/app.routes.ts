@@ -97,6 +97,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/encounter-library/encounter-library').then((m) => m.EncounterLibraryPage),
   },
+  // The DM's custom items, usable in every campaign they run.
+  {
+    path: 'items',
+    title: `My items · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    data: background,
+    loadComponent: () => import('./pages/item-library/item-library').then((m) => m.ItemLibraryPage),
+  },
   {
     path: 'campaigns/:id',
     title: `Campaign · ${APP_NAME}`,

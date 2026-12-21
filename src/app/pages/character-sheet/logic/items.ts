@@ -8,13 +8,15 @@ import { Proficiencies } from '../../../rules/proficiencies';
 
 /** One line of the inventory: a single document, or a stack of identical ones. */
 export interface InventoryRow {
-  /** The document id, or "group:<catalogId>" for a stack of several documents. */
+  /** The document id, or "group:..." for a stack of several documents. */
   key: string;
   entry: CatalogEntry | undefined;
   name: string;
   /** A player-made item: the base item it was made from ("Expensive Ring"); else null. */
   baseName: string | null;
   detail: string;
+  /** An item the DM made ("Custom"). */
+  custom: boolean;
   /** The documents in this row, largest quantity first (taken from in that order). */
   docs: WithId<InventoryItem>[];
   quantity: number;
@@ -49,6 +51,21 @@ function isPlain(item: InventoryItem): boolean {
     item.customEnchantment === null &&
     item.brew === null
   );
+}
+
+/** The same content written the same way (Firestore returns map keys in its own order). */
+function contentKey(value: unknown): string {
+  if (Array.isArray(value)) return `[${value.map(contentKey).join(',')}]`;
+  if (value && typeof value === 'object') {
+    const entries = Object.entries(value).sort(([a], [b]) => (a < b ? -1 : 1));
+    return `{${entries.map(([k, v]) => `${k}:${contentKey(v)}`).join(',')}}`;
+  }
+  return JSON.stringify(value) ?? '';
+}
+
+/** What a plain document stacks with: its Armory item, or an identical custom item. */
+function groupKey(item: InventoryItem): string {
+  return `group:${item.custom ? contentKey(item.custom) : item.catalogId}`;
 }
 
 /** The item's display name; a clear placeholder when the catalog doesn't have it (yet). */
@@ -88,7 +105,7 @@ export function inventoryRows(
 ): InventoryRow[] {
   const groups = new Map<string, WithId<InventoryItem>[]>();
   for (const item of items) {
-    const key = isPlain(item) ? `group:${item.catalogId}` : item.id;
+    const key = isPlain(item) ? groupKey(item) : item.id;
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return [...groups.entries()]
@@ -98,7 +115,12 @@ export function inventoryRows(
       const entry = entryOf(first, catalog);
       const quantity = sorted.reduce((sum, d) => sum + d.quantity, 0);
       return {
-        key: sorted.length === 1 ? first.id : key,
+        key:
+          sorted.length === 1
+            ? first.id
+            : first.custom
+              ? `group:${sorted.map((d) => d.id).sort()[0]}`
+              : key,
         entry,
         name: entryName(entry),
         baseName:
@@ -106,6 +128,7 @@ export function inventoryRows(
             ? entry.baseName
             : null,
         detail: entryDetail(entry),
+        custom: !!first.custom,
         docs: sorted,
         quantity,
         weight: round1((entry?.weight ?? 0) * quantity),

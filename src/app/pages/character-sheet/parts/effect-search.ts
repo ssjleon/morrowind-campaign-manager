@@ -25,7 +25,7 @@ import { Component, input, model } from '@angular/core';
         <option [value]="s"></option>
       }
     </datalist>
-    <small [id]="id() + '-note'" class="note">Only effects you know are searched</small>
+    <small [id]="id() + '-note'" class="note">{{ note() }}</small>
   `,
   styles: `
     @use 'tokens' as *;
@@ -44,4 +44,5 @@ export class EffectSearch {
   readonly id = input.required<string>();
   readonly value = model('');
   readonly suggestions = input<readonly string[]>([]);
+  readonly note = input('Only effects you know are searched');
 }

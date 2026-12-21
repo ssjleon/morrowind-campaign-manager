@@ -1,5 +1,5 @@
 import { Character, InventoryItem, WithId } from '../../../models';
-import { withCustomEntries } from '../../../rules/enchanting';
+import { withCustomEntries } from '../../../rules/custom-items';
 import { InventoryCommit, InventoryResult, longRestCharges } from './armory-actions';
 import { deriveSheet, RepairView, SheetState } from './derive';
 import { damageItem, paySmith, repairItem, smithPrice } from './durability-actions';

@@ -10,8 +10,9 @@ export default defineConfig({
     include: ['**/*.test.ts'],
     environment: 'node',
     globals: true,
-    // One emulator, one database: the files clear it between tests, so never in parallel.
-    fileParallelism: false,
+    // Each worker has its own project (emulator.ts), so files can run side by side; the files
+    // clear their project between tests.
+    maxWorkers: 5,
     testTimeout: 30_000,
     hookTimeout: 60_000,
   },

@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { NoticeService } from '../../core/notice.service';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { CustomItemBackend } from '../../services/custom-item-backend';
 import { PreparedBackend } from '../../services/prepared-backend';
 
 /**
@@ -37,8 +38,8 @@ export type DeletionState =
  *
  * 1. their characters, each with its inventory and log (each leaves its campaign first);
  * 2. the campaigns they run, each with its join code, its characters released (their players
- *    are told; nothing about those characters is deleted) and its prepared encounters;
- * 3. their encounter library, users/{uid}/encounters. Steps 1 to 3 only for verified emails:
+ *    are told; nothing about those characters is deleted), prepared encounters and offers;
+ * 3. their libraries: users/{uid}/encounters, then users/{uid}/customItems. Steps 1 to 3 only for verified emails:
  *    others can't have characters, campaigns or a library, and the rules would refuse them;
  * 4. their profile, users/{uid};
  * 5. the Firebase Auth user (which also signs them out).
@@ -58,6 +59,7 @@ export class AccountDeletion {
   private readonly characters = inject(CharacterBackend);
   private readonly campaigns = inject(CampaignBackend);
   private readonly prepared = inject(PreparedBackend);
+  private readonly customItems = inject(CustomItemBackend);
   private readonly notice = inject(NoticeService);
   private readonly router = inject(Router);
   private readonly now = inject(DELETION_NOW);
@@ -91,6 +93,8 @@ export class AccountDeletion {
         }
         this.state.set({ kind: 'working', step: 'Deleting your encounter library…' });
         await this.prepared.deleteAll({ uid: user.uid });
+        this.state.set({ kind: 'working', step: 'Deleting your custom items…' });
+        await this.customItems.deleteAll(user.uid);
       }
 
       this.state.set({ kind: 'working', step: 'Deleting your profile…' });

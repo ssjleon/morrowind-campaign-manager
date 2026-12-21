@@ -3,6 +3,7 @@
  * an action's InventoryResult (logic/armory-actions.ts, alchemy-actions.ts, enchanting.ts)
  * -> inventoryWrite -> CharacterBackend.commitInventory, one batch.
  */
+import { collection, getDocsFromServer } from 'firebase/firestore';
 import { Character, InventoryItem, WithId } from '../src/app/models';
 import { changeGold } from '../src/app/pages/character-sheet/logic/actions';
 import { InventoryResult } from '../src/app/pages/character-sheet/logic/armory-actions';
@@ -10,8 +11,9 @@ import { inventoryWrite } from '../src/app/pages/character-sheet/logic/inventory
 import { InventoryRow, inventoryRows } from '../src/app/pages/character-sheet/logic/items';
 import { fullCatalog, sheetData, stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { CatalogEntry, CatalogIndex } from '../src/app/rules/catalog';
-import { withCustomEntries } from '../src/app/rules/enchanting';
-import { CharacterBackend } from '../src/app/services/character-backend';
+import { withCustomEntries } from '../src/app/rules/custom-items';
+import { CharacterBackend, toInventoryItem } from '../src/app/services/character-backend';
+import { emulatorFirebase } from './emulator';
 import { readCharacter } from './fixtures';
 
 export const spellsById = new Map(sheetData.spells.spells.map((s) => [s.id, s]));
@@ -23,21 +25,19 @@ export function entry(id: string): CatalogEntry {
   return found;
 }
 
-/** The character's inventory documents, as the sheet's listener gets them. */
-export function inventoryOf(
-  backend: CharacterBackend,
+/**
+ * The character's inventory documents as the sheet reads them, from the server: a listener's
+ * first answer may be only what this client wrote itself, not what a transaction created.
+ */
+export async function inventoryOf(
+  _backend: CharacterBackend,
   characterId: string,
 ): Promise<WithId<InventoryItem>[]> {
-  return new Promise((resolve, reject) => {
-    let stop: (() => void) | null = null;
-    stop = backend.watchInventory(
-      characterId,
-      (items) => {
-        stop?.();
-        resolve(items);
-      },
-      reject,
-    );
+  const db = await emulatorFirebase.firestore();
+  const { docs } = await getDocsFromServer(collection(db, 'characters', characterId, 'inventory'));
+  return docs.flatMap((d) => {
+    const item = toInventoryItem(d.data({ serverTimestamps: 'estimate' }));
+    return item ? [{ ...item, id: d.id }] : [];
   });
 }
 

@@ -89,7 +89,12 @@ rules_version = '2';
 //     fades: true (optional: a Scroll Hoard scroll, added, with a 'scroll' enchantment;
 //     the app deletes it at the next long rest),
 //     durability: int 0-10000 (optional: a damaged weapon, armor piece or shield; missing =
-//     full, 0 = broken and then never equipped) }
+//     full, 0 = broken and then never equipped),
+//     custom: map (optional: the full copy of an item the DM made, catalogId 'custom-item';
+//     never changed), from: id (optional, only with custom: the item it was taken from) }
+//   A custom item is created only by accepting the DM's offer with the same id (same copy and
+//   quantity), or taken off one the character has (from), with an enchantment or a soul. Limit:
+//   one item split twice in the same batch isn't noticed (the app never does it).
 //   Older documents have no charge / customName / customEnchantment / brew (read as null).
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
@@ -98,7 +103,7 @@ rules_version = '2';
 //   enchantment or the brew; the name only of a brewed potion: Rename), and deletes
 //   them. Buying, enchanting, eating, brewing and coating a weapon are one batch each: the
 //   items, the play state on the character (gold, learned effects, weapon poisons) and the
-//   log entry. (The campaign DM will also add and remove items; TODO in CLAUDE.md.)
+//   log entry. The DM never writes here: they offer items (campaigns/{id}/offers).
 //
 // Subcollection: characters/{id}/log, the solo journal (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
@@ -182,6 +187,20 @@ rules_version = '2';
 //     which prepared encounters were loaded into the running one, and the DM's recent enemy
 //     rolls (both optional); DM only, written only while an encounter runs, deleted with the
 //     order (End, Start, deleting the campaign).
+//
+// Items from the DM (campaigns part 6; offer.model.ts, custom-item.model.ts):
+//   campaigns/{id}/offers/{offerId} { characterId, ownerId, characterName, item: { catalogId,
+//     name, custom: null or a full custom item }, quantity: int 1-999, message (<= 500),
+//     status: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'cancelled', noted: null or
+//     the last status the player's app wrote to their Journal, createdAt, updatedAt }
+//     The DM creates them (pending, to a member) while the campaign is active, withdraws
+//     pending ones, deletes answered ones (any while the campaign is 'deleting') and reads all.
+//     A player reads only their own (ownerId) while a member, and accepts (with
+//     characters/{characterId}/inventory/{offerId} created in the same write), declines, or
+//     sets noted. Leaving or being removed cancels pending ones in the same batch.
+//   users/{uid}/customItems/{id} { item: custom item, createdAt, updatedAt }: the DM's own
+//     library, the owner only (verified email). A custom item is { category, name (1-60),
+//     description (<= 2000), weight, price, enchantment, stats }; the app checks the stats.
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
@@ -725,7 +744,7 @@ service cloud.firestore {
       return data.keys().hasOnly(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                   'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
                                   'customEnchantment', 'brew', 'addedAt', 'fades',
-                                  'durability'])
+                                  'durability', 'custom', 'from'])
         // brew came later: an app loaded before it writes 11 fields.
         && data.keys().hasAll(['catalogId', 'quantity', 'equipped', 'acquiredBy',
                                'pricePaid', 'usesSpent', 'charge', 'soul', 'customName',
@@ -753,6 +772,47 @@ service cloud.firestore {
         && (!('durability' in data)
             || (isIntBetween(data.durability, 0, 10000) && data.customEnchantment != null))
         && data.addedAt == request.time;
+    }
+
+    function inventoryPath(characterId, itemId) {
+      return /databases/$(database)/documents/characters/$(characterId)/inventory/$(itemId);
+    }
+
+    function offerPath(campaignId, offerId) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/offers/$(offerId);
+    }
+
+    // An item the DM made can only come from the DM: this write accepts the pending offer with
+    // the same id, for exactly this copy and quantity (so once per offer)...
+    function isAcceptedCustom(characterId, itemId, data) {
+      let campaignId = characterData(characterId).campaignId;
+      let offer = get(offerPath(campaignId, itemId)).data;
+      return offer.status == 'pending'
+        && offer.characterId == characterId
+        && getAfter(offerPath(campaignId, itemId)).data.status == 'accepted'
+        && offer.item.custom == data.custom
+        && offer.quantity == data.quantity
+        && data.customEnchantment == null
+        && data.soul == null;
+    }
+
+    // ...or it is taken off one the character already has, which this write shrinks (or
+    // removes): the player enchanted it, or filled one soul gem of a stack.
+    function isSplitCustom(characterId, data) {
+      let path = inventoryPath(characterId, data.from);
+      let source = get(path).data;
+      return source.custom == data.custom
+        && (data.customEnchantment != null || data.soul != null)
+        && data.quantity <= source.quantity
+        && (!existsAfter(path)
+            || getAfter(path).data.quantity <= source.quantity - data.quantity);
+    }
+
+    function isAllowedCustom(characterId, itemId, data) {
+      return (!('custom' in data) && !('from' in data) && data.catalogId != 'custom-item')
+        || ('custom' in data && data.catalogId == 'custom-item'
+            && (('from' in data && isSplitCustom(characterId, data))
+                || (!('from' in data) && isAcceptedCustom(characterId, itemId, data))));
     }
 
     function isValidInventoryUpdate(before, after) {
@@ -811,7 +871,8 @@ service cloud.firestore {
         allow create: if isVerified()
           && characterData(characterId).ownerId == request.auth.uid
           && characterData(characterId).status == 'active'
-          && isNewInventoryItem(request.resource.data);
+          && isNewInventoryItem(request.resource.data)
+          && isAllowedCustom(characterId, itemId, request.resource.data);
 
         allow update: if isVerified()
           && characterData(characterId).ownerId == request.auth.uid
@@ -1337,6 +1398,132 @@ service cloud.firestore {
       allow update: if isVerified()
         && isOwner(uid)
         && isPreparedUpdate(resource.data, request.resource.data);
+    }
+
+    // ---------------------------------------------------------------
+    // Items from the DM (campaigns, part 6): offers and the DM's custom items.
+    // ---------------------------------------------------------------
+
+    // The shape every custom item shares; what each category's stats hold is checked by the app.
+    function isCustomItem(c) {
+      return c is map
+        && c.keys().hasOnly(['category', 'description', 'enchantment', 'name', 'price', 'stats',
+                             'weight'])
+        && c.keys().size() == 7
+        && c.category in ['weapon', 'ammunition', 'armor', 'shield', 'clothing', 'potion',
+                          'poison', 'ingredient', 'scroll', 'tool', 'other']
+        && validDisplayName(c.name)
+        && isShortString(c.description, 2000)
+        && (c.weight == null || (c.weight is number && c.weight >= 0 && c.weight <= 10000))
+        && (c.price == null || isIntBetween(c.price, 0, 1000000))
+        && (c.enchantment == null || c.enchantment is map)
+        && c.stats is map && c.stats.keys().size() <= 14
+        && (c.category != 'other'
+            || (c.stats.questItem is bool && isShortString(c.stats.text, 5000)));
+    }
+
+    function isOfferedItem(i) {
+      return i is map
+        && i.keys().hasOnly(['catalogId', 'custom', 'name'])
+        && i.keys().size() == 3
+        && isShortString(i.catalogId, 80) && i.catalogId.size() >= 1
+        && isShortString(i.name, 100) && i.name.size() >= 1
+        && ((i.custom == null && i.catalogId != 'custom-item')
+            || (i.catalogId == 'custom-item' && isCustomItem(i.custom)
+                && i.name == i.custom.name));
+    }
+
+    // To a character in the campaign, always pending.
+    function isNewOffer(campaignId, d) {
+      return d.keys().hasOnly(['characterId', 'characterName', 'createdAt', 'item', 'message',
+                               'noted', 'ownerId', 'quantity', 'status', 'updatedAt'])
+        && d.keys().size() == 10
+        && isId(d.ownerId)
+        && get(campaignPath(campaignId)).data.members[d.ownerId].characterId == d.characterId
+        && validDisplayName(d.characterName)
+        && isOfferedItem(d.item)
+        && isIntBetween(d.quantity, 1, 999)
+        && isShortString(d.message, 500)
+        && d.status == 'pending'
+        && d.noted == null
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    function isMemberAfter(campaignId, uid) {
+      return uid in getAfter(campaignPath(campaignId)).data.members;
+    }
+
+    // The DM only takes a pending offer back (or cancels it while removing the player).
+    function isDmOfferUpdate(campaignId, before, after) {
+      return before.status == 'pending'
+        && after.diff(before).affectedKeys().hasOnly(['status', 'updatedAt'])
+        && after.updatedAt == request.time
+        && (after.status == 'withdrawn'
+            || (after.status == 'cancelled' && !isMemberAfter(campaignId, before.ownerId)));
+    }
+
+    // Accepting puts exactly the offered item in the inventory in the same write.
+    function isOfferDelivered(offerId, d) {
+      let item = getAfter(inventoryPath(d.characterId, offerId)).data;
+      return !exists(inventoryPath(d.characterId, offerId))
+        && item.catalogId == d.item.catalogId
+        && item.quantity == d.quantity;
+    }
+
+    // The player answers their own pending offer, notes what they were told (their Journal
+    // line is in the same write), or cancels it while leaving the campaign.
+    function isPlayerOfferUpdate(campaignId, offerId, before, after) {
+      return after.diff(before).affectedKeys().hasOnly(['noted', 'status', 'updatedAt'])
+        && after.updatedAt == request.time
+        && ((after.status == before.status && before.status in ['pending', 'withdrawn']
+              && after.noted == after.status)
+            || (before.status == 'pending'
+              && ((after.status == 'declined' && after.noted == 'declined')
+                  || (after.status == 'accepted' && after.noted == 'accepted'
+                      && isOfferDelivered(offerId, before))
+                  || (after.status == 'cancelled' && after.noted == before.noted
+                      && !isMemberAfter(campaignId, before.ownerId)))));
+    }
+
+    match /campaigns/{campaignId}/offers/{offerId} {
+      // The DM reads all of them; a player only their own (single reads and lists).
+      allow read: if isVerified()
+        && (isCampaignDm(campaignId)
+            || (resource.data.ownerId == request.auth.uid && isCampaignReader(campaignId)));
+      allow create: if isVerified()
+        && isActiveCampaignDm(campaignId)
+        && isNewOffer(campaignId, request.resource.data);
+      allow update: if isVerified()
+        && ((resource.data.ownerId == request.auth.uid
+              && isCampaignReader(campaignId)
+              && isPlayerOfferUpdate(campaignId, offerId, resource.data, request.resource.data))
+            || (isCampaignDm(campaignId)
+              && isDmOfferUpdate(campaignId, resource.data, request.resource.data)));
+      allow delete: if isVerified()
+        && isCampaignDm(campaignId)
+        && (resource.data.status != 'pending'
+            || get(campaignPath(campaignId)).data.status == 'deleting');
+    }
+
+    // The DM's library of custom items: the owner only.
+    match /users/{uid}/customItems/{itemId} {
+      allow read, delete: if isVerified() && isOwner(uid);
+      allow create: if isVerified()
+        && isOwner(uid)
+        && isSavedCustomItem(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isVerified()
+        && isOwner(uid)
+        && isSavedCustomItem(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    function isSavedCustomItem(d) {
+      return d.keys().hasOnly(['createdAt', 'item', 'updatedAt'])
+        && d.keys().size() == 3
+        && isCustomItem(d.item)
+        && d.updatedAt == request.time;
     }
 
     function isLoadedEncounter(l) {
