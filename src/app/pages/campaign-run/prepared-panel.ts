@@ -1,5 +1,6 @@
 import { Component, inject, signal } from '@angular/core';
 import { enemySummary, LoadChoice, shownCount } from '../../campaigns/prepared-encounters';
+import { EnemySummary } from '../../encounters/enemy-summary';
 import { PickDialogService } from '../../encounters/pick-dialog';
 import { PreparedDialogService } from '../../encounters/prepared-dialog';
 import { PreparedList } from '../../encounters/prepared-list';
@@ -18,6 +19,7 @@ type Item = WithId<PreparedEncounter>;
  */
 @Component({
   selector: 'app-prepared-panel',
+  imports: [EnemySummary],
   template: `
     <div class="tools">
       <button type="button" class="button" [disabled]="!!list.busy()" (click)="create()">
@@ -53,7 +55,7 @@ type Item = WithId<PreparedEncounter>;
             <li>
               <h3 class="name">{{ item.name }}</h3>
               <p class="summary">
-                {{ summary(item) }}
+                <app-enemy-summary [enemies]="item.enemies" />
                 @if (shown(item); as n) {
                   · {{ n }} shown to players
                 }
@@ -129,7 +131,6 @@ export class PreparedPanel {
   private readonly picker = inject(PickDialogService);
   protected readonly fetching = signal(false);
 
-  protected summary = (item: Item) => enemySummary(item.enemies);
   protected shown = (item: Item) => shownCount(item.enemies);
 
   /** The DM's uid (this page is only for the campaign's DM). */

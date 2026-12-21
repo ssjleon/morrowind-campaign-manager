@@ -308,6 +308,7 @@ describe('CampaignRunPage (the DM screen)', () => {
     ): PreparedEnemy => ({
       sourceKey,
       baseName,
+      color: sourceKey.startsWith('creature:cliff-racer') ? 'beasts' : null,
       name,
       shown,
     });
@@ -332,6 +333,10 @@ describe('CampaignRunPage (the DM screen)', () => {
       expect(panel(el).textContent).toContain('Ambush at the Foyada');
       expect(panel(el).textContent).toContain('3 Cliff Racer');
       expect(panel(el).textContent).toContain('1 shown to players');
+      // In the saved Bestiary colour, without creatures.json.
+      expect(panel(el).querySelector('app-enemy-summary .bestiary-beasts')!.textContent).toBe(
+        '3 Cliff Racer',
+      );
     });
 
     it('Load with nothing running: starts, rolls the enemies in, shows its notes to the DM', async () => {

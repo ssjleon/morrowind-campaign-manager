@@ -92,7 +92,12 @@ describe('PreparedDialog (the prepared encounter editor)', () => {
         name: 'Ambush at the Foyada',
         notes: 'On the ridge',
         enemies: [
-          expect.objectContaining({ name: 'Bandit Leader', shown: true, baseName: banditName }),
+          expect.objectContaining({
+            name: 'Bandit Leader',
+            shown: true,
+            baseName: banditName,
+            color: 'thief',
+          }),
           expect.objectContaining({ name: null, shown: false }),
           expect.objectContaining({ name: null, shown: false }),
         ],
@@ -100,6 +105,26 @@ describe('PreparedDialog (the prepared encounter editor)', () => {
     ]);
     expect(await result).toBe(true);
     expect(root()).toBeNull();
+  });
+
+  it('fills in the colours of an older encounter when it is saved again', async () => {
+    void open({
+      name: 'Old one',
+      notes: '',
+      enemies: [
+        {
+          sourceKey: 'creature:cliff-racer',
+          baseName: 'Cliff Racer',
+          color: null,
+          name: null,
+          shown: false,
+        },
+      ],
+    });
+    await settle();
+    button('Save').click();
+    await settle();
+    expect(saved[0].enemies[0].color).toBe('beasts');
   });
 
   it("doesn't save without a name, and says why after Save", async () => {

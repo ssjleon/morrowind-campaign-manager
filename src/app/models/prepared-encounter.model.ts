@@ -12,6 +12,7 @@
  * No initiative numbers are stored: every load rolls them (d20 + Agility mod), exactly like
  * "Add enemies". Copies (Copy to campaign, Save to library, Duplicate) are new documents.
  */
+import type { BestiaryColor } from '../campaigns/bestiary';
 import type { DmRoll } from './initiative.model';
 
 /** One enemy of a prepared encounter. */
@@ -20,6 +21,12 @@ export interface PreparedEnemy {
   sourceKey: string;
   /** The Bestiary name when it was saved ("Cliff Racer"), for summaries without creatures.json. */
   baseName: string;
+  /**
+   * The Bestiary colour key when it was saved ("beasts", "mage"), for coloured summaries
+   * without creatures.json. Null when unknown: older documents don't have the field (read as
+   * null, shown without colour) until the editor saves them again.
+   */
+  color: BestiaryColor | null;
   /** A custom name ("Bandit Leader"), or null for the usual numbering ("Bandit 2"). */
   name: string | null;
   /** Shown to players when loaded (false = hidden, the default). */

@@ -1,5 +1,5 @@
 import { EnemyDetails, EnemyInitiativeEntry, PreparedEnemy, WithId } from '../models';
-import { BestiaryEntry } from './bestiary';
+import { BestiaryColor, BestiaryEntry } from './bestiary';
 import { addEnemySpawns, EnemySpawn } from './encounter-actions';
 import { publicName } from './initiative-order';
 import {
@@ -15,11 +15,18 @@ import {
   previewNames,
   resizeRow,
   resolveEnemies,
+  summaryParts,
   toDraft,
   toRows,
+  withColors,
 } from './prepared-encounters';
 
-const source = (key: string, name: string, initiativeMod = 1): BestiaryEntry => ({
+const source = (
+  key: string,
+  name: string,
+  initiativeMod = 1,
+  color: BestiaryColor = 'beasts',
+): BestiaryEntry => ({
   key,
   kind: 'creature',
   name,
@@ -27,7 +34,7 @@ const source = (key: string, name: string, initiativeMod = 1): BestiaryEntry => 
   group: 'beasts',
   type: 'beast',
   typeLine: 'Medium beast',
-  color: 'beasts',
+  color,
   expansion: null,
   ac: 12,
   health: 20,
@@ -39,11 +46,12 @@ const source = (key: string, name: string, initiativeMod = 1): BestiaryEntry => 
 });
 const bandit = source('npc:bandit:0', 'Bandit');
 const racer = source('creature:cliff-racer', 'Cliff Racer', 2);
-const ghoul = source('creature:ash-ghoul', 'Ash Ghoul');
+const ghoul = source('creature:ash-ghoul', 'Ash Ghoul', 1, 'sixth-house');
 
 const enemy = (s: BestiaryEntry, name: string | null = null, shown = false): PreparedEnemy => ({
   sourceKey: s.key,
   baseName: s.name,
+  color: s.color,
   name,
   shown,
 });
@@ -56,13 +64,19 @@ describe('rows', () => {
       {
         sourceKey: racer.key,
         baseName: 'Cliff Racer',
+        color: 'beasts',
         enemies: [
           { name: '', shown: false },
           { name: 'Big Racer', shown: true },
           { name: '', shown: false },
         ],
       },
-      { sourceKey: ghoul.key, baseName: 'Ash Ghoul', enemies: [{ name: '', shown: false }] },
+      {
+        sourceKey: ghoul.key,
+        baseName: 'Ash Ghoul',
+        color: 'sixth-house',
+        enemies: [{ name: '', shown: false }],
+      },
     ]);
   });
 
@@ -82,10 +96,27 @@ describe('rows', () => {
     let rows = addToRows([], racer);
     rows = addToRows(rows, ghoul);
     rows = addToRows(rows, racer);
-    expect(rows.map((r) => [r.baseName, r.enemies.length])).toEqual([
-      ['Cliff Racer', 2],
-      ['Ash Ghoul', 1],
+    expect(rows.map((r) => [r.baseName, r.color, r.enemies.length])).toEqual([
+      ['Cliff Racer', 'beasts', 2],
+      ['Ash Ghoul', 'sixth-house', 1],
     ]);
+  });
+
+  it('reads older enemies without a colour as neutral (null)', () => {
+    const { color: _, ...old } = enemy(racer);
+    const rows = toRows([old as PreparedEnemy]);
+    expect(rows[0].color).toBeNull();
+    expect(fromRows(rows)[0].color).toBeNull();
+  });
+
+  it('fills missing colours from the Bestiary on save, never changing known ones', () => {
+    const rows = toRows([{ ...enemy(racer), color: null }, enemy(ghoul)]);
+    const colors = new Map<string, BestiaryColor>([
+      [racer.key, 'beasts'],
+      [ghoul.key, 'undead'],
+    ]);
+    expect(withColors(rows, colors).map((r) => r.color)).toEqual(['beasts', 'sixth-house']);
+    expect(withColors(rows, new Map()).map((r) => r.color)).toEqual([null, 'sixth-house']);
   });
 
   it('resizes a row, keeping the first ones and their names', () => {
@@ -126,6 +157,7 @@ describe('checks', () => {
     const row = (n: number, key = 'k') => ({
       sourceKey: key,
       baseName: key,
+      color: null,
       enemies: Array.from({ length: n }, () => ({ name: '', shown: false })),
     });
     expect(preparedProblems(draft({ rows: [row(0)] }))).toEqual(['k: from 1 to 20.']);
@@ -154,6 +186,20 @@ describe('summaries and previews', () => {
       '3 Cliff Racer, 1 Ash Ghoul',
     );
     expect(enemySummary([])).toBe('No enemies');
+  });
+
+  it('gives the summary parts with their saved colours (null: neutral)', () => {
+    expect(summaryParts([enemy(racer), enemy(ghoul), { ...enemy(bandit), color: null }])).toEqual([
+      { text: '1 Cliff Racer', color: 'beasts' },
+      { text: '1 Ash Ghoul', color: 'sixth-house' },
+      { text: '1 Bandit', color: null },
+    ]);
+    expect(summaryParts([])).toEqual([]);
+  });
+
+  it('copies keep the colours', () => {
+    const data = { name: 'A', notes: '', enemies: [enemy(ghoul)] };
+    expect(copyOf(data).enemies[0].color).toBe('sixth-house');
   });
 
   it('previews names: numbering for unnamed ones, custom names kept', () => {

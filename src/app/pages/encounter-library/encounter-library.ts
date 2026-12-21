@@ -1,7 +1,8 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { enemySummary, shownCount } from '../../campaigns/prepared-encounters';
+import { shownCount } from '../../campaigns/prepared-encounters';
 import { AuthService } from '../../core/auth.service';
+import { EnemySummary } from '../../encounters/enemy-summary';
 import { PickDialogService } from '../../encounters/pick-dialog';
 import { PreparedDialogService } from '../../encounters/prepared-dialog';
 import { PreparedList } from '../../encounters/prepared-list';
@@ -19,7 +20,7 @@ type Item = WithId<PreparedEncounter>;
  */
 @Component({
   selector: 'app-encounter-library',
-  imports: [Panel, RouterLink],
+  imports: [EnemySummary, Panel, RouterLink],
   templateUrl: './encounter-library.html',
   styleUrl: './encounter-library.scss',
   providers: [PreparedList],
@@ -36,7 +37,6 @@ export class EncounterLibraryPage {
   protected readonly items = computed(() =>
     this.list.items().map((item) => ({
       item,
-      summary: enemySummary(item.enemies),
       shown: shownCount(item.enemies),
     })),
   );

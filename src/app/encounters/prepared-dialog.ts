@@ -11,6 +11,7 @@ import {
   previewNames,
   resizeRow,
   toDraft,
+  withColors,
 } from '../campaigns/prepared-encounters';
 import {
   PREPARED_ENEMIES_MAX,
@@ -191,7 +192,9 @@ export class PreparedDialog {
   protected readonly added = signal('');
 
   protected colorOf(key: string): string {
-    return bestiaryColorClass(this.colors().get(key));
+    return bestiaryColorClass(
+      this.colors().get(key) ?? this.draft().rows.find((r) => r.sourceKey === key)?.color,
+    );
   }
 
   protected patch(change: Partial<PreparedDraft>): void {
@@ -236,7 +239,9 @@ export class PreparedDialog {
     if (this.problems().length || this.saving()) return;
     this.saving.set(true);
     this.saveError.set(null);
-    const problem = await this.options.save(fromDraft(this.draft()));
+    // Older encounters have no colours saved: they get the Bestiary's now (when it is loaded).
+    const rows = withColors(this.draft().rows, this.colors());
+    const problem = await this.options.save(fromDraft({ ...this.draft(), rows }));
     this.saving.set(false);
     if (problem) this.saveError.set(problem);
     else this.ref.close(true);

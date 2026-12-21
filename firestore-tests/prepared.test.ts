@@ -59,6 +59,7 @@ afterAll(closeAll);
 const enemy = (s = racer, name: string | null = null, shown = false): PreparedEnemy => ({
   sourceKey: s.key,
   baseName: s.name,
+  color: s.color,
   name,
   shown,
 });
@@ -165,6 +166,8 @@ describe("campaign encounters: the DM's only", () => {
       { enemies: [{ ...enemy(), name: '' }] },
       { enemies: [{ ...enemy(), name: 'n'.repeat(61) }] },
       { enemies: [{ ...enemy(), sourceKey: '' }] },
+      { enemies: [{ ...enemy(), color: 'purple' }] },
+      { enemies: [{ ...enemy(), color: 3 }] },
       { initiative: 17 },
       { createdAt: new Date(2020, 0, 1) },
       { updatedAt: new Date(2020, 0, 1) },
@@ -172,11 +175,45 @@ describe("campaign encounters: the DM's only", () => {
     for (const over of bad) await assertFails(rawSet(here, 'bad', valid(over)));
   });
 
+  it("saves each enemy's colour key; older enemies without one still load and save", async () => {
+    const { campaign } = await campaignWithAlice();
+    const here = { campaignId: campaign.id };
+    await prepared.create(here, AMBUSH);
+    expect((await prepared.list(here))[0].enemies.map((e) => e.color)).toEqual([
+      racer.color,
+      racer.color,
+      racer.color,
+      ghoul.color,
+    ]);
+    expect(racer.color).toBe('beasts');
+    await assertSucceeds(
+      rawSet(here, 'unknown', valid({ enemies: [{ ...enemy(), color: null }] })),
+    );
+    // An encounter saved before colours existed: the four old keys only.
+    const { color: _, ...old } = enemy();
+    await assertSucceeds(rawSet(here, 'old', valid({ enemies: [old, old] })));
+    const before = (await prepared.list(here)).find((p) => p.id === 'old')!;
+    expect(before.enemies.map((e) => e.color)).toEqual([null, null]);
+    // Copies and edits through the app write the key (null until the editor fills it in).
+    await assertSucceeds(prepared.create(here, copyOf(before, 'Old (copy)')));
+    await assertSucceeds(
+      prepared.update(here, 'old', {
+        ...before,
+        enemies: before.enemies.map((e) => ({ ...e, color: racer.color })),
+      }),
+    );
+    const after = (await prepared.list(here)).find((p) => p.id === 'old')!;
+    expect(after.enemies.map((e) => e.color)).toEqual(['beasts', 'beasts']);
+  });
+
   it('keeps createdAt on edits', async () => {
     const { campaign } = await campaignWithAlice();
     const here = { campaignId: campaign.id };
     const id = await prepared.create(here, AMBUSH);
     const ref = doc(await db(), 'campaigns', campaign.id, 'prepared', id);
+    // Right after the create, the emulator can give the update the same request.time, so
+    // "createdAt = now" would equal the old value: wait a moment first.
+    await new Promise((resolve) => setTimeout(resolve, 50));
     await assertFails(
       updateDoc(ref, { createdAt: serverTimestamp(), updatedAt: serverTimestamp() }),
     );

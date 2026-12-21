@@ -379,7 +379,15 @@ describe("the DM's recent rolls", () => {
         id: 'prep-1',
         name: 'Tomb',
         notes: '',
-        enemies: [{ sourceKey: ghost.key, baseName: ghost.name, name: null, shown: false }],
+        enemies: [
+          {
+            sourceKey: ghost.key,
+            baseName: ghost.name,
+            color: ghost.color,
+            name: null,
+            shown: false,
+          },
+        ],
         createdAt: null,
         updatedAt: null,
       },

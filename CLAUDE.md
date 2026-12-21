@@ -216,7 +216,14 @@ Bestiary). They are the single source of truth for every number.
     - Shape (`PreparedEncounter`, the same in both places): `{ name (1-60), notes (<= 5000),
       enemies: PreparedEnemy[] (<= 50), createdAt, updatedAt }`, `PreparedEnemy = { sourceKey
       (Bestiary key), baseName (the Bestiary name when saved, for summaries without
-      creatures.json), name (custom, or null = the usual numbering), shown (default false) }`.
+      creatures.json), color (the `BestiaryColor` key when saved, likewise; null = unknown),
+      name (custom, or null = the usual numbering), shown (default false) }`. **Older
+      encounters have no `color`**: `PreparedBackend` reads it as null (neutral), copies keep
+      what they have, and the editor's Save fills missing ones from the Bestiary (`withColors`),
+      so they get colours from their next save; the rules accept the key missing, null or one of
+      the 17 keys (`isBestiaryColor`), no migration. The lists (DM screen, `/encounters`) show
+      the summary through `<app-enemy-summary>` (`encounters/enemy-summary.ts`, `summaryParts`,
+      each "3 Cliff Racer" in its colour; the mixin is included only there).
       **A flat list on purpose**: the rules can only size-check lists, so the 50 limit is
       enforced there; the editor groups it into rows by `sourceKey` (`toRows` / `fromRows`; at
       most 20 rows, 1-20 per row, app-checked by `preparedProblems`). A custom name equal to the

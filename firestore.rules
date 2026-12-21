@@ -171,8 +171,9 @@ rules_version = '2';
 //     transaction (Damage, Heal, conditions, reveal), and the entry must mirror it.
 //
 // Prepared encounters (prepared-encounter.model.ts): DM only, never read by players.
-//   { name (1-60), notes (<= 5000), enemies: [{ sourceKey, baseName, name (null or 1-60),
-//     shown }] (<= 50; only the first is looked into), createdAt, updatedAt }
+//   { name (1-60), notes (<= 5000), enemies: [{ sourceKey, baseName, color (optional: null or
+//     a Bestiary colour key; missing on older encounters), name (null or 1-60), shown }]
+//     (<= 50; only the first is looked into), createdAt, updatedAt }
 //   campaigns/{id}/prepared/{eid}: the campaign's DM reads and deletes; writes while the
 //     campaign is active.
 //   users/{uid}/encounters/{eid}: the DM's library, the owner only (verified email).
@@ -1280,14 +1281,24 @@ service cloud.firestore {
     // Prepared encounters (DM only) and what was loaded. See the data model above.
     // ---------------------------------------------------------------
 
+    // The Bestiary colour keys (BESTIARY_COLORS in src/app/campaigns/bestiary.ts).
+    function isBestiaryColor(c) {
+      return c in ['beasts', 'goblins', 'undead', 'daedra', 'constructs', 'sixth-house',
+        'common', 'divine', 'warrior', 'mage', 'thief', 'barbarian', 'sorcerer', 'bard',
+        'assassin', 'monk', 'archer'];
+    }
+
+    // `color` is optional: encounters saved before it existed have only the other four keys
+    // (the app writes it, null when the colour is unknown).
     function isPreparedEnemy(e) {
       return e is map
-        && e.keys().hasOnly(['baseName', 'name', 'shown', 'sourceKey'])
-        && e.keys().size() == 4
+        && e.keys().hasOnly(['baseName', 'color', 'name', 'shown', 'sourceKey'])
+        && e.keys().hasAll(['baseName', 'name', 'shown', 'sourceKey'])
         && isShortString(e.sourceKey, 120) && e.sourceKey.size() >= 1
         && validDisplayName(e.baseName)
         && (e.name == null || validDisplayName(e.name))
-        && e.shown is bool;
+        && e.shown is bool
+        && (e.get('color', null) == null || isBestiaryColor(e.color));
     }
 
     // Lists can't be looped over: the size is checked and the first enemy looked into.

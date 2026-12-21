@@ -25,7 +25,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
-import { PreparedEncounter, PreparedEncounterData, WithId } from '../models';
+import { PreparedEncounter, PreparedEncounterData, PreparedEnemy, WithId } from '../models';
 
 /** Where a prepared encounter lives: a campaign's list, or a user's library. */
 export type PreparedPlace = { campaignId: string } | { uid: string };
@@ -48,7 +48,11 @@ function toPrepared(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<Prepa
     id: snapshot.id,
     name: data['name'],
     notes: data['notes'] ?? '',
-    enemies: data['enemies'] ?? [],
+    // Older enemies have no colour: null (neutral) until the encounter is saved again.
+    enemies: ((data['enemies'] ?? []) as PreparedEnemy[]).map((e) => ({
+      ...e,
+      color: e.color ?? null,
+    })),
     createdAt: toDate(data['createdAt']),
     updatedAt: toDate(data['updatedAt']),
   };
@@ -62,6 +66,7 @@ function fields(data: PreparedEncounterData) {
     enemies: data.enemies.map((e) => ({
       sourceKey: e.sourceKey,
       baseName: e.baseName,
+      color: e.color ?? null,
       name: e.name,
       shown: e.shown,
     })),

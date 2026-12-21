@@ -15,7 +15,7 @@ import {
   PreparedEncounterData,
   PreparedEnemy,
 } from '../models';
-import { BestiaryEntry } from './bestiary';
+import { BestiaryColor, BestiaryEntry } from './bestiary';
 import { spawnNames } from './encounter-actions';
 
 /** One enemy in the editor: '' = no custom name (the usual numbering). */
@@ -28,6 +28,8 @@ export interface RowEnemy {
 export interface PreparedRow {
   sourceKey: string;
   baseName: string;
+  /** The Bestiary colour key, null when unknown (an older encounter, see withColors). */
+  color: BestiaryColor | null;
   enemies: RowEnemy[];
 }
 
@@ -44,7 +46,7 @@ export function toRows(enemies: readonly PreparedEnemy[]): PreparedRow[] {
   for (const e of enemies) {
     let row = rows.get(e.sourceKey);
     if (!row) {
-      row = { sourceKey: e.sourceKey, baseName: e.baseName, enemies: [] };
+      row = { sourceKey: e.sourceKey, baseName: e.baseName, color: e.color ?? null, enemies: [] };
       rows.set(e.sourceKey, row);
     }
     row.enemies.push({ name: e.name ?? '', shown: e.shown });
@@ -63,6 +65,7 @@ export function fromRows(rows: readonly PreparedRow[]): PreparedEnemy[] {
       return {
         sourceKey: row.sourceKey,
         baseName: row.baseName,
+        color: row.color,
         name: name && name !== row.baseName ? name : null,
         shown: e.shown,
       };
@@ -126,7 +129,12 @@ export function addToRows(rows: readonly PreparedRow[], source: BestiaryEntry): 
   }
   return [
     ...rows,
-    { sourceKey: source.key, baseName: source.name, enemies: [{ name: '', shown: false }] },
+    {
+      sourceKey: source.key,
+      baseName: source.name,
+      color: source.color,
+      enemies: [{ name: '', shown: false }],
+    },
   ];
 }
 
@@ -141,11 +149,35 @@ export function previewNames(rows: readonly PreparedRow[]): string[][] {
   return rows.map((row) => row.enemies.map(() => names[i++]));
 }
 
+/**
+ * Rows without a colour (an older encounter) get the Bestiary's, once it is loaded (the
+ * editor's Save): so an older encounter is coloured from its next save on. Known colours stay.
+ */
+export function withColors(
+  rows: readonly PreparedRow[],
+  colors: ReadonlyMap<string, BestiaryColor>,
+): PreparedRow[] {
+  return rows.map((r) => (r.color ? r : { ...r, color: colors.get(r.sourceKey) ?? null }));
+}
+
+/** One part of a summary: "3 Cliff Racer", in its Bestiary colour (null: neutral). */
+export interface SummaryPart {
+  text: string;
+  color: BestiaryColor | null;
+}
+
+/** The summary's parts, by Bestiary entry, in order (empty: no enemies). */
+export function summaryParts(enemies: readonly PreparedEnemy[]): SummaryPart[] {
+  return toRows(enemies).map((r) => ({
+    text: `${r.enemies.length} ${r.baseName}`,
+    color: r.color,
+  }));
+}
+
 /** "3 Cliff Racer, 1 Ash Ghoul" (by Bestiary entry, in order), or "No enemies". */
 export function enemySummary(enemies: readonly PreparedEnemy[]): string {
-  const rows = toRows(enemies);
-  if (!rows.length) return 'No enemies';
-  return rows.map((r) => `${r.enemies.length} ${r.baseName}`).join(', ');
+  const parts = summaryParts(enemies);
+  return parts.length ? parts.map((p) => p.text).join(', ') : 'No enemies';
 }
 
 /** How many of the enemies start shown to players. */

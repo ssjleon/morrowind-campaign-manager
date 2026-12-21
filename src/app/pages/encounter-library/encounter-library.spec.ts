@@ -23,8 +23,20 @@ describe('EncounterLibraryPage (/encounters)', () => {
     name: 'Ambush at the Foyada',
     notes: 'Ridge',
     enemies: [
-      { sourceKey: 'creature:cliff-racer', baseName: 'Cliff Racer', name: null, shown: false },
-      { sourceKey: 'creature:cliff-racer', baseName: 'Cliff Racer', name: null, shown: true },
+      {
+        sourceKey: 'creature:cliff-racer',
+        baseName: 'Cliff Racer',
+        color: 'beasts',
+        name: null,
+        shown: false,
+      },
+      {
+        sourceKey: 'creature:cliff-racer',
+        baseName: 'Cliff Racer',
+        color: 'beasts',
+        name: null,
+        shown: true,
+      },
     ],
     createdAt: null,
     updatedAt: null,
@@ -76,6 +88,37 @@ describe('EncounterLibraryPage (/encounters)', () => {
     expect(el.querySelector('h2')!.textContent).toContain('Ambush at the Foyada');
     expect(el.textContent!.replace(/\s+/g, ' ')).toContain('2 Cliff Racer · 1 shown to players');
     expect(el.querySelector('.notes')!.textContent).toContain('Ridge');
+  });
+
+  it('shows the summary names in their saved colours; older ones without a colour neutral', async () => {
+    prepared.put(library, item());
+    prepared.put(
+      library,
+      item({
+        id: 'lib-old',
+        name: 'Older',
+        enemies: [
+          {
+            sourceKey: 'creature:ash-ghoul',
+            baseName: 'Ash Ghoul',
+            color: null,
+            name: null,
+            shown: false,
+          },
+        ],
+      }),
+    );
+    const { el } = await render();
+    const parts = [...el.querySelectorAll('app-enemy-summary span')].map((s) => [
+      s.textContent!.trim(),
+      s.className.trim(),
+    ]);
+    expect(parts).toEqual(
+      expect.arrayContaining([
+        ['2 Cliff Racer', 'part bestiary-beasts'],
+        ['1 Ash Ghoul', 'part'],
+      ]),
+    );
   });
 
   it('copies one to a campaign the DM runs (only active ones are offered): a separate copy', async () => {

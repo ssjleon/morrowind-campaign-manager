@@ -29,7 +29,7 @@
               <div class="text">
                 <h2 class="name">{{ row.item.name }}</h2>
                 <p class="summary">
-                  {{ row.summary }}
+                  <app-enemy-summary [enemies]="row.item.enemies" />
                   @if (row.shown) {
                     · {{ row.shown }} shown to players
                   }
