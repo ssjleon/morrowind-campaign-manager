@@ -1,4 +1,4 @@
-import { FortifyEffect } from '../models';
+import { FortifyEffect, PlayEffect } from '../models';
 import { maxMagicka } from './magicka';
 import {
   addFortify,
@@ -40,7 +40,7 @@ describe('damageResource / restoreResource', () => {
 
 describe('fortify', () => {
   const base: Pools = { health: 12, magicka: 60, fatigue: 10 };
-  const maxAfter = (effects: FortifyEffect[]): Pools => ({
+  const maxAfter = (effects: PlayEffect[]): Pools => ({
     health: fortifiedMax(base.health, effects, 'health'),
     magicka: fortifiedMax(base.magicka, effects, 'magicka'),
     fatigue: fortifiedMax(base.fatigue, effects, 'fatigue'),

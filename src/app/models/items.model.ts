@@ -58,6 +58,8 @@ interface EnchantmentBase {
   usedDice?: UsedDice[];
   /** Constant only: the damage defenses the text gives while worn (rules/defenses.ts). */
   defenses?: { defense: 'immunity' | 'resistance' | 'weakness'; to: string }[];
+  /** Used only: using it lets you carry `amount` lb more for `rounds` rounds (Feather). */
+  carry?: { amount: number; rounds: number };
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

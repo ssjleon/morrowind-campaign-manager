@@ -1,4 +1,11 @@
-import { AttributeId, AttributeScores, FortifyEffect, FortifyTarget } from '../models';
+import {
+  AttributeId,
+  AttributeScores,
+  FortifyEffect,
+  FortifyTarget,
+  PlayEffect,
+} from '../models';
+import { isCarry } from './carry';
 import { ATTRIBUTE_MAX } from './final-attributes';
 
 /** The three pools the player tracks. */
@@ -25,9 +32,14 @@ export function clampPools(current: Pools, max: Pools): Pools {
   };
 }
 
+/** The Fortify effects of the list (it also holds Feather and Burden). */
+export function fortifyEffects(effects: readonly PlayEffect[]): FortifyEffect[] {
+  return effects.filter((e): e is FortifyEffect => !isCarry(e));
+}
+
 /** The total of the active Fortify effects on one target. */
-export function fortifyBonus(effects: readonly FortifyEffect[], target: FortifyTarget): number {
-  return effects.reduce((sum, e) => (e.target === target ? sum + e.amount : sum), 0);
+export function fortifyBonus(effects: readonly PlayEffect[], target: FortifyTarget): number {
+  return fortifyEffects(effects).reduce((sum, e) => (e.target === target ? sum + e.amount : sum), 0);
 }
 
 /**
@@ -36,7 +48,7 @@ export function fortifyBonus(effects: readonly FortifyEffect[], target: FortifyT
  */
 export function fortifiedMax(
   baseMax: number,
-  effects: readonly FortifyEffect[],
+  effects: readonly PlayEffect[],
   pool: PoolName,
 ): number {
   return baseMax + fortifyBonus(effects, pool);
@@ -47,10 +59,10 @@ export function fortifiedMax(
  * value by its amount. Other targets leave the pools alone.
  */
 export function addFortify(
-  effects: readonly FortifyEffect[],
+  effects: readonly PlayEffect[],
   current: Pools,
   effect: FortifyEffect,
-): { effects: FortifyEffect[]; current: Pools } {
+): { effects: PlayEffect[]; current: Pools } {
   const pool = effect.target as PoolName;
   return {
     effects: [...effects, effect],
@@ -63,11 +75,11 @@ export function addFortify(
  * new maximums, which the caller works out from the remaining effects (`maxAfter`).
  */
 export function removeFortify(
-  effects: readonly FortifyEffect[],
+  effects: readonly PlayEffect[],
   current: Pools,
   id: string,
-  maxAfter: (effects: FortifyEffect[]) => Pools,
-): { effects: FortifyEffect[]; current: Pools } {
+  maxAfter: (effects: PlayEffect[]) => Pools,
+): { effects: PlayEffect[]; current: Pools } {
   const remaining = effects.filter((e) => e.id !== id);
   return { effects: remaining, current: clampPools(current, maxAfter(remaining)) };
 }
@@ -83,7 +95,7 @@ export function effectiveAttribute(finalScore: number, damage: number, fortify: 
 export function effectiveAttributes(
   finals: AttributeScores,
   damage: Partial<Record<AttributeId, number>>,
-  effects: readonly FortifyEffect[],
+  effects: readonly PlayEffect[],
 ): AttributeScores {
   return Object.fromEntries(
     (Object.keys(finals) as AttributeId[]).map((a) => [

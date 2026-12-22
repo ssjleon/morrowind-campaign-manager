@@ -8,6 +8,7 @@ import {
   InventoryItem,
   InventoryItemChange,
   NewInventoryItem,
+  PlayEffect,
   WeaponPoison,
   WithId,
 } from '../../../models';
@@ -45,6 +46,8 @@ export interface InventoryCommit {
   learned?: LearnedEffects;
   /** The weapon poisons after the action (coating, a hit, wiping, sheathing). */
   poisons?: Record<string, WeaponPoison>;
+  /** The effects list after the action (Feather from a potion, a scroll or an item). */
+  effects?: PlayEffect[];
   /**
    * The whole play state after the action, when it changes more than the fields above
    * (Meditation: the short rest and the item's use go out in one batch).

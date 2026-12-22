@@ -105,6 +105,28 @@ export interface FortifyEffect {
   amount: number;
 }
 
+export type CarryKind = 'feather' | 'burden';
+
+/**
+ * Feather (carry more) or Burden (the load counts as heavier), rules/carry.ts. Added by a
+ * spell, a potion or an item, or by the player; it stays until the player removes it.
+ */
+export interface CarryEffect {
+  id: string;
+  source: string;
+  target: 'carry';
+  kind: CarryKind;
+  /** Pounds, a whole number above 0. */
+  amount: number;
+  /** e.g. "10 rounds". Never counted. */
+  duration: string | null;
+  /** What added it by itself (it decides what stacks); left out when typed by hand. */
+  origin?: 'cast' | 'potion';
+}
+
+/** Everything in the character's `effects` list, told apart by `target`. */
+export type PlayEffect = FortifyEffect | CarryEffect;
+
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are
  * labels only: the player removes it when it is over.
@@ -137,7 +159,7 @@ export interface AddedDefense {
 export interface PlayState {
   /** Points of each attribute lost to Damage effects; restored by the player. */
   attributeDamage: Partial<Record<AttributeId, number>>;
-  effects: FortifyEffect[];
+  effects: PlayEffect[];
   /** Conditions the player has added (Basic Rules, Conditions); the automatic ones aren't saved. */
   conditions: AddedCondition[];
   /** Weaknesses, resistances and immunities the player has added. */

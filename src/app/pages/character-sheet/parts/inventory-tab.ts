@@ -15,19 +15,20 @@ import { InventoryActions } from '../inventory-actions';
 import { SheetStore } from '../sheet-store';
 import { tabMemoryKey } from './tab-memory';
 import { AmountControl } from './amount-control';
+import { CarryWeight } from './carry-weight';
 import { EffectSearch } from './effect-search';
 import { InventoryItemRow } from './inventory-item';
 import { RollButton } from './roll-button';
 import { TabBlock } from './tab-block';
 
 /**
- * Gold, the load and brewing, then the inventory in category tabs (with counts), a search,
+ * Gold, the load (with Feather and Burden) and brewing, then the inventory in category tabs (with counts), a search,
  * filters, a sort and 20 rows per page. Items come from the Armory tab (bought or added)
  * or, later, from the campaign's DM; each row has its own actions (inventory-item.ts).
  */
 @Component({
   selector: 'app-inventory-tab',
-  imports: [AmountControl, EffectSearch, InventoryItemRow, RollButton, TabBlock],
+  imports: [AmountControl, CarryWeight, EffectSearch, InventoryItemRow, RollButton, TabBlock],
   template: `
     <section class="block" aria-labelledby="gold-heading">
       <h3 id="gold-heading" class="heading">Gold: {{ gold() }}</h3>
@@ -37,12 +38,7 @@ import { TabBlock } from './tab-block';
     </section>
 
     <section class="block" aria-labelledby="load-heading">
-      <h3 id="load-heading" class="heading">
-        Load: {{ load().weight }} / {{ load().capacity }} lb · {{ load().tier }}
-      </h3>
-      @if (load().effects) {
-        <p class="muted">{{ load().effects }}</p>
-      }
+      <app-carry-weight />
       @if (!store.readOnly()) {
         <div class="brew">
           <app-roll-button
@@ -260,7 +256,6 @@ export class InventoryTab {
   private readonly actions = inject(InventoryActions);
 
   protected readonly gold = computed(() => this.store.state()?.gold ?? 0);
-  protected readonly load = computed(() => this.store.view()!.encumbrance);
 
   protected readonly goldActions = [
     { label: 'Add', run: (n: number) => this.store.apply(changeGold(this.store.state()!, n)) },

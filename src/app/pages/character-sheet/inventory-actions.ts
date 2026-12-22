@@ -12,6 +12,7 @@ import {
   potionEffectText,
   sharedEffects,
 } from '../../rules/alchemy';
+import { carryOfPotion } from '../../rules/carry';
 import { CatalogEntry } from '../../rules/catalog';
 import { entryOf } from '../../rules/equipment';
 import {
@@ -61,6 +62,7 @@ import { DamageOption, FollowUp } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
 import {
   add,
+  InventoryResult,
   buy,
   countedName,
   drop,
@@ -88,6 +90,13 @@ import {
 import { enchantPreview, enchantResult, EnchantInput, hoardScroll } from './logic/enchanting';
 import { inventoryRows, InventoryRow } from './logic/items';
 import { scrollDetails } from './logic/scroll-details';
+import {
+  EffectGain,
+  gainsOfPotion,
+  gainsOfSpells,
+  gainsOfUse,
+  withItemGains,
+} from './logic/spell-effects';
 import { scrollCast } from './logic/spell-text';
 import { EnchantDialogService } from './parts/enchant-dialog';
 import { RechargeDialogService } from './parts/recharge-dialog';
@@ -245,7 +254,10 @@ export class InventoryActions {
       return refusal(title, 'You don’t have Overcharge Item');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return refusal(title, cantAct);
-    const result = useCharge(row.entry, row.docs[0], this.characterName(), overcharge);
+    const result = this.withGains(
+      useCharge(row.entry, row.docs[0], this.characterName(), overcharge),
+      gainsOfUse(row.entry),
+    );
     if ('problem' in result) return refusal(title, result.problem);
     const problem = await this.store.commitInventory(result);
     if (problem) return refusal(title, problem);
@@ -290,6 +302,12 @@ export class InventoryActions {
       note: notes.join(' '),
       followUps,
     };
+  }
+
+  /** The action, with what it puts on the character (Feather...) in the same batch. */
+  private withGains(result: InventoryResult, gains: readonly EffectGain[]): InventoryResult {
+    const effects = this.store.state()?.effects ?? [];
+    return withItemGains(result, effects, gains, this.roller.effectTools);
   }
 
   fillGem(row: InventoryRow, soul: number): Promise<string | null> {
@@ -414,7 +432,10 @@ export class InventoryActions {
 
     const names = cast.map((s) => s.name).join(' and ');
     const problem = await this.store.commitInventory(
-      readScroll(entry, row.docs, success, names, this.characterName(), sorcerer),
+      this.withGains(
+        readScroll(entry, row.docs, success, names, this.characterName(), sorcerer),
+        success ? gainsOfSpells(cast) : [],
+      ),
     );
     if (problem) return refusal(title, problem);
 
@@ -649,8 +670,9 @@ export class InventoryActions {
     const entry = row.entry;
     const title = `Drink ${countedName(count, row.name)}`;
     if (!entry) return refusal(title, 'This item is still loading');
+    const gains = gainsOfPotion(entry);
     const problem = await this.store.commitInventory(
-      useItem(entry, row.docs, this.characterName(), count),
+      this.withGains(useItem(entry, row.docs, this.characterName(), count), gains),
     );
     if (problem) return refusal(title, problem);
     const effects = entry.potion?.effects.length
@@ -666,6 +688,7 @@ export class InventoryActions {
         count > 1
           ? `${count} potions, a bonus action each. Apply the effects ${count} times (Restore, Fortify, conditions...).`
           : 'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
+        ...(gains.length ? ['Feather and Burden are added to your load by themselves.'] : []),
         ...this.drinkNotes(),
       ].join(' '),
       followUps: [],
@@ -705,7 +728,8 @@ export class InventoryActions {
       this.characterName(),
       count,
     );
-    const problem = await this.store.commitInventory(result);
+    const gains = effect ? carryOfPotion([effect], entry.name) : [];
+    const problem = await this.store.commitInventory(this.withGains(result, gains));
     if (problem || !effect) return refusal(title, problem ?? 'Nothing to eat');
     return {
       title,
@@ -713,7 +737,7 @@ export class InventoryActions {
       detail: `${potionEffectText(effect)}${effect.harmful ? ' (harmful)' : ''}.`,
       critical: false,
       autoMiss: false,
-      note: `${count > 1 ? `${count} eaten, a bonus action each` : 'A bonus action'}. You now know ${row.name}'s first effect: ${effect.effect}. Apply it ${count > 1 ? `${count} times` : 'yourself'}.`,
+      note: `${count > 1 ? `${count} eaten, a bonus action each` : 'A bonus action'}. You now know ${row.name}'s first effect: ${effect.effect}. ${gains.length ? 'It is added to your load.' : `Apply it ${count > 1 ? `${count} times` : 'yourself'}.`}`,
       followUps: [],
     };
   }
@@ -730,11 +754,7 @@ export class InventoryActions {
   /** The best grade owned of each apparatus. */
   private apparatus() {
     const rows = inventoryRows(this.store.items(), this.store.catalog());
-    return bestApparatus(
-      rows.map((r) =>
-        r.entry?.apparatus ?? null,
-      ),
-    );
+    return bestApparatus(rows.map((r) => r.entry?.apparatus ?? null));
   }
 
   /**

@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { OVERCHARGE_CHOICES, OverchargeChoice } from '../../../rules/overcharge';
 import { FortifyEffect } from '../../../models';
+import { fortifyEffects } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
 import { removeEffect, targetLabel } from '../logic/actions';
 import { AttackView, FeatureView } from '../logic/derive';
@@ -110,7 +111,7 @@ export class EffectsPanel {
   protected readonly store = inject(SheetStore);
   protected readonly ui = inject(SheetUi);
   private readonly runner = inject(FeatureRunner);
-  protected readonly effects = computed(() => this.store.state()?.effects ?? []);
+  protected readonly effects = computed(() => fortifyEffects(this.store.state()?.effects ?? []));
   /** Toggles that are on (Dragonskin, Battle Fury...): their effects apply until End. */
   protected readonly toggles = computed(() =>
     (this.store.view()?.features ?? []).filter((f) => f.on),

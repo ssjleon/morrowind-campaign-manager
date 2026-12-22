@@ -1,4 +1,5 @@
 import { Component, computed, effect, inject, linkedSignal } from '@angular/core';
+import { fortifyEffects } from '../../../rules/resources';
 import { forgetCollapsed } from '../../../shared/panel/collapse-memory';
 import { Panel } from '../../../shared/panel/panel';
 import { ActionTabId, actionTabs } from '../logic/action-tabs';
@@ -90,7 +91,7 @@ export class ActionsBlock {
     return actionTabs({
       features: view?.features ?? [],
       shoutCount: view?.shouts.length ?? 0,
-      effectCount: state?.effects.length ?? 0,
+      effectCount: fortifyEffects(state?.effects ?? []).length,
       conditionCount: view?.conditions.length ?? 0,
       defenseCount: state?.addedDefenses.length ?? 0,
     });

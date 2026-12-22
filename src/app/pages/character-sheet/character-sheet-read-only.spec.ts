@@ -29,7 +29,10 @@ describe('CharacterSheetPage, DM read-only view', () => {
       campaignId: 'camp-1',
       resources: { health: 0, magicka: null, fatigue: null },
       tempHealth: 3,
-      effects: [{ id: 'e1', source: 'Potion', target: 'magicka', amount: 2 }],
+      effects: [
+        { id: 'e1', source: 'Potion', target: 'magicka', amount: 2 },
+        { id: 'e2', source: 'Ogre', target: 'carry', kind: 'burden', amount: 9, duration: null },
+      ],
       conditions: [{ id: 'blinded', source: 'Ash', duration: '1 minute' }],
       addedDefenses: [
         {

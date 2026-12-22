@@ -14,11 +14,10 @@ import {
   ConditionId,
   ConditionRule,
   CurrentResources,
-  EncumbranceTierName,
   FatigueBandName,
   FeatureAction,
   FeatureCost,
-  FortifyEffect,
+  PlayEffect,
   FeatureKind,
   FeatureReset,
   FeatureResult,
@@ -139,7 +138,7 @@ import {
   skillCheckParts,
 } from '../../../rules/checks';
 import { DamageFormula, formatDamage, parseDice } from '../../../rules/dice-expression';
-import { carryingCapacity, encumbranceTier } from '../../../rules/encumbrance';
+import { CarryLoad, carryLoad } from '../../../rules/encumbrance';
 import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
 import {
   actProblem,
@@ -589,10 +588,10 @@ export interface SheetView {
   pools: Record<PoolName, PoolView>;
   fatigueBand: FatigueBandName;
   fatigueMod: number | null;
-  encumbrance: {
+  encumbrance: CarryLoad & {
+    /** The weight really carried, without Burden. */
     weight: number;
-    capacity: number;
-    tier: EncumbranceTierName;
+    /** What the tier does (Basic Rules). */
     effects: string;
   };
   ac: {
@@ -713,7 +712,7 @@ export function deriveSheet(
   // First pass, before equipment and pools are known: modifiers without conditions
   // (Fortify from toggles such as Adrenaline Rush, save and expertise grants).
   const early = appliedModifiers(features, toggles, null);
-  const allEffects: FortifyEffect[] = [...state.effects, ...featureFortifyEffects(early)];
+  const allEffects: PlayEffect[] = [...state.effects, ...featureFortifyEffects(early)];
 
   const modifiers = [...raceModifiers(race, character.sex), ...birthsign.modifiers];
   const base = Object.fromEntries(
@@ -832,9 +831,10 @@ export function deriveSheet(
   const cantAct = actProblem(conditionIds, conditionRules);
   const silenced = castBlock(conditionIds, conditionRules);
 
+  // Feather and Burden count before the tier, so AC, Agility rolls and movement follow.
   const weight = carriedWeight(items, catalog);
-  const capacity = carryingCapacity(current.strength);
-  const tier = encumbranceTier(weight, capacity);
+  const carry = carryLoad(weight, current.strength, allEffects);
+  const { tier } = carry;
 
   // Gear the character can't use (class proficiencies) is ignored, even if equipped.
   const shield = heldShield(items, catalog, profs);
@@ -1592,9 +1592,8 @@ export function deriveSheet(
     fatigueBand: band,
     fatigueMod,
     encumbrance: {
+      ...carry,
       weight,
-      capacity,
-      tier,
       effects: data.rules.encumbrance.find((e) => e.tier === tier)?.effects ?? '',
     },
     ac: {

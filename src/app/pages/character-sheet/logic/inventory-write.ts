@@ -11,13 +11,14 @@ import { SheetState } from './derive';
 
 /**
  * The play state the action changes (the whole state when given, then gold, learned effects,
- * weapon poisons); may be empty.
+ * weapon poisons, effects); may be empty.
  */
 export function inventoryPatch(commit: InventoryCommit): Partial<SheetState> {
   const patch: Partial<SheetState> = commit.state ? { ...commit.state } : {};
   if (commit.gold !== undefined) patch.gold = commit.gold;
   if (commit.learned !== undefined) patch.learnedIngredientEffects = commit.learned;
   if (commit.poisons !== undefined) patch.weaponPoisons = commit.poisons;
+  if (commit.effects !== undefined) patch.effects = commit.effects;
   return patch;
 }
 

@@ -4,11 +4,12 @@ import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { AttributeId, RollPart } from '../../models';
 import { deathSaveRoll } from './logic/actions';
+import { EffectTools, newEffectId } from './logic/spell-effects';
 import { initiativeTriggers, useFollowUp } from './logic/feature-actions';
 import { D20Roll, rollD20 } from '../../rules/d20';
 import { deathSaveStatus } from '../../rules/death-saves';
 import { rollDie } from '../../rules/dice';
-import { DamageFormula, rollDamage } from '../../rules/dice-expression';
+import { DamageFormula, parseDice, rollDamage } from '../../rules/dice-expression';
 import { D20Choice, ModeSource, modeText, RollMode } from '../../rules/roll-mode';
 import { formatBonus, sumParts } from '../../rules/roll-parts';
 import { DICE_RANDOM } from '../../shared/dice-random';
@@ -110,6 +111,12 @@ export class SheetRoller {
   private readonly store = inject(SheetStore);
   private readonly random = inject(DICE_RANDOM);
   private readonly modeDialog = inject(RollModeDialogService);
+
+  /** The dice and ids for effects a spell, potion or item adds (logic/spell-effects.ts). */
+  readonly effectTools: EffectTools = {
+    roll: (dice) => rollDamage({ dice: parseDice(dice), parts: [] }, this.random).total,
+    newId: newEffectId,
+  };
 
   /**
    * Asks how to roll: normal, with advantage or with disadvantage (and which hint applies), and the player's own dice

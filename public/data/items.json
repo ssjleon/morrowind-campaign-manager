@@ -8417,7 +8417,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "carry": {
+          "amount": 20,
+          "rounds": 2
+        }
       },
       "price": 578
     },
@@ -9040,7 +9044,11 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "carry": {
+          "amount": 20,
+          "rounds": 2
+        }
       },
       "price": 15000,
       "where": "Carried by Galvene Othrobar (Indarys Manor) and Berengeval (Tel Naga); sold by some enchanters."
@@ -13215,7 +13223,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "carry": {
+          "amount": 20,
+          "rounds": 1
+        }
       },
       "price": 530,
       "weight": null
@@ -13237,7 +13249,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "carry": {
+          "amount": 20,
+          "rounds": 1
+        }
       },
       "price": 530,
       "weight": null
@@ -13259,7 +13275,11 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "carry": {
+          "amount": 50,
+          "rounds": 1
+        }
       },
       "price": 1370,
       "weight": null

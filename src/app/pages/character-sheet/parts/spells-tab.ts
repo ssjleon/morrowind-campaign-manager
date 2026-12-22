@@ -11,6 +11,7 @@ import {
   spellListOptions,
   spellListPage,
 } from '../logic/spell-list';
+import { gainsOfSpells, withCastGains } from '../logic/spell-effects';
 import { damageLabel } from '../logic/spell-text';
 import { refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
@@ -327,8 +328,12 @@ export class SpellsTab {
     // Use the latest numbers, not the ones the button was drawn with.
     const current = view.spells.find((v) => v.spell.id === s.spell.id) ?? s;
     const overcharged = mode === 'overcharge';
-    const result =
-      mode === 'free' ? castFree(state, current) : castSpell(state, view, current, overcharged);
+    // What the spell puts on its caster (Feather); Overcharge doubles how long it lasts.
+    const result = withCastGains(
+      mode === 'free' ? castFree(state, current) : castSpell(state, view, current, overcharged),
+      gainsOfSpells([s.spell], undefined, overcharged ? 2 : 1),
+      this.roller.effectTools,
+    );
     const problem = this.store.apply(result);
     if (problem || !('log' in result)) return refusal(title, problem ?? '');
 

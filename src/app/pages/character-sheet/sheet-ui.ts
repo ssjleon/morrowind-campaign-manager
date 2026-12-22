@@ -1,19 +1,16 @@
 import { inject, Injectable } from '@angular/core';
 import { FortifyTarget } from '../../models';
-import { addEffect, targetLabel } from './logic/actions';
+import { addCarry, addEffect, targetLabel } from './logic/actions';
 import { SheetView } from './logic/derive';
+import { newEffectId } from './logic/spell-effects';
 import { CampaignMembership } from './campaign-membership';
 import { CharacterOffers } from './character-offers';
 import { CampaignDialogService } from './parts/campaign-dialog';
+import { CarryDialogService } from './parts/carry-dialog';
 import { FortifyDialogService } from './parts/fortify-dialog';
 import { LevelDialogService } from './parts/level-dialog';
 import { OffersDialogService } from './parts/offers-dialog';
 import { SheetStore } from './sheet-store';
-
-/** A new effect id, unique within the character. */
-export function newEffectId(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
-}
 
 /** Everything a Fortify effect can raise, in the order the form lists them. */
 export function fortifyTargets(view: SheetView): { value: FortifyTarget; label: string }[] {
@@ -32,6 +29,7 @@ export function fortifyTargets(view: SheetView): { value: FortifyTarget; label: 
 export class SheetUi {
   private readonly store = inject(SheetStore);
   private readonly fortify = inject(FortifyDialogService);
+  private readonly carry = inject(CarryDialogService);
   private readonly level = inject(LevelDialogService);
   private readonly membership = inject(CampaignMembership);
   private readonly campaignDialog = inject(CampaignDialogService);
@@ -65,6 +63,18 @@ export class SheetUi {
     const input = this.store.levelInput();
     if (!input || this.store.readOnly()) return;
     void this.level.open({ input, submit: (change) => this.store.changeLevel(change) });
+  }
+
+  /** Opens the Feather / Burden form. */
+  openCarry(): void {
+    if (!this.store.view() || this.store.readOnly()) return;
+    this.carry.open({
+      submit: (request) => {
+        const state = this.store.state();
+        if (!state) return 'The sheet is still loading';
+        return this.store.apply(addCarry(state, { ...request, id: newEffectId() }));
+      },
+    });
   }
 
   /** Opens the Fortify form with `target` preselected. */

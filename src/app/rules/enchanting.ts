@@ -617,6 +617,8 @@ export function customEntry(
         enchantment.kind === 'constant'
           ? spells.flatMap(({ spell }) => SPELL_DEFENSES[spell.id] ?? [])
           : [],
+      carry: null,
+      spells: spells.map(({ spell, choice }) => scaledSpell(spell, choice)),
     },
   };
 }

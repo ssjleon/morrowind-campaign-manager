@@ -577,6 +577,20 @@ Bestiary). They are the single source of truth for every number.
   `conditions: { id, source, duration }[]` (older documents had plain ids; `normalizeCharacter`
   converts them) and `addedDefenses: { id, defense, type, source, duration, resistEffect }[]`
   (at most 20; the same one may be added twice). Every change is a 'condition' journal entry.
+- **Feather and Burden** (`rules/carry.ts`, `carryLoad()` in `rules/encumbrance.ts`): `effects` on the
+  play state is a union told apart by `target` (`PlayEffect`): Fortify effects as before, and
+  `{ target: 'carry', kind: 'feather' | 'burden', amount, source, duration (text), origin? }`. The
+  rules only size-check the list (50, `MAX_EFFECTS`; every add checks it), so read Fortify effects
+  with `fortifyEffects()`, never by assuming a type. Feather adds to the capacity (Strength × 25),
+  Burden to the load; the tier follows. `<app-carry-weight>` (Inventory) shows the breakdown, Remove
+  per effect and "Add Feather or Burden…". They stay through rests until removed.
+  - Added by themselves in the same write as the magicka, potion or charge (`logic/spell-effects.ts`:
+    `gainsOfSpells` / `gainsOfUse` / `gainsOfPotion`, `withCastGains` / `withItemGains`): Feather
+    spells, scrolls, homemade Used items, the 5 Feather items (`enchantment.carry` in items.json),
+    potions, brews and eaten ingredients (their Burden too). Dice are rolled; a strength that can't
+    be read stays text.
+  - Stacking: different sources add up; the same spell or item again only restarts it; potions don't
+    stack (Armory, "No stacking": the stronger one stays). Effects typed by hand are never replaced.
 - **Combining defenses: `netDefense()` in `rules/defenses.ts` is the only place** (the sheet's line
   per type and `damageTaken` both use it; never add a second rule next to it):
   1. any immunity: x0;

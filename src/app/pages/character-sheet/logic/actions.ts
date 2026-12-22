@@ -4,7 +4,16 @@
  * the player, nothing changes). Tested without Angular.
  */
 import { VOICE_KEY } from '../../../rules/shouts';
-import { AddedDefense, AttributeId, ConditionId, FortifyEffect, FortifyTarget, LogLine } from '../../../models';
+import {
+  AddedDefense,
+  AttributeId,
+  CarryEffect,
+  ConditionId,
+  FortifyEffect,
+  FortifyTarget,
+  LogLine,
+} from '../../../models';
+import { carryText, isCarry, MAX_EFFECTS, TOO_MANY_EFFECTS } from '../../../rules/carry';
 import { addFortify } from '../../../rules/resources';
 import {
   damageAttributeScore,
@@ -333,6 +342,7 @@ export function addEffect(
   if (!source) return { problem: 'Name the source, e.g. "Fortify Strength potion"' };
   const problem = amountProblem(effect.amount);
   if (problem) return { problem };
+  if (state.effects.length >= MAX_EFFECTS) return { problem: TOO_MANY_EFFECTS };
   const now = pools(state, view);
   const added = addFortify(state.effects, now, { ...effect, source });
   const changesPools = added.current !== now;
@@ -348,19 +358,37 @@ export function addEffect(
   };
 }
 
+/** Adds a Feather or Burden typed by the player (an enemy's spell, a power...). */
+export function addCarry(
+  state: SheetState,
+  effect: Pick<CarryEffect, 'id' | 'kind' | 'amount' | 'source'> & { duration?: string | null },
+): ActionResult {
+  const { source, duration } = cleanLabel(effect);
+  if (!source) return { problem: 'Name the source, e.g. "Burden from an ogre"' };
+  const problem = amountProblem(effect.amount);
+  if (problem) return { problem };
+  if (state.effects.length >= MAX_EFFECTS) return { problem: TOO_MANY_EFFECTS };
+  const { id, kind, amount } = effect;
+  const added: CarryEffect = { id, target: 'carry', kind, amount, source, duration };
+  return {
+    state: { ...state, effects: [...state.effects, added] },
+    log: line('fortify', `${carryText(added)}${labelText(added)}`),
+  };
+}
+
 /**
- * Removes a Fortify effect. The store then clamps every pool to its new maximum (a lost
+ * Removes a Fortify, Feather or Burden effect. The store then clamps every pool to its new maximum (a lost
  * Fortify Endurance lowers max health too).
  */
 export function removeEffect(state: SheetState, view: SheetView, id: string): ActionResult {
   const effect = state.effects.find((e) => e.id === id);
   if (!effect) return { problem: 'That effect is already gone' };
+  const what = isCarry(effect)
+    ? carryText(effect)
+    : `Fortify ${targetLabel(view, effect.target)} +${effect.amount}`;
   return {
     state: { ...state, effects: state.effects.filter((e) => e.id !== id) },
-    log: line(
-      'fortify',
-      `Fortify ${targetLabel(view, effect.target)} +${effect.amount} ended (${effect.source})`,
-    ),
+    log: line('fortify', `${what} ended (${effect.source})`),
   };
 }
 

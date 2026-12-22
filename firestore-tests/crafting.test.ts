@@ -17,8 +17,10 @@ import {
   add,
   fillGem,
   InventoryResult,
+  useItem,
 } from '../src/app/pages/character-sheet/logic/armory-actions';
 import { enchantResult, EnchantInput } from '../src/app/pages/character-sheet/logic/enchanting';
+import { gainsOfPotion, withItemGains } from '../src/app/pages/character-sheet/logic/spell-effects';
 import { fullCatalog, itemsData } from '../src/app/pages/character-sheet/logic/testing';
 import { brewPotion, potionTable, sharedEffects } from '../src/app/rules/alchemy';
 import { CatalogEntry } from '../src/app/rules/catalog';
@@ -208,6 +210,23 @@ describe('alchemy', () => {
     });
     character = await commit(backend, character, result);
     expect(await inventoryOf(backend, character.id)).toEqual([]);
+  });
+
+  it('drinks a Feather potion: the potion and the effect on the load in one batch', async () => {
+    const start = await addAll(await createActiveCharacter(backend), ['quality-feather', 2]);
+    const row = await rowOf(backend, start.id, 'quality-feather');
+    const drunk = await commit(
+      backend,
+      start,
+      withItemGains(
+        useItem(row.entry!, row.docs, start.name),
+        start.effects,
+        gainsOfPotion(row.entry!),
+        { roll: () => 1, newId: () => 'e1' },
+      ),
+    );
+    expect(drunk.effects).toMatchObject([{ target: 'carry', kind: 'feather', amount: 15 }]);
+    expect((await rowOf(backend, start.id, 'quality-feather')).quantity).toBe(1);
   });
 
   it('renames a brewed potion', async () => {

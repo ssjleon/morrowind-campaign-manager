@@ -235,6 +235,57 @@ describe('CharacterSheetPage', () => {
     );
   });
 
+  it('casts Feather onto the load, adds a Burden by hand and removes each on its own', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testCharacter(
+        { name: 'Nerevar' },
+        { knownSpells: [{ spellId: 'feather', source: 'added' }] },
+      ),
+    );
+    const { fixture, el } = await render();
+    button(el, 'Spells').click();
+    await fixture.whenStable();
+    button(el.querySelector('app-spells-tab')!, 'Cast').click();
+    await fixture.whenStable();
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('Feather +20 lb, 10 rounds') }),
+    );
+    button(document.querySelector('app-roll-results')!, 'Close').click();
+    [...el.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((t) => t.textContent!.trim() === 'Inventory')!
+      .click();
+    await fixture.whenStable();
+    const load = el.querySelector('app-carry-weight')!;
+    expect(load.textContent).toContain('Load: 0 / 295 lb · Light');
+    expect(load.textContent).toContain('Strength (11 × 25) 275 + Feather 20 = 295 lb');
+
+    button(load, 'Add Feather or Burden').click();
+    await fixture.whenStable();
+    const form = document.querySelector('app-carry-dialog')!;
+    const type = (id: string, value: string) => {
+      const field = form.querySelector<HTMLInputElement>(id)!;
+      field.value = value;
+      field.dispatchEvent(new Event('input'));
+    };
+    type('#carry-amount', '170');
+    button(form, 'Add effect').click();
+    await fixture.whenStable();
+    expect(form.textContent).toContain('Name the source');
+    type('#carry-source', 'Ogre');
+    button(form, 'Add effect').click();
+    await fixture.whenStable();
+    expect(load.textContent).toContain('Load: 170 / 295 lb · Heavy');
+    button(load, 'Remove').click();
+    await fixture.whenStable();
+    expect(load.textContent).toContain('Load: 170 / 275 lb · Heavy');
+    button(load, 'Remove').click();
+    await fixture.whenStable();
+    expect(load.textContent).toContain('Load: 0 / 275 lb · Light');
+    expect(load.querySelectorAll('.badge')).toHaveLength(0);
+  });
+
   it('shows equipped weapons as attacks', async () => {
     setup();
     backend.items = [item('iron-dagger', { equipped: true })];

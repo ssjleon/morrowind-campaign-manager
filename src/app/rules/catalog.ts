@@ -28,6 +28,7 @@ import {
   PotionEffect,
   PotionItem,
   PotionQuality,
+  Spell,
   SpellLevel,
   StrikeDamage,
   UsedDice,
@@ -120,6 +121,10 @@ export interface CatalogEnchantment {
   usedDice: UsedDice[] | null;
   /** Constant: damage defenses while worn (Ebony Mail: resistance to fire). */
   defenses: { defense: DefenseKind; to: string }[];
+  /** Used: Feather on the user (Feather Ring). */
+  carry: { amount: number; rounds: number } | null;
+  /** Homemade and the DM's: the bound spells at the strength and duration chosen. */
+  spells: Spell[];
 }
 
 /** A potion or poison: what drinking or applying it does. */
@@ -283,6 +288,8 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     strikeDamage: e.kind === 'strikes' ? (e.strikeDamage ?? []) : null,
     usedDice: e.kind === 'used' ? (e.usedDice ?? []) : null,
     defenses: e.defenses ?? [],
+    carry: e.carry ?? null,
+    spells: [],
   };
 }
 
