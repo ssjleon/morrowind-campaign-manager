@@ -25,7 +25,7 @@ export interface ActionTabsInput {
   features: readonly FeatureView[];
   /** Shouts the character knows. */
   shoutCount: number;
-  /** Fortify effects on the play state. */
+  /** Fortify effects on the play state, and active bound spells. */
   effectCount: number;
   /** Conditions on the character (automatic ones included). */
   conditionCount: number;

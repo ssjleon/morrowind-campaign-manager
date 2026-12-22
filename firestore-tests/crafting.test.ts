@@ -17,10 +17,15 @@ import {
   add,
   fillGem,
   InventoryResult,
+  useCharge,
   useItem,
 } from '../src/app/pages/character-sheet/logic/armory-actions';
 import { enchantResult, EnchantInput } from '../src/app/pages/character-sheet/logic/enchanting';
-import { gainsOfPotion, withItemGains } from '../src/app/pages/character-sheet/logic/spell-effects';
+import {
+  gainsOfPotion,
+  gainsOfUse,
+  withItemGains,
+} from '../src/app/pages/character-sheet/logic/spell-effects';
 import { fullCatalog, itemsData } from '../src/app/pages/character-sheet/logic/testing';
 import { brewPotion, potionTable, sharedEffects } from '../src/app/rules/alchemy';
 import { CatalogEntry } from '../src/app/rules/catalog';
@@ -218,12 +223,10 @@ describe('alchemy', () => {
     const drunk = await commit(
       backend,
       start,
-      withItemGains(
-        useItem(row.entry!, row.docs, start.name),
-        start.effects,
-        gainsOfPotion(row.entry!),
-        { roll: () => 1, newId: () => 'e1' },
-      ),
+      withItemGains(useItem(row.entry!, row.docs, start.name), start, gainsOfPotion(row.entry!), {
+        roll: () => 1,
+        newId: () => 'e1',
+      }),
     );
     expect(drunk.effects).toMatchObject([{ target: 'carry', kind: 'feather', amount: 15 }]);
     expect((await rowOf(backend, start.id, 'quality-feather')).quantity).toBe(1);
@@ -251,6 +254,36 @@ describe('alchemy', () => {
     );
     character = await commit(backend, character, eaten.result);
     expect(character.learnedIngredientEffects['alit-hide']).toEqual([0]);
+  });
+});
+
+describe('bound equipment from an item', () => {
+  it('a Fiend Tanto: the charge, the bound weapon, AC and the resistance in one batch', async () => {
+    const id = 'fiend-tanto-shock';
+    let character = await addAll(await createActiveCharacter(backend), [id, 1]);
+    const { docs } = await rowOf(backend, character.id, id);
+    await backend.setEquipped(character.id, docs[0].id, true);
+    let next = 0;
+    character = await commit(
+      backend,
+      character,
+      withItemGains(
+        useCharge(entry(id), docs[0], character.name),
+        character,
+        gainsOfUse(entry(id)),
+        { roll: () => 1, newId: () => `e${++next}` },
+      ),
+    );
+    expect(character.effects).toMatchObject([
+      { target: 'bound', bound: 'dagger' },
+      { target: 'armorClass', amount: 1 },
+    ]);
+    expect(character.addedDefenses).toMatchObject([{ defense: 'resistance', type: 'shock' }]);
+    // The real weapon is still equipped in the database: ending the spell can't lose it.
+    expect((await rowOf(backend, character.id, id)).docs[0]).toMatchObject({
+      equipped: true,
+      charge: 44,
+    });
   });
 });
 

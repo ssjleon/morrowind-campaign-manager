@@ -5822,15 +5822,19 @@
       "baseItem": "steel-tanto",
       "enchantment": {
         "kind": "used",
-        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds. Fiend and Devil weapons also give +1 AC and resistance to their element (fire, frost or shock) for 2 rounds.",
-        "charge": 55,
-        "costPerUse": 11,
+        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds.",
+        "charge": 30,
+        "costPerUse": 6,
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "dagger",
+          "rounds": 10
+        }
       },
-      "note": "Charge 30, cost 6; no shield.",
+      "note": null,
       "silverGrade": true,
       "weight": 4,
       "price": 578
@@ -5850,7 +5854,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "dagger",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -5872,7 +5885,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "dagger",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "fire",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -5888,15 +5910,19 @@
       "baseItem": "steel-katana",
       "enchantment": {
         "kind": "used",
-        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds. Fiend and Devil weapons also give +1 AC and resistance to their element (fire, frost or shock) for 2 rounds.",
-        "charge": 55,
-        "costPerUse": 11,
+        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds.",
+        "charge": 30,
+        "costPerUse": 6,
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longsword",
+          "rounds": 10
+        }
       },
-      "note": "Charge 30, cost 6; no shield.",
+      "note": null,
       "silverGrade": true,
       "weight": 18,
       "price": 650
@@ -5916,7 +5942,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longsword",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "fire",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -5938,7 +5973,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longsword",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "frost",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -5954,15 +5998,19 @@
       "baseItem": "steel-longbow",
       "enchantment": {
         "kind": "used",
-        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds. Fiend and Devil weapons also give +1 AC and resistance to their element (fire, frost or shock) for 2 rounds.",
-        "charge": 55,
-        "costPerUse": 11,
+        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds.",
+        "charge": 30,
+        "costPerUse": 6,
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longbow",
+          "rounds": 10
+        }
       },
-      "note": "Charge 30, cost 6; no shield.",
+      "note": null,
       "silverGrade": true,
       "weight": 8,
       "price": 650
@@ -5982,7 +6030,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longbow",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -6004,7 +6061,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "longbow",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -6020,15 +6086,19 @@
       "baseItem": "ebony-mace",
       "enchantment": {
         "kind": "used",
-        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds. Fiend and Devil weapons also give +1 AC and resistance to their element (fire, frost or shock) for 2 rounds.",
-        "charge": 55,
-        "costPerUse": 11,
+        "text": "Action: summons the matching Bound weapon (Daedric, +1 to hit) for 10 rounds.",
+        "charge": 30,
+        "costPerUse": 6,
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "mace",
+          "rounds": 10
+        }
       },
-      "note": "Charge 30, cost 6; no shield.",
+      "note": null,
       "silverGrade": true,
       "weight": 30,
       "price": 12550
@@ -6048,7 +6118,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "spear",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -6070,7 +6149,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "spear",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -6092,7 +6180,16 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "battle-axe",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "fire",
+            "rounds": 2
+          }
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -7914,7 +8011,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "cuirass",
+          "rounds": 10
+        }
       },
       "price": 450
     },
@@ -7938,7 +8039,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "gauntlets",
+          "rounds": 10
+        }
       },
       "price": 450
     },
@@ -7962,7 +8067,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "boots",
+          "rounds": 10
+        }
       },
       "price": 450
     },
@@ -7986,7 +8095,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "cuirass",
+          "rounds": 10
+        }
       },
       "price": 6700
     },
@@ -8010,7 +8123,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "gauntlets",
+          "rounds": 10
+        }
       },
       "price": 6700
     },
@@ -8034,7 +8151,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "boots",
+          "rounds": 10
+        }
       },
       "price": 6700
     },
@@ -8058,7 +8179,16 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "gauntlets",
+          "rounds": 10,
+          "shield": {
+            "ac": 1,
+            "resist": "shock",
+            "rounds": 2
+          }
+        }
       },
       "price": 700
     },
@@ -8819,7 +8949,11 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "bound": {
+          "id": "helm",
+          "rounds": 20
+        }
       },
       "price": 50,
       "where": "Reward for Mission to Nchuleft (House Telvanni)."

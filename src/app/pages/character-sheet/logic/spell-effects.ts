@@ -1,9 +1,17 @@
 /**
  * What casting a spell on yourself, reading a scroll, drinking a potion or using an item puts
- * on the character by itself (Feather, Burden): the effects are added in the same write as the
+ * on the character by itself (Feather, Burden, bound equipment): the effects are added in the same write as the
  * magicka, the potion or the charge. Pure: the dice and the ids come in through EffectTools.
  */
-import { PlayEffect, Spell } from '../../../models';
+import {
+  AddedDefense,
+  BoundEffect,
+  BoundId,
+  FortifyEffect,
+  PlayEffect,
+  Spell,
+} from '../../../models';
+import { BOUND, boundOfSpell, withBound } from '../../../rules/bound';
 import {
   CarryGain,
   carryOfPotion,
@@ -11,12 +19,15 @@ import {
   carryText,
   MAX_EFFECTS,
   roundsText,
+  spellDuration,
   TOO_MANY_EFFECTS,
   withCarry,
 } from '../../../rules/carry';
 import { CatalogEntry } from '../../../rules/catalog';
-import { ActionResult } from './actions';
+import { DamageType } from '../../../rules/defenses';
+import { ActionResult, MAX_ADDED_DEFENSES } from './actions';
 import { InventoryResult } from './armory-actions';
+import { SheetState } from './derive';
 
 /** A new effect id, unique within the character. */
 export function newEffectId(): string {
@@ -29,12 +40,40 @@ export interface EffectTools {
   newId: () => string;
 }
 
+/** A bound weapon, armor or shield. */
+export interface BoundGain {
+  kind: 'bound';
+  bound: BoundId;
+  source: string;
+  duration: string | null;
+}
+
+/** Fiend and Devil items: AC and resistance to an element for a few rounds. */
+export interface ShieldGain {
+  kind: 'shield';
+  ac: number;
+  resist: DamageType;
+  source: string;
+  duration: string | null;
+}
+
 /** An effect to add; dice are rolled when it is. */
-export type EffectGain = CarryGain;
+export type EffectGain = CarryGain | BoundGain | ShieldGain;
+
+/** The bound items among the gains, to check before anything is paid (rules/bound.ts). */
+export function boundIdsOf(gains: readonly EffectGain[]): BoundId[] {
+  return gains.flatMap((g) => (g.kind === 'bound' ? [g.bound] : []));
+}
 
 /** What these spells give their caster. */
 export function gainsOfSpells(spells: readonly Spell[], source?: string, times = 1): EffectGain[] {
-  return spells.flatMap((s) => carryOfSpell(s, source ?? s.name, times) ?? []);
+  return spells.flatMap((s): EffectGain[] => {
+    const from = source ?? s.name;
+    const bound = boundOfSpell(s);
+    if (bound) return [{ kind: 'bound', bound, source: from, duration: spellDuration(s, times) }];
+    const carry = carryOfSpell(s, from, times);
+    return carry ? [carry] : [];
+  });
 }
 
 /** What using this item's Used enchantment gives its wearer. */
@@ -52,7 +91,21 @@ export function gainsOfUse(entry: CatalogEntry): EffectGain[] {
         },
       ]
     : [];
-  return [...carry, ...gainsOfSpells(e.spells, entry.name)];
+  const bound: EffectGain[] = [];
+  if (e.bound) {
+    const { id, rounds, shield } = e.bound;
+    bound.push({ kind: 'bound', bound: id, source: entry.name, duration: roundsText(rounds) });
+    if (shield) {
+      bound.push({
+        kind: 'shield',
+        ac: shield.ac,
+        resist: shield.resist as DamageType,
+        source: entry.name,
+        duration: roundsText(shield.rounds),
+      });
+    }
+  }
+  return [...carry, ...bound, ...gainsOfSpells(e.spells, entry.name)];
 }
 
 /** What drinking this potion gives. */
@@ -60,15 +113,59 @@ export function gainsOfPotion(entry: CatalogEntry): EffectGain[] {
   return carryOfPotion(entry.potion?.effects ?? [], entry.name);
 }
 
-/** The effects list with the gains added, and what to say about it ('' when nothing changed). */
+/** What the gains change: the effects, and the resistances of Fiend and Devil items. */
+export type GainState = Pick<SheetState, 'effects' | 'addedDefenses'>;
+
+/** The state with the gains added, and what to say about it ('' when nothing changed). */
 export function addGains(
-  effects: readonly PlayEffect[],
+  state: GainState,
   gains: readonly EffectGain[],
   tools: EffectTools,
-): { effects: PlayEffect[]; text: string } | { problem: string } {
-  let next = [...effects];
+): (GainState & { text: string }) | { problem: string } {
+  let next: PlayEffect[] = [...state.effects];
+  let defenses: AddedDefense[] = state.addedDefenses;
   const lines: string[] = [];
   for (const gain of gains) {
+    if (gain.kind === 'bound') {
+      const { bound, source, duration } = gain;
+      const effect: BoundEffect = { id: tools.newId(), source, target: 'bound', bound, duration };
+      const result = withBound(next, effect);
+      next = result.effects;
+      lines.push(
+        `${BOUND[bound].name}${duration ? `, ${duration}` : ''}` +
+          (result.ended.length ? ` (${result.ended.join(' and ')} ended)` : ''),
+      );
+      continue;
+    }
+    if (gain.kind === 'shield') {
+      // Using the item again only starts it again: its own effects are replaced.
+      const source = `${gain.source}${gain.duration ? `, ${gain.duration}` : ''}`;
+      const ac: FortifyEffect = {
+        id: tools.newId(),
+        source,
+        target: 'armorClass',
+        amount: gain.ac,
+      };
+      next = [...next.filter((e) => !(e.target === 'armorClass' && e.source === source)), ac];
+      defenses = [
+        ...defenses.filter((d) => !(d.source === gain.source && d.type === gain.resist)),
+        {
+          id: tools.newId(),
+          defense: 'resistance',
+          type: gain.resist,
+          source: gain.source,
+          duration: gain.duration,
+          resistEffect: false,
+        },
+      ];
+      if (defenses.length > MAX_ADDED_DEFENSES) {
+        return { problem: `At most ${MAX_ADDED_DEFENSES} resistances: remove one first` };
+      }
+      lines.push(
+        `+${gain.ac} AC and resistance to ${gain.resist}${gain.duration ? `, ${gain.duration}` : ''}`,
+      );
+      continue;
+    }
     const amount =
       typeof gain.amount === 'number' ? gain.amount : Math.max(1, tools.roll(gain.amount));
     const { duration } = gain;
@@ -79,7 +176,7 @@ export function addGains(
     );
   }
   if (next.length > MAX_EFFECTS) return { problem: TOO_MANY_EFFECTS };
-  return { effects: next, text: lines.join('; ') };
+  return { effects: next, addedDefenses: defenses, text: lines.join('; ') };
 }
 
 /** A cast, with what the spell puts on its caster. */
@@ -89,10 +186,11 @@ export function withCastGains(
   tools: EffectTools,
 ): ActionResult {
   if ('problem' in result || !gains.length) return result;
-  const added = addGains(result.state.effects, gains, tools);
+  const added = addGains(result.state, gains, tools);
   if ('problem' in added) return added;
+  const { effects, addedDefenses } = added;
   return {
-    state: { ...result.state, effects: added.effects },
+    state: { ...result.state, effects, addedDefenses },
     log: { ...result.log, text: `${result.log.text}; ${added.text}` },
   };
 }
@@ -100,17 +198,20 @@ export function withCastGains(
 /** An inventory action (a potion, a scroll, an item's use), with what it puts on you. */
 export function withItemGains(
   result: InventoryResult,
-  effects: readonly PlayEffect[],
+  state: GainState,
   gains: readonly EffectGain[],
   tools: EffectTools,
 ): InventoryResult {
   if ('problem' in result || !gains.length) return result;
-  const added = addGains(effects, gains, tools);
+  const added = addGains(state, gains, tools);
   if ('problem' in added) return added;
   return {
     commit: {
       ...result.commit,
       effects: added.effects,
+      ...(added.addedDefenses !== state.addedDefenses
+        ? { addedDefenses: added.addedDefenses }
+        : {}),
       log: { ...result.commit.log, text: `${result.commit.log.text}; ${added.text}` },
     },
   };

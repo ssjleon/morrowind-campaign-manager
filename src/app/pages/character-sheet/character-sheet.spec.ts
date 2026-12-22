@@ -235,6 +235,54 @@ describe('CharacterSheetPage', () => {
     );
   });
 
+  it('Bound Dagger: replaces the weapon without touching the inventory, and gives it back', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testCharacter(
+        { name: 'Nerevar' },
+        { knownSpells: [{ spellId: 'bound-dagger', source: 'added' }] },
+      ),
+    );
+    backend.items = [item('steel-dagger', { equipped: true })];
+    const { fixture, el } = await render();
+    const attacks = el.querySelector('app-attacks-panel')!;
+    const text = () => attacks.textContent!;
+    expect(text()).toContain('Steel Dagger');
+    button(el, 'Spells').click();
+    await fixture.whenStable();
+    button(el.querySelector('app-spells-tab')!, 'Cast').click();
+    await fixture.whenStable();
+    expect(log.append).toHaveBeenCalledWith(
+      expect.objectContaining({ text: expect.stringContaining('Bound Dagger, 4 rounds') }),
+    );
+    button(document.querySelector('app-roll-results')!, 'Close').click();
+    expect(text()).toContain('Bound Dagger');
+    expect(text()).toContain('not a normal weapon');
+    expect(text()).not.toContain('Steel Dagger');
+
+    [...el.querySelectorAll<HTMLElement>('[role="tab"]')]
+      .find((t) => t.textContent!.trim() === 'Inventory')!
+      .click();
+    await fixture.whenStable();
+    const bound = el.querySelector('app-inventory-tab app-bound-equipment')!;
+    expect(bound.textContent).toContain('Bound Dagger');
+    expect(bound.textContent).toContain('Set aside until it ends: Steel Dagger');
+    expect(bound.querySelectorAll('button')).toHaveLength(1);
+    expect(el.querySelector('app-inventory-item')!.textContent).toContain(
+      'set aside by Bound Dagger',
+    );
+    // No inventory document was written.
+    expect(backend.commitInventory).not.toHaveBeenCalled();
+    expect(backend.setEquipped).not.toHaveBeenCalled();
+
+    button(bound, 'End spell').click();
+    await fixture.whenStable();
+    expect(text()).toContain('Steel Dagger');
+    expect(text()).not.toContain('Bound Dagger');
+    expect(bound.querySelector('li')).toBeNull();
+  });
+
   it('casts Feather onto the load, adds a Burden by hand and removes each on its own', async () => {
     setup();
     backend.docs.set(

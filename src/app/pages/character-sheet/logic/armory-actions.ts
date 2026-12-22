@@ -8,6 +8,7 @@ import {
   InventoryItem,
   InventoryItemChange,
   NewInventoryItem,
+  AddedDefense,
   PlayEffect,
   WeaponPoison,
   WithId,
@@ -48,6 +49,8 @@ export interface InventoryCommit {
   poisons?: Record<string, WeaponPoison>;
   /** The effects list after the action (Feather from a potion, a scroll or an item). */
   effects?: PlayEffect[];
+  /** Resistances after a Fiend or Devil item was used (rules/bound.ts). */
+  addedDefenses?: AddedDefense[];
   /**
    * The whole play state after the action, when it changes more than the fields above
    * (Meditation: the short rest and the item's use go out in one batch).

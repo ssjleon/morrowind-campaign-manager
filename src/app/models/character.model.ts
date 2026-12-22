@@ -124,8 +124,36 @@ export interface CarryEffect {
   origin?: 'cast' | 'potion';
 }
 
+/** The 8 bound spells ("bound-<id>"), and the single pieces some helms summon. */
+export type BoundId =
+  | 'armor'
+  | 'shield'
+  | 'battle-axe'
+  | 'dagger'
+  | 'longbow'
+  | 'longsword'
+  | 'mace'
+  | 'spear'
+  | 'cuirass'
+  | 'gauntlets'
+  | 'boots'
+  | 'helm';
+
+/**
+ * An active bound weapon, armor or shield (rules/bound.ts). It is only this effect, never an
+ * inventory document; it stays until the player ends the spell or takes a long rest.
+ */
+export interface BoundEffect {
+  id: string;
+  source: string;
+  target: 'bound';
+  bound: BoundId;
+  /** e.g. "4 rounds". Never counted. */
+  duration: string | null;
+}
+
 /** Everything in the character's `effects` list, told apart by `target`. */
-export type PlayEffect = FortifyEffect | CarryEffect;
+export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect;
 
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are

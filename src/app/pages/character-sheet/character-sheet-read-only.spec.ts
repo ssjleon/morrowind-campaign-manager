@@ -32,6 +32,7 @@ describe('CharacterSheetPage, DM read-only view', () => {
       effects: [
         { id: 'e1', source: 'Potion', target: 'magicka', amount: 2 },
         { id: 'e2', source: 'Ogre', target: 'carry', kind: 'burden', amount: 9, duration: null },
+        { id: 'e3', source: 'Bound Mace', target: 'bound', bound: 'mace', duration: '4 rounds' },
       ],
       conditions: [{ id: 'blinded', source: 'Ash', duration: '1 minute' }],
       addedDefenses: [

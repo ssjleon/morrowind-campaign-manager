@@ -618,6 +618,7 @@ export function customEntry(
           ? spells.flatMap(({ spell }) => SPELL_DEFENSES[spell.id] ?? [])
           : [],
       carry: null,
+      bound: null,
       spells: spells.map(({ spell, choice }) => scaledSpell(spell, choice)),
     },
   };

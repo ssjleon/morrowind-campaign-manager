@@ -591,6 +591,27 @@ Bestiary). They are the single source of truth for every number.
     be read stays text.
   - Stacking: different sources add up; the same spell or item again only restarts it; potions don't
     stack (Armory, "No stacking": the stronger one stays). Effects typed by hand are never replaced.
+- **Bound equipment** (`rules/bound.ts`): the 8 Bound spells (also from scrolls and homemade items)
+  and the 13 Demon / Fiend / Devil weapons and 8 helms (`enchantment.bound` in items.json). **No
+  inventory document is ever written**: the active spell is one `{ target: 'bound', bound: BoundId,
+  source, duration }` in `effects`, and `effectiveEquipment(items, effects, catalog, profs)` gives
+  what is in use: the bound items (unenchanted Daedric stats from the catalog, weight 0, no
+  durability) plus the real gear minus what they replace. Replaced items stay `equipped` in the
+  database (`SheetView.setAside`, "Set aside"), still weigh, and are back when the effect goes.
+  `deriveSheet` uses only `inUse`; never read `item.equipped` for what counts on the sheet.
+  - Weapons: +1 to hit, every real weapon set aside (arrows stay), the longbow uses Agility for
+    damage, not a normal weapon, can't be poisoned. Armor: the full set, +2 AC, replaces armor,
+    gloves and shoes, robes stay. Shield: +1 AC, sets a two-handed weapon or the second of two
+    weapons aside. Bound armor counts as the type with the best AC (the lighter of equals).
+  - `boundCheck` runs before anything is paid (`InventoryActions.checkGains`; the Cast button says it
+    too): no weapon skill = refused; a two-handed weapon and a bound shield ask first. The same
+    spell again only restarts; one bound weapon at a time; Bound Armor ends single pieces.
+  - `equipProblemWithBound`: a place a bound item fills refuses Equip; what is set aside keeps its
+    place. "End spell" is on the bound row (Inventory, Fortify & toggles) and in Attacks; a long
+    rest ends bound spells (other effects stay).
+  - Fiend and Devil weapons and the Fiend Helm also add +1 AC (a Fortify effect) and a resistance
+    (`addedDefenses`), "2 rounds". The Demon weapons hold 30 charge at 6 per use (the note in the
+    book's table, not its 55/11).
 - **Combining defenses: `netDefense()` in `rules/defenses.ts` is the only place** (the sheet's line
   per type and `damageTaken` both use it; never add a second rule next to it):
   1. any immunity: x0;

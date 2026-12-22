@@ -5,7 +5,9 @@
  */
 import {
   ArmorData,
+  ArmorType,
   AttributeId,
+  BoundId,
   CasterTrackName,
   CasterTracks,
   Birthsign,
@@ -49,6 +51,7 @@ import {
   armorClassParts,
   paysHeavyArmorFatigue,
   totalArmorPoints,
+  WornArmorPiece,
 } from '../../../rules/armor-class';
 import {
   ActiveFeature,
@@ -150,7 +153,17 @@ import {
 } from '../../../rules/conditions';
 import { conditionAttackModes, conditionCheckModes, ModeSource } from '../../../rules/roll-mode';
 import { Durability, durabilityOf } from '../../../rules/durability';
-import { carriedWeight, equippedEntries, heldShield, wornPieces } from '../../../rules/equipment';
+import {
+  ARMOR_TYPES,
+  BOUND,
+  BOUND_HIT,
+  boundEffects,
+  boundEntries,
+  boundOfSpell,
+  effectiveEquipment,
+  GearInUse,
+} from '../../../rules/bound';
+import { carriedWeight, entryOf, piecesOf, usableProblem } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
 import { magickaByLevel, maxMagicka } from '../../../rules/magicka';
@@ -341,6 +354,8 @@ export interface AttackView {
   poison: WeaponPoison | null;
   /** null for thrown weapons, artifacts and unarmed strikes. */
   durability: Durability | null;
+  /** A bound weapon: its effect's id (to end the spell) and name. */
+  bound: { id: string; name: string } | null;
   hitParts: RollPart[];
   hitBonus: number;
   /** What gives the hit roll advantage or disadvantage. */
@@ -415,6 +430,8 @@ export interface SpellView {
   overcharge: { extraCost: number } | null;
   /** Nightblade Spell Strike: Sneak Attack on a touch spell's hit, or null. */
   sneakAttack: { label: string; formula: DamageFormula } | null;
+  /** How many times as long it lasts (Binder: 2). */
+  durationTimes: number;
   /** Feature reminders for this spell (bonus action, summons...). */
   notes: string[];
   /**
@@ -508,6 +525,19 @@ export interface FeatureView {
   problem: string | null;
 }
 
+/** An active bound weapon, armor or shield. */
+export interface BoundView {
+  /** The effect's id, to end the spell. */
+  id: string;
+  name: string;
+  source: string;
+  duration: string | null;
+  /** "1d8 + 4 · one-handed · +1 to hit · not a normal weapon". */
+  detail: string;
+  /** Names of the real items it set aside; they come back when it ends. */
+  replaced: string[];
+}
+
 export interface SheetView {
   race: Race;
   cls: CharacterClass;
@@ -527,6 +557,10 @@ export interface SheetView {
    */
   magickaByLevel: number[];
   shouts: ShoutView[];
+  /** Active bound spells: what each puts on the character and what it replaced. */
+  bound: BoundView[];
+  /** Equipped items not in use because of one: document id -> the spell's name. */
+  setAside: Record<string, string>;
   /** The feature modifiers that apply now (rules/features.ts). */
   applied: AppliedModifier[];
   /**
@@ -655,6 +689,28 @@ function modifierDefenses(modifiers: readonly Modifier[], source: string): Defen
       ? [{ defense: m.type, to: m.to, source }]
       : [],
   );
+}
+
+/** What a bound spell gives, in short. */
+function boundDetail(
+  id: BoundId,
+  equipped: readonly GearInUse[],
+  effectId: string,
+  armorType: ArmorType,
+): string {
+  const mine = equipped.filter((e) => e.bound?.id === effectId).map((e) => e.entry);
+  const { kind, ac } = BOUND[id];
+  if (kind === 'weapon') {
+    const hands = mine[0]?.weapon?.hands === 2 ? 'two-handed' : 'one-handed';
+    return `${mine[0]?.keyStat} · ${hands} · +1 to hit · not a normal weapon`;
+  }
+  if (kind === 'shield') return `Shield +${mine[0]?.shield?.ac} AC · +${ac} AC`;
+  const points = mine.reduce((n, e) => n + (e.armor?.armorPoints ?? 0) * (e.armor?.pieces ?? 1), 0);
+  return [
+    `${points} armor points`,
+    ...(ac ? [`+${ac} AC`] : []),
+    `counts as ${armorType} armor`,
+  ].join(' · ');
 }
 
 const SNEAK_ATTACK = 'sneak-attack';
@@ -836,18 +892,18 @@ export function deriveSheet(
   const carry = carryLoad(weight, current.strength, allEffects);
   const { tier } = carry;
 
-  // Gear the character can't use (class proficiencies) is ignored, even if equipped.
-  const shield = heldShield(items, catalog, profs);
-  const worn = wornPieces(items, catalog, profs);
-  const wornPoints = totalArmorPoints(worn);
-  const equipped = equippedEntries(items, catalog, profs);
+  // Gear the character can't use (class proficiencies) is ignored, even if equipped; so is
+  // what a bound item replaces. Bound items count (rules/bound.ts).
+  const gear = effectiveEquipment(items, state.effects, catalog, profs);
+  const equipped: GearInUse[] = gear.inUse;
+  const shield = equipped.find((e) => e.entry.shield)?.entry ?? null;
   const heldWeapons = equipped.filter(
     (e) => e.entry.weapon && e.entry.category !== 'ammunition',
   );
   const emptyOffHand =
     heldWeapons.length === 1 && heldWeapons[0].entry.weapon!.hands === 1 && !shield;
   const blade = heldWeapons[0]?.entry.weapon;
-  const conditions: FeatureConditions = {
+  const conditionsFor = (worn: WornArmorPiece[]): FeatureConditions => ({
     wearingArmor: worn.length > 0,
     heavyArmor: worn.length > 0 && paysHeavyArmorFatigue(worn),
     notHeavyLoad: tier !== 'Heavy' && tier !== 'Overloaded',
@@ -862,8 +918,33 @@ export function deriveSheet(
       !!blade &&
       (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
     conscious: !conditionIds.includes('unconscious'),
+  });
+  const wearing = (boundAs: ArmorType) => {
+    const worn = equipped.flatMap((e) =>
+      piecesOf([e]).map((p) => (e.bound ? { ...p, type: boundAs } : p)),
+    );
+    const conditions = conditionsFor(worn);
+    const applied = appliedModifiers(features, toggles, conditions);
+    const acParts = armorClassParts({
+      pieces: worn,
+      attributeMods: mods,
+      shieldAc: shield?.shield?.ac ?? 0,
+      modifiers,
+      encumbrance: tier,
+      unarmoredDefense: cls.unarmoredDefense,
+      fightingStyle,
+      effects: fortifyBonus(allEffects, 'armorClass'),
+      extra: [...gear.ac, ...bonusParts(applied, 'ac')],
+    });
+    return { boundAs, worn, conditions, applied, acParts, total: sumParts(acParts) };
   };
-  const applied = appliedModifiers(features, toggles, conditions);
+  // Bound armor counts as any armor type: the one with the best AC, the lightest of equals.
+  const boundArmor = equipped.some((e) => e.bound && e.entry.armor);
+  const best = (boundArmor ? ARMOR_TYPES : ARMOR_TYPES.slice(0, 1))
+    .map(wearing)
+    .reduce((a, b) => (b.total > a.total ? b : a));
+  const { worn, conditions, applied, acParts } = best;
+  const wornPoints = totalArmorPoints(worn);
 
   const ctx: RollContext = {
     mods,
@@ -964,18 +1045,6 @@ export function deriveSheet(
     return [{ name, parts, total: sumParts(parts) }];
   });
 
-  const acParts = armorClassParts({
-    pieces: worn,
-    attributeMods: mods,
-    shieldAc: shield?.shield?.ac ?? 0,
-    modifiers,
-    encumbrance: tier,
-    unarmoredDefense: cls.unarmoredDefense,
-    fightingStyle,
-    effects: fortifyBonus(allEffects, 'armorClass'),
-    extra: bonusParts(applied, 'ac'),
-  });
-
   const warwyrd =
     birthsign.modifiers.some((m) => m.type === 'meleeHitBonus') && character.birthsignRoll
       ? character.birthsignRoll.value
@@ -1047,11 +1116,14 @@ export function deriveSheet(
     offHand: boolean,
     gear: Pick<
       AttackView,
-      'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability'
+      'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability' | 'bound'
     >,
     withOptions: boolean,
   ): AttackView => {
-    const hitParts = weaponHitParts(weapon, attackCtx, weaponHitBonuses(applied, weapon));
+    const hitParts = weaponHitParts(weapon, attackCtx, [
+      ...(gear.bound ? [BOUND_HIT] : []),
+      ...weaponHitBonuses(applied, weapon),
+    ]);
     const full = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
     const attribute = ATTRIBUTE_ABBR[damageAttribute(weapon)];
     const keepMod = !offHand || !!offHandMod;
@@ -1089,7 +1161,7 @@ export function deriveSheet(
           : [],
       };
   };
-  const weaponAttacks = mainWeapons.flatMap(({ item, entry }): AttackView[] => {
+  const weaponAttacks = mainWeapons.flatMap(({ item, entry, bound }): AttackView[] => {
     const weapon = entry.weapon;
     if (!weapon) return [];
     // The second of two dual-wielded weapons is the off-hand attack (a bonus action).
@@ -1103,7 +1175,9 @@ export function deriveSheet(
           enchantment: entry.enchantment?.text ?? null,
           strike: strikeOf(entry),
           ammoKind: ammoKind(weapon),
-          coatable: canBeCoated(weapon, entry.category),
+          // A bound weapon is gone with its spell: poison isn't put on it.
+          coatable: !bound && canBeCoated(weapon, entry.category),
+          bound: bound ? { id: bound.id, name: BOUND[bound.bound].name } : null,
           poison: state.weaponPoisons[item.id] ?? null,
           durability: durabilityOf(entry, item),
         },
@@ -1129,6 +1203,7 @@ export function deriveSheet(
         coatable: false,
         poison: null,
         durability: null,
+        bound: null,
       },
       true,
     ),
@@ -1178,6 +1253,12 @@ export function deriveSheet(
   const spellCritMin = 20 - spellCritWidening(applied);
   const devoted = levels.devotedSchools;
   const freeCastUsed = (state.powerUses[SPELL_MASTERY_KEY] ?? 0) > 0;
+  /** Bound weapons need the weapon's skill: said before any magicka is paid. */
+  const boundWeaponProblem = (spell: Spell): string | null => {
+    const id = boundOfSpell(spell);
+    const entry = id && BOUND[id].kind === 'weapon' ? boundEntries(id, catalog)[0] : null;
+    return entry ? usableProblem(entry, profs) : null;
+  };
   const spells = state.knownSpells.flatMap((known): SpellView[] => {
     const spell = data.spells.spells.find((s) => s.id === known.spellId);
     if (!spell) return [];
@@ -1234,7 +1315,8 @@ export function deriveSheet(
         : (cantAct ??
           silenced ??
           castingBlocked ??
-          (tooHigh ? `Too high for your level: ${tooHigh}` : null));
+          (tooHigh ? `Too high for your level: ${tooHigh}` : null) ??
+          boundWeaponProblem(spell));
     return [
       {
         spell,
@@ -1255,6 +1337,9 @@ export function deriveSheet(
         healing,
         overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
         sneakAttack: spell.attack === 'melee' ? spellSneakAttack : null,
+        durationTimes: ofType(applied, 'durationMultiplier')
+          .filter((a) => spellMatches(spell, a.modifier.spells, devoted))
+          .reduce((n, a) => n * a.modifier.value, 1),
         notes: [
           ...notesFor(applied, 'spell', { spell }, devoted),
           // Binder, Bound Commander: summons and bound items last longer.
@@ -1530,6 +1615,17 @@ export function deriveSheet(
     healthByLevel: healthLevels,
     magickaByLevel: magickaLevels,
     shouts,
+    bound: boundEffects(state.effects).map((b): BoundView => ({
+      id: b.id,
+      name: BOUND[b.bound].name,
+      source: b.source,
+      duration: b.duration,
+      detail: boundDetail(b.bound, equipped, b.id, best.boundAs),
+      replaced: items.flatMap((i) =>
+        gear.setAside[i.id] === BOUND[b.bound].name ? [entryOf(i, catalog)?.name ?? 'an item'] : [],
+      ),
+    })),
+    setAside: gear.setAside,
     applied,
     defenses,
     netDefenses,

@@ -15,7 +15,8 @@ import {
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
 import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry } from '../../rules/catalog';
-import { entryOf, equipProblem } from '../../rules/equipment';
+import { equipProblemWithBound } from '../../rules/bound';
+import { entryOf } from '../../rules/equipment';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
@@ -398,9 +399,15 @@ export class SheetStore {
     }
   }
 
-  /** Why the item can't be equipped now, or null. */
+  /** Why the item can't be equipped now (bound items count), or null. */
   equipProblem(item: WithId<InventoryItem>): string | null {
-    return equipProblem(this.items(), item, this.catalog(), this.view()?.proficiencies);
+    return equipProblemWithBound(
+      this.items(),
+      item,
+      this.state()?.effects ?? [],
+      this.catalog(),
+      this.view()?.proficiencies,
+    );
   }
 
   /** Equips or unequips an item (saved straight away, not logged). */

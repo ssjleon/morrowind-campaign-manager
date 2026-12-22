@@ -32,6 +32,7 @@ function view(id: string, castProblem: string | null = null): SpellView {
     mastery: null,
     freeCast: null,
     tooHigh: null,
+    durationTimes: 1,
     castProblem,
   };
 }

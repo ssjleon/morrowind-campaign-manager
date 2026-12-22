@@ -193,7 +193,7 @@ export class RestsControl {
     const ok = await this.confirm.ask({
       title: 'Take a long rest?',
       message:
-        'Health, fatigue, hit dice and powers come back (magicka too, except for The Atronach). Fortify effects stay.',
+        'Health, fatigue, hit dice and powers come back (magicka too, except for The Atronach). Fortify effects stay; bound spells end.',
       confirmLabel: 'Long rest',
     });
     if (!ok) return;

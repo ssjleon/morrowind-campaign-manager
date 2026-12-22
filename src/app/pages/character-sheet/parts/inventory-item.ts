@@ -43,6 +43,9 @@ let nextId = 0;
         @if (row().equipped) {
           <span class="tag">Equipped</span>
         }
+        @if (setAside()) {
+          <span class="tag">Set aside</span>
+        }
         @if (row().custom) {
           <span class="tag">Custom</span>
         }
@@ -80,6 +83,9 @@ let nextId = 0;
       }
       @if (row().unusable; as reason) {
         <p class="unusable">{{ row().equipped ? 'Not in use' : 'Carry only' }}: {{ reason }}</p>
+      }
+      @if (setAside(); as spell) {
+        <p class="enchant">Not in use: set aside by {{ spell }}. It is back when the spell ends.</p>
       }
       @if (row().equipped && enchantment(); as e) {
         <p class="enchant">
@@ -125,7 +131,7 @@ let nextId = 0;
             }}<span class="visually-hidden"> {{ row().name }}</span>
           </button>
         }
-        @if (row().equipped && row().uses) {
+        @if (row().equipped && row().uses && !setAside()) {
           @if (isUsed()) {
             <app-roll-button
               variant="action"
@@ -435,6 +441,10 @@ export class InventoryItemRow {
     return c?.category === 'other' && !!c.stats.text;
   });
 
+  /** The bound spell that replaces this equipped item for now, or null. */
+  protected readonly setAside = computed(
+    () => this.store.view()?.setAside[this.row().docs[0].id] ?? null,
+  );
   protected readonly enchantment = computed(() => this.row().entry?.enchantment ?? null);
   /** Potions are drunk (poisons go on a blade instead). */
   protected readonly canDrink = computed(() => this.row().entry?.category === 'potion');

@@ -148,6 +148,13 @@ describe('playing', () => {
           duration: '10 rounds',
           origin: 'cast' as const,
         },
+        {
+          id: 'e3',
+          source: 'Bound Armor',
+          target: 'bound' as const,
+          bound: 'armor' as const,
+          duration: '4 rounds',
+        },
       ],
       conditions: [{ id: 'prone' as const, source: 'Trip', duration: null }],
       powerUses: { 'race:Dragon Skin': 1 },

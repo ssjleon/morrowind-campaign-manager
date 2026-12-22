@@ -5,7 +5,6 @@ import {
   FortifyTarget,
   PlayEffect,
 } from '../models';
-import { isCarry } from './carry';
 import { ATTRIBUTE_MAX } from './final-attributes';
 
 /** The three pools the player tracks. */
@@ -32,9 +31,9 @@ export function clampPools(current: Pools, max: Pools): Pools {
   };
 }
 
-/** The Fortify effects of the list (it also holds Feather and Burden). */
+/** The Fortify effects of the list (it also holds Feather, Burden and bound spells). */
 export function fortifyEffects(effects: readonly PlayEffect[]): FortifyEffect[] {
-  return effects.filter((e): e is FortifyEffect => !isCarry(e));
+  return effects.filter((e): e is FortifyEffect => e.target !== 'carry' && e.target !== 'bound');
 }
 
 /** The total of the active Fortify effects on one target. */

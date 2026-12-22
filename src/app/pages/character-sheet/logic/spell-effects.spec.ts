@@ -76,7 +76,7 @@ describe('Feather and Burden on the sheet', () => {
     expect(
       addEffect(full, view(full), { id: 'x', source: 's', target: 'health', amount: 1 }),
     ).toHaveProperty('problem');
-    expect(addGains(effects, gainsOfSpells([spell('feather')]), tools)).toHaveProperty('problem');
+    expect(addGains(full, gainsOfSpells([spell('feather')]), tools)).toHaveProperty('problem');
   });
 
   it('a long rest leaves it, like Fortify effects', () => {
@@ -88,7 +88,7 @@ describe('Feather and Burden on the sheet', () => {
     const feather = fullCatalog.get('quality-feather')!;
     const drunk = withItemGains(
       useItem(feather, [item('quality-feather')], 'Manami'),
-      base.effects,
+      base,
       gainsOfPotion(feather),
       tools,
     );
@@ -102,7 +102,7 @@ describe('Feather and Burden on the sheet', () => {
     const ring = fullCatalog.get('juicedaw-feather-ring')!;
     const used = withItemGains(
       useCharge(ring, item(ring.id, { equipped: true }), 'Manami'),
-      drunk.commit.effects!,
+      { ...base, effects: drunk.commit.effects! },
       gainsOfUse(ring),
       tools,
     );
@@ -112,7 +112,7 @@ describe('Feather and Burden on the sheet', () => {
 
   it('rolls an amount given as dice', () => {
     const added = addGains(
-      [],
+      base,
       [{ kind: 'burden', amount: '1d4', source: 'Brew', duration: null, origin: 'potion' }],
       tools,
     );

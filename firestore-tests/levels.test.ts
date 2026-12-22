@@ -199,6 +199,28 @@ describe('levelling while in a campaign', () => {
 });
 
 describe('levelling down', () => {
+  it('1 -> 20 -> 1 in a campaign with Feather, Burden and bound equipment on', async () => {
+    const campaign = await createCampaign('ABC234', { maxPlayers: 12 });
+    signInAs(ALICE);
+    const character = await createActiveCharacter(backend);
+    await join(character, campaign.id);
+    signInAs(ALICE);
+    await backend.savePlayState(character.id, {
+      ...stateOf(character),
+      effects: [
+        { id: 'a', source: 'x', target: 'carry', kind: 'feather', amount: 9, duration: null },
+        { id: 'b', source: 'y', target: 'carry', kind: 'burden', amount: 9, duration: '1 round' },
+        { id: 'c', source: 'z', target: 'bound', bound: 'armor', duration: '4 rounds' },
+      ],
+    });
+    const top = await levelUp(await readCharacter(backend, character.id), 20);
+    const bottom = await levelDown(top, 1);
+    expect(bottom.level).toBe(1);
+    expect(bottom.effects).toHaveLength(3);
+  });
+});
+
+describe('levelling down and back', () => {
   it('5 -> 3 keeps the removed levels in rememberedLevels, and 3 -> 5 takes them back', async () => {
     let character = await levelUp(await createActiveCharacter(backend), 5, MAGE_1_TO_5);
     character = await levelDown(character, 3);

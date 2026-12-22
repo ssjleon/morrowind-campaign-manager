@@ -4,6 +4,7 @@
  * and armor.json (plain weapons, ammunition, armor pieces and shields): an enchanted item
  * names its plain item in `baseItem`.
  */
+import { BoundId } from './character.model';
 import { ArmorType, SourcedFile, SpellLevel, SpellSchool } from './common';
 
 export type ItemCategory =
@@ -26,6 +27,13 @@ export type ItemRarity = 'common' | 'generic' | 'unique' | 'artifact';
  * constant: always on while worn or held. special: no enchantment (a note instead).
  */
 export type EnchantmentKind = 'strikes' | 'used' | 'constant' | 'special';
+
+/** What a Demon, Fiend or Devil item puts on its user (EnchantmentBase.bound). */
+export interface ItemBound {
+  id: BoundId;
+  rounds: number;
+  shield?: { ac: number; resist: string; rounds: number };
+}
 
 /** A die rolled on the target when a Strikes enchantment hits; type null = untyped. */
 export interface StrikeDamage {
@@ -60,6 +68,11 @@ interface EnchantmentBase {
   defenses?: { defense: 'immunity' | 'resistance' | 'weakness'; to: string }[];
   /** Used only: using it lets you carry `amount` lb more for `rounds` rounds (Feather). */
   carry?: { amount: number; rounds: number };
+  /**
+   * Used only: using it puts a bound weapon or armor piece on for `rounds` rounds; Fiend and
+   * Devil items also give `shield`: AC and resistance to an element for a few rounds.
+   */
+  bound?: ItemBound;
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

@@ -127,7 +127,14 @@ export function wornPieces(
   catalog: CatalogIndex,
   profs?: Proficiencies,
 ): WornArmorPiece[] {
-  return equipped(items, catalog, profs).flatMap(({ item, entry }) => {
+  return piecesOf(equipped(items, catalog, profs));
+}
+
+/** wornPieces() of a list already worked out (rules/bound.ts). */
+export function piecesOf(
+  gear: readonly { item: InventoryItem; entry: CatalogEntry }[],
+): WornArmorPiece[] {
+  return gear.flatMap(({ item, entry }) => {
     const a = entry.armor;
     if (!a || !a.type) return [];
     const durability = durabilityOf(entry, item);

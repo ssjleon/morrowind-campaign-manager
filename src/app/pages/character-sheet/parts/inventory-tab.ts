@@ -15,6 +15,7 @@ import { InventoryActions } from '../inventory-actions';
 import { SheetStore } from '../sheet-store';
 import { tabMemoryKey } from './tab-memory';
 import { AmountControl } from './amount-control';
+import { BoundEquipment } from './bound-equipment';
 import { CarryWeight } from './carry-weight';
 import { EffectSearch } from './effect-search';
 import { InventoryItemRow } from './inventory-item';
@@ -22,13 +23,21 @@ import { RollButton } from './roll-button';
 import { TabBlock } from './tab-block';
 
 /**
- * Gold, the load (with Feather and Burden) and brewing, then the inventory in category tabs (with counts), a search,
- * filters, a sort and 20 rows per page. Items come from the Armory tab (bought or added)
+ * Gold, the load (with Feather and Burden) and brewing, then the bound equipment of active
+ * spells, then the inventory in category tabs (with counts), a search, filters, a sort and 20 rows per page. Items come from the Armory tab (bought or added)
  * or, later, from the campaign's DM; each row has its own actions (inventory-item.ts).
  */
 @Component({
   selector: 'app-inventory-tab',
-  imports: [AmountControl, CarryWeight, EffectSearch, InventoryItemRow, RollButton, TabBlock],
+  imports: [
+    AmountControl,
+    BoundEquipment,
+    CarryWeight,
+    EffectSearch,
+    InventoryItemRow,
+    RollButton,
+    TabBlock,
+  ],
   template: `
     <section class="block" aria-labelledby="gold-heading">
       <h3 id="gold-heading" class="heading">Gold: {{ gold() }}</h3>
@@ -57,6 +66,7 @@ import { TabBlock } from './tab-block';
 
     <section aria-labelledby="items-heading">
       <h3 id="items-heading" class="heading">Items</h3>
+      <app-bound-equipment />
       @switch (store.inventoryState()) {
         @case ('loading') {
           <p class="muted" role="status">Loading items…</p>

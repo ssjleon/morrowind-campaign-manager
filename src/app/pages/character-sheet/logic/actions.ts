@@ -13,6 +13,7 @@ import {
   FortifyTarget,
   LogLine,
 } from '../../../models';
+import { BOUND, boundEffects, isBound } from '../../../rules/bound';
 import { carryText, isCarry, MAX_EFFECTS, TOO_MANY_EFFECTS } from '../../../rules/carry';
 import { addFortify } from '../../../rules/resources';
 import {
@@ -377,12 +378,23 @@ export function addCarry(
 }
 
 /**
- * Removes a Fortify, Feather or Burden effect. The store then clamps every pool to its new maximum (a lost
- * Fortify Endurance lowers max health too).
+ * Removes a Fortify, Feather or Burden effect, or ends a bound spell (what it replaced is
+ * worn again: it never left the inventory). The store then clamps every pool to its new
+ * maximum (a lost Fortify Endurance lowers max health too).
  */
 export function removeEffect(state: SheetState, view: SheetView, id: string): ActionResult {
   const effect = state.effects.find((e) => e.id === id);
   if (!effect) return { problem: 'That effect is already gone' };
+  if (isBound(effect)) {
+    const back = Object.values(view.setAside).includes(BOUND[effect.bound].name);
+    return {
+      state: { ...state, effects: state.effects.filter((e) => e.id !== id) },
+      log: line(
+        'fortify',
+        `${BOUND[effect.bound].name} ended${back ? ': the equipment it replaced is back' : ''}`,
+      ),
+    };
+  }
   const what = isCarry(effect)
     ? carryText(effect)
     : `Fortify ${targetLabel(view, effect.target)} +${effect.amount}`;
@@ -657,7 +669,10 @@ export function takeShortRest(
   };
 }
 
-/** Long rest: everything back (except The Atronach's magicka); Fortify effects stay. */
+/**
+ * Long rest: everything back (except The Atronach's magicka); bound spells end, the other
+ * effects (Fortify, Feather, Burden) stay.
+ */
 export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
   const now = pools(state, view);
   const max = {
@@ -671,6 +686,7 @@ export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
     view.modifiers,
   );
   const atronach = after.current.magicka < max.magicka;
+  const ended = boundEffects(state.effects).map((b) => BOUND[b.bound].name);
   return {
     // Toggles end and temporary Health is lost; Fortify effects stay.
     state: {
@@ -678,12 +694,14 @@ export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
       powerUses: after.powerUses,
       activeFeatures: {},
       tempHealth: 0,
+      effects: state.effects.filter((e) => !isBound(e)),
     },
     log: line(
       'rest',
-      atronach
+      (atronach
         ? 'Long rest: health, fatigue, hit dice and powers restored (no magicka: The Atronach)'
-        : 'Long rest: health, magicka, fatigue, hit dice and powers restored',
+        : 'Long rest: health, magicka, fatigue, hit dice and powers restored') +
+        (ended.length ? `; ${ended.join(' and ')} ended` : ''),
     ),
   };
 }

@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { FortifyTarget } from '../../models';
-import { addCarry, addEffect, targetLabel } from './logic/actions';
+import { addCarry, addEffect, removeEffect, targetLabel } from './logic/actions';
 import { SheetView } from './logic/derive';
 import { newEffectId } from './logic/spell-effects';
 import { CampaignMembership } from './campaign-membership';
@@ -75,6 +75,14 @@ export class SheetUi {
         return this.store.apply(addCarry(state, { ...request, id: newEffectId() }));
       },
     });
+  }
+
+  /** Removes a Fortify, Feather or Burden effect, or ends a bound spell; the problem or null. */
+  removeEffect(id: string): string | null {
+    const state = this.store.state();
+    const view = this.store.view();
+    if (!state || !view) return 'The sheet is still loading';
+    return this.store.apply(removeEffect(state, view, id));
   }
 
   /** Opens the Fortify form with `target` preselected. */

@@ -16,13 +16,16 @@ import { POISON_ROUNDS } from '../../../rules/poisons';
 import { isStrikeAmmo } from '../../../rules/strikes';
 import { InventoryActions } from '../inventory-actions';
 import { inventoryRows } from '../logic/items';
+import { BoundEquipment } from './bound-equipment';
 import { DurabilityBar } from './durability-bar';
 import { RollButton } from './roll-button';
 
-/** Active Fortify effects as removable badges. They stay until the player removes them. */
+/** Active bound spells with End spell, then toggles and Fortify effects as removable badges. They stay until the player removes them. */
 @Component({
   selector: 'app-effects-panel',
+  imports: [BoundEquipment],
   template: `
+    <app-bound-equipment />
     @if (effects().length || toggles().length) {
       <ul class="badges">
         @for (t of toggles(); track t.key) {
@@ -50,7 +53,7 @@ import { RollButton } from './roll-button';
           </li>
         }
       </ul>
-    } @else {
+    } @else if (!store.view()?.bound?.length) {
       <p class="empty">No Fortify effects or toggles are on.</p>
     }
     @if (problem(); as p) {
@@ -155,6 +158,9 @@ export class EffectsPanel {
               @if (a.critMin < 20) {
                 <span class="note">crit {{ a.critMin }}-20</span>
               }
+              @if (a.bound) {
+                <span class="note">Bound · not a normal weapon</span>
+              }
               @if (a.offHand) {
                 <span class="note">off-hand (bonus action)</span>
               }
@@ -238,6 +244,15 @@ export class EffectsPanel {
                   }
                 </select>
               </label>
+            }
+            @if (a.bound && !store.readOnly()) {
+              <button
+                type="button"
+                class="small"
+                (click)="problem.set(ui.removeEffect(a.bound.id))"
+              >
+                End spell<span class="visually-hidden">: {{ a.bound.name }}</span>
+              </button>
             }
             @if (a.poison; as p) {
               <span class="poison">
@@ -341,6 +356,7 @@ export class AttacksPanel {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   private readonly actions = inject(InventoryActions);
+  protected readonly ui = inject(SheetUi);
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
   protected readonly rounds = POISON_ROUNDS;

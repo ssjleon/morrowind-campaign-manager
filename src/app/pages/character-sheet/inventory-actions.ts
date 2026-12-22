@@ -12,6 +12,7 @@ import {
   potionEffectText,
   sharedEffects,
 } from '../../rules/alchemy';
+import { boundCheck } from '../../rules/bound';
 import { carryOfPotion } from '../../rules/carry';
 import { CatalogEntry } from '../../rules/catalog';
 import { entryOf } from '../../rules/equipment';
@@ -91,6 +92,7 @@ import { enchantPreview, enchantResult, EnchantInput, hoardScroll } from './logi
 import { inventoryRows, InventoryRow } from './logic/items';
 import { scrollDetails } from './logic/scroll-details';
 import {
+  boundIdsOf,
   EffectGain,
   gainsOfPotion,
   gainsOfSpells,
@@ -247,16 +249,20 @@ export class InventoryActions {
   async useEnchantment(
     row: InventoryRow,
     overcharge: OverchargeChoice | null = null,
-  ): Promise<RollOutcome> {
+  ): Promise<RollOutcome | null> {
     const title = overcharge ? `${row.name} (overcharged)` : row.name;
     if (!row.entry) return refusal(title, 'This item is still loading');
     if (overcharge && !this.canOvercharge())
       return refusal(title, 'You don’t have Overcharge Item');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return refusal(title, cantAct);
+    const gains = gainsOfUse(row.entry);
+    const check = await this.checkGains(gains);
+    if (check === 'cancelled') return null;
+    if (check) return refusal(title, check);
     const result = this.withGains(
       useCharge(row.entry, row.docs[0], this.characterName(), overcharge),
-      gainsOfUse(row.entry),
+      gains,
     );
     if ('problem' in result) return refusal(title, result.problem);
     const problem = await this.store.commitInventory(result);
@@ -306,8 +312,31 @@ export class InventoryActions {
 
   /** The action, with what it puts on the character (Feather...) in the same batch. */
   private withGains(result: InventoryResult, gains: readonly EffectGain[]): InventoryResult {
+    const { effects = [], addedDefenses = [] } = this.store.state() ?? {};
+    return withItemGains(result, { effects, addedDefenses }, gains, this.roller.effectTools);
+  }
+
+  /**
+   * Before anything is paid for a bound weapon, armor or shield (a spell, a scroll, an item):
+   * the reason it can't be used, or null. A two-handed weapon and a bound shield don't go
+   * together: the player is asked whether the active one may end ('cancelled': no).
+   */
+  async checkGains(gains: readonly EffectGain[]): Promise<string | null> {
+    const ids = boundIdsOf(gains);
+    const view = this.store.view();
+    if (!ids.length) return null;
+    if (!view) return 'The sheet is still loading';
     const effects = this.store.state()?.effects ?? [];
-    return withItemGains(result, effects, gains, this.roller.effectTools);
+    const check = boundCheck(ids, effects, this.store.catalog(), view.proficiencies);
+    if ('problem' in check) return check.problem;
+    if (!check.asks.length) return null;
+    const names = check.asks.join(' and ');
+    const ok = await this.confirm.ask({
+      title: `End ${names}?`,
+      message: `A two-handed weapon and a shield don't go together: ${names} ends if you go on.`,
+      confirmLabel: 'Go on',
+    });
+    return ok ? null : 'cancelled';
   }
 
   fillGem(row: InventoryRow, soul: number): Promise<string | null> {
@@ -412,6 +441,9 @@ export class InventoryActions {
           return s ? [scaledSpell(s, c)] : [];
         })
       : [spell];
+    const check = await this.checkGains(gainsOfSpells(cast));
+    if (check === 'cancelled') return null;
+    if (check) return refusal(title, check);
     const sorcerer = view.features.some((f) => f.name === SCROLL_AND_RING);
     let success = true;
     let detail = `${SCROLL_AND_RING}: you never fail to read a scroll, and read it as a bonus action.`;

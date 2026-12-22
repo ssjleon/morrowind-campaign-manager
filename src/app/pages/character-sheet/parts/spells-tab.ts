@@ -13,6 +13,7 @@ import {
 } from '../logic/spell-list';
 import { gainsOfSpells, withCastGains } from '../logic/spell-effects';
 import { damageLabel } from '../logic/spell-text';
+import { InventoryActions } from '../inventory-actions';
 import { refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { RollButton } from './roll-button';
@@ -265,6 +266,7 @@ export { damageLabel };
 export class SpellsTab {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
+  private readonly actions = inject(InventoryActions);
   protected readonly schoolClass = schoolClass;
 
   /** Level, cast time, duration, the caster's hit bonus or save DC, damage. */
@@ -320,18 +322,28 @@ export class SpellsTab {
     return `Costs you ${s.cost} magicka (${formatParts(s.costParts)})`;
   }
 
-  private castNow(s: SpellView, mode: 'normal' | 'free' | 'overcharge'): RollOutcome {
+  private async castNow(
+    s: SpellView,
+    mode: 'normal' | 'free' | 'overcharge',
+  ): Promise<RollOutcome | null> {
     const title = `Cast ${s.spell.name}`;
+    const overcharged = mode === 'overcharge';
+    // What the spell puts on its caster (Feather, bound equipment); Overcharge and Binder
+    // change how long it lasts.
+    const gains = gainsOfSpells([s.spell], undefined, s.durationTimes * (overcharged ? 2 : 1));
+    if (!s.castProblem) {
+      const check = await this.actions.checkGains(gains);
+      if (check === 'cancelled') return null;
+      if (check) return refusal(title, check);
+    }
     const state = this.store.state();
     const view = this.store.view();
     if (!state || !view) return refusal(title, 'The sheet is still loading');
     // Use the latest numbers, not the ones the button was drawn with.
     const current = view.spells.find((v) => v.spell.id === s.spell.id) ?? s;
-    const overcharged = mode === 'overcharge';
-    // What the spell puts on its caster (Feather); Overcharge doubles how long it lasts.
     const result = withCastGains(
       mode === 'free' ? castFree(state, current) : castSpell(state, view, current, overcharged),
-      gainsOfSpells([s.spell], undefined, overcharged ? 2 : 1),
+      gains,
       this.roller.effectTools,
     );
     const problem = this.store.apply(result);

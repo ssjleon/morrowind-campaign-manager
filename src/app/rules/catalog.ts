@@ -28,6 +28,7 @@ import {
   PotionEffect,
   PotionItem,
   PotionQuality,
+  ItemBound,
   Spell,
   SpellLevel,
   StrikeDamage,
@@ -123,6 +124,8 @@ export interface CatalogEnchantment {
   defenses: { defense: DefenseKind; to: string }[];
   /** Used: Feather on the user (Feather Ring). */
   carry: { amount: number; rounds: number } | null;
+  /** Used: the bound weapon or armor it puts on the user (Demon Tanto, Demon Helm). */
+  bound: ItemBound | null;
   /** Homemade and the DM's: the bound spells at the strength and duration chosen. */
   spells: Spell[];
 }
@@ -289,6 +292,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     usedDice: e.kind === 'used' ? (e.usedDice ?? []) : null,
     defenses: e.defenses ?? [],
     carry: e.carry ?? null,
+    bound: e.bound ?? null,
     spells: [],
   };
 }
