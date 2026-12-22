@@ -6816,6 +6816,26 @@
       "enchantment": {
         "kind": "constant",
         "text": "+2 to hit, but the wielder is half-blinded by rage (−2 to attack rolls) and fights recklessly (−2 AC). A cursed blade, and unlike other enchanted weapons it still counts as a normal weapon.",
+        "effects": [
+          {
+            "type": "hit",
+            "amount": 2,
+            "with": "this"
+          },
+          {
+            "type": "hit",
+            "amount": -2,
+            "with": "all"
+          },
+          {
+            "type": "ac",
+            "amount": -2
+          },
+          {
+            "type": "text",
+            "text": "Still counts as a normal weapon."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -7250,6 +7270,17 @@
       "enchantment": {
         "kind": "constant",
         "text": "When a spell targets the wielder, roll a d10: on a 1–2 the spell is absorbed as magicka. The wielder has −1 Personality.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": -1
+          },
+          {
+            "type": "text",
+            "text": "When a spell targets you, roll a d10: on a 1–2 it is absorbed as magicka."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -7270,6 +7301,17 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 to hit with spears, and darkvision 60 ft.",
+        "effects": [
+          {
+            "type": "hit",
+            "amount": 1,
+            "with": "Spear"
+          },
+          {
+            "type": "text",
+            "text": "Darkvision 60 ft."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -7380,6 +7422,20 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 to hit and +15 lb carrying capacity. Light enough to wield in one hand.",
+        "effects": [
+          {
+            "type": "hit",
+            "amount": 1,
+            "with": "this"
+          },
+          {
+            "type": "capacity",
+            "amount": 15
+          },
+          {
+            "type": "oneHanded"
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -7400,6 +7456,32 @@
       "enchantment": {
         "kind": "constant",
         "text": "+3 to hit, +4 Strength, +4 Endurance and +4 Luck. Mortal Wound: a wielder not wearing Wraithguard takes 5d10 damage at the start of each of its turns while holding it.",
+        "effects": [
+          {
+            "type": "hit",
+            "amount": 3,
+            "with": "this"
+          },
+          {
+            "type": "attribute",
+            "attribute": "strength",
+            "amount": 4
+          },
+          {
+            "type": "attribute",
+            "attribute": "endurance",
+            "amount": 4
+          },
+          {
+            "type": "attribute",
+            "attribute": "luck",
+            "amount": 4
+          },
+          {
+            "type": "text",
+            "text": "Mortal Wound: while you hold it without wearing Wraithguard, you take 5d10 damage at the start of each of your turns."
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -7420,6 +7502,37 @@
       "enchantment": {
         "kind": "constant",
         "text": "+50 magicka, +15 Health, +3 to hit, +4 Agility and +4 Speed. Mortal Wound: as Sunder.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "magicka",
+            "amount": 50
+          },
+          {
+            "type": "pool",
+            "pool": "health",
+            "amount": 15
+          },
+          {
+            "type": "hit",
+            "amount": 3,
+            "with": "this"
+          },
+          {
+            "type": "attribute",
+            "attribute": "agility",
+            "amount": 4
+          },
+          {
+            "type": "attribute",
+            "attribute": "speed",
+            "amount": 4
+          },
+          {
+            "type": "text",
+            "text": "Mortal Wound: while you hold it without wearing Wraithguard, you take 5d10 damage at the start of each of your turns."
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -7736,6 +7849,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "While held, the wielder's magicka drops by 200. A prank from Sheogorath, not a weapon.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "magicka",
+            "amount": -200
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -7983,6 +8103,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "−3 magicka while worn. Slaves are made to wear them so they can't cast.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "magicka",
+            "amount": -3
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8640,6 +8767,16 @@
       "enchantment": {
         "kind": "constant",
         "text": "Your Speed becomes 30, but you are blinded: disadvantage on attack rolls, and you fail any check that needs sight. Advantage on saves against spells (or any resistance to magic) cancels the blindness.",
+        "effects": [
+          {
+            "type": "setAttribute",
+            "attribute": "speed",
+            "value": 30
+          },
+          {
+            "type": "blinded"
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8708,6 +8845,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "+50 carrying capacity.",
+        "effects": [
+          {
+            "type": "capacity",
+            "amount": 50
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8730,6 +8873,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "+50 carrying capacity.",
+        "effects": [
+          {
+            "type": "capacity",
+            "amount": 50
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8807,6 +8956,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 AC.",
+        "effects": [
+          {
+            "type": "ac",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8829,6 +8984,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Agility.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "agility",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8851,6 +9013,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 AC.",
+        "effects": [
+          {
+            "type": "ac",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -8971,6 +9139,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "A spell aimed at you rebounds on a 1 on a d10.",
+        "effects": [
+          {
+            "type": "text",
+            "text": "When a spell is aimed at you, roll a d10: on a 1 it rebounds."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -9015,6 +9189,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "Advantage on saving throws against frost.",
+        "effects": [
+          {
+            "type": "saveAdvantage",
+            "against": "frost"
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -9066,6 +9246,25 @@
       "enchantment": {
         "kind": "constant",
         "text": "−100 magicka while carried, a spell aimed at you rebounds on a 1–2 on a d10, you regain 1 fatigue at the start of each of your turns, and darkvision 30 ft.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "magicka",
+            "amount": -100
+          },
+          {
+            "type": "text",
+            "text": "When a spell is aimed at you, roll a d10: on a 1–2 it rebounds."
+          },
+          {
+            "type": "text",
+            "text": "You regain 1 fatigue at the start of each of your turns."
+          },
+          {
+            "type": "text",
+            "text": "Darkvision 30 ft."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -9219,6 +9418,7 @@
       "enchantment": {
         "kind": "constant",
         "text": "Immunity to fire.",
+        "effects": [],
         "usesText": "—",
         "defenses": [
           {
@@ -9245,6 +9445,16 @@
       "enchantment": {
         "kind": "constant",
         "text": "Resistance to fire, +3 AC (Shield), and advantage on saving throws against spells.",
+        "effects": [
+          {
+            "type": "ac",
+            "amount": 3
+          },
+          {
+            "type": "saveAdvantage",
+            "against": "spells"
+          }
+        ],
         "usesText": "—",
         "defenses": [
           {
@@ -9271,6 +9481,16 @@
       "enchantment": {
         "kind": "constant",
         "text": "Resistance to damage from spells, and advantage on saving throws against spells.",
+        "effects": [
+          {
+            "type": "text",
+            "text": "Resistance to damage from spells: halve it yourself, the sheet can’t tell what the damage comes from."
+          },
+          {
+            "type": "saveAdvantage",
+            "against": "spells"
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -9291,6 +9511,18 @@
       "enchantment": {
         "kind": "constant",
         "text": "+8 Agility and +8 Endurance (to a maximum of 30).",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "agility",
+            "amount": 8
+          },
+          {
+            "type": "attribute",
+            "attribute": "endurance",
+            "amount": 8
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -9311,6 +9543,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+6 Personality.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 6
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -9332,6 +9571,18 @@
       "enchantment": {
         "kind": "constant",
         "text": "+4 Agility (left) and +4 Strength (right).",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "agility",
+            "amount": 4
+          },
+          {
+            "type": "attribute",
+            "attribute": "strength",
+            "amount": 4
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -9352,6 +9603,28 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 AC, advantage on saving throws against blight disease, a spell aimed at you rebounds on a 1–2 on a d10, and advantage on saves against fire, frost, shock, poison and spells. Lets you hold Sunder and Keening safely.",
+        "effects": [
+          {
+            "type": "ac",
+            "amount": 1
+          },
+          {
+            "type": "saveAdvantage",
+            "against": "blight disease"
+          },
+          {
+            "type": "text",
+            "text": "When a spell is aimed at you, roll a d10: on a 1–2 it rebounds."
+          },
+          {
+            "type": "saveAdvantage",
+            "against": "fire, frost, shock, poison and spells"
+          },
+          {
+            "type": "text",
+            "text": "Lets you hold Sunder and Keening safely."
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -14256,6 +14529,25 @@
       "enchantment": {
         "kind": "constant",
         "text": "+5 Intelligence (to a maximum of 30). Normal weapons deal 2 less damage to you. You regain 1 Health at the start of each of your turns. A spell aimed at you is absorbed as magicka on a 1–2 on a d10.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "intelligence",
+            "amount": 5
+          },
+          {
+            "type": "text",
+            "text": "Normal weapons deal 2 less damage to you."
+          },
+          {
+            "type": "text",
+            "text": "You regain 1 Health at the start of each of your turns."
+          },
+          {
+            "type": "text",
+            "text": "When a spell targets you, roll a d10: on a 1–2 it is absorbed as magicka."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14366,6 +14658,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+20 magicka.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "magicka",
+            "amount": 20
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14554,6 +14853,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Luck.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "luck",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14574,6 +14880,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Personality.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14657,6 +14970,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Personality.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14719,6 +15039,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "Advantage on saving throws against spells.",
+        "effects": [
+          {
+            "type": "saveAdvantage",
+            "against": "spells"
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14802,6 +15128,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 to Acrobatics checks.",
+        "effects": [
+          {
+            "type": "skill",
+            "skill": "acrobatics",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14822,6 +15155,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+3 maximum Health.",
+        "effects": [
+          {
+            "type": "pool",
+            "pool": "health",
+            "amount": 3
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -14905,6 +15245,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 AC and resistance to fire.",
+        "effects": [
+          {
+            "type": "ac",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "defenses": [
@@ -14973,6 +15319,21 @@
       "enchantment": {
         "kind": "constant",
         "text": "A spell aimed at you rebounds on a 1–2 on a d10. Normal weapons deal 4 less damage to you. +1 to Acrobatics checks.",
+        "effects": [
+          {
+            "type": "text",
+            "text": "When a spell is aimed at you, roll a d10: on a 1–2 it rebounds."
+          },
+          {
+            "type": "text",
+            "text": "Normal weapons deal 4 less damage to you."
+          },
+          {
+            "type": "skill",
+            "skill": "acrobatics",
+            "amount": 1
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -15040,6 +15401,16 @@
       "enchantment": {
         "kind": "constant",
         "text": "Darkvision 60 ft, and you regain 1 fatigue at the start of each of your turns.",
+        "effects": [
+          {
+            "type": "text",
+            "text": "Darkvision 60 ft."
+          },
+          {
+            "type": "text",
+            "text": "You regain 1 fatigue at the start of each of your turns."
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -15196,6 +15567,18 @@
       "enchantment": {
         "kind": "constant",
         "text": "+2 Personality and −2 Willpower.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 2
+          },
+          {
+            "type": "attribute",
+            "attribute": "willpower",
+            "amount": -2
+          }
+        ],
         "charge": null,
         "costPerUse": null,
         "uses": null,
@@ -15510,6 +15893,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "Advantage on saving throws against paralysis.",
+        "effects": [
+          {
+            "type": "saveAdvantage",
+            "against": "paralysis"
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15566,6 +15955,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "Advantage on saving throws against fire, frost and shock.",
+        "effects": [
+          {
+            "type": "saveAdvantage",
+            "against": "fire, frost and shock"
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15584,6 +15979,18 @@
       "enchantment": {
         "kind": "constant",
         "text": "+2 Intelligence and +2 Willpower (to a maximum of 30).",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "intelligence",
+            "amount": 2
+          },
+          {
+            "type": "attribute",
+            "attribute": "willpower",
+            "amount": 2
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15602,6 +16009,22 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Personality and +1 to Speechcraft checks. Only the true Nerevarine can wear it and live.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 1
+          },
+          {
+            "type": "skill",
+            "skill": "speechcraft",
+            "amount": 1
+          },
+          {
+            "type": "text",
+            "text": "Only the true Nerevarine can wear it and live."
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15639,6 +16062,12 @@
       "enchantment": {
         "kind": "constant",
         "text": "Advantage on saving throws against poison, shock and spells.",
+        "effects": [
+          {
+            "type": "saveAdvantage",
+            "against": "poison, shock and spells"
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15676,6 +16105,13 @@
       "enchantment": {
         "kind": "constant",
         "text": "+6 Agility (to a maximum of 30).",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "agility",
+            "amount": 6
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,
@@ -15767,6 +16203,18 @@
       "enchantment": {
         "kind": "constant",
         "text": "+1 Personality and +1 Endurance.",
+        "effects": [
+          {
+            "type": "attribute",
+            "attribute": "personality",
+            "amount": 1
+          },
+          {
+            "type": "attribute",
+            "attribute": "endurance",
+            "amount": 1
+          }
+        ],
         "usesText": "—",
         "uses": null,
         "saveDC": 17,

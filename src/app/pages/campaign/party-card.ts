@@ -50,6 +50,9 @@ const POOL_LABEL = { health: 'Health', magicka: 'Magicka', fatigue: 'Fatigue' } 
         </div>
       </header>
 
+      @if (c.note) {
+        <p class="meta">{{ c.note }}</p>
+      }
       @if (c.down; as d) {
         <section class="death" [attr.aria-label]="c.name + ' is down'">
           <p class="status" [class]="d.status">

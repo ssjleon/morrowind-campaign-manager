@@ -23,6 +23,8 @@ export interface PartyEntry {
   card: PartyCardModel | 'loading' | 'error' | 'inactive';
 }
 
+const NO_ITEMS = "Their equipment couldn't be loaded: these numbers are without it.";
+
 /** The members something can be offered to: their character is loaded and active. */
 export function giftParty(party: readonly PartyEntry[]): GiftPlayer[] {
   return party.flatMap(({ playerId, characterId, card }) =>
@@ -46,11 +48,13 @@ export class PartyWatch {
 
   private readonly members = signal<[string, CampaignMember][]>([]);
   private readonly docs = signal<ReadonlyMap<string, DocState>>(new Map());
-  private readonly items = signal<ReadonlyMap<string, WithId<InventoryItem>[]>>(new Map());
+  private readonly items = signal<ReadonlyMap<string, WithId<InventoryItem>[] | 'error'>>(
+    new Map(),
+  );
   private readonly data = signal<SheetData | null>(null);
   readonly dataError = signal(false);
   private readonly entries = signal<CatalogEntry[]>([]);
-  private catalog: 'base' | 'loading' | 'full' | 'error' = 'base';
+  private readonly catalog = signal<'base' | 'loading' | 'full' | 'error'>('base');
   private readonly spellsById = computed(
     () => new Map((this.data()?.spells.spells ?? []).map((s) => [s.id, s])),
   );
@@ -107,8 +111,8 @@ export class PartyWatch {
           void this.loadFullCatalog();
         }
       },
-      // Unreadable inventory: the card still shows, without the items.
-      () => this.items.update((map) => new Map(map).set(id, [])),
+      // Unreadable inventory: the card still shows, without the items, and says so.
+      () => this.items.update((map) => new Map(map).set(id, 'error')),
     );
     this.watched.set(id, () => {
       stopDoc();
@@ -129,14 +133,14 @@ export class PartyWatch {
 
   /** items.json, once an inventory holds an item that isn't a plain weapon or armor. */
   private async loadFullCatalog(): Promise<void> {
-    if (this.catalog === 'loading' || this.catalog === 'full') return;
-    this.catalog = 'loading';
+    if (this.catalog() === 'loading' || this.catalog() === 'full') return;
+    this.catalog.set('loading');
     try {
       this.entries.set(await this.armory.load());
-      this.catalog = 'full';
+      this.catalog.set('full');
     } catch (error) {
       console.error('[party] Loading items.json failed', error);
-      this.catalog = 'error';
+      this.catalog.set('error');
     }
   }
 
@@ -150,16 +154,27 @@ export class PartyWatch {
     if (!doc || doc.status !== 'active') return 'inactive';
     if (!data) return 'loading';
     const character = doc as WithId<Character>;
-    const items = this.items().get(member.characterId) ?? [];
+    const found = this.items().get(member.characterId);
+    // Constant items change the numbers: wait for them.
+    if (!found) return 'loading';
+    const items = found === 'error' ? [] : found;
     const catalog = sheetCatalog(this.entries(), items, this.spellsById());
+    const missing =
+      this.catalog() !== 'full' &&
+      needsFullCatalog(
+        items.filter((i) => i.equipped),
+        catalog,
+      );
+    if (missing && this.catalog() !== 'error') return 'loading';
     const state = playStateOf(character);
     try {
-      return partyCard(
+      const card = partyCard(
         character,
         deriveSheet(character, state, items, data, catalog),
         state,
         member.playerName,
       );
+      return missing || found === 'error' ? { ...card, note: NO_ITEMS } : card;
     } catch {
       return 'error';
     }

@@ -612,6 +612,33 @@ Bestiary). They are the single source of truth for every number.
   - Fiend and Devil weapons and the Fiend Helm also add +1 AC (a Fortify effect) and a resistance
     (`addedDefenses`), "2 rounds". The Demon weapons hold 30 charge at 6 per use (the note in the
     book's table, not its 55/11).
+- **Constant items** (`rules/constant-items.ts`): the 43 Constant enchantments in items.json have
+  `effects: ItemEffect[]` (attribute, setAttribute, pool, capacity, ac, hit (`with`: 'this' | 'all' |
+  a weapon skill), skill, saveAdvantage, blinded, oneHanded, and `text` for what the sheet can't do:
+  per-turn effects, reflect and absorb, darkvision...) next to `defenses`. A new Constant item needs
+  both; `logic/constant-items.spec.ts` compares every item's effects with its text and the sheet.
+  - Only items in use count (`effectiveEquipment`): not unusable, broken or set aside. So
+    `deriveSheet` works out proficiencies, then the equipment, then attributes and maximums.
+  - `itemPlayEffects` turns them into Fortify / Feather effects (ids `item:...`, never saved, may be
+    negative) and `itemModifiers` into `AppliedModifier`s (origin 'item'; new kinds `attackBonus`,
+    `skillBonus`), all labelled with the item's name. `PoolView.items` / `AttributeView.items` are
+    their share of `fortify` (`fortifyText`). Maximum magicka never goes below 0, Health and fatigue
+    never below 1.
+  - Homemade and DM items: `constantSpellEffects` of the bound spells; dice are the **average, rounded
+    down** (decided).
+  - Boots of Blinding Speed: Blinded (source 'item') unless advantage on saves against spells or a
+    resistance to magic cancels it. Skull Crusher is one-handed in the catalog.
+  - **Maximums never heal** (`logic/maximums.ts`): every write that changes what is in use goes
+    through `SheetStore.gearCommit` (inventory batches, Equip) or `apply` (bound spells), which
+    compares the maximums and writes the settled `resources` in the same batch ("full" becomes
+    numbers first), with "; maximum Health 24 → 39" on the journal line. Equip stays a plain,
+    unlogged write when no maximum changes. A long rest that ends a bound spell stays full.
+  - **Loading guard**: until every *equipped* item is known (`SheetStore.equipmentState`), only what
+    changes equipment or current Health, magicka or fatigue (levels too) is refused
+    (`equipmentProblem`); rolls, the Journal and notes work. A failed load shows why and Retry.
+    Party cards wait too, and say so when the items can't be loaded.
+  - "Worn enchantments" (`parts/worn-enchantments.ts`, in Effects & Afflictions): per item what is
+    counted and what is done by hand.
 - **Combining defenses: `netDefense()` in `rules/defenses.ts` is the only place** (the sheet's line
   per type and `damageTaken` both use it; never add a second rule next to it):
   1. any immunity: x0;

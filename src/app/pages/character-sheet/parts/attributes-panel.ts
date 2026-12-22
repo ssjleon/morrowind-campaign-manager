@@ -2,6 +2,7 @@ import { Component, computed, inject, signal } from '@angular/core';
 import { AttributeId, RollPart } from '../../../models';
 import { attributeTips } from '../../../rules/attribute-tips';
 import { formatBonus, sumParts } from '../../../rules/roll-parts';
+import { fortifyText } from '../logic/fortify-text';
 import { attributeIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
@@ -80,14 +81,14 @@ const TABS: TabDef[] = [
                     </button>
                   }
                 </div>
-                @if (a.damage || a.fortify) {
+                @if (a.damage || a.fortify || a.items.length) {
                   <p class="changes">
                     <span>normal {{ a.normal }}</span>
                     @if (a.damage) {
                       <span>−{{ a.damage }} damage</span>
                     }
-                    @if (a.fortify) {
-                      <span>+{{ a.fortify }} fortified</span>
+                    @for (text of fortifyTexts(a); track $index) {
+                      <span>{{ text }}</span>
                     }
                   </p>
                 }
@@ -163,7 +164,8 @@ const TABS: TabDef[] = [
     }
     .changes {
       display: flex;
-      gap: $space-3;
+      flex-wrap: wrap;
+      column-gap: $space-3;
       margin: 0 0 $space-1;
     }
     .adjust,
@@ -201,6 +203,7 @@ export class AttributesPanel {
   }
 
   protected readonly signed = formatBonus;
+  protected readonly fortifyTexts = fortifyText;
 
   protected toggle(id: AttributeId): void {
     this.open.update((current) => (current === id ? null : id));

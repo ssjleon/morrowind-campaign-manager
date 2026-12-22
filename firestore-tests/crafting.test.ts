@@ -382,3 +382,23 @@ describe('poisons on weapons', () => {
     expect(character.weaponPoisons).toEqual({});
   });
 });
+
+describe('Constant items', () => {
+  it('equipping one that raises a maximum: the item and the current values in one batch', async () => {
+    let character = await createActiveCharacter(backend);
+    character = await addAll(character, ['maras-skirt', 1]);
+    const { docs } = await rowOf(backend, character.id, 'maras-skirt');
+    const log = { kind: 'item' as const, text: 'equipped', detail: null, flag: null };
+    const wear = (equipped: boolean, resources: Character['resources']) =>
+      commit(backend, character, {
+        commit: { update: [{ id: docs[0].id, change: { equipped } }], resources, log },
+      });
+    character = await wear(true, { health: 9, magicka: 20, fatigue: 8, hitDiceSpent: 0 });
+    expect((await inventoryOf(backend, character.id))[0].equipped).toBe(true);
+    expect((await readCharacter(backend, character.id)).resources).toMatchObject({ health: 9 });
+    // Taken off while full: "full" again, no numbers stored.
+    await wear(false, null);
+    expect((await inventoryOf(backend, character.id))[0].equipped).toBe(false);
+    expect((await readCharacter(backend, character.id)).resources).toBeNull();
+  });
+});

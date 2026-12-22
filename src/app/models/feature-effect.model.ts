@@ -101,6 +101,10 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
       }
     | { type: 'ac'; value: number }
     | { type: 'hit'; value: number; weapons?: WeaponFilter }
+    /** Every attack roll, spells and shield bashes too (Fury -2). */
+    | { type: 'attackBonus'; value: number }
+    /** +value to one skill's checks (Surefeet). */
+    | { type: 'skillBonus'; skill: string; value: number }
     | { type: 'damage'; value?: ByLevel<number>; dice?: string; weapons?: WeaponFilter }
     /** Critical range widened by `value` (20 → 19-20) for weapons or spell attacks. */
     | { type: 'critRange'; value: number; weapons?: WeaponFilter; spells?: true }

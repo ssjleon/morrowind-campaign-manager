@@ -25,6 +25,7 @@ import {
   FeatureResult,
   FeatureWhen,
   FightingStyle,
+  FortifyTarget,
   InventoryItem,
   KnownSpell,
   Modifier,
@@ -91,7 +92,18 @@ import {
   priceDiscountOf,
   unarmedDie,
   whenHolds,
+  skillBonuses,
 } from '../../../rules/features';
+import {
+  blindnessCancelledBy,
+  isItemEffect,
+  itemModifiers,
+  itemPlayEffects,
+  ownHitParts,
+  WornEnchantment,
+  wornEnchantments,
+  wornItems,
+} from '../../../rules/constant-items';
 import {
   DAMAGE_TYPES,
   DamageType,
@@ -183,6 +195,7 @@ import {
   effectiveAttributes,
   fortifiedMax,
   fortifyBonus,
+  fortifyEffects,
   PoolName,
   Pools,
 } from '../../../rules/resources';
@@ -249,7 +262,10 @@ export interface AttributeView {
   /** The character's own score (race, birthsign, class), without damage or Fortify. */
   normal: number;
   damage: number;
+  /** Every Fortify and Constant item together; can be negative. */
   fortify: number;
+  /** The Constant items' share, one part per item. */
+  items: RollPart[];
   /** The score used for everything: normal − damage + fortify, 0-30. */
   current: number;
   mod: number;
@@ -302,7 +318,10 @@ export interface PoolView {
   max: number;
   /** The maximum without Fortify effects. */
   baseMax: number;
+  /** Every Fortify and Constant item together; can be negative. */
   fortify: number;
+  /** The Constant items' share, one part per item. */
+  items: RollPart[];
 }
 
 /** How a `when` reads in a refusal: "Not in heavy armor", "Only while Battle Fury is on". */
@@ -561,6 +580,8 @@ export interface SheetView {
   bound: BoundView[];
   /** Equipped items not in use because of one: document id -> the spell's name. */
   setAside: Record<string, string>;
+  /** Constant items in use: what the sheet applies and what the player does. */
+  wornEnchantments: WornEnchantment[];
   /** The feature modifiers that apply now (rules/features.ts). */
   applied: AppliedModifier[];
   /**
@@ -768,7 +789,6 @@ export function deriveSheet(
   // First pass, before equipment and pools are known: modifiers without conditions
   // (Fortify from toggles such as Adrenaline Rush, save and expertise grants).
   const early = appliedModifiers(features, toggles, null);
-  const allEffects: PlayEffect[] = [...state.effects, ...featureFortifyEffects(early)];
 
   const modifiers = [...raceModifiers(race, character.sex), ...birthsign.modifiers];
   const base = Object.fromEntries(
@@ -781,10 +801,6 @@ export function deriveSheet(
     levels.improvements,
     level,
   );
-  const current = effectiveAttributes(normal, state.attributeDamage, allEffects);
-  const mods = Object.fromEntries(
-    (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
-  ) as Record<AttributeId, number>;
 
   const prof = proficiencyBonus(level);
   const profInput = {
@@ -809,6 +825,27 @@ export function deriveSheet(
     })),
   };
   const profs = proficiencies(profInput);
+
+  // What is in use comes before the numbers, because Constant items change attributes and
+  // maximums. Gear the character can't use (class proficiencies) is ignored, even if equipped;
+  // so is what a bound item replaces. Bound items count (rules/bound.ts).
+  const gear = effectiveEquipment(items, state.effects, catalog, profs);
+  const equipped: GearInUse[] = gear.inUse;
+  const constant = wornItems(equipped);
+  const ownEffects: PlayEffect[] = [...state.effects, ...featureFortifyEffects(early)];
+  const allEffects: PlayEffect[] = [
+    ...ownEffects,
+    ...itemPlayEffects(constant, normal, state.attributeDamage, ownEffects),
+  ];
+  const itemParts = (target: FortifyTarget): RollPart[] =>
+    fortifyEffects(allEffects)
+      .filter((e) => isItemEffect(e) && e.target === target)
+      .map((e) => ({ label: e.source, value: e.amount }));
+  const current = effectiveAttributes(normal, state.attributeDamage, allEffects);
+  const mods = Object.fromEntries(
+    (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
+  ) as Record<AttributeId, number>;
+
   const profSources = proficiencySources(profInput);
   const levelNames = data.spells.levels;
   const learner: SpellLearner = {
@@ -865,10 +902,11 @@ export function deriveSheet(
     ),
     fatigue: maxFatigue(mods.strength, mods.endurance, mods.agility, mods.willpower),
   };
+  // An item can lower a maximum (Fork of Horripilation): magicka to 0, the others to 1.
   const max: Pools = {
-    health: fortifiedMax(baseMax.health, allEffects, 'health'),
-    magicka: fortifiedMax(baseMax.magicka, allEffects, 'magicka'),
-    fatigue: fortifiedMax(baseMax.fatigue, allEffects, 'fatigue'),
+    health: Math.max(1, fortifiedMax(baseMax.health, allEffects, 'health')),
+    magicka: Math.max(0, fortifiedMax(baseMax.magicka, allEffects, 'magicka')),
+    fatigue: Math.max(1, fortifiedMax(baseMax.fatigue, allEffects, 'fatigue')),
   };
   const now = currentPools(state.resources, max);
   const pool = (p: PoolName): PoolView => ({
@@ -876,26 +914,23 @@ export function deriveSheet(
     max: max[p],
     baseMax: baseMax[p],
     fortify: fortifyBonus(allEffects, p),
+    items: itemParts(p),
   });
 
   const band = fatigueBand(now.fatigue, max.fatigue);
   const fatigueMod = fatigueBandModifier(band);
 
-  const active = activeConditions(state.conditions, now);
-  const conditionIds = active.map((c) => c.id);
+  const unblinded = activeConditions(state.conditions, now).map((c) => c.id);
   const conditionRules = data.rules.conditions;
-  const cantAct = actProblem(conditionIds, conditionRules);
-  const silenced = castBlock(conditionIds, conditionRules);
+  const cantAct = actProblem(unblinded, conditionRules);
+  const silenced = castBlock(unblinded, conditionRules);
 
   // Feather and Burden count before the tier, so AC, Agility rolls and movement follow.
   const weight = carriedWeight(items, catalog);
   const carry = carryLoad(weight, current.strength, allEffects);
   const { tier } = carry;
 
-  // Gear the character can't use (class proficiencies) is ignored, even if equipped; so is
-  // what a bound item replaces. Bound items count (rules/bound.ts).
-  const gear = effectiveEquipment(items, state.effects, catalog, profs);
-  const equipped: GearInUse[] = gear.inUse;
+  const constantModifiers = itemModifiers(constant);
   const shield = equipped.find((e) => e.entry.shield)?.entry ?? null;
   const heldWeapons = equipped.filter(
     (e) => e.entry.weapon && e.entry.category !== 'ammunition',
@@ -917,14 +952,14 @@ export function deriveSheet(
       emptyOffHand &&
       !!blade &&
       (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
-    conscious: !conditionIds.includes('unconscious'),
+    conscious: !unblinded.includes('unconscious'),
   });
   const wearing = (boundAs: ArmorType) => {
     const worn = equipped.flatMap((e) =>
       piecesOf([e]).map((p) => (e.bound ? { ...p, type: boundAs } : p)),
     );
     const conditions = conditionsFor(worn);
-    const applied = appliedModifiers(features, toggles, conditions);
+    const applied = [...appliedModifiers(features, toggles, conditions), ...constantModifiers];
     const acParts = armorClassParts({
       pieces: worn,
       attributeMods: mods,
@@ -945,6 +980,33 @@ export function deriveSheet(
     .reduce((a, b) => (b.total > a.total ? b : a));
   const { worn, conditions, applied, acParts } = best;
   const wornPoints = totalArmorPoints(worn);
+
+  // Defenses: race, birthsign, features, worn items, then what the player added.
+  const defenses: Defense[] = [
+    ...modifierDefenses(raceModifiers(race, character.sex), race.name),
+    ...modifierDefenses(birthsign.modifiers, birthsign.name),
+    ...featureDefenses(applied),
+    ...equipped.flatMap(({ entry }) =>
+      (entry.enchantment?.defenses ?? []).map((d) => ({ ...d, source: entry.name })),
+    ),
+    ...state.addedDefenses.map(
+      (d): Defense => ({
+        defense: d.defense,
+        to: d.type,
+        source: d.source ?? 'added by you',
+        resistEffect: d.resistEffect,
+      }),
+    ),
+  ];
+  // Boots of Blinding Speed: Blinded, unless magic resistance cancels it.
+  const blinding = constant.find((w) => w.enchantment.effects.some((e) => e.type === 'blinded'));
+  const unblindedBy = blinding ? blindnessCancelledBy(applied, defenses) : null;
+  const active = activeConditions(
+    state.conditions,
+    now,
+    blinding && !unblindedBy ? blinding.name : null,
+  );
+  const conditionIds = active.map((c) => c.id);
 
   const ctx: RollContext = {
     mods,
@@ -974,6 +1036,7 @@ export function deriveSheet(
       normal: normal[info.id],
       damage: state.attributeDamage[info.id] ?? 0,
       fortify: fortifyBonus(allEffects, info.id),
+      items: itemParts(info.id),
       current: current[info.id],
       mod: mods[info.id],
       check: attributeCheckParts(info.id, ctx, checkBonuses(applied, info.id)),
@@ -998,6 +1061,7 @@ export function deriveSheet(
       ? [{ label: jack.feature.name, value: Math.floor(prof / 2) }]
       : []),
     ...checkBonuses(applied, bestAttribute(skill.attributes, mods)),
+    ...skillBonuses(applied, skill.id),
   ];
   const skills = data.skills.skills.map((skill): SkillView => {
     const training = trainingOf(skill);
@@ -1122,6 +1186,7 @@ export function deriveSheet(
   ): AttackView => {
     const hitParts = weaponHitParts(weapon, attackCtx, [
       ...(gear.bound ? [BOUND_HIT] : []),
+      ...ownHitParts(constant, itemId),
       ...weaponHitBonuses(applied, weapon),
     ]);
     const full = weaponDamage(weapon, mods, weaponDamageBonuses(applied, weapon, level));
@@ -1268,6 +1333,7 @@ export function deriveSheet(
       expertise: profs.expertise.has(spell.school.toLowerCase()),
       focus: levels.schoolFocus[spell.school] ?? 0,
       dcExtra: saveDCBonuses(applied, spell.school),
+      hitExtra: bonusParts(applied, 'attackBonus'),
     };
     const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient, extras) : null;
     const dcParts = spell.save
@@ -1570,23 +1636,6 @@ export function deriveSheet(
     ];
   });
 
-  // Defenses: race, birthsign, features, worn items, then what the player added.
-  const defenses: Defense[] = [
-    ...modifierDefenses(raceModifiers(race, character.sex), race.name),
-    ...modifierDefenses(birthsign.modifiers, birthsign.name),
-    ...featureDefenses(applied),
-    ...equipped.flatMap(({ entry }) =>
-      (entry.enchantment?.defenses ?? []).map((d) => ({ ...d, source: entry.name })),
-    ),
-    ...state.addedDefenses.map(
-      (d): Defense => ({
-        defense: d.defense,
-        to: d.type,
-        source: d.source ?? 'added by you',
-        resistEffect: d.resistEffect,
-      }),
-    ),
-  ];
   const trollkinMod = birthsign.modifiers.find((m) => m.type === 'fireDamageTaken');
   const trollkin: Trollkin | null = trollkinMod
     ? { value: Math.floor(level / 2), label: 'Trollkin' }
@@ -1626,6 +1675,14 @@ export function deriveSheet(
       ),
     })),
     setAside: gear.setAside,
+    wornEnchantments: wornEnchantments(
+      constant,
+      {
+        attribute: (id) => data.skills.attributes.find((a) => a.id === id)?.name ?? id,
+        skill: (id) => data.skills.skills.find((s) => s.id === id)?.name ?? id,
+      },
+      unblindedBy,
+    ),
     applied,
     defenses,
     netDefenses,
@@ -1657,6 +1714,7 @@ export function deriveSheet(
             [
               { label: 'Str', value: mods.strength },
               { label: 'Prof', value: profs.skills.has('block') ? prof : 0 },
+              ...bonusParts(applied, 'attackBonus'),
               { label: 'Fatigue', value: fatigueMod ?? 0 },
             ],
             ['Str'],

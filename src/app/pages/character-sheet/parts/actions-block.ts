@@ -94,6 +94,7 @@ export class ActionsBlock {
       effectCount: fortifyEffects(state?.effects ?? []).length + (view?.bound.length ?? 0),
       conditionCount: view?.conditions.length ?? 0,
       defenseCount: state?.addedDefenses.length ?? 0,
+      wornCount: view?.wornEnchantments.length ?? 0,
     });
   });
   /** Only changes when a tab comes or goes (Powers), not when a count does. */

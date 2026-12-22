@@ -29,6 +29,7 @@ import {
   PotionItem,
   PotionQuality,
   ItemBound,
+  ItemEffect,
   Spell,
   SpellLevel,
   StrikeDamage,
@@ -122,6 +123,8 @@ export interface CatalogEnchantment {
   usedDice: UsedDice[] | null;
   /** Constant: damage defenses while worn (Ebony Mail: resistance to fire). */
   defenses: { defense: DefenseKind; to: string }[];
+  /** Constant: everything else it does while worn (rules/constant-items.ts). */
+  effects: ItemEffect[];
   /** Used: Feather on the user (Feather Ring). */
   carry: { amount: number; rounds: number } | null;
   /** Used: the bound weapon or armor it puts on the user (Demon Tanto, Demon Helm). */
@@ -291,6 +294,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     strikeDamage: e.kind === 'strikes' ? (e.strikeDamage ?? []) : null,
     usedDice: e.kind === 'used' ? (e.usedDice ?? []) : null,
     defenses: e.defenses ?? [],
+    effects: e.effects ?? [],
     carry: e.carry ?? null,
     bound: e.bound ?? null,
     spells: [],
@@ -420,7 +424,7 @@ function artifactWeapon(item: Item & { category: 'weapon' }, weapons: WeaponsDat
     damageDie: type.damageDie,
     materialBonus: item.damageBonus ?? 0,
     versatileDie: sameType?.versatileDie ?? null,
-    hands: type.hands,
+    hands: item.enchantment?.effects?.some((e) => e.type === 'oneHanded') ? 1 : type.hands,
     properties: type.properties,
     silverGrade: true,
     range: sameType?.range ?? null,

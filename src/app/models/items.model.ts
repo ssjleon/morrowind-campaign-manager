@@ -5,7 +5,8 @@
  * names its plain item in `baseItem`.
  */
 import { BoundId } from './character.model';
-import { ArmorType, SourcedFile, SpellLevel, SpellSchool } from './common';
+import { ArmorType, AttributeId, SourcedFile, SpellLevel, SpellSchool } from './common';
+import { WeaponSkill } from './weapons.model';
 
 export type ItemCategory =
   | 'weapon'
@@ -34,6 +35,29 @@ export interface ItemBound {
   rounds: number;
   shield?: { ac: number; resist: string; rounds: number };
 }
+
+/**
+ * What a Constant enchantment does while the item is worn or held (rules/constant-items.ts).
+ * `text` is what the sheet can't carry out: per-turn effects, reflecting spells, darkvision...
+ */
+export type ItemEffect =
+  | { type: 'attribute'; attribute: AttributeId; amount: number }
+  /** "Your Speed becomes 30." */
+  | { type: 'setAttribute'; attribute: AttributeId; value: number }
+  /** A maximum. */
+  | { type: 'pool'; pool: 'health' | 'magicka' | 'fatigue'; amount: number }
+  | { type: 'capacity'; amount: number }
+  | { type: 'ac'; amount: number }
+  /** To hit with this weapon, a weapon skill, or every attack roll (spells too). */
+  | { type: 'hit'; amount: number; with: 'this' | 'all' | WeaponSkill }
+  | { type: 'skill'; skill: string; amount: number }
+  /** A one-click hint on saves: "against spells". */
+  | { type: 'saveAdvantage'; against: string }
+  /** Blinded, unless advantage on saves against spells or resistance to magic cancels it. */
+  | { type: 'blinded' }
+  /** A two-handed weapon type held in one hand. */
+  | { type: 'oneHanded' }
+  | { type: 'text'; text: string };
 
 /** A die rolled on the target when a Strikes enchantment hits; type null = untyped. */
 export interface StrikeDamage {
@@ -64,6 +88,8 @@ interface EnchantmentBase {
    * when nothing is rolled or the dice are a chance (a d10 to reflect) or a distance.
    */
   usedDice?: UsedDice[];
+  /** Constant only: everything else the text gives while worn, in the text's order. */
+  effects?: ItemEffect[];
   /** Constant only: the damage defenses the text gives while worn (rules/defenses.ts). */
   defenses?: { defense: 'immunity' | 'resistance' | 'weakness'; to: string }[];
   /** Used only: using it lets you carry `amount` lb more for `rounds` rounds (Feather). */

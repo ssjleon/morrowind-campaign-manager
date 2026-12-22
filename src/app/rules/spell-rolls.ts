@@ -27,6 +27,8 @@ export interface SchoolExtras {
   focus?: number;
   /** Class feature bonuses to the Save DC (Enchanting Voice +1 to Illusion). */
   dcExtra?: readonly RollPart[];
+  /** Bonuses to every attack roll (Fury -2). */
+  hitExtra?: readonly RollPart[];
 }
 
 /** The proficiency part: Prof, doubled as "Expertise", or 0 when not proficient. */
@@ -56,6 +58,7 @@ export function spellHitParts(
       profPart(proficient, ctx.proficiencyBonus, extras),
       { label: 'School Focus', value: extras.focus ?? 0 },
       { label: 'Racial', value: racialSkillBonus(ctx.modifiers, spell.school) },
+      ...(extras.hitExtra ?? []),
       fatiguePart(ctx.fatigueMod),
     ],
     [abbr],

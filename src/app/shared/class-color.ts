@@ -11,7 +11,7 @@ export function classColor(classId: string | null | undefined): string {
 
 /** The colour of a feature: the class's, unless it comes from the race or the birthsign. */
 export function featureColor(
-  feature: { origin: 'class' | 'subclass' | 'tale' | 'race' | 'birthsign' },
+  feature: { origin: 'class' | 'subclass' | 'tale' | 'race' | 'birthsign' | 'item' },
   classId: string | undefined,
 ): string {
   return feature.origin === 'race' || feature.origin === 'birthsign' ? '' : classColor(classId);

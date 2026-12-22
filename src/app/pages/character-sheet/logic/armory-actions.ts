@@ -12,6 +12,7 @@ import {
   PlayEffect,
   WeaponPoison,
   WithId,
+  CurrentResources,
 } from '../../../models';
 import { OverchargeChoice, overchargeText, usedOf } from '../../../rules/overcharge';
 import { LearnedEffects } from '../../../rules/alchemy';
@@ -51,6 +52,8 @@ export interface InventoryCommit {
   effects?: PlayEffect[];
   /** Resistances after a Fiend or Devil item was used (rules/bound.ts). */
   addedDefenses?: AddedDefense[];
+  /** Current values after a Constant item changed a maximum (SheetStore adds it). */
+  resources?: CurrentResources | null;
   /**
    * The whole play state after the action, when it changes more than the fields above
    * (Meditation: the short rest and the item's use go out in one batch).

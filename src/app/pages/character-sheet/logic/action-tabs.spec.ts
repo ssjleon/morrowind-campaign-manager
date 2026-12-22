@@ -36,6 +36,7 @@ const none: ActionTabsInput = {
   effectCount: 0,
   conditionCount: 0,
   defenseCount: 0,
+  wornCount: 0,
 };
 
 const uses = (left: number) => ({ max: 2, used: 2 - left, left, reset: 'long' as const });

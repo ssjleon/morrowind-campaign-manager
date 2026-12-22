@@ -4,7 +4,7 @@
  *
  * - The player adds and removes conditions; some come on their own and aren't saved:
  *   Fatigue 0 is Collapsed (and so Prone), Health 0 is Unconscious (and so Paralyzed and
- *   Prone).
+ *   Prone); Boots of Blinding Speed blind while worn.
  * - Enforced: Unconscious, Paralyzed, Stunned and Collapsed can't act (attacks, casting,
  *   checks, powers, scrolls, items); Unconscious, Paralyzed and Stunned automatically fail
  *   Strength and Agility saves; Silenced can't cast spells (scrolls, enchanted items and
@@ -13,7 +13,7 @@
  */
 import { AddedCondition, AttributeId, CONDITION_IDS, ConditionId, ConditionRule } from '../models';
 
-export type ConditionSource = 'player' | 'fatigue' | 'health';
+export type ConditionSource = 'player' | 'fatigue' | 'health' | 'item';
 
 export interface ActiveCondition {
   id: ConditionId;
@@ -34,15 +34,19 @@ const FROM_HEALTH: ConditionId[] = ['unconscious', 'paralyzed', 'prone'];
 export function activeConditions(
   added: readonly AddedCondition[],
   pools: { health: number; fatigue: number },
+  /** The worn item that blinds (Boots of Blinding Speed), or null. */
+  blindedBy: string | null = null,
 ): ActiveCondition[] {
   const source = new Map<ConditionId, ConditionSource>();
   for (const { id } of added) source.set(id, 'player');
+  if (blindedBy) source.set('blinded', 'item');
   if (pools.fatigue <= 0) for (const id of FROM_FATIGUE) source.set(id, 'fatigue');
   if (pools.health <= 0) for (const id of FROM_HEALTH) source.set(id, 'health');
   return CONDITION_IDS.filter((id) => source.has(id)).map((id) => {
     const by = source.get(id)!;
     const own = by === 'player' ? added.find((c) => c.id === id) : undefined;
-    return { id, source: by, from: own?.source ?? null, duration: own?.duration ?? null };
+    const from = by === 'item' ? blindedBy : (own?.source ?? null);
+    return { id, source: by, from, duration: own?.duration ?? null };
   });
 }
 

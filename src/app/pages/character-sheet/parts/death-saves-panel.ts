@@ -141,6 +141,9 @@ export class DeathSavesPanel {
 
   protected roll(event: Event): void {
     if (this.status() !== 'dying') return;
+    // A natural 20 changes Health.
+    const unknown = this.store.equipmentProblem();
+    if (unknown) return this.store.notice.set(unknown);
     // A dialog, not a popover: a natural 20 takes this panel and its button away.
     const sheet = this.host.nativeElement.closest('.sheet');
     void this.results.show(this.roller.rollDeathSave(), {

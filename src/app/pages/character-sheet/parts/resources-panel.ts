@@ -7,11 +7,13 @@ import {
 } from '../../../rules/defenses';
 import { POOLS, PoolName } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
+import { fortifyText } from '../logic/fortify-text';
 import { resourceIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { ResourceBar } from '../../../shared/resource-bar/resource-bar';
 import { ActionResult, damagePool, POOL_LABEL, restorePool } from '../logic/actions';
+import { PoolView } from '../logic/derive';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { AmountAction, AmountControl } from './amount-control';
@@ -33,8 +35,8 @@ import { AmountAction, AmountControl } from './amount-control';
             <div class="meter">
               <div class="head">
                 <app-info-tip class="name" [label]="label[pool]" [text]="explanation(pool)" />
-                @if (p.fortify) {
-                  <span class="note">max {{ p.baseMax }} + {{ p.fortify }} fortified</span>
+                @if (p.fortify || p.items.length) {
+                  <span class="note">max {{ p.baseMax }}{{ changes(p) }}</span>
                 }
                 @if (pool === 'health' && view().tempHealth) {
                   <span class="note temp">+{{ view().tempHealth }} temporary</span>
@@ -221,6 +223,10 @@ export class ResourcesPanel {
   protected readonly pools = POOLS;
   protected readonly resourceIcon = resourceIcon;
   protected readonly bonus = formatBonus;
+  /** " +5 fortified, +15 Keening" after the maximum without them. */
+  protected changes(pool: PoolView): string {
+    return ` ${fortifyText(pool).join(', ')}`;
+  }
   protected readonly label = POOL_LABEL;
   protected readonly damageTypes = DAMAGE_TYPES;
   protected readonly damageType = signal<DamageType | null>(null);

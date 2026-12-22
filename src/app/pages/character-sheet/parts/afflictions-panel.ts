@@ -14,11 +14,13 @@ import {
 } from '../logic/actions';
 import { ConditionView } from '../logic/derive';
 import { SheetStore } from '../sheet-store';
+import { WornEnchantments } from './worn-enchantments';
 
 const CAUSE: Record<ConditionView['source'], string> = {
   player: '',
   fatigue: 'from Fatigue 0',
   health: 'from Health 0',
+  item: '',
 };
 
 const DEFENSE_GROUPS: { kind: DefenseKind; label: string }[] = [
@@ -55,6 +57,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-afflictions-panel',
+  imports: [WornEnchantments],
   template: `
     @if (badges().length) {
       <ul class="badges">
@@ -92,6 +95,7 @@ let nextId = 0;
         </p>
       }
     </div>
+    <app-worn-enchantments />
     @if (!store.readOnly()) {
       <form class="add" (submit)="$event.preventDefault(); add()">
         <label>

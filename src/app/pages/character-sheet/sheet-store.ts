@@ -32,11 +32,12 @@ import {
 } from '../../services/session-channels';
 import { Autosaver } from './autosave';
 import { ActionResult, LogLine, resetDeathSaves, settle } from './logic/actions';
-import { InventoryResult, longRestCharges } from './logic/armory-actions';
+import { InventoryCommit, InventoryResult, longRestCharges } from './logic/armory-actions';
 import { deriveSheet, SheetData, SheetState, SheetView } from './logic/derive';
 import { LevelChange, LevelInput } from './logic/level-wizard';
 import { inventoryPatch, inventoryWrite } from './logic/inventory-write';
 import { levelWrite } from './logic/level-write';
+import { gearChanged, itemsAfter, keepCurrent, sameResources } from './logic/maximums';
 import { loadSheetData, needsFullCatalog, playStateOf, sheetCatalog } from './logic/sheet-data';
 
 /** Whether the catalog includes items.json yet. */
@@ -51,6 +52,9 @@ export type SheetStatus = 'loading' | 'ready' | 'draft' | 'missing' | 'notYours'
 /** A character with no channels open yet (before loading). */
 /** What every write path answers on the DM's read-only sheet. */
 export const READ_ONLY_PROBLEM = "Read-only: this is another player's character";
+
+/** Said while a wrong maximum could be used: Constant items change them. */
+export const EQUIPMENT_LOADING = 'Your equipment is still loading';
 
 /** DM mode: whose sheet the DM is viewing, for the banner. */
 export interface ViewingInfo {
@@ -130,6 +134,25 @@ export class SheetStore {
       this.state()?.learnedIngredientEffects ?? {},
     );
   }
+  /** Why the inventory or items.json didn't load; null when nothing failed. */
+  private readonly loadError = signal<string | null>(null);
+  /**
+   * Whether everything the character wears is known. Until then a maximum may be missing an
+   * item's bonus, so actions that change equipment or current Health, magicka or fatigue are
+   * refused (`equipmentProblem`); everything else works.
+   */
+  readonly equipmentState = computed((): 'ready' | 'loading' | 'error' => {
+    if (this.inventoryState() !== 'ready') return this.inventoryState();
+    const worn = this.items().filter((i) => i.equipped);
+    if (this.catalogState() === 'full' || !needsFullCatalog(worn, this.catalog())) return 'ready';
+    return this.catalogState() === 'error' ? 'error' : 'loading';
+  });
+  readonly equipmentProblem = computed((): string | null => {
+    const state = this.equipmentState();
+    if (state === 'ready') return null;
+    if (state === 'loading') return EQUIPMENT_LOADING;
+    return `Your equipment couldn't be loaded: ${this.loadError() ?? 'unknown error'}`;
+  });
   /** One-off messages for the page's live region (e.g. a failed log write). */
   readonly notice = signal<string | null>(null);
 
@@ -229,16 +252,27 @@ export class SheetStore {
     this.stops.push(
       this.backend.watchInventory(
         id,
-        // Items change AC, attacks and the load, never a pool's maximum, so nothing to clamp.
+        // A Constant item's maximums are settled by the write that equips it (gearCommit).
         (items) => {
           this.items.set(items);
           this.inventoryState.set('ready');
           // An item from items.json (enchanted, clothing, potions...) needs the full catalog.
           if (needsFullCatalog(items, this.catalog())) void this.loadFullCatalog();
         },
-        () => this.inventoryState.set('error'),
+        (error) => {
+          this.loadError.set(reportWriteError('Loading the inventory', error));
+          this.inventoryState.set('error');
+        },
       ),
     );
+  }
+
+  /** Tries what failed again: the inventory, items.json. */
+  retryEquipment(): void {
+    const character = this.character();
+    if (!character) return;
+    if (this.inventoryState() === 'error') this.watchItems(character.id);
+    if (this.catalogState() === 'error') void this.loadFullCatalog();
   }
 
   /**
@@ -345,6 +379,12 @@ export class SheetStore {
       this.catalogState.set('full');
     } catch (error) {
       console.error('[armory] Loading items.json failed', error);
+      const status = (error as { status?: number }).status;
+      this.loadError.set(
+        status
+          ? `the item list failed (HTTP ${status})`
+          : 'the item list didn’t download, check your connection',
+      );
       this.catalogState.set('error');
     } finally {
       done();
@@ -361,9 +401,38 @@ export class SheetStore {
     const character = this.character();
     const data = this.data();
     if (!character || !data) return 'The sheet is still loading';
-    const next = result.state;
-    const view = deriveSheet(character, next, this.items(), data, this.catalog());
-    const { state, log } = resetDeathSaves(settle(next, view), result.log);
+    const before = this.state()!;
+    const items = this.items();
+    const gear = gearChanged(
+      { items, effects: before.effects },
+      { items, effects: result.state.effects },
+    );
+    const unknown = this.equipmentProblem();
+    if (unknown && (gear || !sameResources(before.resources, result.state.resources)))
+      return unknown;
+
+    let next = result.state;
+    let line = result.log;
+    // With equipment still unknown the maximums may be too low: leave the current values.
+    if (!unknown) {
+      const derive = (s: SheetState) => deriveSheet(character, s, items, data, this.catalog());
+      const view = derive(next);
+      // Casting or ending a bound spell sets Constant items aside, or puts them back.
+      const kept = gear
+        ? keepCurrent(
+            next,
+            derive({ ...next, effects: before.effects }),
+            view,
+            line.kind === 'rest',
+          )
+        : null;
+      if (kept) {
+        next = { ...next, resources: kept.resources };
+        line = { ...line, text: `${line.text}; ${kept.text}` };
+      }
+      next = settle(next, view);
+    }
+    const { state, log } = resetDeathSaves(next, line);
     this.state.set(state);
     this.autosaver.touch();
     void this.writeLog(log);
@@ -410,11 +479,43 @@ export class SheetStore {
     );
   }
 
-  /** Equips or unequips an item (saved straight away, not logged). */
+  /**
+   * The action with the current values settled, when it changes what is in use: a Constant
+   * item put on never heals, one taken off lowers them to the new maximum. The same batch
+   * writes both. Actions that don't touch the equipment come back as they are.
+   */
+  private gearCommit(state: SheetState, commit: InventoryCommit): InventoryResult {
+    const character = this.character()!;
+    const next = { ...state, ...inventoryPatch(commit) };
+    const before = { items: this.items(), effects: state.effects };
+    const after = { items: itemsAfter(this.items(), commit), effects: next.effects };
+    const gear = gearChanged(before, after);
+    const unknown = this.equipmentProblem();
+    if (unknown && (gear || !sameResources(state.resources, next.resources))) {
+      return { problem: unknown };
+    }
+    if (!gear) return { commit };
+    const derive = (x: typeof before) =>
+      deriveSheet(
+        character,
+        { ...next, effects: x.effects },
+        x.items,
+        this.data()!,
+        this.catalog(),
+      );
+    const kept = keepCurrent(next, derive(before), derive(after));
+    if (!kept) return { commit };
+    const log = { ...commit.log, text: `${commit.log.text}; ${kept.text}` };
+    return { commit: { ...commit, resources: kept.resources, log } };
+  }
+
+  /** Equips or unequips an item (logged only when it wipes a poison or changes a maximum). */
   async setEquipped(item: WithId<InventoryItem>, equipped: boolean): Promise<string | null> {
     if (this.readOnly()) return READ_ONLY_PROBLEM;
     const character = this.character();
     if (!character) return null;
+    const unknown = this.equipmentProblem();
+    if (unknown) return unknown;
     if (equipped) {
       const problem = this.equipProblem(item);
       if (problem) return problem;
@@ -436,6 +537,20 @@ export class SheetStore {
         },
       });
     }
+    const name = entryOf(item, this.catalog())?.name ?? 'an item';
+    const commit: InventoryCommit = {
+      update: [{ id: item.id, change: { equipped } }],
+      log: {
+        kind: 'item',
+        text: `${character.name} ${equipped ? 'equipped' : 'unequipped'} ${name}`,
+        detail: null,
+        flag: null,
+      },
+    };
+    const settled = this.gearCommit(this.state()!, commit);
+    if ('problem' in settled) return settled.problem;
+    // A maximum changes: the item and the current values in one batch.
+    if (settled.commit !== commit) return this.commitInventory({ commit });
     try {
       await withTimeout(this.backend.setEquipped(character.id, item.id, equipped));
       return null;
@@ -461,12 +576,16 @@ export class SheetStore {
     const uid = this.auth.user()?.uid;
     const state = this.state();
     if (!character || !uid || !state) return 'The sheet is still loading';
-    const { commit } = result;
-
-    const patch = inventoryPatch(commit);
-    if (Object.keys(patch).length) {
+    let settled = this.gearCommit(state, result.commit);
+    if ('problem' in settled) return settled.problem;
+    if (Object.keys(inventoryPatch(settled.commit)).length) {
       await withTimeout(this.autosaver.flush()).catch(() => undefined);
+      // The player may have taken damage meanwhile.
+      settled = this.gearCommit(this.state()!, result.commit);
+      if ('problem' in settled) return settled.problem;
     }
+    const { commit } = settled;
+    const patch = inventoryPatch(commit);
     const { batch, log } = inventoryWrite(character, this.state()!, commit, uid);
     const playState = batch.playState;
     if (playState) this.state.set(playState);
@@ -504,6 +623,9 @@ export class SheetStore {
     const character = this.character();
     const uid = this.auth.user()?.uid;
     if (!character || !uid || !this.state()) return 'The sheet is still loading';
+    // Levels raise and lower the current values with the maximums.
+    const unknown = this.equipmentProblem();
+    if (unknown) return unknown;
     // Pending sheet changes go first, so the batch carries the latest play state.
     await withTimeout(this.autosaver.flush()).catch(() => undefined);
     const stateBefore = this.state()!;

@@ -32,7 +32,8 @@ import { Defense } from './defenses';
 import { LevelState } from './levels';
 import { ModeSource } from './roll-mode';
 
-export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign';
+/** 'item': a worn Constant item, for its modifiers only (rules/constant-items.ts). */
+export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign' | 'item';
 
 /** A feature the character has now. */
 export interface ActiveFeature {
@@ -317,10 +318,10 @@ export function spellCostParts(
   return parts;
 }
 
-/** Flat bonuses of one type ('ac', 'save', 'movement') as labelled parts. */
+/** Flat bonuses of one type ('ac', 'save', 'movement', 'attackBonus') as labelled parts. */
 export function bonusParts(
   applied: readonly AppliedModifier[],
-  type: 'ac' | 'save' | 'movement',
+  type: 'ac' | 'save' | 'movement' | 'attackBonus',
 ): RollPart[] {
   return applied
     .filter((a) => a.modifier.type === type)
@@ -332,8 +333,18 @@ export function bonusParts(
 
 /** Weapon hit bonuses for this weapon (Marksman style +2, Blade Discipline +1, Berserk +10). */
 export function weaponHitBonuses(applied: readonly AppliedModifier[], weapon: Weapon): RollPart[] {
-  return ofType(applied, 'hit')
-    .filter((a) => weaponMatches(weapon, a.modifier.weapons))
+  return [
+    ...ofType(applied, 'hit')
+      .filter((a) => weaponMatches(weapon, a.modifier.weapons))
+      .map((a) => ({ label: a.feature.name, value: a.modifier.value })),
+    ...bonusParts(applied, 'attackBonus'),
+  ];
+}
+
+/** Bonuses to one skill's checks (Surefeet +1 Acrobatics). */
+export function skillBonuses(applied: readonly AppliedModifier[], skill: string): RollPart[] {
+  return ofType(applied, 'skillBonus')
+    .filter((a) => a.modifier.skill === skill)
     .map((a) => ({ label: a.feature.name, value: a.modifier.value }));
 }
 
@@ -619,6 +630,8 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'spellCost',
   'ac',
   'hit',
+  'attackBonus',
+  'skillBonus',
   'damage',
   'save',
   'saveDC',

@@ -20,6 +20,7 @@ export function inventoryPatch(commit: InventoryCommit): Partial<SheetState> {
   if (commit.poisons !== undefined) patch.weaponPoisons = commit.poisons;
   if (commit.effects !== undefined) patch.effects = commit.effects;
   if (commit.addedDefenses !== undefined) patch.addedDefenses = commit.addedDefenses;
+  if (commit.resources !== undefined) patch.resources = commit.resources;
   return patch;
 }
 

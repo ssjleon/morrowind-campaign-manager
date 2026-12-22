@@ -2,6 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { rollDie } from '../../rules/dice';
 import { parseDice, rollDamage } from '../../rules/dice-expression';
 import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
+import { bonusParts } from '../../rules/features';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { rollD20 } from '../../rules/d20';
 import { modeText } from '../../rules/roll-mode';
@@ -215,7 +216,9 @@ export class FeatureRunner {
       return [
         this.roller.hitFollowUp({
           title: `${feature.name} attack`,
-          parts: spellHitParts(spell, attribute, ctx, proficient),
+          parts: spellHitParts(spell, attribute, ctx, proficient, {
+            hitExtra: bonusParts(view.applied, 'attackBonus'),
+          }),
           hit: true,
           damage: [
             { label: r.label, formula: { dice: parseDice(r.dice), parts: [] }, onHit: true },

@@ -19,6 +19,7 @@ import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell } from '../mod
 import { BrewedPotion, Spell, SpellDamage, SpellLevel, StrikeDamage, UsedDice } from '../models';
 import { potionEffectsText } from './alchemy';
 import { blankEntry, CatalogEntry } from './catalog';
+import { constantSpellEffects } from './constant-items';
 import { SPELL_DEFENSES } from './defenses';
 import { DiceExpression, parseDice } from './dice-expression';
 
@@ -616,6 +617,10 @@ export function customEntry(
       defenses:
         enchantment.kind === 'constant'
           ? spells.flatMap(({ spell }) => SPELL_DEFENSES[spell.id] ?? [])
+          : [],
+      effects:
+        enchantment.kind === 'constant'
+          ? spells.flatMap(({ spell, choice }) => constantSpellEffects(scaledSpell(spell, choice)))
           : [],
       carry: null,
       bound: null,

@@ -62,6 +62,9 @@ export class SheetUi {
   openLevel(): void {
     const input = this.store.levelInput();
     if (!input || this.store.readOnly()) return;
+    // The pages work with the maximums: wait for the equipment.
+    const unknown = this.store.equipmentProblem();
+    if (unknown) return this.store.notice.set(unknown);
     void this.level.open({ input, submit: (change) => this.store.changeLevel(change) });
   }
 

@@ -9,6 +9,8 @@ import { SheetState, SheetView } from '../character-sheet/logic/derive';
  * own SheetView (deriveSheet), so the card always says what the player's sheet says.
  */
 export interface PartyCardModel {
+  /** Something the numbers are missing (the equipment couldn't be loaded). */
+  note?: string;
   characterId: string;
   name: string;
   playerName: string;
