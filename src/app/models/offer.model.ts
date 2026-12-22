@@ -26,6 +26,8 @@ export interface Offer {
   quantity: number;
   /** The DM's message, or ''. At most 500 characters. */
   message: string;
+  /** Accepting posts nothing in the party Journal. Missing on older offers: announced. */
+  quiet?: boolean;
   status: OfferStatus;
   /**
    * The last status the player's app wrote to the character's Journal (only the player may

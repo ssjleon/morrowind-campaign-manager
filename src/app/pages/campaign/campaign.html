@@ -21,7 +21,10 @@
       <p class="description">{{ c.description }}</p>
     }
     @if (c.status === 'active') {
-      <a class="button-primary run" [routerLink]="['/campaigns', c.id, 'run']">Run session</a>
+      <div class="links">
+        <a class="button-primary" [routerLink]="['/campaigns', c.id, 'run']">Run session</a>
+        <a class="button" [routerLink]="['/campaigns', c.id, 'journal']">Party Journal</a>
+      </div>
     }
   </header>
 
@@ -202,17 +205,6 @@
           </app-panel>
         }
 
-        <app-panel heading="Coming next">
-          <p class="hint">These parts of the campaign are being built.</p>
-          <ul class="coming">
-            @for (item of comingNext; track item.name) {
-              <li>
-                <span class="coming-name">{{ item.name }}</span>
-                <span class="muted">{{ item.text }}</span>
-              </li>
-            }
-          </ul>
-        </app-panel>
       </div>
     </div>
   }

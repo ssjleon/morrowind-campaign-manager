@@ -14,6 +14,7 @@ import {
   deleteDoc,
   doc,
   DocumentData,
+  DocumentSnapshot,
   Firestore,
   getDocs,
   onSnapshot,
@@ -21,9 +22,11 @@ import {
   runTransaction,
   serverTimestamp,
   Timestamp,
+  Transaction,
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
+import { defeatedEvent, defeatedEventId, isDefeat } from '../campaigns/journal';
 import type { EnemyNow, EnemyRefusal, EnemyUpdate } from '../campaigns/enemy-actions';
 import {
   CharacterEntryWrite,
@@ -39,6 +42,7 @@ import {
   NewEnemy,
   WithId,
 } from '../models';
+import { JOURNAL, postEvent } from './journal-backend';
 
 const CAMPAIGNS = 'campaigns';
 export const ENCOUNTER = 'encounter';
@@ -49,6 +53,13 @@ export const ENEMIES = 'enemies';
 export const ENCOUNTER_DM = 'encounterDm';
 /** Firestore allows 500 writes per batch; stay below it. */
 const BATCH_SIZE = 450;
+
+const encounterEvent = (event: 'encounterStarted' | 'encounterEnded') => ({
+  event,
+  characterId: null,
+  characterName: null,
+  data: {},
+});
 
 const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() : null);
 
@@ -170,16 +181,23 @@ export class InitiativeBackend {
       updatedAt: serverTimestamp(),
       lastEnemyNo: 0,
     });
+    postEvent(batch, db, campaignId, encounterEvent('encounterStarted'));
     await batch.commit();
   }
 
   /**
    * DM: ends the encounter and clears the order (repeatable). The encounter document goes
-   * first, so players can't add themselves while the entries are deleted.
+   * first, so players can't add themselves while the entries are deleted. The party Journal
+   * gets its event with it, only when one was still running (not on a second try or tab).
    */
   async endEncounter(campaignId: string): Promise<void> {
     const db = await firestore();
-    await deleteDoc(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID));
+    const ref = doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID);
+    await runTransaction(db, async (tx) => {
+      if (!(await tx.get(ref)).exists()) return;
+      tx.delete(ref);
+      postEvent(tx, db, campaignId, encounterEvent('encounterEnded'));
+    });
     await this.clearOrder(db, campaignId);
   }
 
@@ -201,7 +219,9 @@ export class InitiativeBackend {
 
   /** DM, deleting a campaign: the encounter and everything in it. */
   async deleteAll(campaignId: string): Promise<void> {
-    await this.endEncounter(campaignId);
+    const db = await firestore();
+    await deleteDoc(doc(db, CAMPAIGNS, campaignId, ENCOUNTER, ENCOUNTER_ID));
+    await this.clearOrder(db, campaignId);
   }
 
   /**
@@ -277,13 +297,22 @@ export class InitiativeBackend {
     await batch.commit();
   }
 
-  /** Removes an entry (and an enemy's details). A player removes only their own. */
+  /**
+   * Removes an entry (and an enemy's details). A player removes only their own. An enemy
+   * removed at 0 Health counts as defeated, unless the Journal already says so.
+   */
   async remove(campaignId: string, id: string, kind: InitiativeEntry['kind']): Promise<void> {
     const db = await firestore();
-    const batch = writeBatch(db);
-    batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, id));
-    if (kind === 'enemy') batch.delete(doc(db, CAMPAIGNS, campaignId, ENEMIES, id));
-    await batch.commit();
+    const entryRef = doc(db, CAMPAIGNS, campaignId, INITIATIVE, id);
+    if (kind === 'character') return deleteDoc(entryRef);
+    const detailsRef = doc(db, CAMPAIGNS, campaignId, ENEMIES, id);
+    await runTransaction(db, async (tx) => {
+      const [details, entry] = [await tx.get(detailsRef), await tx.get(entryRef)];
+      const defeated = entry.exists() && details.get('health') === 0;
+      if (defeated) await this.postDefeat(tx, db, campaignId, entry);
+      tx.delete(entryRef);
+      tx.delete(detailsRef);
+    });
   }
 
   /**
@@ -311,6 +340,9 @@ export class InitiativeBackend {
         entry: entry.data() as EnemyInitiativeEntry,
       });
       if (result.kind === 'problem') throw new EnemyRefusedError(result.problem, !!result.changed);
+      if (isDefeat(details.data() as EnemyDetails, result)) {
+        await this.postDefeat(tx, db, campaignId, entry);
+      }
       if (result.kind === 'remove') {
         tx.delete(entryRef);
         tx.delete(detailsRef);
@@ -320,6 +352,22 @@ export class InitiativeBackend {
       tx.update(entryRef, { ...result.entry, updatedAt: serverTimestamp() });
       return result;
     });
+  }
+
+  /**
+   * Posts an enemy's defeat, once: nothing when the Journal already has it (killed, healed and
+   * killed again). It reads, so it comes before the transaction's writes.
+   */
+  private async postDefeat(
+    tx: Transaction,
+    db: Firestore,
+    campaignId: string,
+    entry: DocumentSnapshot<DocumentData>,
+  ): Promise<void> {
+    const id = defeatedEventId(entry.id);
+    const posted = await tx.get(doc(db, CAMPAIGNS, campaignId, JOURNAL, id));
+    if (posted.exists()) return;
+    postEvent(tx, db, campaignId, defeatedEvent(entry.id, entry.data() as EnemyInitiativeEntry), id);
   }
 
   /**

@@ -90,6 +90,14 @@ export interface GiveOptions {
               (input)="message.set($any($event.target).value)"
             ></textarea>
           </label>
+          <label class="tick">
+            <input
+              type="checkbox"
+              [checked]="quiet()"
+              (change)="quiet.set($any($event.target).checked)"
+            />
+            Don't announce this in the party Journal
+          </label>
           <p class="hint">
             It goes into the character's inventory only when the player accepts it on their sheet.
           </p>
@@ -175,6 +183,12 @@ export interface GiveOptions {
     .line {
       margin-bottom: $space-3;
     }
+    .tick {
+      display: flex;
+      align-items: center;
+      gap: $space-2;
+      min-height: $touch-target;
+    }
     [aria-pressed='true'] {
       border-color: $color-brass-light;
       color: $color-heading;
@@ -201,6 +215,7 @@ export class GiveDialog {
     this.options.quantity === null ? NaN : (this.options.quantity ?? 1),
   );
   protected readonly message = signal('');
+  protected readonly quiet = signal(false);
   protected readonly busy = signal(false);
   protected readonly problem = signal<string | null>(null);
 
@@ -271,6 +286,7 @@ export class GiveDialog {
             gift,
             quantity,
             message: this.message(),
+            quiet: this.quiet(),
             playerId: player.playerId,
             member: player,
             characterName: player.name,

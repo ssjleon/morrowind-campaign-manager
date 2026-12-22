@@ -5,9 +5,11 @@
 import {
   FakeCampaignBackend,
   FakeCustomItemBackend,
+  FakeJournalBackend,
   FakeOfferBackend,
 } from '../../campaigns/testing';
 import { CustomItemBackend } from '../../services/custom-item-backend';
+import { JournalBackend } from '../../services/journal-backend';
 import { OfferBackend } from '../../services/offer-backend';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { Provider, signal } from '@angular/core';
@@ -285,6 +287,7 @@ export function sheetProviders() {
   const campaigns = new FakeCampaignBackend();
   const offers = new FakeOfferBackend();
   const customItems = new FakeCustomItemBackend();
+  const journal = new FakeJournalBackend();
   const files: Record<string, unknown> = {
     ...sheetData,
     items: itemsJson,
@@ -314,6 +317,7 @@ export function sheetProviders() {
     { provide: RollModeDialogService, useValue: rollMode },
     { provide: CampaignBackend, useValue: campaigns.asBackend() },
     { provide: OfferBackend, useValue: offers.asBackend() },
+    { provide: JournalBackend, useValue: journal.asBackend() },
     { provide: CustomItemBackend, useValue: customItems.asBackend() },
   ];
   return {
@@ -325,6 +329,7 @@ export function sheetProviders() {
     campaigns,
     offers,
     customItems,
+    journal,
     files,
     providers,
   };

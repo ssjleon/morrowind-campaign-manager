@@ -30,16 +30,10 @@ import { raceClassNames } from '../../shared/race-class-names';
 import { PartyCard } from './party-card';
 import { giftParty, PartyEntry, PartyWatch } from './party-watch';
 
-/** What comes in later parts, shown as text (no dead buttons). */
-export const COMING_NEXT = [
-  { name: 'Journal', text: "The campaign's shared journal of rolls and events." },
-];
-
 /**
  * The DM's page of one campaign (dmGuard lets only the DM in): the header, the party as live
  * cards (PartyWatch; a card opens the read-only sheet), the invite (code, link, new code),
- * pending requests, the settings with Delete campaign, and what comes next. The campaign, the
- * requests and the party's characters are live (onSnapshot).
+ * pending requests, the settings with Delete campaign. The campaign, the requests and the party's characters are live (onSnapshot).
  */
 @Component({
   selector: 'app-campaign',
@@ -121,7 +115,6 @@ export class CampaignPage implements OnInit {
   protected readonly party = this.partyWatch.party;
   protected readonly partyDataError = this.partyWatch.dataError;
 
-  protected readonly comingNext = COMING_NEXT;
   protected readonly levelNote = levelNote;
 
   constructor() {

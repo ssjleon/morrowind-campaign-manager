@@ -4,6 +4,7 @@ import { FakeOfferBackend, testCampaign } from '../../campaigns/testing';
 import { acceptedItem } from '../../campaigns/offers';
 import { CustomItem, Offer, WithId } from '../../models';
 import { blankCustomItem } from '../../rules/custom-items';
+import { JournalBackend } from '../../services/journal-backend';
 import { CharacterSheetPage } from './character-sheet';
 import { testCharacter } from './logic/testing';
 import { FakeSheetBackend, sheetProviders } from './sheet-testing';
@@ -114,6 +115,14 @@ describe('Offers on the sheet', () => {
       expect.objectContaining({ message: expect.stringContaining('quest item') }),
     );
     expect(backend.items).toHaveLength(1);
+  });
+
+  it('links to the party Journal in a campaign, without ever loading it', async () => {
+    setup();
+    const { el } = await render();
+    expect(text(el.querySelector('a[href="/campaigns/camp-1/journal"]'))).toBe('Party Journal');
+    // Its errors stay on its own page: the sheet never reads it.
+    expect(TestBed.inject(JournalBackend)).toMatchObject({ queries: [], calls: [] });
   });
 
   it('says so when another tab answered first, and declining adds nothing', async () => {

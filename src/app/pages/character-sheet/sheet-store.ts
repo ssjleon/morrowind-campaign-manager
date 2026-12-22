@@ -19,6 +19,7 @@ import { entryOf, equipProblem } from '../../rules/equipment';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
+import { JournalBackend } from '../../services/journal-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import {
   ChannelState,
@@ -85,6 +86,7 @@ export class SheetStore {
   private readonly channelsFactory = inject(SessionChannelsFactory);
   private readonly armory = inject(ArmoryCatalogService);
   private readonly campaigns = inject(CampaignBackend);
+  private readonly journal = inject(JournalBackend);
   private readonly pendingTasks = inject(PendingTasks);
 
   readonly status = signal<SheetStatus>('loading');
@@ -508,6 +510,7 @@ export class SheetStore {
     this.state.set(save.playState);
     try {
       await withTimeout(this.backend.saveLevel(character.id, save, log));
+      if (change.level > character.level) this.postLevel(character, change.level);
       return null;
     } catch (error) {
       this.character.set(character);
@@ -515,6 +518,17 @@ export class SheetStore {
       this.state.set({ ...this.state()!, resources, deathSaves });
       return `Couldn't change the level: ${reportWriteError('Changing the level', error)}`;
     }
+  }
+
+  /**
+   * Tells the party Journal about the new level. The level is already saved, so nobody waits
+   * for this and a failure changes nothing (posted before, offline, left the campaign).
+   */
+  private postLevel(character: WithId<Character>, level: number): void {
+    if (!character.campaignId) return;
+    this.journal
+      .levelReached(character.campaignId, character, level)
+      .catch((error) => console.warn("The party Journal didn't get the new level", error));
   }
 
   /** After a long rest: enchanted items regain 1 use, or 2 when proficient in Enchant. */

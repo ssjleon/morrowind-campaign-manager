@@ -16,6 +16,8 @@ import {
   InitiativeEntry,
   JoinPreview,
   JoinRequest,
+  JournalEntry,
+  JournalText,
   LoadedEncounter,
   LoadedEncounters,
   NewEnemy,
@@ -25,9 +27,11 @@ import {
   PreparedEncounterData,
   SavedCustomItem,
   WithId,
+  WrittenEntry,
 } from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
 import { CustomItemBackend } from '../services/custom-item-backend';
+import { JournalBackend, JournalQuery } from '../services/journal-backend';
 import { AnswerResult, OfferBackend } from '../services/offer-backend';
 import { EnemyRefusedError, InitiativeBackend } from '../services/initiative-backend';
 import type { EnemyNow, EnemyRefusal, EnemyUpdate } from './enemy-actions';
@@ -563,6 +567,101 @@ export class FakeOfferBackend {
 
   decline(_c: string, id: string): Promise<AnswerResult> {
     return this.answer(id, 'declined');
+  }
+}
+
+/** Spec-only: an in-memory JournalBackend (one campaign), live, with the rules' player view. */
+export class FakeJournalBackend {
+  entries: WithId<JournalEntry>[] = [];
+  calls: string[] = [];
+  queries: JournalQuery[] = [];
+  /** Set to make the next write fail. */
+  failNext: Error | null = null;
+  /** Set to make every listener fail. */
+  failWatch: Error | null = null;
+  private nextId = 1;
+  private listeners = new Set<Listener>();
+
+  asBackend(): JournalBackend {
+    return this as unknown as JournalBackend;
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    const error = this.failNext;
+    this.failNext = null;
+    if (error) throw error;
+  }
+
+  /** Puts entries in directly, newest first. */
+  set(entries: WithId<JournalEntry>[]): void {
+    this.entries = entries;
+    for (const l of [...this.listeners]) l();
+  }
+
+  watch(
+    _c: string,
+    q: JournalQuery,
+    next: (entries: WithId<JournalEntry>[]) => void,
+    error: (error: unknown) => void,
+  ): () => void {
+    this.queries.push(q);
+    const call = () => {
+      if (this.failWatch) return error(this.failWatch);
+      next(
+        this.entries
+          .filter((e) => (q.isDm || !e.secret) && (q.filter === 'all' || e.type === q.filter))
+          .slice(0, q.max),
+      );
+    };
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  async create(
+    _c: string,
+    author: Pick<WrittenEntry, 'authorId' | 'authorName' | 'characterId'>,
+    entry: JournalText,
+  ): Promise<void> {
+    this.write(`create(${author.authorName}, ${entry.text})`);
+    const now = new Date();
+    this.set([
+      {
+        id: `entry-${this.nextId++}`,
+        type: 'written',
+        ...author,
+        ...entry,
+        createdAt: now,
+        updatedAt: now,
+      },
+      ...this.entries,
+    ]);
+  }
+
+  private change(id: string, change: Partial<WrittenEntry>): void {
+    this.set(
+      this.entries.map((e) => (e.id === id ? ({ ...e, ...change } as WithId<JournalEntry>) : e)),
+    );
+  }
+
+  async edit(_c: string, id: string, entry: JournalText): Promise<void> {
+    this.write(`edit(${id}, ${entry.text})`);
+    this.change(id, entry);
+  }
+
+  async reveal(_c: string, id: string): Promise<void> {
+    this.write(`reveal(${id})`);
+    this.change(id, { secret: false });
+  }
+
+  async remove(_c: string, id: string): Promise<void> {
+    this.write(`remove(${id})`);
+    this.set(this.entries.filter((e) => e.id !== id));
+  }
+
+  async levelReached(campaignId: string, c: { id: string }, level: number): Promise<void> {
+    this.write(`levelReached(${campaignId}, ${c.id}, ${level})`);
   }
 }
 

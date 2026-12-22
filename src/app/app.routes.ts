@@ -112,6 +112,16 @@ export const routes: Routes = [
     data: background,
     loadComponent: () => import('./pages/campaign/campaign').then((m) => m.CampaignPage),
   },
+  // The party Journal, for the DM and the campaign's players (the page and the rules check it).
+  {
+    path: 'campaigns/:id/journal',
+    title: `Party Journal · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    canDeactivate: [unsavedChangesGuard],
+    data: background,
+    loadComponent: () =>
+      import('./pages/campaign-journal/campaign-journal').then((m) => m.CampaignJournalPage),
+  },
   // The DM screen (campaigns part 3): running a session, the encounter's initiative order and
   // the party's live cards. A full-screen work page without a background, like the sheet.
   {

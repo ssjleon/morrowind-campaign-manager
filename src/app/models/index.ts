@@ -25,3 +25,4 @@ export * from './campaign.model';
 export * from './prepared-encounter.model';
 export * from './custom-item.model';
 export * from './offer.model';
+export * from './journal.model';

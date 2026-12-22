@@ -29,8 +29,10 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { acceptedItem, needsNote, offerLine } from '../campaigns/offers';
+import { itemEvent, itemEventId } from '../campaigns/journal';
 import { firestore } from '../core/firebase';
 import { journalWrite, NewOffer, Offer, OfferStatus, WithId } from '../models';
+import { postEvent } from './journal-backend';
 
 export const OFFERS = 'offers';
 const BATCH_SIZE = 450;
@@ -91,6 +93,7 @@ export class OfferBackend {
         item: offer.item,
         quantity: offer.quantity,
         message: offer.message,
+        quiet: offer.quiet ?? false,
         status: 'pending',
         noted: null,
         createdAt: serverTimestamp(),
@@ -132,7 +135,8 @@ export class OfferBackend {
 
   /**
    * The player accepts: the offer closes, the item goes in the inventory (under the offer's
-   * id) and the Journal gets its line, all at once.
+   * id), the character's Journal gets its line and, unless the offer is quiet, the party
+   * Journal its event, all at once.
    */
   accept(campaignId: string, offerId: string): Promise<AnswerResult> {
     return this.answer(campaignId, offerId, (tx, db, offer) => {
@@ -140,6 +144,8 @@ export class OfferBackend {
         ...acceptedItem(offer),
         addedAt: serverTimestamp(),
       });
+      const event = itemEvent(offerId, offer);
+      if (event) postEvent(tx, db, campaignId, event, itemEventId(offerId));
       return 'accepted';
     });
   }

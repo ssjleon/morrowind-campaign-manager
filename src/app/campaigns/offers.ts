@@ -60,6 +60,8 @@ export function newOffers(input: {
   playerId: string;
   member: Pick<CampaignMember, 'characterId'>;
   characterName: string;
+  /** "Don't announce this in the party Journal". */
+  quiet?: boolean;
 }): NewOffer[] {
   const { gift, quantity } = input;
   const offer: NewOffer = {
@@ -69,6 +71,7 @@ export function newOffers(input: {
     item: offeredItem(gift),
     quantity: gift.entry.stackable ? quantity : 1,
     message: input.message.trim(),
+    quiet: input.quiet ?? false,
   };
   return gift.entry.stackable ? [offer] : Array.from({ length: quantity }, () => offer);
 }

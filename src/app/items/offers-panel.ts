@@ -28,6 +28,9 @@ import { OfferBackend } from '../services/offer-backend';
             <div>
               <strong>{{ nameOf(o) }}</strong> to {{ o.characterName }}
               <span [class]="'state ' + o.status">{{ label[o.status] }}</span>
+              @if (o.quiet) {
+                <span class="muted">· not announced</span>
+              }
               @if (o.message) {
                 <p class="muted">“{{ o.message }}”</p>
               }

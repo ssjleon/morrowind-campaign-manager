@@ -29,6 +29,7 @@ import {
 import { previewOf } from '../campaigns/join';
 import { firestore } from '../core/firebase';
 import { INITIATIVE, InitiativeBackend } from './initiative-backend';
+import { JournalBackend, postEvent } from './journal-backend';
 import { OfferBackend, OFFERS } from './offer-backend';
 import { PreparedBackend } from './prepared-backend';
 import {
@@ -111,6 +112,7 @@ export class CampaignBackend {
   private readonly initiative = new InitiativeBackend();
   private readonly prepared = new PreparedBackend();
   private readonly offers = new OfferBackend();
+  private readonly journal = new JournalBackend();
 
   /** A new, unused campaign id (no network). */
   async newId(): Promise<string> {
@@ -281,7 +283,10 @@ export class CampaignBackend {
     await batch.commit();
   }
 
-  /** The DM accepts: the request, the character, the member and the preview's count. */
+  /**
+   * The DM accepts: the request, the character, the member, the preview's count and the party
+   * Journal's event.
+   */
   async accept(campaign: WithId<Campaign>, request: JoinRequest): Promise<void> {
     const db = await firestore();
     const member: CampaignMember = {
@@ -306,6 +311,12 @@ export class CampaignBackend {
       serverTimestamp(),
     );
     batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaign.id, after));
+    postEvent(batch, db, campaign.id, {
+      event: 'joined',
+      characterId: request.characterId,
+      characterName: request.character.name,
+      data: {},
+    });
     await batch.commit();
   }
 
@@ -381,13 +392,22 @@ export class CampaignBackend {
     batch.delete(doc(db, CAMPAIGNS, campaign.id, INITIATIVE, member.characterId));
     if (campaign.status === 'active') {
       batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaign.id, after));
+      if (character && status === 'removed') {
+        postEvent(batch, db, campaign.id, {
+          event: 'removed',
+          characterId: member.characterId,
+          characterName: character.name,
+          data: {},
+        });
+      }
     }
     await batch.commit();
   }
 
   /**
-   * The player takes their character out: campaignId cleared, their place in the campaign
-   * and the preview's count (when they still have one), and the journal line. A campaign
+   * The player takes their character out: campaignId cleared, their place in the campaign,
+   * the preview's count and the party Journal's event (when they still have one), and the
+   * journal line. A campaign
    * that is gone or no longer has them (removed meanwhile) only clears the character.
    */
   async leave(
@@ -426,6 +446,13 @@ export class CampaignBackend {
       if (campaign.status === 'active') {
         const after = withMembers(campaign, (m) => delete m[character.ownerId]);
         batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaignId, after));
+        const own = await getDoc(doc(db, CHARACTERS, character.id));
+        postEvent(batch, db, campaignId, {
+          event: 'left',
+          characterId: character.id,
+          characterName: own.get('name') as string,
+          data: {},
+        });
       }
       await cancelOffers(db, batch, campaignId, character.ownerId);
       if (inOrder) batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id));
@@ -437,8 +464,8 @@ export class CampaignBackend {
   /**
    * Deletes a campaign (repeatable after a failure): it is marked 'deleting' and its code
    * goes (no more requests), pending requests are closed, every character is released with
-   * a notice, the encounter, initiative order and prepared encounters go, then the campaign
-   * document goes.
+   * a notice, the encounter, initiative order and prepared encounters, offers and the party
+   * Journal go, then the campaign document goes.
    * Nothing about the characters is deleted.
    */
   async deleteCampaign(campaignId: string): Promise<void> {
@@ -477,6 +504,7 @@ export class CampaignBackend {
     await this.prepared.deleteAll({ campaignId });
     // Items offered here; what was accepted stays in the characters' inventories.
     await this.offers.deleteAll(campaignId);
+    await this.journal.deleteAll(campaignId);
     for (const playerId of Object.keys(campaign.members)) {
       await this.removeMember(campaign, playerId, 'closed');
       campaign = withMembers(campaign, (m) => delete m[playerId]);

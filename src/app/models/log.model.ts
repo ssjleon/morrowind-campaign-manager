@@ -64,9 +64,8 @@ export interface ChannelOwner {
 }
 
 /**
- * Where a character's log lives: its own journal. Campaigns, part 1, keep it there while the
- * character is in a campaign too: campaigns/{id}/log has no rules yet. When the shared
- * campaign journal is built, this is the one place to switch (`campaignId` is passed in).
+ * Where a character's log lives: its own journal, in a campaign too. The party's shared Journal
+ * is separate (journal.model.ts).
  */
 export function logCollectionPath(character: ChannelOwner): [string, ...string[]] {
   return ['characters', character.id, 'log'];

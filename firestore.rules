@@ -192,7 +192,8 @@ rules_version = '2';
 //   campaigns/{id}/offers/{offerId} { characterId, ownerId, characterName, item: { catalogId,
 //     name, custom: null or a full custom item }, quantity: int 1-999, message (<= 500),
 //     status: 'pending' | 'accepted' | 'declined' | 'withdrawn' | 'cancelled', noted: null or
-//     the last status the player's app wrote to their Journal, createdAt, updatedAt }
+//     the last status the player's app wrote to their Journal, quiet: bool (optional; missing =
+//     announced), createdAt, updatedAt }
 //     The DM creates them (pending, to a member) while the campaign is active, withdraws
 //     pending ones, deletes answered ones (any while the campaign is 'deleting') and reads all.
 //     A player reads only their own (ownerId) while a member, and accepts (with
@@ -201,6 +202,21 @@ rules_version = '2';
 //   users/{uid}/customItems/{id} { item: custom item, createdAt, updatedAt }: the DM's own
 //     library, the owner only (verified email). A custom item is { category, name (1-60),
 //     description (<= 2000), weight, price, enchantment, stats }; the app checks the stats.
+//
+// The party Journal (campaigns part 6; journal.model.ts):
+//   campaigns/{id}/journal/{entryId}, one of
+//   { type: 'written', secret: bool (only the DM's may be true), authorId, authorName (the
+//     character's name, or 'DM'), characterId (null for the DM), title (<= 100), text (1-10000),
+//     createdAt, updatedAt }
+//   { type: 'event', secret: false, event, characterId, characterName, data, createdAt } with
+//     event and data: 'joined' | 'removed' {} (the DM's accept / remove batch), 'left' {} (the
+//     leave batch), 'level' { level } (id level-{characterId}-{level}, after the level is saved),
+//     'item' { offerId, name, quantity } (id item-{offerId}, the accept transaction, never for a
+//     quiet offer), 'encounterStarted' | 'encounterEnded' {} (that batch), 'defeated'
+//     { entryId, name (the public one: null while hidden), enemyNo } (id defeated-{entryId}).
+//     The DM reads all of it; members only secret == false, in single reads and in lists.
+//     Authors edit and delete their own written entries while in the campaign; the DM deletes
+//     anything. Events are never edited.
 //
 // Limits of these rules: list contents can't be looped over in rules, so lists are
 // checked for type and size only. Choices are not checked against the rules data
@@ -1436,8 +1452,10 @@ service cloud.firestore {
     // To a character in the campaign, always pending.
     function isNewOffer(campaignId, d) {
       return d.keys().hasOnly(['characterId', 'characterName', 'createdAt', 'item', 'message',
-                               'noted', 'ownerId', 'quantity', 'status', 'updatedAt'])
-        && d.keys().size() == 10
+                               'noted', 'ownerId', 'quantity', 'quiet', 'status', 'updatedAt'])
+        // `quiet` is optional: app tabs from before it existed leave it out (announced).
+        && d.keys().size() == ('quiet' in d ? 11 : 10)
+        && d.get('quiet', false) is bool
         && isId(d.ownerId)
         && get(campaignPath(campaignId)).data.members[d.ownerId].characterId == d.characterId
         && validDisplayName(d.characterName)
@@ -1504,6 +1522,148 @@ service cloud.firestore {
         && isCampaignDm(campaignId)
         && (resource.data.status != 'pending'
             || get(campaignPath(campaignId)).data.status == 'deleting');
+    }
+
+    // ---------------------------------------------------------------
+    // The party Journal (campaigns, part 6). See the data model above.
+    // ---------------------------------------------------------------
+
+    function isJournalText(d) {
+      return d.keys().hasOnly(['authorId', 'authorName', 'characterId', 'createdAt', 'secret',
+                               'text', 'title', 'type', 'updatedAt'])
+        && d.keys().size() == 9
+        && d.type == 'written'
+        && d.secret is bool
+        && isShortString(d.title, 100)
+        && isShortString(d.text, 10000) && d.text.size() >= 1;
+    }
+
+    // Signed with who really wrote it; only the DM may hide an entry.
+    function isJournalAuthor(campaignId, d) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return campaign.status == 'active'
+        && d.authorId == request.auth.uid
+        && ((campaign.dmId == request.auth.uid
+              && d.authorName == 'DM' && d.characterId == null)
+            || (d.secret == false
+              && campaign.members[request.auth.uid].characterId == d.characterId
+              && d.authorName == get(characterPath(d.characterId)).data.name));
+    }
+
+    // Only the author's words, title and (the DM) who sees it; the date stays. Showing a
+    // hidden entry alone doesn't mark it as edited.
+    function isJournalEdit(campaignId, before, after) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return before.type == 'written'
+        && before.authorId == request.auth.uid
+        && isJournalText(after)
+        && after.diff(before).affectedKeys().hasOnly(['secret', 'text', 'title', 'updatedAt'])
+        && (after.updatedAt == request.time
+            || after.diff(before).affectedKeys().hasOnly(['secret']))
+        && campaign.status == 'active'
+        && (campaign.dmId == request.auth.uid
+            || (after.secret == false && request.auth.uid in campaign.members));
+    }
+
+    function isJournalEvent(campaignId, entryId, d) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return d.keys().hasOnly(['characterId', 'characterName', 'createdAt', 'data', 'event',
+                               'secret', 'type'])
+        && d.keys().size() == 7
+        && d.type == 'event'
+        && d.secret == false
+        && d.createdAt == request.time
+        && campaign.status == 'active'
+        && (campaign.dmId == request.auth.uid
+            ? isDmEvent(campaignId, entryId, d)
+            : isPlayerEvent(campaignId, entryId, d, campaign.members[request.auth.uid]));
+    }
+
+    // The DM's events, each with what happened in the same write.
+    function isDmEvent(campaignId, entryId, d) {
+      return (d.event in ['joined', 'removed'] && d.data == {}
+              && isMemberEvent(campaignId, d, get(characterPath(d.characterId)).data))
+        || (d.event in ['encounterStarted', 'encounterEnded'] && d.data == {}
+              && d.characterId == null && d.characterName == null
+              && exists(encounterPath(campaignId)) == (d.event == 'encounterEnded')
+              && existsAfter(encounterPath(campaignId)) == (d.event == 'encounterStarted'))
+        || (d.event == 'defeated'
+              && d.characterId == null && d.characterName == null
+              && entryId == 'defeated-' + d.data.entryId
+              && isDefeatedEnemy(campaignId, d.data,
+                                 get(initiativePath(campaignId, d.data.entryId)).data));
+    }
+
+    function isMemberEvent(campaignId, d, character) {
+      return d.characterName == character.name
+        && holdsPlace(get(campaignPath(campaignId)).data, character.ownerId, d.characterId)
+             == (d.event == 'removed')
+        && holdsPlace(getAfter(campaignPath(campaignId)).data, character.ownerId, d.characterId)
+             == (d.event == 'joined');
+    }
+
+    function holdsPlace(campaign, uid, characterId) {
+      return campaign.members.get(uid, {}).get('characterId', '') == characterId;
+    }
+
+    // Exactly what players could already see in the order: a hidden enemy has no name there,
+    // so its real one can't be posted. It is dead, or gone from the order, after this write.
+    function isDefeatedEnemy(campaignId, data, entry) {
+      return entry.kind == 'enemy'
+        && data == { 'entryId': data.entryId, 'name': entry.name, 'enemyNo': entry.enemyNo }
+        && (!existsAfter(initiativePath(campaignId, data.entryId))
+            || getAfter(enemyPath(campaignId, data.entryId)).data.get('state', 'alive') == 'dead');
+    }
+
+    // A player's events: only about their own character (`member`, before this write).
+    function isPlayerEvent(campaignId, entryId, d, member) {
+      return d.characterId == member.characterId
+        && ((d.event == 'left' && d.data == {}
+              && d.characterName == get(characterPath(d.characterId)).data.name
+              && !isMemberAfter(campaignId, request.auth.uid))
+            // Written after the level is saved, never with it.
+            || (d.event == 'level'
+              && entryId == 'level-' + d.characterId + '-' + string(d.data.level)
+              && d.data == { 'level': get(characterPath(d.characterId)).data.level }
+              && d.data.level > 1
+              && d.characterName == get(characterPath(d.characterId)).data.name)
+            || (d.event == 'item'
+              && entryId == 'item-' + d.data.offerId
+              && isAnnouncedOffer(d, get(offerPath(campaignId, d.data.offerId)).data)
+              && getAfter(offerPath(campaignId, d.data.offerId)).data.status == 'accepted'));
+    }
+
+    // The player's own offer, pending until this write, that the DM didn't make quiet.
+    function isAnnouncedOffer(d, offer) {
+      return offer.ownerId == request.auth.uid
+        && offer.status == 'pending'
+        && offer.get('quiet', false) == false
+        && d.characterId == offer.characterId
+        && d.characterName == offer.characterName
+        && d.data == { 'offerId': d.data.offerId, 'name': offer.item.name,
+                       'quantity': offer.quantity };
+    }
+
+    match /campaigns/{campaignId}/journal/{entryId} {
+      // Players must ask for secret == false. A hidden entry and a missing one are refused the
+      // same way (no `resource == null` here), so nobody can find out that one exists.
+      allow read: if isVerified()
+        && (isCampaignDm(campaignId)
+            || (resource.data.secret == false && isCampaignReader(campaignId)));
+      allow create: if isVerified()
+        && ((isJournalText(request.resource.data)
+              && request.resource.data.createdAt == request.time
+              && request.resource.data.updatedAt == request.time
+              && isJournalAuthor(campaignId, request.resource.data))
+            || isJournalEvent(campaignId, entryId, request.resource.data));
+      // Never an event: what the app posted stays as it was.
+      allow update: if isVerified()
+        && isJournalEdit(campaignId, resource.data, request.resource.data);
+      allow delete: if isVerified()
+        && (isCampaignDm(campaignId)
+            || (resource.data.type == 'written'
+                && resource.data.authorId == request.auth.uid
+                && isCampaignReader(campaignId)));
     }
 
     // The DM's library of custom items: the owner only.

@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { Component, computed, inject } from '@angular/core';
 import { birthsignIcon, portraitAlt, racePortrait } from '../../../shared/art/art';
 import { classColor } from '../../../shared/class-color';
@@ -22,7 +23,7 @@ import { RollButton } from './roll-button';
  */
 @Component({
   selector: 'app-sheet-header',
-  imports: [AcShield, DieIcon, RestsControl, RollButton],
+  imports: [AcShield, DieIcon, RestsControl, RollButton, RouterLink],
   template: `
     @let v = view();
     <header class="bar">
@@ -148,7 +149,8 @@ import { RollButton } from './roll-button';
             }
           </button>
         }
-        @if (offers.campaignId()) {
+        @if (offers.campaignId(); as campaignId) {
+          <a class="small" [routerLink]="['/campaigns', campaignId, 'journal']">Party Journal</a>
           <button
             type="button"
             class="small offers"

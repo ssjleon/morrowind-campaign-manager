@@ -1,0 +1,118 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+:host {
+  display: block;
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.campaign {
+  margin: 0 0 $space-1;
+  font-family: $font-heading;
+  font-size: $font-size-h2;
+  color: $color-heading;
+  overflow-wrap: anywhere;
+}
+
+.muted,
+.by,
+time {
+  color: $color-text-muted;
+}
+
+.muted {
+  margin: 0 0 $space-3;
+}
+
+.line,
+.foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+}
+
+.filter {
+  margin-top: $space-4;
+  padding-top: $space-3;
+  border-top: 1px solid $color-brass-dark;
+
+  [aria-pressed='true'] {
+    border-color: $color-brass-light;
+    color: $color-heading;
+    background: $color-highlight;
+  }
+}
+
+ol {
+  @include plain-list;
+  margin: $space-3 0;
+}
+
+li {
+  padding: $space-3 0;
+  border-top: 1px solid $color-brass-dark;
+}
+
+.event {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 $space-4;
+  padding: $space-2 0;
+}
+
+h2 {
+  margin: 0;
+  font-size: $font-size-h2;
+  overflow-wrap: anywhere;
+}
+
+.what,
+.by {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: $space-2 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.by,
+time {
+  font-size: $font-size-small;
+}
+
+.by strong {
+  color: $color-heading;
+}
+
+.secret {
+  margin-left: $space-2;
+  padding: 0 $space-2;
+  border: 1px solid $color-brass;
+  border-radius: $radius;
+  color: $color-heading;
+}
+
+.small {
+  @include small-button;
+}
+
+.status {
+  margin: $space-3 0 0;
+  color: $color-success-text;
+
+  &:empty {
+    display: none;
+  }
+}
+
+.error {
+  color: $color-error-text;
+}

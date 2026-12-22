@@ -30,6 +30,9 @@ export interface OffersDialogData {
               @if (r.offer.message) {
                 <p class="message">“{{ r.offer.message }}”</p>
               }
+              @if (r.offer.quiet) {
+                <p class="hint">The party Journal won't mention this one.</p>
+              }
               @if (r.entry; as e) {
                 <app-item-details
                   [entry]="e"

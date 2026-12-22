@@ -26,8 +26,10 @@ h1 {
   margin: 0 0 $space-2;
 }
 
-.run {
-  display: inline-flex;
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-2;
   margin-top: $space-2;
 }
 
@@ -124,24 +126,6 @@ h1 {
   h3 {
     margin-top: 0;
   }
-}
-
-.coming {
-  display: grid;
-  gap: $space-2;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    display: flex;
-    flex-direction: column;
-  }
-}
-
-.coming-name {
-  font-family: $font-heading;
-  color: $color-heading;
 }
 
 .muted {

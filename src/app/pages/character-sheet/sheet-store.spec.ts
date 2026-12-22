@@ -3,19 +3,22 @@ import { CharacterDoc, WithId } from '../../models';
 import { RETRY_BASE_MS, SAVE_DEBOUNCE_MS } from './autosave';
 import { damagePool } from './logic/actions';
 import { item, testCharacter, testWarrior } from './logic/testing';
-import { levelUpResult } from './logic/level-wizard';
+import { levelDownResult, levelUpResult } from './logic/level-wizard';
 import { SheetStore } from './sheet-store';
+import { FakeJournalBackend } from '../../campaigns/testing';
 import { FakeSheetBackend, FakeCombatLog, sheetProviders } from './sheet-testing';
 
 describe('SheetStore', () => {
   let backend: FakeSheetBackend;
   let log: FakeCombatLog;
   let store: SheetStore;
+  let journal: FakeJournalBackend;
 
   beforeEach(() => {
     const fakes = sheetProviders();
     backend = fakes.backend;
     log = fakes.log;
+    journal = fakes.journal;
     TestBed.configureTestingModule({ providers: [SheetStore, ...fakes.providers] });
     store = TestBed.inject(SheetStore);
     backend.docs.set('char-1', testCharacter());
@@ -250,6 +253,41 @@ describe('SheetStore', () => {
         expect.objectContaining({ kind: 'level', authorId: 'alice' }),
       );
       expect(log.append.mock.calls.at(-1)![0].text).toMatch(/reached level 2 \(Health \+\d+\)/);
+      // Outside a campaign there is no party to tell.
+      expect(journal.calls).toEqual([]);
+    });
+
+    it('tells the party Journal afterwards, and its failure never undoes the level', async () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      backend.docs.set('char-1', { ...backend.docs.get('char-1')!, campaignId: 'camp-1' } as never);
+      await store.load('char-1');
+      const saved: number[] = [];
+      backend.saveLevel.mockImplementation(async (_id, s) => {
+        expect(journal.calls).toHaveLength(saved.length ? 1 : 0);
+        saved.push(s.level);
+      });
+      journal.failNext = Object.assign(new Error('no'), { code: 'permission-denied' });
+      const page = {
+        health: { method: 'average' as const, value: 5 },
+        asi: null,
+        subclassId: null,
+        tale: null,
+        choices: {},
+      };
+      const up = levelUpResult(store.levelInput()!, [page]);
+      if ('problem' in up) throw new Error(up.problem);
+      expect(await store.changeLevel(up)).toBeNull();
+      await Promise.resolve();
+      expect(journal.calls).toEqual(['levelReached(camp-1, char-1, 2)']);
+      expect(store.character()!.level).toBe(2);
+      expect(warn).toHaveBeenCalled();
+      // Going down isn't posted.
+      const down = levelDownResult(store.levelInput()!, 1);
+      if ('problem' in down) throw new Error(down.problem);
+      expect(await store.changeLevel(down)).toBeNull();
+      expect(saved).toEqual([2, 1]);
+      expect(journal.calls).toHaveLength(1);
+      warn.mockRestore();
     });
 
     it('goes back to the old level and says why when the write fails', async () => {

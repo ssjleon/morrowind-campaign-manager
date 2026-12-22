@@ -84,6 +84,8 @@ describe('Giving items', () => {
     expect(await done).toBe('Offered 12× Iron Throwing Knife to Vivec.');
     const [offer] = [...offers.offers.values()];
     expect(offer).toMatchObject({ quantity: 12, ownerId: 'bob', message: 'Careful, sharp.' });
+    // Announced in the party Journal unless the DM ticks the box.
+    expect(offer.quiet).toBe(false);
     expect(offers.offers.size).toBe(1);
   });
 
@@ -109,7 +111,14 @@ describe('Giving items', () => {
     await type(form, 'Damage bonus', '-1');
     await click(form, 'Save');
     expect(library.calls).toEqual(['create(Trueflame)']);
+    const quiet = [...give.querySelectorAll('label')].find((l) =>
+      l.textContent!.includes("Don't announce this in the party Journal"),
+    )!;
+    expect(quiet.querySelector('input')!.checked).toBe(false);
+    quiet.querySelector('input')!.click();
+    await settle();
     await click(give, 'Offer');
+    expect([...offers.offers.values()][0].quiet).toBe(true);
     expect(await done).toBe('Offered Trueflame to Vivec.');
     expect([...offers.offers.values()][0].item).toMatchObject({
       catalogId: 'custom-item',
