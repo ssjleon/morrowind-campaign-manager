@@ -756,7 +756,10 @@ Done so far:
     `weaponHitParts`, `weaponDamage`, `SchoolExtras.dcExtra`, `movementWithLoad(speedMod, tier,
     bonus)`; `proficiencies` takes `featureSaves`.
   - `exertions.ts` (Basic Rules, Fatigue Costs): `powerAttackCost` (short blades 1, two-handed 3,
-    others 2; dual wielding 3), `exertionCost` (feature `value` sets it, `minus` lowers it, min 1:
+    others 2; dual wielding 3). **They follow the load** (Encumbrance table; Feather and Burden
+    count): Burdened adds 1 to a sprint (before features), Heavy refuses Sprint and Leap,
+    Overloaded every exertion, power attacks too; the reason is written on the sheet.
+    `exertionCost` (feature `value` sets it, `minus` lowers it, min 1:
     Conditioned), `exertionProblem` (Weary or Collapsed: refused; never overspend),
     `shieldBashDice` (1d4 / 1d6 / 1d8 by shield type), `canDualWield` (two Light one-handed
     weapons, or any one-handed with `dualWieldAny`). `dice-expression.ts`'s `DamageFormula` has an

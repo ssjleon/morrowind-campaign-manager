@@ -9,17 +9,23 @@ import { RollButton } from './roll-button';
 /**
  * Exertions (Basic Rules, Fatigue Costs): Sprint and Leap, and with a shield Block (a
  * reaction roll) and Shield bash (damage), which ask how to roll first. Each pays its fatigue
- * before its roll; while Weary they are refused. Heavy armor's fatigue per round is a reminder with a button to pay it.
+ * before its roll; while Weary or too loaded they are refused, with the reason written out. Heavy armor's fatigue per round is a reminder with a button to pay it.
  */
 @Component({
   selector: 'app-exertions-panel',
   imports: [RollButton],
   template: `
+    @if (sharedProblem(); as p) {
+      <p class="note">{{ p }}</p>
+    }
     <ul class="list">
       @for (e of view().exertions; track e.id) {
         <li class="row">
           <span class="name">{{ e.label }}</span>
-          <span class="note">{{ e.cost }} fatigue{{ hint[e.id] ? ' · ' + hint[e.id] : '' }}</span>
+          <span class="note"
+            >{{ e.cost }} fatigue{{ e.costParts.length > 1 ? ' (' + costText(e) + ')' : ''
+            }}{{ hint[e.id] ? ' · ' + hint[e.id] : '' }}</span
+          >
           <app-roll-button
             variant="action"
             [text]="e.id === 'block' || e.id === 'shieldBash' ? 'Roll' : 'Use'"
@@ -27,6 +33,9 @@ import { RollButton } from './roll-button';
             [blocked]="e.problem"
             [run]="run(e)"
           />
+          @if (e.problem && !sharedProblem()) {
+            <span class="note why">{{ e.problem }}</span>
+          }
         </li>
       }
       @if (view().heavyArmorFatigue; as heavy) {
@@ -70,12 +79,24 @@ import { RollButton } from './roll-button';
     .note {
       @include muted-small;
     }
+    p.note {
+      margin: 0 0 $space-2;
+    }
+    .why {
+      flex-basis: 100%;
+    }
   `,
 })
 export class ExertionsPanel {
   protected readonly store = inject(SheetStore);
   private readonly roller = inject(SheetRoller);
   protected readonly view = computed(() => this.store.view()!);
+  /** The reason, when every exertion has the same one (Weary, Overloaded): said once. */
+  protected readonly sharedProblem = computed(() => {
+    const [first, ...rest] = this.view().exertions;
+    return first.problem && rest.every((e) => e.problem === first.problem) ? first.problem : null;
+  });
+  protected readonly costText = (e: ExertionView) => formatParts(e.costParts);
   protected readonly hint: Record<string, string> = {
     sprint: 'doubles your movement this turn',
     leap: 'clears a gap, wall or ledge',

@@ -1120,13 +1120,13 @@ export function deriveSheet(
   };
   const usesCtx: UsesContext = { level, proficiencyBonus: prof, mods };
   const exertion = (id: ExertionId, base: number): ExertionView => {
-    const { cost, parts } = exertionCost(id, base, applied);
+    const { cost, parts } = exertionCost(id, base, applied, tier);
     return {
       id,
       label: EXERTION_LABEL[id],
       cost,
       costParts: parts,
-      problem: cantAct ?? exertionProblem(id, cost, now.fatigue, band),
+      problem: cantAct ?? exertionProblem(id, cost, now.fatigue, band, tier),
     };
   };
   const optionSources = withWrit(damageOptionSources(features, applied, level), applied);

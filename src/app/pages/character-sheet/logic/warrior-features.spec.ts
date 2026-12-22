@@ -118,6 +118,52 @@ describe('exertions', () => {
     expect(view.exertions.find((e) => e.id === 'sprint')!.problem).not.toBeNull();
   });
 
+  it('follow the load at every tier, Feather and Burden included', () => {
+    const gear = [item('iron-shield', { equipped: true }), item('iron-dagger', { equipped: true })];
+    // The Burden that takes the load to this share of what the character can carry.
+    const at = (percent: number, feather = 0): SheetView => {
+      const { weight, capacity } = viewOf(c, gear).encumbrance;
+      const carry = (kind: 'feather' | 'burden', amount: number) => ({
+        id: kind,
+        source: kind,
+        target: 'carry' as const,
+        kind,
+        amount,
+        duration: null,
+      });
+      return viewOf(c, gear, {
+        ...tired(c, 10),
+        effects: [
+          carry('burden', Math.floor((capacity * percent) / 100 - weight)),
+          ...(feather ? [carry('feather', feather)] : []),
+        ],
+      });
+    };
+    const cost = (v: SheetView, id: string) => v.exertions.find((e) => e.id === id)!.cost;
+    const refused = (v: SheetView) => [
+      ...v.exertions.filter((e) => e.problem).map((e) => e.id),
+      ...(v.attacks.every((a) => a.powerAttack.problem) ? ['powerAttack'] : []),
+    ];
+    const seen = [20, 45, 70, 90].map((p) => {
+      const v = at(p);
+      return [v.encumbrance.tier, cost(v, 'sprint'), refused(v)];
+    });
+    expect(seen).toEqual([
+      ['Light', 2, []],
+      ['Burdened', 3, []],
+      ['Heavy', 2, ['sprint', 'leap']],
+      ['Overloaded', 2, ['sprint', 'leap', 'block', 'shieldBash', 'powerAttack']],
+    ]);
+    // A Feather takes it back down.
+    expect(at(45, 1000).encumbrance.tier).toBe('Light');
+    expect(cost(at(45, 1000), 'sprint')).toBe(2);
+    // Paying takes the Burdened cost.
+    const v = at(45);
+    const sprint = v.exertions.find((e) => e.id === 'sprint')!;
+    const paid = ok(spendExertion(tired(c, 10), v, sprint, 'Sprint'));
+    expect(paid.state.resources!.fatigue).toBe(7);
+  });
+
   it('with a shield: Block (the Block skill roll) and Shield bash (1d4 + Str, light shield)', () => {
     const view = viewOf(c, [item('netch-leather-shield', { equipped: true })]);
     expect(view.exertions.map((e) => e.id)).toEqual(['sprint', 'leap', 'block', 'shieldBash']);

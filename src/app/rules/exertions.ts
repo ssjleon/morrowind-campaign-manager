@@ -2,9 +2,17 @@
  * Exertions (Basic Rules, Fatigue Costs): power attacks, shield bashes, blocks, sprints and
  * leaps cost fatigue, paid when you act. They are unavailable while Weary (or Collapsed), and
  * you can't take one you can't afford. Dual wielding and off-hand attacks (Basic Rules,
- * Attacking). Pure functions.
+ * Attacking). The load counts too (Basic Rules, Encumbrance): Burdened makes a sprint cost 3,
+ * Heavy allows no sprinting or leaping, Overloaded no exertions at all. Pure functions.
  */
-import { ArmorType, Exertion, FatigueBandName, RollPart, Weapon } from '../models';
+import {
+  ArmorType,
+  EncumbranceTierName,
+  Exertion,
+  FatigueBandName,
+  RollPart,
+  Weapon,
+} from '../models';
 import { AppliedModifier, ofType } from './features';
 
 export type ExertionId = Exertion | 'shieldBash';
@@ -34,7 +42,7 @@ export function powerAttackCost(weapon: Pick<Weapon, 'skill' | 'hands'>): number
 }
 
 /**
- * The cost after features: `value` sets it (Conditioned: Block 0), `minus` lowers it, never
+ * The cost: Burdened adds 1 to a sprint, then features: `value` sets it (Conditioned: Block 0), `minus` lowers it, never
  * below 1 (Conditioned: power attacks -1). The parts say why ("Power attack 2",
  * "Conditioned -1").
  */
@@ -42,9 +50,14 @@ export function exertionCost(
   id: ExertionId,
   base: number,
   applied: readonly AppliedModifier[],
+  tier: EncumbranceTierName,
 ): { cost: number; parts: RollPart[] } {
   const parts: RollPart[] = [{ label: EXERTION_LABEL[id], value: base }];
   let cost = base;
+  if (id === 'sprint' && tier === 'Burdened') {
+    parts.push({ label: 'Burdened', value: 1 });
+    cost += 1;
+  }
   const mods = ofType(applied, 'exertionCost').filter((a) => a.modifier.exertion === id);
   for (const a of mods) {
     if (a.modifier.value === undefined) continue;
@@ -61,15 +74,22 @@ export function exertionCost(
   return { cost, parts };
 }
 
-/** Why an exertion can't be taken now (Weary, Collapsed, not enough fatigue), or null. */
+/** Why an exertion can't be taken now (Weary, Collapsed, the load, not enough fatigue), or null. */
 export function exertionProblem(
   id: ExertionId,
   cost: number,
   fatigue: number,
   band: FatigueBandName,
+  tier: EncumbranceTierName,
 ): string | null {
   if (band === 'Weary' || band === 'Collapsed') {
     return `${band}: power attacks, sprints, leaps, shield bashes and blocks are unavailable`;
+  }
+  if (tier === 'Overloaded') {
+    return 'Overloaded: you carry too much for power attacks, sprints, leaps, shield bashes and blocks';
+  }
+  if (tier === 'Heavy' && (id === 'sprint' || id === 'leap')) {
+    return 'Heavy load: no sprinting or leaping';
   }
   if (cost > fatigue) {
     return `Not enough fatigue for ${EXERTION_LABEL[id].toLowerCase()} (needs ${cost}, you have ${fatigue})`;

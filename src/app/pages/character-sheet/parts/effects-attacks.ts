@@ -151,6 +151,9 @@ export class EffectsPanel {
     }
     @if (view().attacks.length) {
       <ul class="list">
+        @if (view().encumbrance.tier === 'Overloaded') {
+          <li class="note">Overloaded: you carry too much for power attacks.</li>
+        }
         @for (a of view().attacks; track a.itemId) {
           <li class="attack">
             <span class="name">
@@ -199,6 +202,7 @@ export class EffectsPanel {
                 [run]="powerHit(a)"
               />
             </span>
+
             @if (a.damageOptions.length && !store.readOnly()) {
               <fieldset class="options">
                 <legend class="note">On a hit, add</legend>
