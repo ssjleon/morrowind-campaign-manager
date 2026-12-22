@@ -435,3 +435,30 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 
 **Stuck**
 - Firestore rules can only check 1000 expressions per write. This is per write, not per site, so many players levelling up at once is fine. But one level up in a campaign is already close to the limit, so I have to be careful when adding new checks to it.
+
+## 2026-12-22: Items from the DM and the party Journal
+
+**Worked on**
+- The DM can offer items to a player, who accepts or declines them on the character sheet.
+- The DM can make custom items: pick a category (weapon, armor, potion, scroll, quest item and so on) and fill in everything that category has. They're saved in a personal library and can be used in any campaign.
+- "Give loot" on an enemy shows what my Bestiary says it carries or drops.
+- Each campaign has a party Journal. The DM and the players can write in it, and it logs events by itself (joined or left, reached a level, accepted an item, encounter started or ended, enemy defeated).
+
+**Decisions**
+- The DM never writes to a player's inventory. An item is only added when the player accepts it.
+- An offer holds a full copy of the item, so editing it in the library later doesn't change what a player already has.
+- Gold isn't included. The DM tells the players how much to add, as before.
+- Magical effects on custom items come from my Spellbook or from an existing Armory item. Anything else is written in the description and handled at the table.
+- The DM can keep their own Journal entries private and show them later. An item can also be given without announcing it to the party.
+- The DM can delete a player's entry but not edit it.
+
+**AI**
+- I had Claude check Claude Code's plan against my Armory before approving it. It found three problems:
+  - ordinary loot like a wolf pelt would have counted as a quest item, so players couldn't sell it;
+  - throwing knives and darts would have come as separate offers instead of one stack;
+  - some Armory items have no quality or soul limit, and the form had no "none" option for that.
+- The app only matches loot when the name is exactly the same as in the Armory. About a third of the entries (137 of 396) don't match, so the DM searches for the item or makes a custom one. I preferred that to the app guessing wrong.
+
+**Stuck**
+- The level up check is still close to the limit of 1000 expressions per write, so the "reached a level" event is saved separately, after the level up. If it fails, the level up still counts.
+- The Firebase emulator doesn't check indexes, so the Journal's filters could only be tested properly on the live site.
