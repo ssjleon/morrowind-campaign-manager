@@ -462,3 +462,24 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 **Stuck**
 - The level up check is still close to the limit of 1000 expressions per write, so the "reached a level" event is saved separately, after the level up. If it fails, the level up still counts.
 - The Firebase emulator doesn't check indexes, so the Journal's filters could only be tested properly on the live site.
+
+## 2026-12-22 (evening): Fixes from testing
+
+**Worked on**
+- The DM screen no longer scrolls past the disclaimer at the bottom.
+- Feather and Burden work. They change the carrying capacity or the load, and the encumbrance updates with them.
+- Bound weapons, armor and shields equip themselves when the spell is cast, with no weight and their bonuses. "End spell" removes them and puts the old equipment back.
+- Constant items apply their effects while they're worn, and stop when they're taken off.
+- Sprint, Leap and the other exertions now follow the encumbrance table in my Basic Rules.
+
+**Decisions**
+- Bound items are never saved in the inventory. Only the active spell is saved, and the sheet works out the rest, so ending a spell can't lose or duplicate an item.
+- Bound weapons still need the right weapon skill. Bound armor and shields can be used by anyone, as my Spellbook says.
+- Putting on an item that raises a maximum doesn't heal. Otherwise you could take it off and on to get free Health or magicka.
+- Effects that happen every turn stay as text, because the app never tracks turns.
+- Shield, Fortify and Resist spells still have to be added by hand. Automating them was too big a change this close to the deadline.
+
+**AI**
+- The scrolling bug came from hidden text for screen readers inside the enemy search list. Claude found it by reading the styles and reproducing it in a small test page.
+- It got wrong: Claude Code's plan would have blocked the whole sheet while the equipment was loading. Now only actions that change equipment, Health, magicka or fatigue have to wait.
+- It got wrong: Claude Code mixed up the encumbrance tiers and said Heavy makes Sprint cost 3. In my rules that's Burdened, and Heavy allows no sprinting at all.
