@@ -40,6 +40,7 @@ const TIME = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-di
     .rolls {
       @include plain-list;
       max-height: 18rem;
+      position: relative;
       overflow-y: auto;
     }
     li {

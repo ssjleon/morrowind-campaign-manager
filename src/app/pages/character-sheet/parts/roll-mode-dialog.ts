@@ -125,6 +125,7 @@ export interface RollModeRequest {
       @include panel-surface;
       width: min(24rem, calc(100vw - #{$space-4}));
       max-height: calc(100dvh - #{$space-4});
+      position: relative;
       overflow-y: auto;
       padding: $space-3 $space-4;
       box-shadow: $shadow-popover;

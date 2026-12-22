@@ -137,6 +137,7 @@ h1 {
   .cards {
     grid-auto-flow: column;
     grid-auto-columns: minmax(18rem, 22rem);
+    position: relative;
     overflow-x: auto;
     padding-bottom: $space-2;
   }

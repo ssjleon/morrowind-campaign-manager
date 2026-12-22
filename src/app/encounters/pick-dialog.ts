@@ -57,6 +57,7 @@ export interface PickOptions {
       @include panel-surface;
       width: min(32rem, calc(100vw - #{$space-4}));
       max-height: calc(100dvh - #{$space-4});
+      position: relative;
       overflow-y: auto;
       padding: $space-4;
     }

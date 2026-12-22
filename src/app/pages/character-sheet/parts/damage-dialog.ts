@@ -77,6 +77,7 @@ export interface DurabilityDamage {
       @include panel-surface;
       width: min(26rem, calc(100vw - #{$space-8}));
       max-height: calc(100dvh - #{$space-8});
+      position: relative;
       overflow-y: auto;
       padding: $space-6;
     }

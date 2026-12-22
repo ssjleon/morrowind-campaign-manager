@@ -185,6 +185,7 @@ export class DiceRoller {
       @include panel-surface;
       width: min(24rem, calc(100vw - #{$space-4}));
       max-height: calc(100dvh - #{$space-8});
+      position: relative;
       overflow-y: auto;
       padding: $space-4;
       box-shadow: $shadow-popover;
@@ -216,6 +217,7 @@ export class DiceRoller {
       @include plain-list;
       @include muted-small;
       max-height: 6rem;
+      position: relative;
       overflow-y: auto;
       overflow-wrap: anywhere;
       &:focus-visible {

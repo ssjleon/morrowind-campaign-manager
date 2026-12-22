@@ -41,6 +41,7 @@ export interface RollResultOptions {
       @include panel-surface;
       width: min(26rem, calc(100vw - #{$space-4}));
       max-height: calc(100dvh - #{$space-8});
+      position: relative;
       overflow-y: auto;
       padding: $space-3 $space-4;
       box-shadow: $shadow-popover;

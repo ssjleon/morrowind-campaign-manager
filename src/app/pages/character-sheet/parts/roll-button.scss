@@ -33,6 +33,7 @@
   @include panel-surface;
   width: min(22rem, calc(100vw - #{$space-4}));
   max-height: 70dvh;
+  position: relative;
   overflow-y: auto;
   padding: $space-3 $space-4;
   box-shadow: $shadow-popover;
