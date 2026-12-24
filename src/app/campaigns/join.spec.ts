@@ -3,6 +3,7 @@ import { completeChoices, testData } from '../pages/character-creation/logic/tes
 import { Character, WithId } from '../models';
 import {
   answerText,
+  ALREADY_PLAYING,
   joinProblem,
   levelNote,
   newJoinRequest,
@@ -23,6 +24,15 @@ const preview = previewOf('camp-1', testCampaign());
 
 describe('joinProblem', () => {
   const ok = { preview, character: manami, uid: 'alice', request: null };
+
+  it('one character per player: says so before the campaign is called full', () => {
+    const mine = [manami, { id: 'other', campaignId: 'camp-1' }];
+    expect(joinProblem({ ...ok, mine })).toBe(ALREADY_PLAYING);
+    expect(joinProblem({ ...ok, mine, preview: { ...preview, playerCount: 4 } })).toBe(
+      ALREADY_PLAYING,
+    );
+    expect(joinProblem({ ...ok, mine: [manami, { id: 'x', campaignId: 'camp-2' }] })).toBeNull();
+  });
 
   it('lets a finished character without a campaign or request ask', () => {
     expect(joinProblem(ok)).toBeNull();

@@ -23,6 +23,9 @@ export function isPending(request: JoinRequest | null): boolean {
 export const UNKNOWN_CODE =
   'No campaign has this code. Check it with your DM: it may be an old one that was replaced.';
 
+/** One character per player per campaign. */
+export const ALREADY_PLAYING = 'You already have a character in this campaign.';
+
 /**
  * Why this character can't ask to join this campaign, or null when it can. `preview` null =
  * the code matches no campaign. `request` is the character's join request document, if any.
@@ -32,8 +35,10 @@ export function joinProblem(input: {
   character: Pick<WithId<CharacterDoc>, 'id' | 'status' | 'name' | 'ownerId' | 'campaignId'>;
   uid: string;
   request: JoinRequest | null;
+  /** The player's characters, to find one that is already in this campaign. */
+  mine?: readonly Pick<WithId<CharacterDoc>, 'id' | 'campaignId'>[];
 }): string | null {
-  const { preview, character, uid, request } = input;
+  const { preview, character, uid, request, mine = [] } = input;
   const name = character.name || 'This character';
   if (!preview) return UNKNOWN_CODE;
   if (character.ownerId !== uid) return "Only the character's player can ask to join.";
@@ -47,6 +52,9 @@ export function joinProblem(input: {
   if (character.campaignId) return `${name} is already in a campaign. Leave it first.`;
   if (request && isPending(request)) {
     return `${name} already has a request waiting (${request.campaignName}). Cancel it first.`;
+  }
+  if (mine.some((c) => c.id !== character.id && c.campaignId === preview.campaignId)) {
+    return ALREADY_PLAYING;
   }
   if (preview.playerCount >= preview.maxPlayers) {
     return `${preview.name} is full (${preview.playerCount} / ${preview.maxPlayers} players).`;

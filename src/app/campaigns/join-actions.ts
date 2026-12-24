@@ -17,6 +17,7 @@ import {
   WithId,
 } from '../models';
 import { CampaignBackend } from '../services/campaign-backend';
+import { CharacterBackend } from '../services/character-backend';
 import {
   answerText,
   campaignLine,
@@ -36,6 +37,7 @@ export type SendResult = { ok: true; preview: JoinPreview } | { ok: false; probl
 @Injectable({ providedIn: 'root' })
 export class JoinActions {
   private readonly backend = inject(CampaignBackend);
+  private readonly characters = inject(CharacterBackend);
 
   /** The campaign behind a code, or why there is none. */
   async lookUp(
@@ -48,6 +50,18 @@ export class JoinActions {
     return { code, preview, problem: preview ? null : UNKNOWN_CODE };
   }
 
+  /** Why this character can't ask to join, or null: every refusal the app can know. */
+  async problem(
+    character: WithId<Character>,
+    preview: JoinPreview | null,
+    request: JoinRequest | null,
+    uid: string,
+  ): Promise<string | null> {
+    // Unreadable: the rules still refuse a second character.
+    const mine = await this.characters.listMine(uid).catch(() => []);
+    return joinProblem({ preview, character, uid, request, mine });
+  }
+
   /**
    * Sends the character's request with `code`, checked again just before (the campaign may
    * have filled up). A DM's answer still waiting on the character is confirmed first.
@@ -57,7 +71,7 @@ export class JoinActions {
       this.backend.preview(code),
       this.backend.getRequest(character.id),
     ]);
-    const problem = joinProblem({ preview, character, uid: user.uid, request });
+    const problem = await this.problem(character, preview, request, user.uid);
     if (problem || !preview) return { ok: false, problem: problem ?? UNKNOWN_CODE };
     if (request && !isPending(request)) await this.confirmAnswer(character, request);
     await withTimeout(

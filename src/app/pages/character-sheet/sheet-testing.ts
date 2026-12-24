@@ -59,6 +59,9 @@ export class FakeSheetBackend {
     if (this.failGet) throw this.failGet;
     return this.docs.get(id) ?? null;
   });
+  readonly listMine = vi.fn(async (uid: string) =>
+    [...this.docs.values()].filter((c) => c.ownerId === uid),
+  );
   readonly savePlayState = vi.fn(async (_id: string, _state: PlayStateToSave) => {
     if (this.failSaves > 0) {
       this.failSaves--;

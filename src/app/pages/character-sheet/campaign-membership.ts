@@ -3,7 +3,7 @@ import { JoinActions } from '../../campaigns/join-actions';
 import { answerText, isPending } from '../../campaigns/join';
 import { AuthService } from '../../core/auth.service';
 import { reportWriteError } from '../../core/firestore-errors';
-import { Campaign, Character, JoinRequest, JoinRequestStatus, WithId } from '../../models';
+import { Campaign, Character, JoinPreview, JoinRequest, JoinRequestStatus, WithId } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { READ_ONLY_PROBLEM, SheetStore } from './sheet-store';
 
@@ -117,6 +117,14 @@ export class CampaignMembership {
 
   private activeCharacter(): WithId<Character> | null {
     return this.character();
+  }
+
+  /** Why this character can't ask to join the campaign behind a code, or null. */
+  async joinProblem(preview: JoinPreview): Promise<string | null> {
+    const character = this.activeCharacter();
+    const uid = this.auth.user()?.uid;
+    if (!character || !uid) return null;
+    return this.actions.problem(character, preview, this.request() ?? null, uid);
   }
 
   /** Sends a request with `code`; returns the problem, or null when it was sent. */

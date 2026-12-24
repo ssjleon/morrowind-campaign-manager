@@ -82,9 +82,10 @@ export class JoinPage {
     const found = this.lookup();
     const uid = this.auth.user()?.uid;
     if (!found || !uid) return [];
+    const mine = (this.mine.value() ?? []).map((m) => m.character);
     return (this.mine.value() ?? []).map(({ character, request }) => ({
       character,
-      problem: joinProblem({ preview: found.preview, character, uid, request }),
+      problem: joinProblem({ preview: found.preview, character, uid, request, mine }),
     }));
   });
 

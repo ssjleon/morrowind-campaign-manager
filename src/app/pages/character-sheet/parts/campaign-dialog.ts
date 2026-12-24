@@ -122,7 +122,7 @@ export interface CampaignDialogData {
             </button>
           }
           @case ('none') {
-            @if (found()) {
+            @if (found() && !found()!.refused) {
               <button
                 type="button"
                 class="button-primary"
@@ -193,7 +193,9 @@ export class CampaignDialog implements OnInit {
   protected readonly typed = signal(this.data.code ?? '');
   protected readonly looking = signal(false);
   protected readonly codeProblem = signal<string | null>(null);
-  protected readonly found = signal<{ code: string; preview: JoinPreview } | null>(null);
+  protected readonly found = signal<{ code: string; preview: JoinPreview; refused: boolean } | null>(
+    null,
+  );
 
   protected readonly memberInfo = computed(() => {
     const state = this.data.membership.state();
@@ -212,8 +214,9 @@ export class CampaignDialog implements OnInit {
     this.found.set(null);
     try {
       const { code, preview, problem } = await this.actions.lookUp(this.typed());
-      if (preview) this.found.set({ code, preview });
-      if (problem) this.codeProblem.set(problem);
+      const refused = problem ?? (preview && (await this.data.membership.joinProblem(preview)));
+      if (preview) this.found.set({ code, preview, refused: !!refused });
+      if (refused) this.codeProblem.set(refused);
     } catch (error) {
       this.codeProblem.set(
         `Couldn't look the code up: ${reportWriteError('Looking up a join code', error)}`,

@@ -95,6 +95,15 @@ describe('JoinPage', () => {
     expect(create?.getAttribute('href')).toBe('/characters/new?join=ABC234');
   });
 
+  it('a second character of the same player is refused before Send request', async () => {
+    mine = [character('free', 'Manami'), character('in', 'Vivec', { campaignId: 'camp-1' })];
+    const { el } = await render('ABC234');
+    expect(el.querySelector<HTMLInputElement>('#join-free')!.disabled).toBe(true);
+    expect(el.querySelector('#join-problem-free')?.textContent).toContain(
+      'You already have a character in this campaign',
+    );
+  });
+
   it('sends the request for the picked character', async () => {
     const { fixture, el } = await render('ABC234');
     el.querySelector<HTMLInputElement>('#join-free')!.click();
