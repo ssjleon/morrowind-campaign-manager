@@ -330,12 +330,12 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
           @for (l of d.levels; track l.level) {
             <h3>Level {{ l.level }}</h3>
             <ul class="gains">
-              <li>One hit die; Health +{{ l.health }}; base magicka +{{ l.magicka }}</li>
+              <li>You lose {{ l.health }} Health, {{ l.magicka }} base magicka and one hit die</li>
               @for (f of l.features; track f) {
-                <li>{{ f }}</li>
+                <li>You lose {{ f }}</li>
               }
               @for (c of l.choices; track c) {
-                <li>{{ c }}</li>
+                <li>You lose your {{ c }}</li>
               }
             </ul>
           }

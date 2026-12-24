@@ -141,6 +141,9 @@ describe('LevelDialog', () => {
     expect(el.textContent).toContain('Level 4');
     expect(el.textContent).toContain('Attribute Score Improvement: Luck +2');
     expect(el.textContent).toContain('Specialty: Healer');
+    // Losses read as losses.
+    expect(el.textContent).toMatch(/You lose \d+ Health, \d+ base magicka and one hit die/);
+    expect(el.textContent).not.toContain('Health +');
     expect(el.textContent).toContain("Spells above your new limit stay known but can't be cast");
     expect(submitButton().className).toContain('button-danger');
     await next();

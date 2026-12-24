@@ -783,7 +783,7 @@ export function levelDownResult(input: LevelInput, to: number): LevelChange | { 
     `Max Health ${before.pools.health.max} → ${after.pools.health.max}`,
     `Max Magicka ${before.pools.magicka.max} → ${after.pools.magicka.max}`,
     `Hit dice ${from} → ${to}`,
-    ...plan.levels.flatMap((l) => l.choices.map((c) => `Level ${l.level}: ${c}`)),
+    ...plan.levels.flatMap((l) => l.choices.map((c) => `Lost from level ${l.level}: ${c}`)),
   ].join('; ');
   return {
     level: to,
