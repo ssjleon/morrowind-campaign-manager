@@ -54,6 +54,16 @@
           </button>
         </p>
       }
+      @if (!specialtyNoticeClosed() && store.view()?.subclassNotice; as notice) {
+        <p class="notice" role="note">
+          {{ notice }}
+          @if (!store.readOnly()) {
+            <button type="button" class="dismiss" (click)="specialtyNoticeClosed.set(true)">
+              Dismiss
+            </button>
+          }
+        </p>
+      }
       @if (store.equipmentState() === 'error') {
         <div class="notice" role="alert">
           Health, magicka, fatigue and equipment can't be changed yet.

@@ -158,7 +158,12 @@ describe('levelling up', () => {
     ['archer', 'scout'],
   ])('%s (%s): 1 -> 20 in one go, with its specialty choices', async (classId, subclassId) => {
     const choices = CLASSES.find(([id]) => id === classId)![1];
-    const character = await createActiveCharacter(backend, choices);
+    // Only Nords can be a Tongue or a Graybeard.
+    const nord = subclassId === 'tongue' || subclassId === 'graybeard';
+    const character = await createActiveCharacter(backend, {
+      ...choices,
+      ...(nord ? { raceId: 'nord' } : {}),
+    });
     const saved = await levelUp(character, 20, { 3: { subclassId } });
     expect(saved.levelHistory['3'].subclassId).toBe(subclassId);
   });

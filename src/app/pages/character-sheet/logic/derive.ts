@@ -562,6 +562,8 @@ export interface SheetView {
   cls: CharacterClass;
   birthsign: Birthsign;
   subclass: Subclass | null;
+  /** A specialty this race can't choose, picked before the app checked it; it keeps working. */
+  subclassNotice: string | null;
   /** Everything the level history adds up to (rules/levels.ts). */
   levels: LevelState;
   /**
@@ -1654,12 +1656,20 @@ export function deriveSheet(
     ofType(applied, 'repair').find((a) => a.modifier[key])?.feature.name ?? null;
   const armorFloor = ofType(applied, 'armorFloor')[0];
 
+  const neededRace =
+    subclass?.requiresRace && subclass.requiresRace !== race.id
+      ? (data.races.find((r) => r.id === subclass.requiresRace)?.name ?? null)
+      : null;
+
   const initiative = initiativeParts(mods.agility);
   return {
     race,
     cls,
     birthsign,
     subclass,
+    subclassNotice: neededRace
+      ? `Only ${neededRace}s can be a ${subclass!.name}. Yours keeps working; level down to 2 and up again to pick another specialty.`
+      : null,
     levels,
     healthByLevel: healthLevels,
     magickaByLevel: magickaLevels,

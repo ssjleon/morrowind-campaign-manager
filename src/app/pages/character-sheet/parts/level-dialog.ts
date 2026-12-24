@@ -159,10 +159,15 @@ type Stage = 'pick' | 'page' | 'summary' | 'down';
                     type="radio"
                     name="subclass"
                     [checked]="draft().subclassId === s.id"
+                    [disabled]="!!sub.blocked[s.id]"
+                    [attr.aria-describedby]="sub.blocked[s.id] ? 'blocked-' + s.id : null"
                     (change)="patch({ subclassId: s.id })"
                   />
                   <span>
                     <strong class="tint" [class]="classTint">{{ s.name }}</strong>
+                    @if (sub.blocked[s.id]; as why) {
+                      <span class="block note" [id]="'blocked-' + s.id">{{ why }}</span>
+                    }
                     <span class="block">{{ s.description }}</span>
                     <span class="block muted">{{ s.grants }}</span>
                   </span>
@@ -708,7 +713,7 @@ export class LevelDialog {
     switch (this.stage()) {
       case 'pick':
         if (this.target() > this.from) {
-          this.drafts.set(startDrafts(this.input.character, this.target()));
+          this.drafts.set(startDrafts(this.input, this.target()));
           this.enterPage(0);
         } else {
           this.stage.set('down');

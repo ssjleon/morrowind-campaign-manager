@@ -2643,6 +2643,7 @@
         {
           "id": "tongue",
           "name": "Tongue",
+          "requiresRace": "nord",
           "description": "Prerequisite: Nord. Tongues are warriors of the Voice, heirs of Ysgramor and the Tongues of old Skyrim. They shout fire, frost and storm on the battlefield instead of casting spells.",
           "grants": "Dragon shouts from the Tongue list (see Dragon Shouts at the end of this document).",
           "proficiencyGrants": {},
@@ -5237,6 +5238,7 @@
         {
           "id": "graybeard",
           "name": "Graybeard",
+          "requiresRace": "nord",
           "description": "Prerequisite: Nord. The Greybeards of High Hrothgar teach the Way of the Voice for peace and wisdom, not war. A Graybeard uses the Thu'um to move, calm, reveal and protect, and only rarely to harm.",
           "grants": "Dragon shouts from the Graybeard list (see Dragon Shouts at the end of this document).",
           "proficiencyGrants": {},

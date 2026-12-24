@@ -3,7 +3,7 @@ import { provideRouter } from '@angular/router';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
 import { shieldTextLayout } from './parts/ac-shield-geometry';
-import { historyTo, item, testCharacter } from './logic/testing';
+import { historyTo, item, testCharacter, testOf } from './logic/testing';
 import { RollModeDialogService } from './parts/roll-mode-dialog';
 import { SheetStore } from './sheet-store';
 import { FakeCombatLog, FakeSheetBackend, sheetProviders } from './sheet-testing';
@@ -68,6 +68,21 @@ describe('CharacterSheetPage', () => {
       )!;
     expect(entry('Efficient Casting').classList).toContain('class-mage');
     expect(entry('Fay').classList).not.toContain('class-mage'); // The Mage, the birthsign
+  });
+
+  it('tells a Tongue who is not a Nord, until dismissed', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testOf('barbarian', 'high-elf', 3, {
+        3: { subclassId: 'tongue', choices: { 'tongue-thuum': ['fire-breath', 'cyclone'] } },
+      }),
+    );
+    const { fixture, el } = await render();
+    expect(el.querySelector('.notice')!.textContent).toContain('Only Nords can be a Tongue.');
+    button(el.querySelector('.notice')!, 'Dismiss').click();
+    await fixture.whenStable();
+    expect(el.querySelector('.notice')).toBeNull();
   });
 
   it('says when the character is not found', async () => {

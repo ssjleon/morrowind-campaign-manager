@@ -4,7 +4,7 @@ import { Character } from '../../../models';
 import { face } from '../../../rules/testing';
 import { DICE_RANDOM } from '../../../shared/dice-random';
 import { LevelChange } from '../logic/level-wizard';
-import { historyTo, sheetData, stateOf, testCharacter } from '../logic/testing';
+import { historyTo, sheetData, stateOf, testCharacter, testOf } from '../logic/testing';
 import { LevelDialog, LevelDialogData } from './level-dialog';
 
 /** The Level dialog on its own: the target, the pages, the summary and the warning. */
@@ -83,6 +83,23 @@ describe('LevelDialog', () => {
     expect(change.levelHistory['2'].health).toEqual({ method: 'rolled', value: 4 });
     expect(change.levelHistory['3'].subclassId).toBe('healer');
     expect(close).toHaveBeenCalledWith(true);
+  });
+
+  it('disables a specialty of another race and says why', async () => {
+    const elf = testOf('monk', 'high-elf', 2);
+    const { el, next, pickTarget, radio, submitButton } = open(elf);
+    pickTarget(3);
+    await next();
+    const label = [...el.querySelectorAll('label')].find((l) =>
+      l.textContent?.includes('Graybeard'),
+    )!;
+    const input = label.querySelector('input')!;
+    expect(input.disabled).toBe(true);
+    expect(el.querySelector(`#${input.getAttribute('aria-describedby')}`)!.textContent).toBe(
+      'Only Nords can choose this',
+    );
+    radio('Graybeard');
+    expect(submitButton().getAttribute('aria-disabled')).toBe('true');
   });
 
   it('a typed roll outside 1 to the die maximum keeps Next disabled', async () => {

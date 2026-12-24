@@ -381,6 +381,20 @@ export function choiceOptions(choice: FeatureChoice, ctx: ChoiceContext): Choice
 
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
+/**
+ * Why a character of this race can't choose the specialty ("Only Nords can choose this"), or
+ * null. Only for choosing: a character who already has it keeps it.
+ */
+export function subclassProblem(
+  subclass: Pick<Subclass, 'requiresRace'>,
+  raceId: string,
+  races: readonly { id: string; name: string }[],
+): string | null {
+  const needed = subclass.requiresRace;
+  if (!needed || needed === raceId) return null;
+  return `Only ${races.find((r) => r.id === needed)?.name ?? needed}s can choose this`;
+}
+
 /** Why the picked values don't fit the choice, or null. */
 export function choiceProblem(
   choice: FeatureChoice,

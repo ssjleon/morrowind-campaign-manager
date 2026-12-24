@@ -44,6 +44,7 @@ import {
   LevelHistory,
   MAX_LEVEL,
   MIN_LEVEL,
+  subclassProblem,
 } from '../../../rules/levels';
 import { attributeModifier } from '../../../rules/attribute-modifier';
 import { ATTRIBUTE_MAX } from '../../../rules/final-attributes';
@@ -174,9 +175,19 @@ function clip(text: string, max: number): string {
 
 /**
  * The drafts for levelling up to `to`, one per level from the current + 1: the remembered
- * picks of that level when there are any (the player can keep or change them), else empty.
+ * picks of that level when there are any (the player can keep or change them), else empty. A
+ * remembered specialty the race can't choose is left out.
  */
-export function startDrafts(character: Character, to: number): DraftEntry[] {
+export function startDrafts(
+  input: Pick<LevelInput, 'character' | 'data'>,
+  to: number,
+): DraftEntry[] {
+  const { character, data } = input;
+  const cls = data.classes.find((c) => c.id === character.classId);
+  const allowed = (id: string | null) => {
+    const subclass = cls?.subclasses.find((s) => s.id === id);
+    return subclass && subclassProblem(subclass, character.raceId, data.races) ? null : id;
+  };
   const drafts: DraftEntry[] = [];
   for (let level = character.level + 1; level <= to; level++) {
     const remembered = entryAt(character.rememberedLevels, level);
@@ -185,7 +196,7 @@ export function startDrafts(character: Character, to: number): DraftEntry[] {
         ? {
             health: { ...remembered.health },
             asi: remembered.asi ? structuredClone(remembered.asi) : null,
-            subclassId: remembered.subclassId,
+            subclassId: allowed(remembered.subclassId),
             tale: remembered.tale,
             choices: structuredClone(remembered.choices),
           }
@@ -259,7 +270,13 @@ export interface LevelPage {
   magicka: MagickaGainView;
   /** ASI levels: the normal scores before it. */
   asi: { scores: AttributeScores; problem: string | null } | null;
-  subclass: { options: Subclass[]; title: string; problem: string | null } | null;
+  subclass: {
+    options: Subclass[];
+    /** Specialties this race can't choose: subclass id -> why. */
+    blocked: Record<string, string>;
+    title: string;
+    problem: string | null;
+  } | null;
   tale: { options: BardTale[]; taken: string[]; problem: string | null } | null;
   features: FeatureSlotView[];
   /** Every problem on the page, in order; Next is disabled while there are any. */
@@ -379,13 +396,23 @@ export function levelPage(
   const asi = slots.some((s) => s.kind === 'asi')
     ? { scores, problem: asiProblem(draft.asi, scores, attributeName(input)) }
     : null;
+  const blocked = Object.fromEntries(
+    cls.subclasses.flatMap((s) => {
+      const problem = subclassProblem(s, input.character.raceId, input.data.races);
+      return problem ? [[s.id, problem]] : [];
+    }),
+  );
+  const picked = cls.subclasses.find((s) => s.id === draft.subclassId);
   const subclass = slots.some((s) => s.kind === 'subclass')
     ? {
         options: cls.subclasses,
+        blocked,
         title: cls.subclassTitle,
-        problem: cls.subclasses.some((s) => s.id === draft.subclassId)
-          ? null
-          : 'Choose a specialty',
+        problem: !picked
+          ? 'Choose a specialty'
+          : blocked[picked.id]
+            ? `${picked.name}: ${blocked[picked.id]}`
+            : null,
       }
     : null;
   const taken = below.tales.map((t) => t.name);

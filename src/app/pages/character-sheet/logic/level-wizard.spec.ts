@@ -15,7 +15,7 @@ import {
   levelUpSummary,
   startDrafts,
 } from './level-wizard';
-import { historyTo, sheetData, stateOf, testCharacter, testWarrior } from './testing';
+import { historyTo, sheetData, stateOf, testCharacter, testOf, testWarrior } from './testing';
 
 function inputOf(character: Character, state = stateOf(character)): LevelInput {
   return { character, state, items: [], data: sheetData };
@@ -57,6 +57,70 @@ describe('the first page', () => {
   });
 });
 
+describe('Tongue and Graybeard: Nord only', () => {
+  const ONLY_NORDS = 'Only Nords can choose this';
+  const entry = (subclassId: string | null) => ({
+    health: { method: 'manual' as const, value: 6 },
+    asi: null,
+    subclassId,
+    tale: null,
+    choices: {},
+  });
+  const shouts = { 'tongue-thuum': ['fire-breath', 'storm-call'] };
+
+  it.each([
+    ['barbarian', 'tongue', 'Tongue'],
+    ['monk', 'graybeard', 'Graybeard'],
+  ])('%s: %s is refused for a High Elf, not for a Nord', (classId, id, name) => {
+    const page = (raceId: string) =>
+      levelPage(inputOf(testOf(classId, raceId, 2)), [entry(id)], 0).subclass!;
+    expect(page('high-elf').blocked).toEqual({ [id]: ONLY_NORDS });
+    expect(page('high-elf').problem).toBe(`${name}: ${ONLY_NORDS}`);
+    expect(page('nord').blocked).toEqual({});
+    expect(page('nord').problem).toBeNull();
+  });
+
+  it('levelUpResult refuses it too, whatever the dialog sent', () => {
+    const elf = testOf('barbarian', 'high-elf', 2);
+    const result = levelUpResult(inputOf(elf), [{ ...entry('tongue'), choices: shouts }]);
+    expect(result).toEqual({ problem: `Level 3: Tongue: ${ONLY_NORDS}` });
+  });
+
+  it('a remembered Tongue is only filled in again for a Nord', () => {
+    const remembered = (raceId: string) =>
+      startDrafts(
+        {
+          character: testOf(
+            'barbarian',
+            raceId,
+            2,
+            {},
+            {
+              rememberedLevels: { '3': { ...entry('tongue'), choices: shouts } },
+            },
+          ),
+          data: sheetData,
+        },
+        3,
+      )[0].subclassId;
+    expect(remembered('nord')).toBe('tongue');
+    expect(remembered('high-elf')).toBeNull();
+  });
+
+  it('a non-Nord who already has it keeps it, levels on, and gets a notice', () => {
+    const make = (raceId: string) =>
+      testOf('barbarian', raceId, 3, { 3: { subclassId: 'tongue', choices: shouts } });
+    const elf = make('high-elf');
+    expect(view(elf).shouts).toHaveLength(2);
+    expect(view(elf).subclassNotice).toBe(
+      'Only Nords can be a Tongue. Yours keeps working; level down to 2 and up again to pick another specialty.',
+    );
+    expect(view(make('nord')).subclassNotice).toBeNull();
+    const asi = { kind: 'single' as const, attribute: 'luck' as const };
+    expect(levelUpResult(inputOf(elf), [{ ...entry(null), asi }])).toMatchObject({ level: 4 });
+  });
+});
+
 describe('levelling up, page by page', () => {
   const mage = testCharacter();
 
@@ -71,7 +135,7 @@ describe('levelling up, page by page', () => {
   });
 
   it('Next is disabled until the health roll is made, with the reason', () => {
-    const list = startDrafts(mage, 2);
+    const list = startDrafts({ character: mage, data: sheetData }, 2);
     expect(list).toEqual([{ health: null, asi: null, subclassId: null, tale: null, choices: {} }]);
     expect(levelPage(inputOf(mage), list, 0).problems).toEqual([
       'Roll your hit die, type your own roll, or take the average',
@@ -339,7 +403,7 @@ describe('levelling down', () => {
       rememberedLevels: down.rememberedLevels,
       resources: down.state.resources,
     };
-    const again = startDrafts(lowered, 5);
+    const again = startDrafts({ character: lowered, data: sheetData }, 5);
     expect(again[0]).toMatchObject({ subclassId: 'wizard', choices: picks[3].choices });
     expect(again[1].asi).toEqual({ kind: 'single', attribute: 'intelligence' });
     expect(again[2].choices).toEqual({ 'school-focus': ['Destruction'] });

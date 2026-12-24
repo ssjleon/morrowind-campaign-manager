@@ -93,8 +93,9 @@ export function testBarbarian(
   level: number,
   overrides: Partial<Character> = {},
 ): WithId<Character> {
-  const { options, choose } = sheetData.classes.find((c) => c.id === 'barbarian')!
-    .skillProficiencies;
+  const { options, choose } = sheetData.classes.find(
+    (c) => c.id === 'barbarian',
+  )!.skillProficiencies;
   return testCharacter(
     {
       name: 'Manami',
@@ -103,6 +104,31 @@ export function testBarbarian(
       chosenSkillProficiencies: options.slice(0, choose),
     },
     { level, levelHistory: historyTo(level), ...overrides },
+  );
+}
+
+/** A character of any class and race at this level, with the first skills on the class's list. */
+export function testOf(
+  classId: string,
+  raceId: string,
+  level: number,
+  picks: Record<number, Partial<LevelEntry>> = {},
+  overrides: Partial<Character> = {},
+): WithId<Character> {
+  const cls = sheetData.classes.find((c) => c.id === classId)!;
+  const { options, choose } = cls.skillProficiencies;
+  const skills = options.slice(0, choose);
+  const one = cls.levelOneChoice;
+  return testCharacter(
+    {
+      name: 'Manami',
+      raceId,
+      classId,
+      chosenSkillProficiencies: skills,
+      fightingStyle: one?.kind === 'fightingStyle' ? one.options[0].name : null,
+      expertiseSkillIds: one?.kind === 'expertise' ? skills.slice(0, 2) : [],
+    } as Partial<CreationChoices>,
+    { level, levelHistory: historyTo(level, picks), ...overrides },
   );
 }
 

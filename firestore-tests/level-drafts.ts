@@ -25,7 +25,7 @@ export function fillDrafts(
   to: number,
   picks: Record<number, Partial<DraftEntry>> = {},
 ): DraftEntry[] {
-  const drafts = startDrafts(input.character, to).map((d, i) => ({
+  const drafts = startDrafts(input, to).map((d, i) => ({
     ...d,
     ...picks[input.character.level + 1 + i],
   }));

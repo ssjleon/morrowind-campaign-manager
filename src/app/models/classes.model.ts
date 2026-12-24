@@ -28,6 +28,8 @@ export interface CasterTracks {
 export interface Subclass {
   id: string;
   name: string;
+  /** Race id: only this race can choose it (Tongue and Graybeard: Nord). */
+  requiresRace?: string;
   description: string;
   grants: string;
   /** The same grants as `grants`, structured; they apply from level 3 (when picked). */

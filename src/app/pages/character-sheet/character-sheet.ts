@@ -140,6 +140,8 @@ export class CharacterSheetPage implements CanLeave {
    */
   readonly campaignId = input<string>();
 
+  /** "Only Nords can be a Tongue...": dismissed for this visit. */
+  protected readonly specialtyNoticeClosed = signal(false);
   protected readonly layout = signal<SheetLayout>('desktop');
   protected readonly bookTabs = BOOK_TABS;
   protected readonly phoneTabs = PHONE_TABS;
