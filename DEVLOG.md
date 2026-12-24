@@ -483,3 +483,26 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - The scrolling bug came from hidden text for screen readers inside the enemy search list. Claude found it by reading the styles and reproducing it in a small test page.
 - It got wrong: Claude Code's plan would have blocked the whole sheet while the equipment was loading. Now only actions that change equipment, Health, magicka or fatigue have to wait.
 - It got wrong: Claude Code mixed up the encumbrance tiers and said Heavy makes Sprint cost 3. In my rules that's Burdened, and Heavy allows no sprinting at all.
+
+## 2026-12-24: More fixes, and testing with two accounts
+
+**Worked on**
+- The Features tab is split into sub-tabs (powers, toggles, reactions, features and traits, shouts). The Actions block has a Shouts tab for the Tongue and the Graybeard.
+- The DM has a "Player rolls" tab in the party Journal that shows everything the players' own Journals log.
+- Free casts like Grand Working now really cast the spell. Before, they only wrote a line in the Journal.
+- Save DCs show wherever an ability needs one, with the calculation on hover or tap.
+- Later features now change the numbers of earlier ones. For example, Rending Claws goes from 1d4 to 1d6 with Thousand Cuts.
+- Made two test accounts so Claude Code could finally test the live site signed in, as a DM and a player at the same time. It found 13 bugs, all fixed the same day.
+
+**Decisions**
+- High Elves and the Apprentice are not weak to poison. The line in my book means spells that are not fire, frost, shock or poison.
+- Only Nords can pick the Tongue or the Graybeard. Characters who already have one keep it and see a notice.
+- A character's name can't be changed after creation, so I corrected the hint that said it could.
+- The test account passwords are in a local file that git ignores, so they never end up in the repo.
+
+**AI**
+- It got wrong: it read my High Elf line as a weakness to poison.
+- It got wrong: several features were only text and never changed the numbers on the sheet. The unit tests didn't catch it.
+- The first test signed in found things the unit tests had missed, like the DM having to reload the page after accepting a player.
+- Claude Code compared all 257 class, specialty and tale texts with my Classes book. 14 of them left out a rule.
+- The test account passwords are in a local file that git ignores, so they never end up in the repo.
