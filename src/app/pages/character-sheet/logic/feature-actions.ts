@@ -30,7 +30,7 @@ export interface FeatureInput {
   choice?: string;
   /** Histskin: the hit dice rolled, one per die spent. */
   hitDice?: number[];
-  /** A free cast: the spell id. */
+  /** Scroll Hoard: the spell id. */
   spellId?: string;
 }
 
@@ -249,12 +249,9 @@ function runResults(
         );
         break;
       }
-      case 'freeCast': {
-        const spell = feature.freeCastSpells.find((s) => s.id === input.spellId);
-        if (!spell) return { problem: 'Pick a spell' };
-        summary.push(`Cast ${spell.name} without magicka${r.overcharged ? ', overcharged' : ''}`);
-        break;
-      }
+      case 'freeCast':
+        // A real cast (castFree in actions.ts, through SpellCaster), never only a use spent.
+        return { problem: 'Pick a spell and cast it' };
       case 'freeScroll': {
         // The scroll itself is created in the same batch by the caller (FeatureRunner).
         const spell = feature.freeCastSpells.find((s) => s.id === input.spellId);

@@ -42,6 +42,7 @@ import { rememberedTab, storeTab, tabMemoryKey } from './parts/tab-memory';
 import { SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { SheetUi } from './sheet-ui';
+import { SpellCaster } from './spell-caster';
 import { DrawerState } from './drawer-state';
 
 export type SheetLayout = 'phone' | 'tablet' | 'desktop';
@@ -111,6 +112,7 @@ const PHONE_TABS: TabDef[] = [
     InventoryActions,
     DrawerState,
     FeatureRunner,
+    SpellCaster,
     DiceRoller,
   ],
   templateUrl: './character-sheet.html',

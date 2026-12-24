@@ -43,6 +43,7 @@ import {
   rollDeathSave,
 } from '../../../rules/death-saves';
 import { formatParts } from '../../../rules/roll-parts';
+import { OVERCHARGE_TEXT, SpellOvercharge } from '../../../rules/spell-overcharge';
 import { currentPools, SheetState, SheetView, SPELL_MASTERY_KEY, SpellView } from './derive';
 
 /** A log line without the fields the store fills in (author, character, time). */
@@ -512,13 +513,13 @@ export function castSpell(
   state: SheetState,
   view: SheetView,
   spell: SpellView,
-  overcharge = false,
+  overcharge: SpellOvercharge | null = null,
 ): ActionResult {
   if (spell.castProblem) return { problem: spell.castProblem };
   if (overcharge && !spell.overcharge) return { problem: `${spell.spell.name} can't be overcharged` };
   const now = pools(state, view);
   const cost = spell.cost + (overcharge ? spell.overcharge!.extraCost : 0);
-  const how = overcharge ? ', overcharged' : '';
+  const how = overcharge ? `, overcharged: ${OVERCHARGE_TEXT[overcharge]}` : '';
   if (cost === 0) {
     const source =
       spell.mastery === 'free'
@@ -541,15 +542,25 @@ export function castSpell(
   };
 }
 
-/** Spell Mastery's Journeyman spell, cast without magicka once per short rest. */
-export function castFree(state: SheetState, spell: SpellView): ActionResult {
-  if (!spell.freeCast) return { problem: `${spell.spell.name} has no free cast` };
-  if (!spell.freeCast.available) {
-    return { problem: spell.freeCast.problem ?? 'The free cast is used' };
-  }
+/**
+ * Casts a spell without magicka with a feature (Spell Mastery, Curing Touch, Saint's Path, Grand
+ * Working): spends one of its uses, in the same write as the cast.
+ */
+export function castFree(
+  state: SheetState,
+  spell: SpellView,
+  key: string,
+  overcharge: SpellOvercharge | null = null,
+): ActionResult {
+  const free = spell.freeCasts.find((f) => f.key === key);
+  if (!free) return { problem: `${spell.spell.name} has no free cast` };
+  if (free.problem) return { problem: free.problem };
+  const { max, used, reset } = free.uses;
+  const how = overcharge ? `, overcharged: ${OVERCHARGE_TEXT[overcharge]}` : '';
+  const left = `; ${max - used - 1} of ${max} left until your next ${reset} rest`;
   return {
-    state: { ...state, powerUses: { ...state.powerUses, [SPELL_MASTERY_KEY]: 1 } },
-    log: line('cast', `Cast ${spell.spell.name} (Spell Mastery: free, once per short rest)`),
+    state: { ...state, powerUses: { ...state.powerUses, [key]: used + 1 } },
+    log: line('cast', `Cast ${spell.spell.name} (${free.name}: no magicka${how}${left})`),
   };
 }
 

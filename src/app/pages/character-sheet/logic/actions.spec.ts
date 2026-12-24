@@ -1,5 +1,5 @@
 import { useFeature } from './feature-actions';
-import { SheetState, deriveSheet } from './derive';
+import { SheetState, SPELL_MASTERY_KEY, deriveSheet } from './derive';
 import {
   ActionResult,
   addCondition,
@@ -505,13 +505,17 @@ describe('Spell Mastery casts', () => {
   });
 
   it('the Journeyman spell: free once, then again after a short rest', () => {
-    const first = castFree(state, spell(journeyman.id));
+    const first = castFree(state, spell(journeyman.id), SPELL_MASTERY_KEY);
     if (!('state' in first)) throw new Error(first.problem);
+    expect(first.log.text).toBe(
+      `Cast ${journeyman.name} (Spell Mastery: no magicka; 0 of 1 left until your next short rest)`,
+    );
     expect(first.state.resources!.magicka).toBe(50);
     const used = deriveSheet(wizard, first.state, [], sheetData);
     const again = castFree(
       first.state,
       used.spells.find((s) => s.spell.id === journeyman.id)!,
+      SPELL_MASTERY_KEY,
     );
     expect(again).toEqual({ problem: 'Used: free again after a short or long rest' });
     const rest = takeShortRest(first.state, used, []);
@@ -520,6 +524,8 @@ describe('Spell Mastery casts', () => {
   });
 
   it('other spells have no free cast', () => {
-    expect(castFree(state, spell('firebite'))).toEqual({ problem: 'Firebite has no free cast' });
+    expect(castFree(state, spell('firebite'), SPELL_MASTERY_KEY)).toEqual({
+      problem: 'Firebite has no free cast',
+    });
   });
 });

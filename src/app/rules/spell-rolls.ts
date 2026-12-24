@@ -65,6 +65,11 @@ export function spellHitParts(
   );
 }
 
+/** Whether the caster's Spell Save DC matters: a save, or Lock ("... is the lock level"). */
+export function usesSaveDC(spell: Pick<Spell, 'id' | 'save'>): boolean {
+  return spell.save !== null || spell.id === 'lock';
+}
+
 /**
  * Spell Save DC = 8 + proficiency bonus (if proficient in the school; doubled with expertise)
  * + the school's attribute mod + School Focus (Basic Rules, Spell Casting). Racial school

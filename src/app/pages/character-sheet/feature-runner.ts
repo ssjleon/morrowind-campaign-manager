@@ -20,6 +20,7 @@ import {
 import { refusal, RollOutcome, SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { InventoryActions } from './inventory-actions';
+import { SpellCaster } from './spell-caster';
 
 /**
  * Uses features from the sheet: rolls their dice, applies the result through the store
@@ -31,12 +32,19 @@ export class FeatureRunner {
   private readonly roller = inject(SheetRoller);
   private readonly random = inject(DICE_RANDOM);
   private readonly inventory = inject(InventoryActions);
+  private readonly caster = inject(SpellCaster);
 
   /** Uses a power or reaction, or turns a toggle on. */
   use(
     feature: FeatureView,
     input: Omit<FeatureInput, 'rolls'> = {},
   ): RollOutcome | Promise<RollOutcome | null> {
+    // Curing Touch, Saint's Path, Grand Working: a real cast, which spends the use itself.
+    if (feature.results.some((r) => r.type === 'freeCast')) {
+      return feature.problem
+        ? refusal(feature.name, feature.problem)
+        : this.caster.castFree(input.spellId ?? '', feature.key);
+    }
     const save = feature.results.find((r) => r.type === 'escalatingSave');
     return save ? this.useSave(feature, save.attribute, input) : this.useNow(feature, input);
   }

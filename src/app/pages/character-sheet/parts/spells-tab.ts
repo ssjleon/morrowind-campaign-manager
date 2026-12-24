@@ -3,19 +3,16 @@ import { RouterLink } from '@angular/router';
 import { formatParts } from '../../../rules/roll-parts';
 import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
-import { castFree, castSpell, restorePool } from '../logic/actions';
-import { SpellView } from '../logic/derive';
+import { FreeCastView, SpellView } from '../logic/derive';
 import {
   emptySpellListFilters,
   SpellListFilters,
   spellListOptions,
   spellListPage,
 } from '../logic/spell-list';
-import { gainsOfSpells, withCastGains } from '../logic/spell-effects';
 import { damageLabel } from '../logic/spell-text';
-import { InventoryActions } from '../inventory-actions';
-import { refusal, RollOutcome, SheetRoller } from '../roller';
 import { SheetStore } from '../sheet-store';
+import { SpellCaster } from '../spell-caster';
 import { RollButton } from './roll-button';
 
 export { damageLabel };
@@ -132,15 +129,15 @@ export { damageLabel };
               @if (s.mastery === 'free') {
                 <p status class="note mastery">Spell Mastery: costs you no magicka</p>
               }
-              @if (s.freeCast; as free) {
+              @for (free of s.freeCasts; track free.key) {
                 <p status class="note mastery">
-                  Spell Mastery: free once per short rest
+                  {{ freeText(free) }}
                   <app-roll-button
                     variant="action"
-                    text="Cast free"
+                    [text]="'Cast free (' + free.name + ')'"
                     [label]="'Cast ' + s.spell.name + ' without magicka'"
-                    [blocked]="free.available ? null : free.problem"
-                    [run]="castFreeRun(s)"
+                    [blocked]="free.problem"
+                    [run]="castFreeRun(s, free)"
                   />
                 </p>
               }
@@ -265,8 +262,7 @@ export { damageLabel };
 })
 export class SpellsTab {
   protected readonly store = inject(SheetStore);
-  private readonly roller = inject(SheetRoller);
-  private readonly actions = inject(InventoryActions);
+  private readonly caster = inject(SpellCaster);
   protected readonly schoolClass = schoolClass;
 
   /** Level, cast time, duration, the caster's hit bonus or save DC, damage. */
@@ -305,89 +301,27 @@ export class SpellsTab {
   }
 
   protected cast(s: SpellView) {
-    return () => this.castNow(s, 'normal');
+    return () => this.caster.cast(s.spell.id);
   }
 
-  protected castFreeRun(s: SpellView) {
-    return () => this.castNow(s, 'free');
+  protected castFreeRun(s: SpellView, free: FreeCastView) {
+    return () => this.caster.castFree(s.spell.id, free.key);
   }
 
   protected overchargeRun(s: SpellView) {
-    return () => this.castNow(s, 'overcharge');
+    return () => this.caster.cast(s.spell.id, true);
+  }
+
+  /** "Grand Working: free and overcharged, 1 of 1 left until your next long rest". */
+  protected freeText(free: FreeCastView): string {
+    const { max, used, reset } = free.uses;
+    const how = free.overcharged ? 'free and overcharged' : 'free';
+    return `${free.name}: ${how}, ${Math.max(0, max - used)} of ${max} left until your next ${reset} rest`;
   }
 
   /** "Costs you 4 magicka (Magicka 5, Efficient Casting -1)" when a feature changes it. */
   protected costText(s: SpellView): string | null {
     if (s.costParts.length < 2 || s.mastery === 'free') return null;
     return `Costs you ${s.cost} magicka (${formatParts(s.costParts)})`;
-  }
-
-  private async castNow(
-    s: SpellView,
-    mode: 'normal' | 'free' | 'overcharge',
-  ): Promise<RollOutcome | null> {
-    const title = `Cast ${s.spell.name}`;
-    const overcharged = mode === 'overcharge';
-    // What the spell puts on its caster (Feather, bound equipment); Overcharge and Binder
-    // change how long it lasts.
-    const gains = gainsOfSpells([s.spell], undefined, s.durationTimes * (overcharged ? 2 : 1));
-    if (!s.castProblem) {
-      const check = await this.actions.checkGains(gains);
-      if (check === 'cancelled') return null;
-      if (check) return refusal(title, check);
-    }
-    const state = this.store.state();
-    const view = this.store.view();
-    if (!state || !view) return refusal(title, 'The sheet is still loading');
-    // Use the latest numbers, not the ones the button was drawn with.
-    const current = view.spells.find((v) => v.spell.id === s.spell.id) ?? s;
-    const result = withCastGains(
-      mode === 'free' ? castFree(state, current) : castSpell(state, view, current, overcharged),
-      gains,
-      this.roller.effectTools,
-    );
-    const problem = this.store.apply(result);
-    if (problem || !('log' in result)) return refusal(title, problem ?? '');
-
-    const followUps = this.roller.spellFollowUps(
-      s.spell.name,
-      current.hitParts,
-      current.damage,
-      current.critMin,
-      overcharged && current.damage.length > 0,
-      current.sneakAttack
-        ? [{ label: current.sneakAttack.label, formula: current.sneakAttack.formula, onHit: true }]
-        : [],
-    );
-    if (current.healing) {
-      const healing = current.healing;
-      followUps.push({
-        label: `Roll healing: ${healing.text}`,
-        run: () =>
-          this.roller.rollHealing(s.spell.name, healing.formula, healing.maxDice, (amount) =>
-            this.store.apply(
-              restorePool(this.store.state()!, this.store.view()!, 'health', amount),
-            ),
-          ),
-      });
-    }
-    const notes = [
-      current.saveDCParts
-        ? `Targets make a ${s.spell.save} save against DC ${current.saveDC} (${formatParts(current.saveDCParts)}).`
-        : null,
-      overcharged && !current.damage.length
-        ? 'Overcharge: double the duration or +2 to the save DC (your choice; say which).'
-        : null,
-      ...current.notes,
-    ].filter(Boolean);
-    return {
-      title,
-      total: null,
-      detail: result.log.text,
-      critical: false,
-      autoMiss: false,
-      note: notes.length ? notes.join(' ') : null,
-      followUps,
-    };
   }
 }

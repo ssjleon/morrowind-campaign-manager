@@ -201,12 +201,14 @@ import {
 } from '../../../rules/resources';
 import { hitDiceAvailable } from '../../../rules/rests';
 import { ATTRIBUTE_ABBR, sumParts, withoutZeros } from '../../../rules/roll-parts';
+import { SpellOvercharge, spellOvercharges } from '../../../rules/spell-overcharge';
 import {
   castProblem,
   schoolAttribute,
   spellDamage,
   spellHitParts,
   spellSaveDCParts,
+  usesSaveDC,
 } from '../../../rules/spell-rolls';
 
 /** The rules data the sheet needs, loaded once from public/data/. */
@@ -447,6 +449,8 @@ export interface SpellView {
   healing: { formula: DamageFormula; maxDice: boolean; text: string } | null;
   /** Wizard Overcharge: the extra magicka (half the cost, round up); null when it can't be. */
   overcharge: { extraCost: number } | null;
+  /** What overcharging this spell can do; more than one: the player picks (rules/spell-overcharge.ts). */
+  overchargeKinds: SpellOvercharge[];
   /** Nightblade Spell Strike: Sneak Attack on a touch spell's hit, or null. */
   sneakAttack: { label: string; formula: DamageFormula } | null;
   /** How many times as long it lasts (Binder: 2). */
@@ -455,15 +459,28 @@ export interface SpellView {
   notes: string[];
   /**
    * Wizard Spell Mastery: 'free' (the Apprentice spell, never costs magicka) or 'shortRest'
-   * (the Journeyman spell: free once per short rest, `freeCast`).
+   * (the Journeyman spell: free once per short rest, in `freeCasts`).
    */
   mastery: 'free' | 'shortRest' | null;
-  /** Spell Mastery's free Journeyman cast; null when it doesn't apply. */
-  freeCast: { available: boolean; problem: string | null } | null;
+  /** The limited free casts that work on this spell (Spell Mastery, Curing Touch, Grand Working...). */
+  freeCasts: FreeCastView[];
   /** Above what the character can learn at this level ("Too high for your level"). */
   tooHigh: string | null;
   /** Why Cast is disabled; null when it can be cast. */
   castProblem: string | null;
+}
+
+/** A cast without magicka, a limited number of times per rest. */
+export interface FreeCastView {
+  /** The key of its uses in powerUses. */
+  key: string;
+  /** "Grand Working". */
+  name: string;
+  /** Also overcharged for free (Grand Working). */
+  overcharged: boolean;
+  uses: { max: number; used: number; reset: FeatureReset };
+  /** Why it can't be used now; magicka never matters. */
+  problem: string | null;
 }
 
 /** powerUses key of Spell Mastery's free Journeyman cast (reset by short and long rests). */
@@ -1319,7 +1336,24 @@ export function deriveSheet(
   const castingBlocked = noCasting ? `${noCasting.feature.name}: you can't cast spells` : null;
   const spellCritMin = 20 - spellCritWidening(applied);
   const devoted = levels.devotedSchools;
-  const freeCastUsed = (state.powerUses[SPELL_MASTERY_KEY] ?? 0) > 0;
+  /** A free cast on a spell: `blocked` is why the spell can't be cast at all. */
+  const freeCastView = (
+    key: string,
+    name: string,
+    limits: { max: number; reset: FeatureReset },
+    blocked: string | null,
+    overcharged: boolean,
+  ): FreeCastView => {
+    const used = state.powerUses[key] ?? 0;
+    const spent =
+      used >= limits.max
+        ? `Used: free again after a ${limits.reset === 'short' ? 'short or long' : 'long'} rest`
+        : null;
+    return { key, name, overcharged, uses: { ...limits, used }, problem: blocked ?? spent };
+  };
+  const freeCastFeatures = features.flatMap((f) =>
+    (f.effect.result ?? []).flatMap((r) => (r.type === 'freeCast' ? [{ feature: f, result: r }] : [])),
+  );
   /** Bound weapons need the weapon's skill: said before any magicka is paid. */
   const boundWeaponProblem = (spell: Spell): string | null => {
     const id = boundOfSpell(spell);
@@ -1338,7 +1372,7 @@ export function deriveSheet(
       hitExtra: bonusParts(applied, 'attackBonus'),
     };
     const hitParts = spell.attack ? spellHitParts(spell, attribute, ctx, proficient, extras) : null;
-    const dcParts = spell.save
+    const dcParts = usesSaveDC(spell)
       ? spellSaveDCParts(attribute, mods[attribute], prof, proficient, extras)
       : null;
     const tooHigh = spellLevelProblem(spell, learner);
@@ -1404,6 +1438,7 @@ export function deriveSheet(
         critMin: spellCritMin,
         healing,
         overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
+        overchargeKinds: spellOvercharges(spell),
         sneakAttack: spell.attack === 'melee' ? spellSneakAttack : null,
         durationTimes: ofType(applied, 'durationMultiplier')
           .filter((a) => spellMatches(spell, a.modifier.spells, devoted))
@@ -1419,14 +1454,30 @@ export function deriveSheet(
             ),
         ],
         mastery,
-        freeCast:
-          mastery === 'shortRest'
-            ? {
-                available: !freeCastUsed && !blocked,
-                problem:
-                  blocked ?? (freeCastUsed ? 'Used: free again after a short or long rest' : null),
-              }
-            : null,
+        freeCasts: [
+          ...(mastery === 'shortRest'
+            ? [
+                freeCastView(
+                  SPELL_MASTERY_KEY,
+                  'Spell Mastery',
+                  { max: 1, reset: 'short' },
+                  blocked,
+                  false,
+                ),
+              ]
+            : []),
+          ...freeCastFeatures
+            .filter(({ result }) => spellMatches(spell, result.spells, devoted) && !tooHigh)
+            .map(({ feature, result }) =>
+              freeCastView(
+                feature.key,
+                feature.name,
+                featureUses(feature, applied, usesCtx) ?? { max: 1, reset: 'long' },
+                blocked,
+                !!result.overcharged,
+              ),
+            ),
+        ],
         tooHigh,
         // Then the magicka cost.
         castProblem: blocked ?? castProblem(now.magicka, cost, band),

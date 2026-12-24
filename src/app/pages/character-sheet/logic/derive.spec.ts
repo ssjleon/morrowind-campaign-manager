@@ -494,11 +494,11 @@ describe('deriveSheet: everything follows the level history', () => {
     const a = view.spells.find((s) => s.spell.id === apprentice.id)!;
     const j = view.spells.find((s) => s.spell.id === journeyman.id)!;
     expect([a.mastery, a.cost]).toEqual(['free', 0]);
-    expect([j.mastery, j.cost, j.freeCast]).toEqual([
+    expect([j.mastery, j.cost, j.freeCasts.map((f) => [f.name, f.problem])]).toEqual([
       'shortRest',
       // Arcane Resilience (Mage 15): Journeyman spells -4.
       journeyman.magicka - 4,
-      { available: true, problem: null },
+      [['Spell Mastery', null]],
     ]);
     const used = deriveSheet(
       c,
@@ -506,7 +506,9 @@ describe('deriveSheet: everything follows the level history', () => {
       [],
       sheetData,
     );
-    expect(used.spells.find((s) => s.spell.id === journeyman.id)!.freeCast!.available).toBe(false);
+    expect(used.spells.find((s) => s.spell.id === journeyman.id)!.freeCasts[0].problem).toBe(
+      'Used: free again after a short or long rest',
+    );
     // School Focus (2) on Destruction: +2.
     expect(view.levels.schoolFocus).toEqual({ Destruction: 2 });
     // Arcane Devotion: picks shown on the feature.
