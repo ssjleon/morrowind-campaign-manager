@@ -34,6 +34,19 @@ time {
   gap: $space-2;
 }
 
+.tabs {
+  display: block;
+  margin-top: $space-4;
+}
+
+.view {
+  margin-top: $space-3;
+}
+
+[hidden] {
+  display: none;
+}
+
 .filter {
   margin-top: $space-4;
   padding-top: $space-3;

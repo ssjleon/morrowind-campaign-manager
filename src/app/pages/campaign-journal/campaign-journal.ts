@@ -7,6 +7,7 @@ import {
   inject,
   Injector,
   input,
+  linkedSignal,
   signal,
   untracked,
   viewChildren,
@@ -31,7 +32,9 @@ import { CharacterBackend } from '../../services/character-backend';
 import { JournalBackend } from '../../services/journal-backend';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { Panel } from '../../shared/panel/panel';
+import { TabList } from '../character-sheet/parts/tab-list';
 import { JournalForm } from './journal-form';
+import { PlayerRolls } from './player-rolls';
 
 type Written = WithId<WrittenEntry>;
 
@@ -40,17 +43,19 @@ type Written = WithId<WrittenEntry>;
  * what they write, and the events the app posts. Live, newest first, JOURNAL_PAGE at a time.
  * Only this page reads it, so a Journal that can't load never affects the sheet or the DM
  * screen. Who may read and write what is enforced by firestore.rules; players' queries leave
- * out hidden entries (JournalBackend.watch).
+ * out hidden entries (JournalBackend.watch). The DM also has the "Player rolls" tab (PlayerRolls).
  */
 @Component({
   selector: 'app-campaign-journal',
-  imports: [JournalForm, Panel, RouterLink],
+  imports: [JournalForm, Panel, PlayerRolls, RouterLink, TabList],
   templateUrl: './campaign-journal.html',
   styleUrl: './campaign-journal.scss',
 })
 export class CampaignJournalPage implements CanLeave {
   /** The route's :id. */
   readonly id = input.required<string>();
+  /** ?view=rolls opens the DM's Player rolls (the DM screen links there). */
+  readonly view = input<string>();
 
   private readonly campaigns = inject(CampaignBackend);
   private readonly characters = inject(CharacterBackend);
@@ -77,6 +82,16 @@ export class CampaignJournalPage implements CanLeave {
   protected readonly characterId = computed(
     () => this.campaign()?.members[this.uid() ?? '']?.characterId ?? null,
   );
+  /** The DM's tabs; players have only the Journal, and nothing of the other tab is ever read. */
+  protected readonly tabs = [
+    { id: 'journal', label: 'Party Journal' },
+    { id: 'rolls', label: 'Player rolls' },
+  ];
+  protected readonly tab = linkedSignal<string>(() =>
+    this.view() === 'rolls' ? 'rolls' : 'journal',
+  );
+  protected readonly showRolls = computed(() => this.isDm() && this.tab() === 'rolls');
+  protected readonly members = computed(() => Object.values(this.campaign()?.members ?? {}));
   /** Whose view to load; null until the user is known to be in the campaign. */
   private readonly role = computed(() => {
     if (!this.campaign() || this.loadError()) return null;

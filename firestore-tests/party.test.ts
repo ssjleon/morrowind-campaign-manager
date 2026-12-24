@@ -15,10 +15,11 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { campaignLine, leftText } from '../src/app/campaigns/join';
-import { Character, journalWrite, WithId } from '../src/app/models';
+import { Character, checkLine, journalWrite, LogEntry, WithId } from '../src/app/models';
 import { add } from '../src/app/pages/character-sheet/logic/armory-actions';
 import { stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { CharacterBackend } from '../src/app/services/character-backend';
+import { PartyLog } from '../src/app/services/party-log';
 import { BOB, campaigns, createCampaign, DM, join } from './campaign-fixtures';
 import { closeAll, emulatorFirebase, resetDatabase, signInAs } from './emulator';
 import { ALICE, createActiveCharacter, MALLORY, readCharacter } from './fixtures';
@@ -84,6 +85,36 @@ describe("the DM reads the party's sheets", () => {
     ]);
     const log = await readLog(alice.id);
     expect(log.size).toBeGreaterThan(0);
+  });
+
+  it('lists each Journal for Player rolls, everything or rolls only; players and strangers cannot', async () => {
+    const { alice, bob } = await party();
+    signInAs(ALICE);
+    await addDoc(collection(await db(), 'characters', alice.id, 'log'), {
+      ...journalWrite(alice, checkLine('Alice brewed a potion'), ALICE).entry,
+      createdAt: serverTimestamp(),
+    });
+    /** What the page's own listener gets: the entries, or a refusal. */
+    const watch = (id: string, rollsOnly: boolean) =>
+      new Promise<WithId<LogEntry>[]>((resolve, reject) => {
+        const stop = new PartyLog().watch(
+          id,
+          { rollsOnly, max: 21 },
+          (list) => (resolve(list), setTimeout(() => stop())),
+          reject,
+        );
+      });
+    signInAs(DM);
+    const all = await watch(alice.id, false);
+    expect(all.length).toBeGreaterThan(1);
+    expect((await watch(alice.id, true)).map((e) => e.text)).toEqual(['Alice brewed a potion']);
+    await assertSucceeds(watch(bob.id, false));
+    // Another player, a stranger and an unverified DM get neither list.
+    for (const who of [() => signInAs(BOB), () => signInAs(MALLORY), () => signInAs(DM, false)]) {
+      who();
+      await assertFails(watch(alice.id, false));
+      await assertFails(watch(alice.id, true));
+    }
   });
 
   it('writes none of them', async () => {

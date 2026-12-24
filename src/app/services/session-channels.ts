@@ -112,7 +112,7 @@ const toDate = (value: unknown) => (value instanceof Timestamp ? value.toDate() 
  * Starts a listener once Firestore has loaded; returns the function that stops it, even
  * if it hasn't started yet.
  */
-function listen(start: (db: Firestore) => () => void, onError: (error: unknown) => void) {
+export function listen(start: (db: Firestore) => () => void, onError: (error: unknown) => void) {
   let stop: (() => void) | null = null;
   let stopped = false;
   void firestore().then((db) => {
@@ -162,7 +162,7 @@ export class FirestoreCombatLog implements CombatLog {
   }
 }
 
-function toLogEntry(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<LogEntry> {
+export function toLogEntry(snapshot: QueryDocumentSnapshot<DocumentData>): WithId<LogEntry> {
   const data = snapshot.data({ serverTimestamps: 'estimate' });
   return { ...(data as LogEntry), id: snapshot.id, createdAt: toDate(data['createdAt']) };
 }

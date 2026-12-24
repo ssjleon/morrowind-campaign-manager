@@ -3,11 +3,12 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { FakeCampaignBackend, FakeJournalBackend, testCampaign } from '../../campaigns/testing';
 import { AuthService } from '../../core/auth.service';
-import { JournalEntry, WithId } from '../../models';
+import { JournalEntry, LogEntry, LogKind, WithId } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
 import { JournalBackend } from '../../services/journal-backend';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { PartyLog, PartyLogQuery } from '../../services/party-log';
 import { CampaignJournalPage } from './campaign-journal';
 
 const at = (day: number) => new Date(2026, 11, day, 20, 0);
@@ -38,10 +39,55 @@ const joined = {
 const dmNote = (secret: boolean) =>
   written('dm', { authorId: 'dm', authorName: 'DM', characterId: null, secret });
 
+/** Each character's own Journal, newest first; `fail` makes one unreadable. */
+class FakePartyLog {
+  logs: Record<string, WithId<LogEntry>[]> = {};
+  fail = new Set<string>();
+  queries: (PartyLogQuery & { id: string })[] = [];
+  readonly open = new Map<object, () => void>();
+
+  watch(
+    id: string,
+    q: PartyLogQuery,
+    next: (entries: WithId<LogEntry>[]) => void,
+    error: (error: unknown) => void,
+  ) {
+    this.queries.push({ id, ...q });
+    const send = () =>
+      this.fail.has(id)
+        ? error(new Error('denied'))
+        : next(
+            (this.logs[id] ?? [])
+              .filter((e) => !q.rollsOnly || e.kind === 'roll' || e.kind === 'initiative')
+              .slice(0, q.max),
+          );
+    const key = {};
+    this.open.set(key, send);
+    send();
+    return () => this.open.delete(key);
+  }
+  add(character: string, name: string, minute: number, text: string, kind: LogKind = 'roll') {
+    const entry = {
+      id: `${character}-${minute}`,
+      characterId: character,
+      characterName: name,
+      authorId: 'x',
+      kind,
+      text,
+      detail: `${text} in detail`,
+      flag: null,
+      createdAt: new Date(2026, 11, 1, 20, minute),
+    } as WithId<LogEntry>;
+    this.logs[character] = [entry, ...(this.logs[character] ?? [])];
+    for (const send of [...this.open.values()]) send();
+  }
+}
+
 describe('CampaignJournalPage', () => {
   let campaigns: FakeCampaignBackend;
   let journal: FakeJournalBackend;
   let confirm: { ask: ReturnType<typeof vi.fn> };
+  let partyLog: FakePartyLog;
 
   async function render(uid: string) {
     TestBed.configureTestingModule({
@@ -52,6 +98,7 @@ describe('CampaignJournalPage', () => {
         { provide: CampaignBackend, useValue: campaigns.asBackend() },
         { provide: CharacterBackend, useValue: { get: async () => ({ name: 'Vivec' }) } },
         { provide: JournalBackend, useValue: journal.asBackend() },
+        { provide: PartyLog, useValue: partyLog },
         { provide: ConfirmService, useValue: confirm },
       ],
     });
@@ -88,6 +135,7 @@ describe('CampaignJournalPage', () => {
       testCampaign({ members: { bob: { characterId: 'char-bob', playerName: 'Bob' } } }),
     );
     journal = new FakeJournalBackend();
+    partyLog = new FakePartyLog();
     confirm = { ask: vi.fn(async () => true) };
   });
 
@@ -211,6 +259,116 @@ describe('CampaignJournalPage', () => {
     await p.click('Try again');
     expect(p.items()).toHaveLength(1);
     spy.mockRestore();
+  });
+
+  describe('Player rolls (the DM)', () => {
+    const party = () =>
+      campaigns.add(
+        testCampaign({
+          members: {
+            bob: { characterId: 'char-bob', playerName: 'Bob' },
+            eve: { characterId: 'char-eve', playerName: 'Eve' },
+          },
+        }),
+      );
+    const texts = (p: Awaited<ReturnType<typeof render>>) =>
+      [...p.el.querySelectorAll('app-player-rolls li .what')].map((x) => x.textContent!.trim());
+
+    it('shows everyone together, live, newest first, with the names', async () => {
+      party();
+      partyLog.add('char-bob', 'Vivec', 1, 'Athletics check: 18');
+      partyLog.add('char-eve', 'Almalexia', 2, 'Bought a sword', 'item');
+      const p = await render('dm');
+      expect(partyLog.queries).toEqual([]); // nothing is read until the tab is open
+      await p.click('Player rolls');
+      expect(p.button('Everything')!.getAttribute('aria-pressed')).toBe('true');
+      expect(texts(p)).toEqual(['Bought a sword', 'Athletics check: 18']);
+      expect(p.el.querySelector('app-player-rolls li')!.textContent).toContain('Almalexia');
+      partyLog.add('char-bob', 'Vivec', 3, 'Longsword attack: 21');
+      await p.settle();
+      expect(texts(p)[0]).toBe('Longsword attack: 21');
+
+      await p.click('Rolls only');
+      expect(texts(p)).toEqual(['Longsword attack: 21', 'Athletics check: 18']);
+      // Closing the tab stops the listeners.
+      await p.click('Party Journal');
+      expect(partyLog.open.size).toBe(0);
+    });
+
+    it('filters by character, also in a party of one', async () => {
+      party();
+      partyLog.add('char-bob', 'Vivec', 1, 'a');
+      partyLog.add('char-eve', 'Almalexia', 2, 'b');
+      const p = await render('dm');
+      await p.click('Player rolls');
+      const select = p.el.querySelector<HTMLSelectElement>('#rolls-character')!;
+      const pick = async (id: string) => {
+        select.value = id;
+        select.dispatchEvent(new Event('change'));
+        await p.settle();
+      };
+      await pick('char-bob');
+      expect(texts(p)).toEqual(['a']);
+      // Bob leaves: the whole party again.
+      campaigns.add(
+        testCampaign({ members: { eve: { characterId: 'char-eve', playerName: 'Eve' } } }),
+      );
+      await p.settle();
+      expect(texts(p)).toEqual(['b']);
+      await pick('char-eve');
+      expect(texts(p)).toEqual(['b']);
+    });
+
+    it('loads older pages without skipping anyone', async () => {
+      party();
+      for (let i = 0; i < 30; i++) {
+        partyLog.add(i % 3 ? 'char-bob' : 'char-eve', 'X', i, `r${i}`);
+      }
+      const p = await render('dm');
+      await p.click('Player rolls');
+      const newest = Array.from({ length: 30 }, (_, i) => `r${29 - i}`);
+      expect(texts(p)).toEqual(newest.slice(0, 20));
+      await p.click('Load older', p.el.querySelector('app-player-rolls')!);
+      expect(texts(p)).toEqual(newest);
+      expect(p.button('Load older', p.el.querySelector('app-player-rolls')!)).toBeUndefined();
+    });
+
+    it('names a character it can not read and still shows the others', async () => {
+      const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      party();
+      partyLog.add('char-eve', 'Almalexia', 2, 'b');
+      partyLog.fail.add('char-bob');
+      const p = await render('dm');
+      await p.click('Player rolls');
+      const root = p.el.querySelector('app-player-rolls')!;
+      expect(root.querySelector('[role="alert"]')!.textContent).toContain('Bob');
+      expect(texts(p)).toEqual(['b']);
+      partyLog.fail.clear();
+      await p.click('Try again', root);
+      expect(root.querySelector('[role="alert"]')).toBeNull();
+      spy.mockRestore();
+    });
+
+    it('keeps an entry being written, and opens from ?view=rolls', async () => {
+      const p = await render('dm');
+      await p.click('New entry');
+      await p.type('textarea', 'Half a sentence');
+      p.fixture.componentRef.setInput('view', 'rolls');
+      await p.settle();
+      expect(p.el.querySelector<HTMLElement>('#journal-view-panel-journal')!.hidden).toBe(true);
+      await p.click('Party Journal');
+      expect(p.el.querySelector('textarea')!.value).toBe('Half a sentence');
+    });
+
+    it('does not exist for players, whatever the link says', async () => {
+      const p = await render('bob');
+      p.fixture.componentRef.setInput('view', 'rolls');
+      await p.settle();
+      expect(p.el.querySelector('[role="tab"], [role="tabpanel"], app-player-rolls')).toBeNull();
+      expect(p.button('New entry')).toBeTruthy();
+      expect(p.el.querySelector<HTMLElement>('#journal-view-panel-journal')!.hidden).toBe(false);
+      expect(partyLog.queries).toEqual([]);
+    });
   });
 
   it('is closed to everyone else, also once they are taken out', async () => {

@@ -18,7 +18,10 @@
       <p class="sub">
         Running the session ·
         <a [routerLink]="['/campaigns', c.id]">Back to the campaign page</a> ·
-        <a [routerLink]="['/campaigns', c.id, 'journal']">Party Journal</a>
+        <a [routerLink]="['/campaigns', c.id, 'journal']">Party Journal</a> ·
+        <a [routerLink]="['/campaigns', c.id, 'journal']" [queryParams]="{ view: 'rolls' }"
+          >Player rolls</a
+        >
       </p>
     </div>
     <div class="encounter">

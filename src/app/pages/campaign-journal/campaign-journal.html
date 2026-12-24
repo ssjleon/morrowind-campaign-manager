@@ -22,6 +22,30 @@
       sheet.
     </p>
     <div class="line">
+      @if (isDm()) {
+        <a class="button" [routerLink]="['/campaigns', c.id]">Campaign page</a>
+        <a class="button" [routerLink]="['/campaigns', c.id, 'run']">DM screen</a>
+      } @else {
+        <a class="button" [routerLink]="['/characters', characterId()]">Character sheet</a>
+      }
+    </div>
+    @if (isDm()) {
+      <app-tab-list
+        class="tabs"
+        prefix="journal-view"
+        label="Party Journal or player rolls"
+        [tabs]="tabs"
+        [(selected)]="tab"
+      />
+    }
+    <!-- Hidden, not removed: an entry being written survives a look at the rolls. -->
+    <div
+      id="journal-view-panel-journal"
+      class="view"
+      [attr.role]="isDm() ? 'tabpanel' : null"
+      [attr.aria-labelledby]="isDm() ? 'journal-view-tab-journal' : null"
+      [hidden]="showRolls()"
+    >
       @if (c.status === 'active' && editing() !== 'new') {
         <button
           type="button"
@@ -33,119 +57,124 @@
           New entry
         </button>
       }
-      @if (isDm()) {
-        <a class="button" [routerLink]="['/campaigns', c.id]">Campaign page</a>
-        <a class="button" [routerLink]="['/campaigns', c.id, 'run']">DM screen</a>
-      } @else {
-        <a class="button" [routerLink]="['/characters', characterId()]">Character sheet</a>
+      @if (editing() === 'new') {
+        <h2 class="visually-hidden">New entry</h2>
+        <app-journal-form
+          [isDm]="isDm()"
+          [busy]="busy() === 'new'"
+          [error]="formError()"
+          (saved)="create($event)"
+          (cancelled)="cancel()"
+        />
       }
-    </div>
-    @if (editing() === 'new') {
-      <h2 class="visually-hidden">New entry</h2>
-      <app-journal-form
-        [isDm]="isDm()"
-        [busy]="busy() === 'new'"
-        [error]="formError()"
-        (saved)="create($event)"
-        (cancelled)="cancel()"
-      />
-    }
 
-    <div class="line filter" role="group" aria-label="Show">
-      @for (f of filters; track f.id) {
-        <button
-          type="button"
-          class="button"
-          [attr.aria-pressed]="filter() === f.id"
-          (click)="show(f.id)"
-        >
-          {{ f.label }}
-        </button>
-      }
-    </div>
-    <p class="status" role="status">{{ status() }}</p>
-    @if (actionError(); as e) {
-      <p class="error" role="alert">{{ e }}</p>
-    }
-
-    @if (failed()) {
-      <p class="error" role="alert">Couldn't load the entries.</p>
-      <button type="button" class="button" (click)="retry()">Try again</button>
-    } @else if (!entries()) {
-      <p class="muted" role="status">Loading the entries…</p>
-    } @else if (!entries()!.length) {
-      <p class="muted">{{ emptyText[filter()] }}</p>
-    } @else {
-      <ol [attr.aria-busy]="loading()">
-        @for (e of entries(); track e.id) {
-          <li [class.event]="e.type === 'event'">
-            @if (e.type === 'event') {
-              <p class="what">{{ eventText(e) }}</p>
-              <div class="foot">
-                <time [attr.datetime]="iso(e.createdAt)">{{ date(e.createdAt) }}</time>
-                @if (isDm()) {
-                  <button type="button" class="small" [disabled]="!!busy()" (click)="remove(e)">
-                    Delete<span class="visually-hidden">: {{ eventText(e) }}</span>
-                  </button>
-                }
-              </div>
-            } @else if (editing() === e.id) {
-              <h2 class="visually-hidden">Edit entry</h2>
-              <app-journal-form
-                [initial]="e"
-                [isDm]="isDm()"
-                [busy]="busy() === e.id"
-                [error]="formError()"
-                (saved)="save(e, $event)"
-                (cancelled)="cancel()"
-              />
-            } @else {
-              @if (e.title) {
-                <h2>{{ e.title }}</h2>
-              }
-              <p class="by">
-                <strong>{{ e.authorName }}</strong> ·
-                <time [attr.datetime]="iso(e.createdAt)">{{ date(e.createdAt) }}</time>
-                @if (isEdited(e)) {
-                  · edited {{ date(e.updatedAt) }}
-                }
-                @if (e.secret) {
-                  <span class="secret">Only me</span>
-                }
-              </p>
-              <p class="text">{{ e.text }}</p>
-              @if (canEdit(e) || isDm()) {
-                <div class="line">
-                  @if (e.secret) {
-                    <button type="button" class="small" [disabled]="!!busy()" (click)="reveal(e)">
-                      Show to the party<span class="visually-hidden">: {{ nameOf(e) }}</span>
-                    </button>
-                  }
-                  @if (canEdit(e)) {
-                    <button
-                      type="button"
-                      class="small"
-                      [id]="'journal-' + e.id"
-                      [disabled]="!!busy()"
-                      (click)="open(e.id)"
-                    >
-                      Edit<span class="visually-hidden">: {{ nameOf(e) }}</span>
-                    </button>
-                  }
-                  <button type="button" class="small" [disabled]="!!busy()" (click)="remove(e)">
-                    Delete<span class="visually-hidden">: {{ nameOf(e) }}</span>
-                  </button>
-                </div>
-              }
-            }
-          </li>
+      <div class="line filter" role="group" aria-label="Show">
+        @for (f of filters; track f.id) {
+          <button
+            type="button"
+            class="button"
+            [attr.aria-pressed]="filter() === f.id"
+            (click)="show(f.id)"
+          >
+            {{ f.label }}
+          </button>
         }
-      </ol>
-      @if (hasMore()) {
-        <button type="button" class="button" [disabled]="loading()" (click)="older()">
-          {{ loading() ? 'Loading…' : 'Load older' }}
-        </button>
+      </div>
+      <p class="status" role="status">{{ status() }}</p>
+      @if (actionError(); as e) {
+        <p class="error" role="alert">{{ e }}</p>
       }
+
+      @if (failed()) {
+        <p class="error" role="alert">Couldn't load the entries.</p>
+        <button type="button" class="button" (click)="retry()">Try again</button>
+      } @else if (!entries()) {
+        <p class="muted" role="status">Loading the entries…</p>
+      } @else if (!entries()!.length) {
+        <p class="muted">{{ emptyText[filter()] }}</p>
+      } @else {
+        <ol [attr.aria-busy]="loading()">
+          @for (e of entries(); track e.id) {
+            <li [class.event]="e.type === 'event'">
+              @if (e.type === 'event') {
+                <p class="what">{{ eventText(e) }}</p>
+                <div class="foot">
+                  <time [attr.datetime]="iso(e.createdAt)">{{ date(e.createdAt) }}</time>
+                  @if (isDm()) {
+                    <button type="button" class="small" [disabled]="!!busy()" (click)="remove(e)">
+                      Delete<span class="visually-hidden">: {{ eventText(e) }}</span>
+                    </button>
+                  }
+                </div>
+              } @else if (editing() === e.id) {
+                <h2 class="visually-hidden">Edit entry</h2>
+                <app-journal-form
+                  [initial]="e"
+                  [isDm]="isDm()"
+                  [busy]="busy() === e.id"
+                  [error]="formError()"
+                  (saved)="save(e, $event)"
+                  (cancelled)="cancel()"
+                />
+              } @else {
+                @if (e.title) {
+                  <h2>{{ e.title }}</h2>
+                }
+                <p class="by">
+                  <strong>{{ e.authorName }}</strong> ·
+                  <time [attr.datetime]="iso(e.createdAt)">{{ date(e.createdAt) }}</time>
+                  @if (isEdited(e)) {
+                    · edited {{ date(e.updatedAt) }}
+                  }
+                  @if (e.secret) {
+                    <span class="secret">Only me</span>
+                  }
+                </p>
+                <p class="text">{{ e.text }}</p>
+                @if (canEdit(e) || isDm()) {
+                  <div class="line">
+                    @if (e.secret) {
+                      <button type="button" class="small" [disabled]="!!busy()" (click)="reveal(e)">
+                        Show to the party<span class="visually-hidden">: {{ nameOf(e) }}</span>
+                      </button>
+                    }
+                    @if (canEdit(e)) {
+                      <button
+                        type="button"
+                        class="small"
+                        [id]="'journal-' + e.id"
+                        [disabled]="!!busy()"
+                        (click)="open(e.id)"
+                      >
+                        Edit<span class="visually-hidden">: {{ nameOf(e) }}</span>
+                      </button>
+                    }
+                    <button type="button" class="small" [disabled]="!!busy()" (click)="remove(e)">
+                      Delete<span class="visually-hidden">: {{ nameOf(e) }}</span>
+                    </button>
+                  </div>
+                }
+              }
+            </li>
+          }
+        </ol>
+        @if (hasMore()) {
+          <button type="button" class="button" [disabled]="loading()" (click)="older()">
+            {{ loading() ? 'Loading…' : 'Load older' }}
+          </button>
+        }
+      }
+    </div>
+    @if (isDm()) {
+      <div
+        id="journal-view-panel-rolls"
+        class="view"
+        role="tabpanel"
+        aria-labelledby="journal-view-tab-rolls"
+        [hidden]="!showRolls()"
+      >
+        <app-player-rolls [members]="members()" [active]="showRolls()" />
+      </div>
     }
   </app-panel>
 }
