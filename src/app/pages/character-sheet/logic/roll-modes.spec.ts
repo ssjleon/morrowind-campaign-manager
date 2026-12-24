@@ -77,7 +77,7 @@ describe('advantage and disadvantage the sheet knows', () => {
     expect(suggestMode(save)).toEqual({ mode: 'normal', reason: null });
     expect(hintsOf(save).map(hintText)).toEqual([
       'Advantage against common diseases (Highborn)',
-      'Disadvantage against non-elemental or poison spells (Weaknesses)',
+      "Disadvantage against spells that aren't fire, frost, shock or poison (Weaknesses)",
     ]);
   });
 

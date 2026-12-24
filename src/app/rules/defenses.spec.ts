@@ -1,4 +1,6 @@
+import birthsignsJson from '../../../public/data/birthsigns.json';
 import itemsJson from '../../../public/data/items.json';
+import racesJson from '../../../public/data/races.json';
 import spellsJson from '../../../public/data/spells.json';
 import { ItemsData, SpellsData } from '../models';
 import {
@@ -107,6 +109,23 @@ describe('damageTaken', () => {
 });
 
 describe('defenses in the data', () => {
+  it('High Elves and the Apprentice are weak to magic, never to poison', () => {
+    const elf = racesJson.races.find((r) => r.id === 'high-elf')!;
+    const apprentice = birthsignsJson.birthsigns.find((b) => b.id === 'the-apprentice')!;
+    const signDefenses = (apprentice.modifiers as { type: string; to?: string }[]).filter(
+      (m) => m.type === 'weakness',
+    );
+    const types = [...elf.weaknesses, ...signDefenses.map((m) => m.to!)].map(defenseDamageType);
+    expect(types).toEqual(['fire', 'frost', 'shock', 'magic', 'magic']);
+    expect([...elf.resistances, ...elf.immunities]).toEqual([]);
+  });
+
+  it('no rules text says "non-elemental or poison" (non-elemental excludes poison)', () => {
+    for (const json of [racesJson, birthsignsJson, spellsJson, itemsJson]) {
+      expect(JSON.stringify(json)).not.toMatch(/non-elemental or poison|poison spells/i);
+    }
+  });
+
   const spells = (spellsJson as unknown as SpellsData).spells;
 
   it('every SPELL_DEFENSES spell exists and its text says so', () => {

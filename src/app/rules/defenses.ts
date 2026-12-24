@@ -35,8 +35,8 @@ export interface Trollkin {
 }
 
 /**
- * Which damage type a defense's `to` text covers ("magicka (non-elemental)" and "poison
- * spells" count as magic and poison; "common disease" is not a damage type).
+ * Which damage type a defense's `to` text covers. "magicka (non-elemental)" is magic: spells
+ * that aren't fire, frost, shock or poison. "common disease" is not a damage type.
  */
 export function defenseDamageType(to: string): DamageType | null {
   const t = to.toLowerCase();

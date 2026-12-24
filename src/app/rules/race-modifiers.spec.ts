@@ -29,7 +29,7 @@ const highElf: Race = {
   magickaPercent: 150,
   immunities: [],
   resistances: [],
-  weaknesses: ['fire', 'frost', 'shock', 'magicka (non-elemental)', 'poison spells'],
+  weaknesses: ['fire', 'frost', 'shock', 'magicka (non-elemental)'],
   restrictions: [],
   traits: [],
 };
@@ -73,7 +73,6 @@ describe('raceModifiers', () => {
       { type: 'weakness', to: 'frost' },
       { type: 'weakness', to: 'shock' },
       { type: 'weakness', to: 'magicka (non-elemental)' },
-      { type: 'weakness', to: 'poison spells' },
     ]);
   });
 
@@ -85,13 +84,12 @@ describe('raceModifiers', () => {
     expect(defenses(breton)).toEqual([{ type: 'resistance', to: 'magicka (non-elemental)' }]);
   });
 
-  it('gives a High Elf weakness to fire, frost, shock, magicka and poison spells', () => {
+  it('gives a High Elf weakness to fire, frost, shock and magicka, not poison', () => {
     expect(defenses(highElf)).toEqual([
       { type: 'weakness', to: 'fire' },
       { type: 'weakness', to: 'frost' },
       { type: 'weakness', to: 'shock' },
       { type: 'weakness', to: 'magicka (non-elemental)' },
-      { type: 'weakness', to: 'poison spells' },
     ]);
   });
 

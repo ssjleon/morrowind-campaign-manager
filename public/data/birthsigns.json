@@ -238,7 +238,7 @@
           "id": "elfborn",
           "name": "Elfborn",
           "kind": "ability",
-          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to non-elemental or poison magicka effects (a critical weakness if you already had a weakness to magicka).",
+          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to magicka effects that aren't fire, frost, shock or poison (a critical weakness if you already had a weakness to magicka).",
           "effect": {
             "kind": "passive",
             "handledBy": "birthsignModifiers"

@@ -275,7 +275,7 @@
           "id": "magicka-resistance",
           "name": "Magicka Resistance",
           "kind": "ability",
-          "text": "Advantage on saving throws against non-elemental (not fire, frost or shock) magical effects, and resists their effects. +50% to the total magicka pool.",
+          "text": "Advantage on saving throws against non-elemental (not fire, frost, shock or poison) magical effects, and resists their effects. +50% to the total magicka pool.",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -473,8 +473,7 @@
         "fire",
         "frost",
         "shock",
-        "magicka (non-elemental)",
-        "poison spells"
+        "magicka (non-elemental)"
       ],
       "restrictions": [],
       "traits": [
@@ -505,7 +504,7 @@
           "id": "weaknesses",
           "name": "Weaknesses",
           "kind": "ability",
-          "text": "Weakness and disadvantage on saving throws against non-elemental or poison spells. Weakness to fire, frost and shock damage.",
+          "text": "Weakness and disadvantage on saving throws against spells that aren't fire, frost, shock or poison. Weakness to fire, frost and shock damage.",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -513,7 +512,7 @@
                 "type": "rollMode",
                 "on": "save",
                 "mode": "disadvantage",
-                "situation": "against non-elemental or poison spells"
+                "situation": "against spells that aren't fire, frost, shock or poison"
               }
             ],
             "handledBy": "raceModifiers"

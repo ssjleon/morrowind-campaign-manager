@@ -21,7 +21,7 @@ export type Modifier =
   /** The Lord: reduces fire damage taken, e.g. by "half level". */
   | { type: 'fireDamageTaken'; value: string }
   /**
-   * Damage multipliers against a damage type or effect, e.g. "fire" or "poison spells"
+   * Damage multipliers against a damage type or effect, e.g. "fire" or "poison"
    * (immunity x0, resistance x0.5, weakness x2; see rules.json damageMultipliers).
    */
   | { type: 'immunity' | 'resistance' | 'weakness'; to: string }
