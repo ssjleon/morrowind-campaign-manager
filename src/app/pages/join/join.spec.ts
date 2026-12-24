@@ -102,6 +102,11 @@ describe('JoinPage', () => {
     expect(el.querySelector('#join-problem-free')?.textContent).toContain(
       'You already have a character in this campaign',
     );
+    // A new character would be refused too, so it isn't offered.
+    expect(el.textContent).not.toContain('Create a new character');
+    expect(el.querySelector('form:not(.code-form) > p')?.textContent).toBe(
+      'You already have a character in this campaign.',
+    );
   });
 
   it('sends the request for the picked character', async () => {

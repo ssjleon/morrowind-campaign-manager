@@ -91,17 +91,21 @@
             @if (sendError(); as e) {
               <p class="error" role="alert">{{ e }}</p>
             }
-            <div class="actions">
-              @if (canPick()) {
-                <button type="submit" class="button-primary" [disabled]="sending()">
-                  {{ sending() ? 'Sending…' : 'Send request' }}
-                </button>
-              }
-              <a class="button" routerLink="/characters/new" [queryParams]="{ join: found.code }">
-                Create a new character
-              </a>
-            </div>
-            <p class="hint">A new character asks to join as soon as you finish creating it.</p>
+            @if (alreadyPlaying()) {
+              <p>{{ alreadyPlayingText }}</p>
+            } @else {
+              <div class="actions">
+                @if (canPick()) {
+                  <button type="submit" class="button-primary" [disabled]="sending()">
+                    {{ sending() ? 'Sending…' : 'Send request' }}
+                  </button>
+                }
+                <a class="button" routerLink="/characters/new" [queryParams]="{ join: found.code }">
+                  Create a new character
+                </a>
+              </div>
+              <p class="hint">A new character asks to join as soon as you finish creating it.</p>
+            }
           </form>
         }
       </app-panel>

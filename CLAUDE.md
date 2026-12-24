@@ -81,7 +81,7 @@ Bestiary). They are the single source of truth for every number.
     'pending' (the rules check the character is theirs, active and not in a campaign, the summary
     `{ name, raceId, sex, classId, level }` equals the character, the code is the campaign's
     current one, the campaign isn't full or theirs, and they have no character in it yet; the app
-    says that last one (`ALREADY_PLAYING`) before Send request, from the player's own characters). The DM
+    says that last one (`ALREADY_PLAYING`) before Send request, from the player's own characters, and `/join` then offers no new character). The DM
     answers 'accepted' / 'declined', and writes 'removed' / 'closed' (campaign deleted) notices.
     Only the owner deletes it: Cancel request, or **the player's own app confirms an answer**
     (`CampaignMembership` on the sheet: shows it, writes the 'campaign' journal line and deletes

@@ -1,7 +1,7 @@
 import { Component, computed, effect, inject, input, resource, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { JoinActions } from '../../campaigns/join-actions';
-import { joinProblem } from '../../campaigns/join';
+import { ALREADY_PLAYING, joinProblem } from '../../campaigns/join';
 import { spacedJoinCode } from '../../campaigns/join-code';
 import { AuthService } from '../../core/auth.service';
 import { reportWriteError } from '../../core/firestore-errors';
@@ -90,6 +90,13 @@ export class JoinPage {
   });
 
   protected readonly canPick = computed(() => this.choices().some((c) => !c.problem));
+  /** One character per player per campaign: a new one would be refused too. */
+  protected readonly alreadyPlaying = computed(() =>
+    (this.mine.value() ?? []).some(
+      (m) => m.character.campaignId === this.lookup()?.preview.campaignId,
+    ),
+  );
+  protected readonly alreadyPlayingText = ALREADY_PLAYING;
   protected readonly spaced = spacedJoinCode;
 
   constructor() {
