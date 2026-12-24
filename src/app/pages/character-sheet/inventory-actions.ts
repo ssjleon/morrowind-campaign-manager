@@ -782,10 +782,15 @@ export class InventoryActions {
 
   /** Why the Brew button is disabled, or null. */
   brewProblem(): string | null {
-    if (this.store.catalogState() !== 'full' || !this.store.potionTable()) {
-      return 'The item details are still loading';
-    }
-    if (!this.apparatus().mortar) return 'You need a Mortar and Pestle to brew';
+    const NO_MORTAR = 'You need a Mortar and Pestle to brew';
+    const loading = 'The item details are still loading';
+    if (this.store.inventoryState() !== 'ready') return loading;
+    const catalog = this.store.catalogState();
+    // items.json is only loaded for a bag that holds something from it, such as a mortar.
+    if (catalog === 'base') return NO_MORTAR;
+    if (catalog === 'error') return "The item details couldn't be loaded";
+    if (catalog !== 'full' || !this.store.potionTable()) return loading;
+    if (!this.apparatus().mortar) return NO_MORTAR;
     return null;
   }
 
