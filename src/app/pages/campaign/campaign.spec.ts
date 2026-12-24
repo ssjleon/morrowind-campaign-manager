@@ -243,7 +243,7 @@ describe('CampaignPage', () => {
     it("says so when a character can't be read", async () => {
       campaigns.add(withBob());
       const { fixture, el } = await render();
-      characters.failWatch('char-bob', { code: 'permission-denied' });
+      characters.failWatch('char-bob', { code: 'internal' });
       fixture.detectChanges();
       expect(el.querySelector('.party')!.textContent).toContain("Couldn't read Bob's character.");
       expect(button(el, 'Remove')).toBeDefined();

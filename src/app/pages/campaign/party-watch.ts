@@ -32,6 +32,9 @@ export function giftParty(party: readonly PartyEntry[]): GiftPlayer[] {
   );
 }
 
+/** Waits before reading a member's character again after the rules refused it. */
+export const RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000, 8000];
+
 type DocState = WithId<CharacterDoc> | null | 'loading' | 'error';
 
 /**
@@ -99,10 +102,22 @@ export class PartyWatch {
     }
   }
 
-  private watch(id: string): void {
+  /** A refused read ends its listener: while still a member, both start again a few times. */
+  private watch(id: string, attempt = 0): void {
     this.docs.update((map) => new Map(map).set(id, 'loading'));
     const setDoc = (doc: DocState) => this.docs.update((map) => new Map(map).set(id, doc));
-    const stopDoc = this.backend.watch(id, setDoc, () => setDoc('error'));
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const failed = (error: unknown, giveUp: () => void) => {
+      if (timer) return;
+      const refused = (error as { code?: string } | null)?.code === 'permission-denied';
+      if (!refused || attempt >= RETRY_DELAYS_MS.length) return giveUp();
+      setDoc('loading');
+      timer = setTimeout(() => {
+        this.watched.get(id)?.();
+        this.watch(id, attempt + 1);
+      }, RETRY_DELAYS_MS[attempt]);
+    };
+    const stopDoc = this.backend.watch(id, setDoc, (e) => failed(e, () => setDoc('error')));
     const stopItems = this.backend.watchInventory(
       id,
       (list) => {
@@ -112,9 +127,10 @@ export class PartyWatch {
         }
       },
       // Unreadable inventory: the card still shows, without the items, and says so.
-      () => this.items.update((map) => new Map(map).set(id, 'error')),
+      (e) => failed(e, () => this.items.update((map) => new Map(map).set(id, 'error'))),
     );
     this.watched.set(id, () => {
+      clearTimeout(timer);
       stopDoc();
       stopItems();
     });

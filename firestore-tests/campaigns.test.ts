@@ -68,6 +68,29 @@ async function adminGet(path: string): Promise<Record<string, unknown> | null> {
 beforeEach(resetDatabase);
 afterAll(closeAll);
 
+describe('watching the campaign', () => {
+  it('a new member shows up only once the DM can read their character', async () => {
+    const campaign = await createCampaign('ABC234');
+    const character = await characterOf();
+    await sendRequest(character, 'ABC234');
+    const request = await requestOf(character.id);
+    let stop = () => {};
+    const read = new Promise<unknown>((resolve, reject) => {
+      stop = campaigns.watch(
+        campaign.id,
+        (c) => {
+          if (c?.members[ALICE]) characters.watch(character.id, resolve, reject);
+        },
+        reject,
+      );
+    });
+    await campaigns.get(campaign.id);
+    await campaigns.accept(campaign, request);
+    expect(await read).toMatchObject({ id: character.id, campaignId: campaign.id });
+    stop();
+  });
+});
+
 describe('creating a campaign', () => {
   it('creates the campaign and its preview; any verified user with the code reads the preview', async () => {
     const campaign = await createCampaign('ABC234');

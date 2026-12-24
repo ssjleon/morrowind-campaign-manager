@@ -162,7 +162,11 @@ export class CampaignBackend {
     return snapshot.exists() ? toCampaign(snapshot) : null;
   }
 
-  /** Live: the campaign now and after every change (null once deleted). Returns the stop. */
+  /**
+   * Live: the campaign now and after every change (null once deleted). Returns the stop.
+   * The app's own writes arrive once the server has confirmed them, not before: whoever
+   * watches the members reads their characters, which the rules refuse until then.
+   */
   watch(
     id: string,
     next: (campaign: WithId<Campaign> | null) => void,
@@ -170,7 +174,15 @@ export class CampaignBackend {
   ): () => void {
     return listen(
       (db) =>
-        onSnapshot(doc(db, CAMPAIGNS, id), (s) => next(s.exists() ? toCampaign(s) : null), error),
+        onSnapshot(
+          doc(db, CAMPAIGNS, id),
+          // Without metadata changes, the confirmation itself wouldn't be reported.
+          { includeMetadataChanges: true },
+          (s) => {
+            if (!s.metadata.hasPendingWrites) next(s.exists() ? toCampaign(s) : null);
+          },
+          error,
+        ),
       error,
     );
   }

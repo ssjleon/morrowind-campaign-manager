@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { CatalogEntry } from '../../rules/catalog';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
+import { CharacterBackend } from '../../services/character-backend';
 import { deriveSheet } from '../character-sheet/logic/derive';
 import {
   fullCatalog,
@@ -11,7 +12,70 @@ import {
 } from '../character-sheet/logic/testing';
 import { FakeSheetBackend, sheetProviders } from '../character-sheet/sheet-testing';
 import { PartyCardModel } from './party-card-model';
-import { PartyWatch } from './party-watch';
+import { PartyWatch, RETRY_DELAYS_MS } from './party-watch';
+
+describe('PartyWatch when a read is refused', () => {
+  const warrior = { ...testWarrior(), id: 'char-1' };
+  const denied = { code: 'permission-denied' };
+  let refusals: number;
+  let reads: number;
+  let watch: PartyWatch;
+  const card = () => watch.party()[0]?.card;
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    reads = 0;
+    const fakes = sheetProviders();
+    const backend = {
+      watch: (_: string, next: (c: unknown) => void, error: (e: unknown) => void) => {
+        reads++;
+        if (refusals-- > 0) error(denied);
+        else next(warrior);
+        return () => {};
+      },
+      watchInventory: (_: string, next: (i: unknown[]) => void) => {
+        next([]);
+        return () => {};
+      },
+    };
+    TestBed.configureTestingModule({
+      providers: [
+        PartyWatch,
+        ...fakes.providers,
+        { provide: CharacterBackend, useValue: backend },
+      ],
+    });
+    watch = TestBed.inject(PartyWatch);
+  });
+  afterEach(() => vi.useRealTimers());
+
+  const follow = () => watch.follow({ alice: { characterId: 'char-1', playerName: 'Alice' } });
+
+  it('tries again, without a reload', async () => {
+    refusals = 2;
+    follow();
+    expect(card()).toBe('loading');
+    await vi.advanceTimersByTimeAsync(RETRY_DELAYS_MS[0] + RETRY_DELAYS_MS[1]);
+    expect(card()).toBeTypeOf('object');
+    expect(reads).toBe(3);
+  });
+
+  it('gives up after the last try', async () => {
+    refusals = 99;
+    follow();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(card()).toBe('error');
+    expect(reads).toBe(RETRY_DELAYS_MS.length + 1);
+  });
+
+  it('stops trying once the member is gone', async () => {
+    refusals = 99;
+    follow();
+    watch.follow({});
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(reads).toBe(1);
+  });
+});
 
 describe('PartyWatch with Constant items', () => {
   const warrior = { ...testWarrior(), id: 'char-1' };
