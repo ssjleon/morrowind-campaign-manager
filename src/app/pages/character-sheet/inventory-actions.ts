@@ -89,6 +89,7 @@ import {
   scaledSpell,
   SOUL_SAVER_MIN,
 } from '../../rules/enchanting';
+import { spellHealing } from '../../rules/spell-rolls';
 import { enchantPreview, enchantResult, EnchantInput, hoardScroll } from './logic/enchanting';
 import { inventoryRows, InventoryRow } from './logic/items';
 import { scrollDetails } from './logic/scroll-details';
@@ -511,7 +512,11 @@ export class InventoryActions {
         effects.join(''),
       followUps: cast.flatMap((s) => {
         const numbers = scrollCast(s, scroll);
-        return this.roller.spellFollowUps(s.name, numbers.hitParts, numbers.damage);
+        const healing = spellHealing(s);
+        return [
+          ...this.roller.spellFollowUps(s.name, numbers.hitParts, numbers.damage),
+          ...(healing ? [this.roller.healingFollowUp(s.name, healing)] : []),
+        ];
       }),
     };
   }

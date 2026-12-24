@@ -162,6 +162,49 @@ describe('SpellCaster', () => {
     expect(store.state()!.effects[0]).toMatchObject({ target: 'bound', duration: '8 rounds' });
   });
 
+  describe('healing spells', () => {
+    const healing = ['balynas-soothing-balm', 'vitality', 'heal-companion'];
+    const mage = (subclassId: string) => ({
+      ...testOf('mage', 'high-elf', 3, { 3: { subclassId, choices: {} } }),
+      knownSpells: known(...healing),
+      resources: { health: 5, magicka: 50, fatigue: 5, hitDiceSpent: 0 },
+    });
+
+    it('offer their roll without any healing feature, and give the Health', async () => {
+      const { caster, store, lastLog } = await open(mage('wizard'));
+      const cast = await caster.cast('balynas-soothing-balm');
+      expect(labels(cast)).toEqual(['Roll healing: 1d12']);
+      const rolled = await cast!.followUps[0].run();
+      expect(rolled!.total).toBe(1);
+      expect(lastLog()).toBe('Balyna’s Soothing Balm healing: 1');
+      await rolled!.followUps[0].run();
+      expect(store.state()!.resources!.health).toBe(6);
+    });
+
+    it('Vitality gives temporary Health, which doesn’t stack', async () => {
+      const { caster, store } = await open(mage('wizard'));
+      const cast = await caster.cast('vitality');
+      expect(labels(cast)).toEqual(['Roll temporary Health: 1d6']);
+      const rolled = await cast!.followUps[0].run();
+      expect(labels(rolled)).toEqual(['Take 1 temporary Health']);
+      await rolled!.followUps[0].run();
+      expect(store.state()!.tempHealth).toBe(1);
+      expect((await rolled!.followUps[0].run())!.problem).toBe(true);
+    });
+
+    it('Heal Companion heals someone else; Healer’s Oath only adds to the roll', async () => {
+      const { caster, store } = await open(mage('healer'));
+      const wil = store.view()!.mods.willpower;
+      const cast = await caster.cast('heal-companion');
+      expect(cast!.followUps[0].label).toMatch(/^Roll healing: 2d6/);
+      const rolled = await cast!.followUps[0].run();
+      expect(rolled!.total).toBe(2 + wil);
+      expect(rolled!.followUps).toEqual([]);
+      const vitality = await caster.cast('vitality');
+      expect(labels(vitality)).toEqual(['Roll temporary Health: 1d6']);
+    });
+  });
+
   it('Curing Touch and Saint’s Path cast too, and spend their own use', async () => {
     const pick = (tale: string): Partial<LevelEntry> => ({ tale });
     const healer = testOf(

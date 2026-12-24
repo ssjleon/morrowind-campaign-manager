@@ -3,15 +3,16 @@ import { damageLabel } from './logic/spell-text';
 import { reportWriteError } from '../../core/firestore-errors';
 import { inject, Injectable } from '@angular/core';
 import { AttributeId, RollPart } from '../../models';
-import { deathSaveRoll } from './logic/actions';
+import { deathSaveRoll, gainTempHealth, restorePool } from './logic/actions';
 import { EffectTools, newEffectId } from './logic/spell-effects';
 import { initiativeTriggers, useFollowUp } from './logic/feature-actions';
 import { D20Roll, rollD20 } from '../../rules/d20';
 import { deathSaveStatus } from '../../rules/death-saves';
 import { rollDie } from '../../rules/dice';
-import { DamageFormula, parseDice, rollDamage } from '../../rules/dice-expression';
+import { DamageFormula, formatDamage, parseDice, rollDamage } from '../../rules/dice-expression';
 import { D20Choice, ModeSource, modeText, RollMode } from '../../rules/roll-mode';
 import { formatBonus, sumParts } from '../../rules/roll-parts';
+import { SpellHealing } from '../../rules/spell-rolls';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { RollModeDialogService } from './parts/roll-mode-dialog';
 import { SheetStore } from './sheet-store';
@@ -416,49 +417,67 @@ export class SheetRoller {
   }
 
   /**
-   * A healing roll (Healer's Oath: + Wil mod; Saint's Hands: every die at its maximum),
-   * logged, with a follow-up that heals the caster by the total.
+   * "Roll healing" after a cast: Health or temporary Health (Healer's Oath: + Wil mod; Saint's
+   * Hands: every die at its maximum), logged, then a button that gives the caster the total.
    */
-  rollHealing(
-    title: string,
-    formula: DamageFormula,
+  healingFollowUp(name: string, healing: SpellHealing & { maxDice?: boolean }): FollowUp {
+    const { formula, temporary, maxDice = false } = healing;
+    const dice = `${formatDamage(formula)}${maxDice ? ' (dice at their maximum)' : ''}`;
+    return {
+      label: `Roll ${temporary ? 'temporary Health' : 'healing'}: ${dice}`,
+      run: () => this.rollHealing(name, healing, maxDice),
+    };
+  }
+
+  private rollHealing(
+    name: string,
+    { formula, temporary, self }: SpellHealing,
     maxDice: boolean,
-    healMe: (amount: number) => string | null,
   ): RollOutcome {
+    const title = `${name} ${temporary ? 'temporary Health' : 'healing'}`;
     const roll = rollDamage(formula, maxDice ? () => 0.999999 : this.random);
     const detail = maxDice ? `${roll.detail} (Saint's Hands: dice at their maximum)` : roll.detail;
     void this.store.writeLog({
       kind: 'roll',
-      text: `${title} healing: ${roll.total}`,
+      text: `${title}: ${roll.total}`,
       detail,
       flag: null,
     });
     return {
-      title: `${title} healing`,
+      title,
       total: roll.total,
       detail,
       critical: false,
       autoMiss: false,
       note: null,
-      followUps: [
-        {
-          label: `Heal me ${roll.total}`,
-          run: () => {
-            const problem = healMe(roll.total);
-            return problem
-              ? refusal(`${title} healing`, problem)
-              : {
-                  title: `${title} healing`,
+      // Someone else's Health is on their own sheet.
+      followUps: self
+        ? [
+            {
+              label: temporary ? `Take ${roll.total} temporary Health` : `Heal me ${roll.total}`,
+              run: () => {
+                const state = this.store.state()!;
+                const problem = this.store.apply(
+                  temporary
+                    ? gainTempHealth(state, roll.total)
+                    : restorePool(state, this.store.view()!, 'health', roll.total),
+                );
+                if (problem) return refusal(title, problem);
+                return {
+                  title,
                   total: roll.total,
-                  detail: `You regain up to ${roll.total} Health.`,
+                  detail: temporary
+                    ? `Temporary Health ${this.store.state()!.tempHealth} (it doesn't stack: the higher one stays).`
+                    : `You regain up to ${roll.total} Health.`,
                   critical: false,
                   autoMiss: false,
                   note: null,
                   followUps: [],
                 };
-          },
-        },
-      ],
+              },
+            },
+          ]
+        : [],
     };
   }
 

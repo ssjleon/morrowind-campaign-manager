@@ -214,6 +214,8 @@ import {
   spellHitParts,
   spellSaveDCParts,
   usesSaveDC,
+  spellHealing,
+  SpellHealing,
 } from '../../../rules/spell-rolls';
 
 /** The rules data the sheet needs, loaded once from public/data/. */
@@ -466,7 +468,7 @@ export interface SpellView {
   /** Natural roll that is a critical on the spell attack (Spell Critical: 19). */
   critMin: number;
   /** Healing roll (Healer's Oath: + Wil mod; Saint's Hands: dice at their maximum). */
-  healing: { formula: DamageFormula; maxDice: boolean; text: string } | null;
+  healing: (SpellHealing & { maxDice: boolean; text: string }) | null;
   /** Wizard Overcharge: the extra magicka (half the cost, round up); null when it can't be. */
   overcharge: { extraCost: number } | null;
   /** What overcharging this spell can do; more than one: the player picks (rules/spell-overcharge.ts). */
@@ -1474,19 +1476,22 @@ export function deriveSheet(
     const healingBonus = ofType(applied, 'healingBonus').filter((a) =>
       spellMatches(spell, a.modifier.spells, devoted),
     );
-    const healingMax = ofType(applied, 'healingMax').some((a) =>
-      spellMatches(spell, a.modifier.spells, devoted),
-    );
+    // Every healing spell has its roll; features only add to it.
+    const heals = spellHealing(spell);
     let healing: SpellView['healing'] = null;
-    if (healingBonus.length && spell.magnitude && 'dice' in spell.magnitude) {
+    if (heals) {
+      const healingMax =
+        !heals.temporary &&
+        ofType(applied, 'healingMax').some((a) => spellMatches(spell, a.modifier.spells, devoted));
       const formula: DamageFormula = {
-        dice: parseDice(spell.magnitude.dice),
+        ...heals.formula,
         parts: healingBonus.map((a) => ({
           label: `${a.feature.name} (${ATTRIBUTE_ABBR[a.modifier.attribute]})`,
           value: mods[a.modifier.attribute],
         })),
       };
       healing = {
+        ...heals,
         formula,
         maxDice: healingMax,
         text: `${formatDamage(formula)}${healingMax ? ' (dice at their maximum)' : ''}`,

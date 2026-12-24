@@ -273,6 +273,18 @@ export function restorePool(
   };
 }
 
+/** Temporary Health doesn't stack: the higher one stays. */
+export function gainTempHealth(state: SheetState, amount: number): ActionResult {
+  const problem = amountProblem(amount);
+  if (problem) return { problem };
+  const now = state.tempHealth ?? 0;
+  if (now >= amount) return { problem: `You already have ${now} temporary Health` };
+  return {
+    state: { ...state, tempHealth: Math.min(1000, amount) },
+    log: line('restore', `Temporary Health ${now} → ${Math.min(1000, amount)}`),
+  };
+}
+
 function attributeName(view: SheetView, id: AttributeId): string {
   return view.attributes.find((a) => a.id === id)!.name;
 }

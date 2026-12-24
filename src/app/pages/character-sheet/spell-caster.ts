@@ -4,7 +4,7 @@ import { formatParts, sumParts } from '../../rules/roll-parts';
 import { OVERCHARGE_DC, OVERCHARGE_LABEL, SpellOvercharge } from '../../rules/spell-overcharge';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { InventoryActions } from './inventory-actions';
-import { ActionResult, castFree, castSpell, restorePool } from './logic/actions';
+import { ActionResult, castFree, castSpell } from './logic/actions';
 import { SpellView } from './logic/derive';
 import { gainsOfSpells, withCastGains } from './logic/spell-effects';
 import { refusal, RollOutcome, SheetRoller } from './roller';
@@ -111,18 +111,7 @@ export class SpellCaster {
         : [],
       spell.autoHit,
     );
-    if (spell.healing) {
-      const healing = spell.healing;
-      followUps.push({
-        label: `Roll healing: ${healing.text}`,
-        run: () =>
-          this.roller.rollHealing(name, healing.formula, healing.maxDice, (amount) =>
-            this.store.apply(
-              restorePool(this.store.state()!, this.store.view()!, 'health', amount),
-            ),
-          ),
-      });
-    }
+    if (spell.healing) followUps.push(this.roller.healingFollowUp(name, spell.healing));
     const dcParts = spell.saveDCParts && [
       ...spell.saveDCParts,
       ...(overcharge === 'dc' ? [{ label: 'Overcharge', value: OVERCHARGE_DC }] : []),

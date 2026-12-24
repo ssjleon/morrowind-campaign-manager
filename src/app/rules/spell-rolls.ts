@@ -100,6 +100,37 @@ export function spellDamage(damage: SpellDamage): DamageFormula {
   return { dice: parseDice(damage.dice), parts: [], minimum: damage.minimum };
 }
 
+/** The spells that restore Health, and those that fortify it with temporary points. */
+const HEALING_SPELLS = [
+  'heal-companion',
+  'balynas-soothing-balm',
+  'mothers-kiss',
+  'hearth-heal',
+  'regenerate',
+];
+const TEMP_HEALTH_SPELLS = ['vitality', 'blood-gift', 'daedric-health'];
+
+/** A spell's healing roll: its dice, for Health or temporary Health; null when it gives none. */
+export interface SpellHealing {
+  formula: DamageFormula;
+  temporary: boolean;
+  /** Whether the caster can be the one healed (Heal Companion only works on others). */
+  self: boolean;
+}
+
+export function spellHealing(
+  spell: Pick<Spell, 'id' | 'magnitude' | 'target'>,
+): SpellHealing | null {
+  const temporary = TEMP_HEALTH_SPELLS.includes(spell.id);
+  if (!temporary && !HEALING_SPELLS.includes(spell.id)) return null;
+  if (!spell.magnitude || !('dice' in spell.magnitude)) return null;
+  return {
+    formula: { dice: parseDice(spell.magnitude.dice), parts: [] },
+    temporary,
+    self: spell.target !== 'other',
+  };
+}
+
 /**
  * Why a spell can't be cast now, or null if it can. A collapsed character can't cast at
  * all (Basic Rules, Spell Casting); otherwise the cost must be paid in full.

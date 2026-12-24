@@ -9,6 +9,7 @@ import {
   castProblem,
   schoolAttribute,
   spellDamage,
+  spellHealing,
   spellHitParts,
   spellSaveDCParts,
 } from './spell-rolls';
@@ -127,5 +128,22 @@ describe('school expertise and School Focus', () => {
   it('expertise needs proficiency in the school', () => {
     const hit = spellHitParts(spell('firebite'), 'willpower', ctx, false, { expertise: true });
     expect(hit.map((p) => p.label)).toEqual(['Wil']);
+  });
+});
+
+describe('spellHealing', () => {
+  it('covers every spell whose text restores Health or gives temporary Health', () => {
+    const byText = data.spells.filter((s) =>
+      /restores health|heals? (the target|for)|is healed by|fortify your health/.test(s.description),
+    );
+    expect(byText).toHaveLength(8);
+    expect(data.spells.filter((s) => spellHealing(s)).map((s) => s.id)).toEqual(
+      byText.map((s) => s.id),
+    );
+    const text = (id: string) => formatDamage(spellHealing(spell(id))!.formula);
+    expect(text('balynas-soothing-balm')).toBe('1d12');
+    expect(text('vitality')).toBe('1d6');
+    expect(spellHealing(spell('vitality'))!.temporary).toBe(true);
+    expect(spellHealing(spell('heal-companion'))!.self).toBe(false);
   });
 });
