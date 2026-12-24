@@ -627,6 +627,49 @@ describe('CharacterSheetPage', () => {
     expect(tabText(selected)).toBe('Exertions');
   });
 
+  it('shows save DCs with their breakdown in Attacks, Features and Spells, and rolls bleeds', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testOf(
+        'monk',
+        'khajiit',
+        17,
+        { 3: { subclassId: 'clawdancer' } },
+        {
+          knownSpells: [{ spellId: 'lock', source: 'added' }],
+        },
+      ),
+    );
+    const { fixture, el } = await render();
+    const tips = (root: Element) =>
+      [...root.querySelectorAll('app-info-tip')].map((t) => {
+        const b = t.querySelector('button')!;
+        const text = t.querySelector('#' + b.getAttribute('aria-describedby'))!.textContent!;
+        return `${b.textContent!.trim()} | ${text.trim()}`;
+      });
+    const attacks = el.querySelector('app-attacks-panel')!;
+    const dc = /DC \d+ \| 8 \+ Prof 6 \+ Agi -?\d = \d+$/;
+    for (const label of ['Stunning Strike', 'ends the bleeding', 'Pounce']) {
+      expect(tips(attacks).find((t) => t.includes(label))).toMatch(dc);
+    }
+    // Three bleeds at once: three dice, their own journal line, no hit needed.
+    const later = attacks.querySelector('app-later-damage')!;
+    const three = [...later.querySelectorAll('button')].find((b) =>
+      b.textContent!.trim().startsWith('3d6'),
+    )!;
+    three.click();
+    await fixture.whenStable();
+    expect(log.append.mock.lastCall![0]).toMatchObject({
+      kind: 'roll',
+      text: 'Rending Claws damage: 12', // three dice of 4
+    });
+    expect(tips(el.querySelector('app-spells-tab')!).join()).toMatch(/Lock level DC \d+ \| 8 \+/);
+    menuTabs(el)[3].click();
+    await fixture.whenStable();
+    expect(tips(el.querySelector('app-features-tab')!).join()).toContain('Stunning Strike');
+  });
+
   it('splits Features into sub-tabs, by keyboard, remembered; Shouts only for a shouter', async () => {
     setup();
     backend.docs.set(
@@ -815,7 +858,7 @@ describe('CharacterSheetPage', () => {
     button(row(), 'Use charge').click();
     await fixture.whenStable();
     expect(document.body.textContent).toContain('2d8 (6, 6) = 12');
-    expect(document.body.textContent).toContain('Save DC 12.');
+    expect(document.body.textContent).toContain("Save DC 12 (the item's own).");
 
     button(row(), 'Overcharge…').click();
     await fixture.whenStable();

@@ -19,6 +19,7 @@ import {
   FatigueBandName,
   FeatureAction,
   FeatureCost,
+  FeatureDC,
   PlayEffect,
   FeatureKind,
   FeatureReset,
@@ -64,6 +65,7 @@ import {
   byLevel,
   checkBonuses,
   featureCost,
+  featureDuration,
   featureDefenses,
   featureFortifyEffects,
   featureUses,
@@ -75,7 +77,9 @@ import {
   saveDCBonuses,
   spellCostParts,
   spellCritWidening,
+  shoutDiceBonuses,
   spellMatches,
+  upgradedTechniques,
   UsesContext,
   weaponDamageBonuses,
   weaponDamageDice,
@@ -152,7 +156,8 @@ import {
   savingThrowParts,
   skillCheckParts,
 } from '../../../rules/checks';
-import { DamageFormula, formatDamage, parseDice } from '../../../rules/dice-expression';
+import { itemSaveDC } from '../../../rules/overcharge';
+import { addDice, DamageFormula, formatDamage, parseDice } from '../../../rules/dice-expression';
 import { CarryLoad, carryLoad } from '../../../rules/encumbrance';
 import { buildCatalog, CatalogIndex, indexCatalog } from '../../../rules/catalog';
 import {
@@ -367,6 +372,8 @@ export interface AttackView {
   enchantment: string | null;
   /** A Strikes enchantment: spent and rolled automatically with "Roll damage". */
   strike: Strike | null;
+  /** The save its enchantment calls for: the item's own DC. */
+  enchantmentDC: { value: number; text: string } | null;
   /** Bows shoot Arrows, crossbows Bolts (enchanted ones can be picked); null otherwise. */
   ammoKind: 'Arrow' | 'Bolt' | null;
   /** Melee weapons can be coated with a poison. */
@@ -394,6 +401,17 @@ export interface AttackView {
   powerAttack: ExertionView;
   /** Extra damage the player can add when the damage is rolled (Charged Steel, Feint...). */
   damageOptions: DamageOptionView[];
+  /** Saves a hit or power attack with it can call for (Disarming Strike, Pounce, Death Strike...). */
+  dcs: FeatureDCView[];
+}
+
+/** Damage a target takes after the hit (Rending Claws' bleeding), never part of the hit's damage. */
+export interface LaterDamageView {
+  featureKey: string;
+  name: string;
+  label: string;
+  /** One button per number of bleeds: "1d6", "2d6", "3d6". */
+  rolls: { label: string; dice: string }[];
 }
 
 /** An exertion with its fatigue cost (after features) and why it can't be taken now. */
@@ -416,8 +434,10 @@ export interface DamageOptionView {
   note: string | null;
   /** Absorbing Blade: rolling it restores this much magicka (one per die). */
   restoresMagicka: number;
-  /** The save it calls for: "Endurance save (Stunning Strike) DC 13" (options without dice). */
-  dcText: string | null;
+  /** The save it calls for: "Endurance save (Stunning Strike)", DC 13 (options without dice). */
+  dc: FeatureDCView | null;
+  /** What it also does for free (Clawmaster: a stunned creature bleeds too). */
+  also: { name: string; label: string; dc: FeatureDCView | null } | null;
   spendsUse: boolean;
   cost: FeatureCost;
   endsToggle: boolean;
@@ -451,6 +471,8 @@ export interface SpellView {
   overcharge: { extraCost: number } | null;
   /** What overcharging this spell can do; more than one: the player picks (rules/spell-overcharge.ts). */
   overchargeKinds: SpellOvercharge[];
+  /** Battle Magus: after a melee weapon hit it lands without a hit roll (the feature's name). */
+  autoHit: string | null;
   /** Nightblade Spell Strike: Sneak Attack on a touch spell's hit, or null. */
   sneakAttack: { label: string; formula: DamageFormula } | null;
   /** How many times as long it lasts (Binder: 2). */
@@ -499,7 +521,10 @@ export interface ShoutView {
   options: {
     words: 1 | 2 | 3;
     text: string;
+    /** Its damage dice, with Dragon Aspect's. */
     dice: string | null;
+    /** "+2d6 (Dragon Aspect)", already in `dice`. */
+    bonus: string | null;
     /** The Voice afterwards (3 = locked until a short rest). */
     voice: VoiceState;
   }[];
@@ -549,6 +574,8 @@ export interface FeatureView {
   results: FeatureResult[];
   onEnd: FeatureResult[];
   dcs: FeatureDCView[];
+  /** What it does to a target after the hit (Rending Claws). */
+  laterDamage: LaterDamageView[];
   /** Roll buttons while a toggle is on (North Wind). */
   rollButtons: { label: string; dice: string }[];
   /** Known spells a free cast can be used on (Curing Touch, Saint's Path, Grand Working). */
@@ -690,6 +717,7 @@ export interface SheetView {
   /** Proficient schools with their caster track; any other school is Novice only. */
   magicAccess: MagicAccessView[];
   attacks: AttackView[];
+  laterDamage: LaterDamageView[];
   spells: SpellView[];
   features: FeatureView[];
   hitDice: { die: string; available: number; total: number };
@@ -1148,6 +1176,36 @@ export function deriveSheet(
       problem: cantAct ?? exertionProblem(id, cost, now.fatigue, band, tier),
     };
   };
+  // DCs: 8 + Prof + an attribute mod, or a school's Spell Save DC.
+  const schoolDC = (school: SpellSchool): RollPart[] => {
+    const attribute = schoolAttribute({ school } as Spell, data.spells.schools);
+    return spellSaveDCParts(attribute, mods[attribute], prof, profs.schools.includes(school), {
+      expertise: profs.expertise.has(school.toLowerCase()),
+      focus: levels.schoolFocus[school] ?? 0,
+      dcExtra: saveDCBonuses(applied, school),
+    });
+  };
+  /** `weapon`: the one attacking, for a DC that follows it (else the first one held). */
+  const dcOf = (dc: FeatureDC, weapon: Weapon | null | undefined = blade): FeatureDCView => {
+    let parts: RollPart[];
+    if (dc.school) parts = schoolDC(dc.school);
+    else {
+      // 'weapon': the attribute the held weapon uses (Disarming Strike).
+      const attribute: AttributeId =
+        dc.attribute === 'weapon' || !dc.attribute
+          ? weapon
+            ? damageAttribute(weapon)
+            : 'strength'
+          : dc.attribute;
+      parts = [
+        { label: 'Base', value: 8 },
+        { label: 'Prof', value: prof },
+        { label: ATTRIBUTE_ABBR[attribute], value: mods[attribute] },
+      ];
+    }
+    return { label: dc.label, value: sumParts(parts), parts };
+  };
+
   const optionSources = withWrit(damageOptionSources(features, applied, level), applied);
   const optionView = (o: DamageOptionSource): DamageOptionView => {
     const limits = o.spendsUse ? featureUses(o.feature, applied, usesCtx) : null;
@@ -1167,9 +1225,6 @@ export function deriveSheet(
             : null;
     // Options without dice add nothing to the roll; their effect shows with the result.
     const dice = o.dice ? parseDice(o.dice) : { count: 0, sides: 1, modifier: 0 };
-    const dcAttribute: AttributeId =
-      o.dc?.attribute && o.dc.attribute !== 'weapon' ? o.dc.attribute : 'strength';
-    const dcText = o.dc ? `${o.dc.label} DC ${8 + prof + mods[dcAttribute]}` : null;
     const absorbing = o.feature.id === SNEAK_ATTACK ? hasModifier(applied, 'absorbingBlade') : null;
     return {
       key: o.key,
@@ -1182,7 +1237,14 @@ export function deriveSheet(
       },
       note: notes.length ? notes.join(', ') : null,
       restoresMagicka: absorbing ? dice.count : 0,
-      dcText,
+      dc: o.dc ? dcOf(o.dc) : null,
+      also: o.also
+        ? {
+            name: o.also.name,
+            label: o.also.label,
+            dc: o.also.dc ? dcOf(o.also.dc) : null,
+          }
+        : null,
       spendsUse: o.spendsUse,
       cost: o.cost,
       endsToggle: o.endsToggle,
@@ -1199,7 +1261,7 @@ export function deriveSheet(
     offHand: boolean,
     gear: Pick<
       AttackView,
-      'enchantment' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability' | 'bound'
+      'enchantment' | 'enchantmentDC' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability' | 'bound'
     >,
     withOptions: boolean,
   ): AttackView => {
@@ -1243,6 +1305,11 @@ export function deriveSheet(
         damageOptions: withOptions
           ? optionSources.filter((o) => weaponMatches(weapon, o.weapons)).map(optionView)
           : [],
+        dcs: withOptions
+          ? ofType(applied, 'dc').flatMap(({ modifier: { dc } }) =>
+              dc.onAttacks && weaponMatches(weapon, dc.onAttacks) ? [dcOf(dc, weapon)] : [],
+            )
+          : [],
       };
   };
   const weaponAttacks = mainWeapons.flatMap(({ item, entry, bound }): AttackView[] => {
@@ -1257,6 +1324,7 @@ export function deriveSheet(
         offHand,
         {
           enchantment: entry.enchantment?.text ?? null,
+          enchantmentDC: itemSaveDC(entry.enchantment, !!item.customEnchantment),
           strike: strikeOf(entry),
           ammoKind: ammoKind(weapon),
           // A bound weapon is gone with its spell: poison isn't put on it.
@@ -1282,6 +1350,7 @@ export function deriveSheet(
       false,
       {
         enchantment: null,
+        enchantmentDC: null,
         strike: null,
         ammoKind: null,
         coatable: false,
@@ -1293,6 +1362,22 @@ export function deriveSheet(
     ),
   );
   const attacks = [...weaponAttacks, ...unarmedAttacks];
+  const laterDamage = optionSources.flatMap((o): LaterDamageView[] => {
+    if (!o.later) return [];
+    const { dice, label, stacks } = o.later;
+    const one = parseDice(dice);
+    return [
+      {
+        featureKey: o.feature.key,
+        name: o.feature.name,
+        label,
+        rolls: Array.from({ length: stacks }, (_, i) => ({
+          label: stacks > 1 ? `${label} (${i + 1} of ${stacks} at once)` : label,
+          dice: `${one.count * (i + 1)}d${one.sides}`,
+        })),
+      },
+    ];
+  });
   // Rogue Parry: Block with a one-handed melee weapon, rolled with Speed.
   const parry = ofType(applied, 'blockWithWeapon')[0] ?? null;
   const parryWeapon =
@@ -1439,6 +1524,10 @@ export function deriveSheet(
         healing,
         overcharge: overchargeOk && cost > 0 ? { extraCost: Math.ceil(cost / 2) } : null,
         overchargeKinds: spellOvercharges(spell),
+        autoHit:
+          ofType(applied, 'spellAutoHit').find((a) =>
+            spellMatches(spell, a.modifier.spells, devoted),
+          )?.feature.name ?? null,
         sneakAttack: spell.attack === 'melee' ? spellSneakAttack : null,
         durationTimes: ofType(applied, 'durationMultiplier')
           .filter((a) => spellMatches(spell, a.modifier.spells, devoted))
@@ -1495,35 +1584,6 @@ export function deriveSheet(
       .filter((p) => p.feature.level === featureLevel && p.feature.feature.name === name)
       .flatMap((p) => (p.values.length ? [p.values.map(labelOf).join(', ')] : []));
 
-  // DCs: 8 + Prof + an attribute mod, or a school's Spell Save DC.
-  const schoolDC = (school: SpellSchool): RollPart[] => {
-    const attribute = schoolAttribute({ school } as Spell, data.spells.schools);
-    return spellSaveDCParts(attribute, mods[attribute], prof, profs.schools.includes(school), {
-      expertise: profs.expertise.has(school.toLowerCase()),
-      focus: levels.schoolFocus[school] ?? 0,
-      dcExtra: saveDCBonuses(applied, school),
-    });
-  };
-  const dcOf = (dc: { label: string; attribute?: AttributeId | 'weapon'; school?: SpellSchool }) => {
-    let parts: RollPart[];
-    if (dc.school) parts = schoolDC(dc.school);
-    else {
-      // 'weapon': the attribute the held weapon uses (Disarming Strike).
-      const attribute: AttributeId =
-        dc.attribute === 'weapon' || !dc.attribute
-          ? blade
-            ? damageAttribute(blade)
-            : 'strength'
-          : dc.attribute;
-      parts = [
-        { label: 'Base', value: 8 },
-        { label: 'Prof', value: prof },
-        { label: ATTRIBUTE_ABBR[attribute], value: mods[attribute] },
-      ];
-    }
-    return { label: dc.label, value: sumParts(parts), parts };
-  };
-
   const whenText = (w: FeatureWhen): string => {
     if (w.startsWith('toggle:')) {
       const id = w.slice('toggle:'.length);
@@ -1533,6 +1593,8 @@ export function deriveSheet(
   };
   const resolveDice = (r: FeatureResult): FeatureResult =>
     r.type === 'roll' ? { ...r, dice: byLevel(r.dice, level) ?? '1d4' } : r;
+  const upgraded = (f: ActiveFeature, r: FeatureResult): FeatureResult =>
+    r.type === 'techniques' ? { ...r, options: upgradedTechniques(f, r.options, applied) } : r;
   const toggledOn = new Set(features.filter((f) => isToggleOn(f, toggles)).map((f) => f.id));
   const featureViews = features.map((f): FeatureView => {
     const e = f.effect;
@@ -1543,7 +1605,7 @@ export function deriveSheet(
       : null;
     const cost = featureCost(f, applied);
     const on = isToggleOn(f, toggles);
-    const results = (e.result ?? []).map(resolveDice);
+    const results = (e.result ?? []).map((r) => upgraded(f, resolveDice(r)));
     const freeCast = results.find((r) => r.type === 'freeCast');
     // Scroll Hoard: any known spell up to its level.
     const freeScroll = results.find((r) => r.type === 'freeScroll');
@@ -1559,6 +1621,9 @@ export function deriveSheet(
     const dcs = [
       ...results.flatMap((r) => (r.type === 'dc' ? [dcOf(r.dc)] : [])),
       ...(e.modifiers ?? []).flatMap((m) => (m.type === 'dc' ? [dcOf(m.dc)] : [])),
+      ...optionSources.flatMap((o) =>
+        o.feature.key === f.key && o.dc && !o.perDie ? [dcOf(o.dc)] : [],
+      ),
     ];
     const problem = (() => {
       if (e.kind === 'inPlay' || e.kind === 'passive') return null;
@@ -1630,12 +1695,13 @@ export function deriveSheet(
           ? [{ target: m.target, amount: m.amount }]
           : [],
       ),
-      duration: e.duration ?? null,
+      duration: featureDuration(f, applied),
       trigger: e.trigger ?? null,
       reason: e.reason ?? null,
       results,
       onEnd: e.onEnd ?? [],
       dcs,
+      laterDamage: laterDamage.filter((l) => l.featureKey === f.key),
       rollButtons: on
         ? ofType(applied, 'rollButton')
             .filter((a) => a.feature.key === f.key)
@@ -1673,10 +1739,15 @@ export function deriveSheet(
         dc: shout.save && shout.save !== '—' ? voiceDC(shout.save) : null,
         options: words.map((w) => {
           const text = shoutText(shout, w);
+          const base = shoutDice(text);
+          const bonuses = base ? shoutDiceBonuses(applied, id) : [];
           return {
             words: w,
             text,
-            dice: shoutDice(text),
+            dice: base && [base, ...bonuses.map((b) => b.dice)].reduce(addDice),
+            bonus: bonuses.length
+              ? bonuses.map((b) => `+${b.dice} (${b.label})`).join(', ')
+              : null,
             voice: voiceAfterShout(shout, w, voiceEachTurn),
           };
         }),
@@ -1849,6 +1920,7 @@ export function deriveSheet(
     proficiencySources: profSources,
     magicAccess,
     attacks,
+    laterDamage,
     spells,
     features: featureViews,
     hitDice: {

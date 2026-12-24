@@ -4,6 +4,7 @@ import { ShoutView } from '../logic/derive';
 import { RollOutcome } from '../roller';
 import { SheetStore } from '../sheet-store';
 import { VOICE_LOCKED } from '../../../rules/shouts';
+import { DcTip } from './dc-tip';
 import { RollButton } from './roll-button';
 
 let nextId = 0;
@@ -14,7 +15,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-shout-controls',
-  imports: [RollButton],
+  imports: [DcTip, RollButton],
   template: `
     @let s = shout();
     <div class="controls">
@@ -45,7 +46,10 @@ let nextId = 0;
         [run]="run"
       />
       @if (s.dc; as dc) {
-        <span class="muted">{{ dc.label }} {{ dc.value }}</span>
+        <span class="muted"><app-dc-tip [dc]="dc" /></span>
+      }
+      @if (bonus(); as text) {
+        <span class="muted">{{ text }}</span>
       }
       @if (s.oncePerLongRest) {
         <span class="muted">{{ s.used ? 'Used until a long rest' : 'Once per long rest' }}</span>
@@ -78,6 +82,11 @@ export class ShoutControls {
     const chosen = options.find((o) => o.words === this.words());
     return (chosen ?? options[options.length - 1])?.words ?? 1;
   });
+
+  /** "+2d6 (Dragon Aspect)" on the damage. */
+  protected readonly bonus = computed(
+    () => this.shout().options.find((o) => o.words === this.picked())?.bonus ?? null,
+  );
 
   /** Master of the Way: ticked for this shout (offered when three words would lock the Voice). */
   protected readonly keep = signal(false);

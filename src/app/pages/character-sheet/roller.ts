@@ -474,6 +474,8 @@ export class SheetRoller {
     extraDie = false,
     /** More damage on a hit (Spell Strike: Sneak Attack), rolled on its own. */
     extraOnHit: DamageOption[] = [],
+    /** Battle Magus: its damage without a hit roll, after a melee weapon hit. */
+    autoHit: string | null = null,
   ): FollowUp[] {
     const options = damage.map((d, i): DamageOption => {
       // Overcharge: one more die on the spell's first damage roll.
@@ -486,14 +488,23 @@ export class SheetRoller {
       };
     });
     if (hitParts) {
+      const onHit = options.filter((o) => o.onHit);
+      const landed = (critical: boolean): FollowUp => ({
+        label: `Spellstrike${critical ? ' after a critical weapon hit' : ''}: roll damage`,
+        run: () =>
+          this.rollDamageGroup(spellName, onHit, critical, [
+            `Landed without a hit roll (${autoHit}).`,
+          ]),
+      });
       return [
         this.hitFollowUp({
           title: `${spellName} attack`,
           parts: hitParts,
           hit: true,
           critMin,
-          damage: [...options.filter((o) => o.onHit), ...extraOnHit],
+          damage: [...onHit, ...extraOnHit],
         }),
+        ...(autoHit && onHit.length ? [landed(false), landed(true)] : []),
       ];
     }
     return options.map((o) => ({

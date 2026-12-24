@@ -3,6 +3,8 @@ import { ConfirmService } from '../../../shared/confirm-dialog/confirm-dialog';
 import { ItemDetails } from '../../../items/item-details';
 import { isQuestItem } from '../../../rules/custom-items';
 import { ItemUses } from '../../../rules/enchantment';
+import { itemSaveDC } from '../../../rules/overcharge';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { InventoryActions } from '../inventory-actions';
 import { magickaToFill } from '../logic/armory-actions';
 import { InventoryRow } from '../logic/items';
@@ -32,7 +34,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-inventory-item',
-  imports: [DurabilityBar, ItemDetails, RollButton, IngredientEffects, ScrollDetails],
+  imports: [DurabilityBar, InfoTip, ItemDetails, RollButton, IngredientEffects, ScrollDetails],
   template: `
     <div class="main">
       <span class="name">
@@ -90,6 +92,9 @@ let nextId = 0;
       @if (row().equipped && enchantment(); as e) {
         <p class="enchant">
           <span class="kind">{{ kindLabel(e.kind) }}:</span> {{ e.text }}
+          @if (saveDC(); as dc) {
+            <app-info-tip [label]="'Save DC ' + dc.value" [text]="dc.text" />
+          }
           @if (row().uses; as u) {
             <span class="uses">{{ usesText(u) }}</span>
           }
@@ -446,6 +451,10 @@ export class InventoryItemRow {
     () => this.store.view()?.setAside[this.row().docs[0].id] ?? null,
   );
   protected readonly enchantment = computed(() => this.row().entry?.enchantment ?? null);
+  /** The DC its enchantment's save is made against, and where it comes from. */
+  protected readonly saveDC = computed(() =>
+    itemSaveDC(this.enchantment(), !!this.row().docs[0].customEnchantment),
+  );
   /** Potions are drunk (poisons go on a blade instead). */
   protected readonly canDrink = computed(() => this.row().entry?.category === 'potion');
   /** Poisons coat a blade; a potion with harmful side effects shows Apply, disabled. */

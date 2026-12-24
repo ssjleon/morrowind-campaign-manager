@@ -27,6 +27,21 @@ export function formatParts(parts: readonly RollPart[]): string {
   return parts.map((p) => `${p.label} ${p.value}`).join(' + ');
 }
 
+/** A DC's breakdown with its total: "8 + Prof 3 + Agi 3 = 14". */
+export function dcBreakdown(parts: readonly RollPart[]): string {
+  const text = parts.map((p) => (p.label === 'Base' ? `${p.value}` : `${p.label} ${p.value}`));
+  return `${text.join(' + ')} = ${sumParts(parts)}`;
+}
+
+/** A DC in a roll's result or a note: "Strength save: DC 14 (8 + Prof 3 + Agi 3)". */
+export function dcSentence(dc: {
+  label: string;
+  value: number;
+  parts: readonly RollPart[];
+}): string {
+  return `${dc.label}: DC ${dc.value} (${dcBreakdown(dc.parts).replace(/ = -?\d+$/, '')})`;
+}
+
 /**
  * A part list without the parts that add nothing, except those marked as always shown
  * (an attribute mod of 0 still tells the player which attribute was used).

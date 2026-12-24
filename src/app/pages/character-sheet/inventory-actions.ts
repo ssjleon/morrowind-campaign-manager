@@ -61,6 +61,7 @@ import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
 import { DamageOption, FollowUp } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
+import { dcSentence } from '../../rules/roll-parts';
 import {
   add,
   InventoryResult,
@@ -273,7 +274,7 @@ export class InventoryActions {
       notes.push(
         overcharge === 'dc'
           ? `Save DC ${used.saveDC} (${used.saveDC - OVERCHARGE_DC_BONUS} + ${OVERCHARGE_DC_BONUS}, Overcharge).`
-          : `Save DC ${used.saveDC}.`,
+          : `Save DC ${used.saveDC} (the item's own).`,
       );
     } else if (overcharge === 'dc') notes.push(`Overcharged: its DC +${OVERCHARGE_DC_BONUS}.`);
     const onHit = (used?.rolls ?? []).filter((r) => r.onHit);
@@ -1193,7 +1194,15 @@ export class InventoryActions {
     // Picked options without dice (Stunning Strike): their effect and DC go in the notes.
     const effectNotes = attack.damageOptions
       .filter((o) => keys.includes(o.key) && !o.dice)
-      .map((o) => (o.dcText ? `${o.label}. ${o.dcText}.` : `${o.label}.`));
+      .flatMap((o) => [
+        o.dc ? `${o.label}. ${dcSentence(o.dc)}.` : `${o.label}.`,
+        ...(o.also
+          ? [
+              `${o.also.name}: on a failed save also ${o.also.label}, without its cost.` +
+                (o.also.dc ? ` ${dcSentence(o.also.dc)}.` : ''),
+            ]
+          : []),
+      ]);
     const damageNotes = [...effectNotes, ...(view?.featureNotes.damage ?? [])];
     const doc = this.store.items().find((i) => i.id === attack.itemId);
     const catalog = this.store.catalog();

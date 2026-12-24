@@ -1,5 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { CatalogEntry } from '../../../rules/catalog';
+import { ITEM_DC_TEXT, MAKER_DC_TEXT } from '../../../rules/enchantment';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { schoolClass } from '../../../shared/spell-row/spell-facts';
 import { scrollDetails } from '../logic/scroll-details';
 import { SheetStore } from '../sheet-store';
@@ -11,6 +13,7 @@ import { SheetStore } from '../sheet-store';
  */
 @Component({
   selector: 'app-scroll-details',
+  imports: [InfoTip],
   template: `
     @if (view(); as v) {
       @for (s of v.spells; track s.name) {
@@ -30,10 +33,11 @@ import { SheetStore } from '../sheet-store';
         </div>
       }
       <p class="muted">
-        {{ v.homemade ? "Maker's" : 'Scroll' }} save DC {{ v.saveDC }} · spell attack +{{
-          v.spellAttack
-        }}
-        · Read DC {{ v.readDC }} (Enchant check)
+        <app-info-tip
+          [label]="(v.homemade ? 'Maker’s' : 'Scroll') + ' save DC ' + v.saveDC"
+          [text]="v.homemade ? makerDC : itemDC"
+        />
+        · spell attack +{{ v.spellAttack }} · Read DC {{ v.readDC }} (Enchant check)
       </p>
     }
   `,
@@ -81,4 +85,6 @@ export class ScrollDetails {
   );
   protected readonly view = computed(() => scrollDetails(this.entry(), this.spellsById()));
   protected readonly school = schoolClass;
+  protected readonly makerDC = MAKER_DC_TEXT;
+  protected readonly itemDC = ITEM_DC_TEXT;
 }

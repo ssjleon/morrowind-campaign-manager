@@ -764,7 +764,13 @@
                     "type": "dc",
                     "dc": {
                       "label": "Disarm (power attack): Strength save",
-                      "attribute": "weapon"
+                      "attribute": "weapon",
+                      "onAttacks": {
+                        "skills": [
+                          "Long Blade",
+                          "Short Blade"
+                        ]
+                      }
                     }
                   }
                 ]
@@ -1958,7 +1964,8 @@
                     "type": "dc",
                     "dc": {
                       "label": "Trip (power attack): Strength save",
-                      "attribute": "speed"
+                      "attribute": "speed",
+                      "onAttacks": {}
                     }
                   }
                 ]
@@ -2801,9 +2808,17 @@
                     "type": "voiceEachTurn"
                   },
                   {
+                    "type": "shoutDice",
+                    "shouts": [
+                      "fire-breath",
+                      "frost-breath"
+                    ],
+                    "dice": "2d6"
+                  },
+                  {
                     "type": "note",
                     "on": "shout",
-                    "text": "Your Voice recovers at the start of each of your turns; Fire Breath and Frost Breath deal +2d6"
+                    "text": "Your Voice recovers at the start of each of your turns"
                   }
                 ]
               }
@@ -3082,7 +3097,8 @@
                       "levels": [
                         "Novice",
                         "Apprentice"
-                      ]
+                      ],
+                      "touch": true
                     }
                   }
                 ]
@@ -3131,13 +3147,35 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
-                    "on": "spell",
-                    "text": "Spellstrike works up to Expert: no hit roll, disadvantage on saves, dice doubled on a critical weapon hit",
+                    "type": "spellAutoHit",
                     "spells": {
                       "schools": [
                         "Destruction"
-                      ]
+                      ],
+                      "levels": [
+                        "Novice",
+                        "Apprentice",
+                        "Journeyman",
+                        "Expert"
+                      ],
+                      "touch": true
+                    }
+                  },
+                  {
+                    "type": "note",
+                    "on": "spell",
+                    "text": "After a melee hit it lands without a hit roll; the target has disadvantage on its save",
+                    "spells": {
+                      "schools": [
+                        "Destruction"
+                      ],
+                      "levels": [
+                        "Novice",
+                        "Apprentice",
+                        "Journeyman",
+                        "Expert"
+                      ],
+                      "touch": true
                     }
                   }
                 ]
@@ -4211,7 +4249,8 @@
                 "type": "dc",
                 "dc": {
                   "label": "Death Strike: Endurance save (surprised target)",
-                  "attribute": "speed"
+                  "attribute": "speed",
+                  "onAttacks": {}
                 }
               },
               {
@@ -4899,9 +4938,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
-                    "on": "attack",
-                    "text": "Flurry of Blows makes three unarmed strikes",
+                    "type": "technique",
+                    "feature": "disciplined-breath",
+                    "label": "Flurry of Blows",
+                    "text": "Three unarmed strikes as a bonus action",
                     "when": [
                       "toggle:liquid-courage"
                     ]
@@ -4926,9 +4966,9 @@
                     ]
                   },
                   {
-                    "type": "note",
-                    "on": "damage",
-                    "text": "Liquid Courage lasts 10 minutes"
+                    "type": "duration",
+                    "feature": "liquid-courage",
+                    "duration": "10 minutes (after an alcoholic drink)"
                   }
                 ]
               }
@@ -5030,7 +5070,14 @@
               "text": "When you reduce a creature to 0 Health with an unarmed strike, its soul goes into an empty soul gem you carry, as if it were under Soul Trap. Mystic Strike now ends effects on a 1–5.",
               "effect": {
                 "kind": "inPlay",
-                "reason": "Fill the soul gem in the inventory (Fill); Mystic Strike ends effects on 1–5"
+                "reason": "Fill the soul gem in the inventory (Fill)",
+                "modifiers": [
+                  {
+                    "type": "optionLabel",
+                    "feature": "open-mind",
+                    "label": "Mystic Strike: roll a d10 per spell effect on the target; 1–5 ends it"
+                  }
+                ]
               }
             },
             {
@@ -5117,7 +5164,7 @@
                 "modifiers": [
                   {
                     "type": "damageOption",
-                    "label": "Rending Claws: bleeds 1d4 at the start of each of its turns for 3 rounds",
+                    "label": "Rending Claws: bleeds {dice} at the start of each of its turns for 3 rounds",
                     "weapons": {
                       "unarmed": true
                     },
@@ -5127,6 +5174,10 @@
                     "dc": {
                       "label": "Endurance save (ends the bleeding)",
                       "attribute": "agility"
+                    },
+                    "later": {
+                      "dice": "1d4",
+                      "label": "Bleeding, at the start of its turn"
                     }
                   }
                 ]
@@ -5154,7 +5205,10 @@
                     "type": "dc",
                     "dc": {
                       "label": "Pounce: Strength save or prone",
-                      "attribute": "agility"
+                      "attribute": "agility",
+                      "onAttacks": {
+                        "unarmed": true
+                      }
                     }
                   }
                 ]
@@ -5171,7 +5225,14 @@
                   {
                     "type": "note",
                     "on": "attack",
-                    "text": "Opportunity attacks against you have disadvantage; after moving 20 ft, Flurry of Blows costs 1 less"
+                    "text": "Opportunity attacks against you have disadvantage"
+                  },
+                  {
+                    "type": "technique",
+                    "feature": "disciplined-breath",
+                    "label": "Flurry of Blows (moved 20 ft this turn)",
+                    "fatigue": 1,
+                    "text": "Two unarmed strikes as a bonus action"
                   }
                 ]
               }
@@ -5210,9 +5271,10 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
-                    "on": "damage",
-                    "text": "Rending Claws stacks up to three times and each bleed deals 1d6"
+                    "type": "dice",
+                    "feature": "rending-claws",
+                    "dice": "1d6",
+                    "stacks": 3
                   }
                 ]
               }
@@ -5226,9 +5288,14 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
-                    "on": "damage",
-                    "text": "Stunning Strike costs 2 fatigue, and a stunned creature also bleeds for free"
+                    "type": "featureCost",
+                    "feature": "extra-attack",
+                    "fatigue": 2
+                  },
+                  {
+                    "type": "optionAlso",
+                    "feature": "extra-attack",
+                    "also": "rending-claws"
                   }
                 ]
               }
@@ -5588,7 +5655,10 @@
                 "type": "dc",
                 "dc": {
                   "label": "Pinning Shot (power attack, bow or crossbow): Strength save",
-                  "attribute": "agility"
+                  "attribute": "agility",
+                  "onAttacks": {
+                    "shoots": true
+                  }
                 }
               }
             ]
@@ -5728,7 +5798,8 @@
                     "type": "dc",
                     "dc": {
                       "label": "Spell Breaker: Willpower save or its spell ends",
-                      "attribute": "intelligence"
+                      "attribute": "intelligence",
+                      "onAttacks": {}
                     }
                   }
                 ]
@@ -5933,7 +6004,16 @@
               "text": "You gain proficiency in Survival and Willpower saving throws. As an action, you can try to tame a beast (the Beasts family in the Bestiary) you can see within 30 ft whose level is no higher than yours. A hostile beast must be at half its Health or less. It makes a Willpower saving throw (8 + proficiency + Willpower mod): on a failure it stops fighting and becomes your companion; on a success it can't be tamed by you for 24 hours. Out of combat, taming a calm beast takes 10 minutes and needs no save. You can keep one companion at a time; taming another releases the first. Your companion uses its Bestiary stat block (movement, senses, traits and its attacks' damage dice and effects), with three numbers set by your level instead: its AC is its own AC + your proficiency bonus; its maximum Health is (its level + your level) × 5, or its own Health if that is higher; and its attack bonus is your proficiency bonus + 3. It acts right after you in initiative. It moves and defends itself on its own (taking the Dodge action), but only attacks when you command it with a bonus action. It regains Health and fatigue on rests as you do. If it dies, it is gone, and you must tame a new one.",
               "effect": {
                 "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)",
+                "modifiers": [
+                  {
+                    "type": "dc",
+                    "dc": {
+                      "label": "Taming: Willpower save",
+                      "attribute": "willpower"
+                    }
+                  }
+                ]
               }
             },
             {
@@ -5993,7 +6073,16 @@
               "text": "Once per turn, when you and one of your companions both hit the same creature in the same round, it takes an extra 2d8 damage and must pass a Strength saving throw (8 + proficiency + Willpower mod) or be knocked prone.",
               "effect": {
                 "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)",
+                "modifiers": [
+                  {
+                    "type": "dc",
+                    "dc": {
+                      "label": "Hunt as One: Strength save or prone",
+                      "attribute": "willpower"
+                    }
+                  }
+                ]
               }
             }
           ]

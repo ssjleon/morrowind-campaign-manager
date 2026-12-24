@@ -12,6 +12,7 @@
 import { RollPart, UsedDice } from '../models';
 import { CatalogEntry } from './catalog';
 import { DamageFormula, parseDice } from './dice-expression';
+import { ITEM_DC_TEXT, MAKER_DC_TEXT } from './enchantment';
 
 export type OverchargeChoice = 'dice' | 'dc';
 
@@ -62,6 +63,15 @@ export interface UsedEffect {
 /** Whether an enchantment's text calls for a saving throw. */
 export function hasSave(text: string): boolean {
   return /\bsave\b|\bDC \d/i.test(text);
+}
+
+/** The save DC of an enchantment whose text calls for a save, and where the number comes from. */
+export function itemSaveDC(
+  enchantment: Pick<NonNullable<CatalogEntry['enchantment']>, 'text' | 'saveDC'> | null | undefined,
+  homemade: boolean,
+): { value: number; text: string } | null {
+  if (!enchantment || enchantment.saveDC === null || !hasSave(enchantment.text)) return null;
+  return { value: enchantment.saveDC, text: homemade ? MAKER_DC_TEXT : ITEM_DC_TEXT };
 }
 
 function usedRoll(d: UsedDice, overcharge: OverchargeChoice | null): UsedRoll | null {

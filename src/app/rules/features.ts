@@ -31,6 +31,7 @@ import {
 import { Defense } from './defenses';
 import { LevelState } from './levels';
 import { ModeSource } from './roll-mode';
+import { ammoKind } from './strikes';
 
 /** 'item': a worn Constant item, for its modifiers only (rules/constant-items.ts). */
 export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign' | 'item';
@@ -159,7 +160,6 @@ export function appliedModifiers(
 ): AppliedModifier[] {
   const toggledOn = new Set(features.filter((f) => isToggleOn(f, toggles)).map((f) => f.id));
   return features.flatMap((feature) => {
-    if (feature.effect.kind === 'inPlay') return [];
     if (feature.effect.kind === 'toggle' && !toggledOn.has(feature.id)) return [];
     const choice = toggles[feature.key] || null;
     return (feature.effect.modifiers ?? [])
@@ -231,12 +231,16 @@ export function featureUses(
   return { max: usesCountValue(count, ctx), reset };
 }
 
-/** A feature's cost after upgrades (Master of the Isle: Blink costs no fatigue). */
+/**
+ * A feature's cost after upgrades (Master of the Isle: Blink costs no fatigue). `base` is its
+ * damage option's own cost, upgraded the same way (Clawmaster: Stunning Strike 3 → 2).
+ */
 export function featureCost(
   feature: ActiveFeature,
   applied: readonly AppliedModifier[],
+  base: FeatureCost = feature.effect.cost ?? {},
 ): FeatureCost {
-  let cost: FeatureCost = { ...(feature.effect.cost ?? {}) };
+  let cost: FeatureCost = { ...base };
   for (const { modifier } of ofType(applied, 'featureCost')) {
     if (modifier.feature !== feature.id) continue;
     if (modifier.free) cost = {};
@@ -245,9 +249,58 @@ export function featureCost(
   return cost;
 }
 
+/** A feature's duration after upgrades (Master of the Bottle: Liquid Courage, 10 minutes). */
+export function featureDuration(
+  feature: ActiveFeature,
+  applied: readonly AppliedModifier[],
+): string | null {
+  return (
+    ofType(applied, 'duration')
+      .filter((a) => a.modifier.feature === feature.id)
+      .at(-1)?.modifier.duration ??
+    feature.effect.duration ??
+    null
+  );
+}
+
+/** One technique of Disciplined Breath. */
+export interface Technique {
+  label: string;
+  fatigue: number;
+  text: string;
+}
+
+/** Techniques after upgrades: changed ones (Intoxicating Strikes), then new ones (Whirling Steps). */
+export function upgradedTechniques(
+  feature: Pick<ActiveFeature, 'id'>,
+  options: readonly Technique[],
+  applied: readonly AppliedModifier[],
+): Technique[] {
+  let all = [...options];
+  for (const { modifier: m } of ofType(applied, 'technique')) {
+    if (m.feature !== feature.id) continue;
+    all = all.some((t) => t.label === m.label)
+      ? all.map((t) =>
+          t.label === m.label ? { ...t, text: m.text, fatigue: m.fatigue ?? t.fatigue } : t,
+        )
+      : [...all, { label: m.label, text: m.text, fatigue: m.fatigue ?? 0 }];
+  }
+  return all;
+}
+
+/** Extra damage dice of a shout that deals damage (Dragon Aspect: +2d6 on Fire Breath). */
+export function shoutDiceBonuses(
+  applied: readonly AppliedModifier[],
+  shoutId: string,
+): { label: string; dice: string }[] {
+  return ofType(applied, 'shoutDice')
+    .filter((a) => a.modifier.shouts.includes(shoutId))
+    .map((a) => ({ label: a.feature.name, dice: a.modifier.dice }));
+}
+
 /** Whether a spell matches a filter (every given field). */
 export function spellMatches(
-  spell: Pick<Spell, 'id' | 'school' | 'level' | 'group'>,
+  spell: Pick<Spell, 'id' | 'school' | 'level' | 'group' | 'attack'>,
   filter: SpellFilter,
   devotedSchools: readonly SpellSchool[] = [],
 ): boolean {
@@ -256,7 +309,8 @@ export function spellMatches(
     (!filter.schools || filter.schools.includes(spell.school)) &&
     (!filter.ids || filter.ids.includes(spell.id)) &&
     (!filter.groups || filter.groups.includes(spell.group)) &&
-    (!filter.devoted || devotedSchools.includes(spell.school))
+    (!filter.devoted || devotedSchools.includes(spell.school)) &&
+    (!filter.touch || spell.attack === 'melee')
   );
 }
 
@@ -274,6 +328,7 @@ export function weaponMatches(weapon: Weapon, filter: WeaponFilter | undefined):
     (!filter.skills || filter.skills.includes(weapon.skill)) &&
     (!filter.melee || !ranged) &&
     (!filter.ranged || ranged) &&
+    (!filter.shoots || ammoKind(weapon) !== null) &&
     (!filter.hands || weapon.hands === filter.hands) &&
     (!filter.strength || strength)
   );
@@ -286,7 +341,7 @@ export function weaponMatches(weapon: Weapon, filter: WeaponFilter | undefined):
  * never below 1 (a free cast beats that minimum).
  */
 export function spellCostParts(
-  spell: Pick<Spell, 'id' | 'school' | 'level' | 'group' | 'magicka'>,
+  spell: Pick<Spell, 'id' | 'school' | 'level' | 'group' | 'attack' | 'magicka'>,
   applied: readonly AppliedModifier[],
   devotedSchools: readonly SpellSchool[] = [],
 ): RollPart[] {
@@ -463,6 +518,10 @@ export interface DamageOptionSource {
   endsToggle: boolean;
   /** Writ of Execution: + value per die (Sneak Attack vs the mark). */
   perDie?: { value: number; label: string };
+  /** Damage the target takes afterwards (Rending Claws: bleeding), up to `stacks` at a time. */
+  later?: { dice: string; label: string; stacks: number };
+  /** Clawmaster: Stunning Strike also does this, without its cost. */
+  also?: { name: string; label: string; dc?: FeatureDC };
 }
 
 /** The dice of a feature's damage option after upgrades (Paragon: Charged Steel 2d8). */
@@ -510,23 +569,49 @@ export function damageOptionSources(
     const index = (a.feature.effect.modifiers ?? [])
       .filter((m) => m.type === 'damageOption')
       .indexOf(a.modifier);
+    const upgrade = ofType(applied, 'dice')
+      .filter((d) => d.modifier.feature === a.feature.id)
+      .at(-1)?.modifier;
+    const later = a.modifier.later && {
+      label: a.modifier.later.label,
+      dice: upgrade?.dice ?? a.modifier.later.dice,
+      stacks: upgrade?.stacks ?? 1,
+    };
     // No dice: an effect with a save (Stunning Strike, Mystic Strike, Rending Claws).
-    const dice = optionDice(a.feature, Math.max(0, index), a.modifier.dice, applied, level) ?? '';
+    const dice = later
+      ? ''
+      : (optionDice(a.feature, Math.max(0, index), a.modifier.dice, applied, level) ?? '');
+    const label =
+      ofType(applied, 'optionLabel')
+        .filter((l) => l.modifier.feature === a.feature.id)
+        .at(-1)?.modifier.label ?? a.modifier.label;
     return [
       {
         key: `${a.feature.key}~${i}`,
         feature: a.feature,
-        label: a.modifier.label,
+        label: later
+          ? label.replace('{dice}', later.dice) +
+            (later.stacks > 1 ? `, stacks up to ${later.stacks} times` : '')
+          : label,
         dice,
+        ...(later ? { later } : {}),
         weapons: a.modifier.weapons,
-        cost: a.modifier.cost ?? {},
+        cost: featureCost(a.feature, applied, a.modifier.cost ?? {}),
         ...(a.modifier.dc ? { dc: a.modifier.dc } : {}),
         spendsUse: false,
         endsToggle: !!a.modifier.endsToggle,
       },
     ];
   });
-  return [...fromPowers, ...fromModifiers];
+  const all = [...fromPowers, ...fromModifiers];
+  const also = ofType(applied, 'optionAlso');
+  return all.map((o) => {
+    const extra = also.find((a) => a.modifier.feature === o.feature.id);
+    const other = extra && all.find((x) => x.feature.id === extra.modifier.also);
+    return other
+      ? { ...o, also: { name: extra.feature.name, label: other.label, dc: other.dc } }
+      : o;
+  });
 }
 
 /** Spell Save DC bonuses for a school (Enchanting Voice +1 to Illusion). */
@@ -576,7 +661,7 @@ export function notesFor(
   on: NoteTarget,
   filter: {
     attribute?: AttributeId;
-    spell?: Pick<Spell, 'id' | 'school' | 'level' | 'group'>;
+    spell?: Pick<Spell, 'id' | 'school' | 'level' | 'group' | 'attack'>;
   } = {},
   devotedSchools: readonly SpellSchool[] = [],
 ): string[] {
@@ -665,6 +750,12 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'potionBonus',
   'damageOption',
   'dice',
+  'optionLabel',
+  'optionAlso',
+  'duration',
+  'technique',
+  'shoutDice',
+  'spellAutoHit',
   'skillFloor',
   'blockWithWeapon',
   'sneakAttackPerDie',

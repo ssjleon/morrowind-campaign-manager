@@ -1,7 +1,7 @@
 import { Component, computed, inject, input } from '@angular/core';
 import { Spell } from '../../../models';
 import { startingSpells } from '../../../rules/starting-spells';
-import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
+import { schoolClass, SpellFact, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { orderBySchool, spellSections } from '../../../shared/spell-row/spell-filter';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
 import { damageLabel, spellDamageViews } from '../../character-sheet/logic/spell-text';
@@ -78,7 +78,7 @@ export class SpellsStep {
     );
   });
 
-  protected facts(spell: Spell): string[] {
+  protected facts(spell: Spell): SpellFact[] {
     return spellFacts(spell, spellDamageViews(spell).map(damageLabel));
   }
 }

@@ -8,7 +8,7 @@ import { CatalogEntry } from '../../rules/catalog';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { CharacterSheetPage } from './character-sheet';
-import { fullCatalog, item, testCharacter } from './logic/testing';
+import { fullCatalog, item, testCharacter, testOf } from './logic/testing';
 import { FakeCombatLog, FakeSheetBackend, sheetProviders } from './sheet-testing';
 
 /**
@@ -230,6 +230,21 @@ describe('CharacterSheetPage, DM read-only view', () => {
       ).toBe(true);
     }
     expect(found.some((p) => p.includes('field: <textarea'))).toBe(true);
+  });
+
+  it('shows the damage options and their save DCs as text', async () => {
+    setup();
+    backend.docs.set('char-1', {
+      ...character(),
+      ...testOf('monk', 'nord', 5),
+      ownerId: character().ownerId,
+      campaignId: character().campaignId,
+    });
+    const { el } = await render();
+    const attacks = el.querySelector('app-attacks-panel')!;
+    expect(attacks.querySelector('input')).toBeNull();
+    expect(attacks.textContent).toContain('Stunning Strike');
+    expect(attacks.querySelector('app-dc-tip')!.textContent).toMatch(/DC \d+.*8 \+ Prof 3 \+ Agi/);
   });
 
   it('writes nothing, whatever is clicked', async () => {

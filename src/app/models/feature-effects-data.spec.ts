@@ -184,3 +184,38 @@ describe('feature effects data', () => {
     });
   });
 });
+
+describe('saves in the feature texts', () => {
+  /**
+   * Texts that name a save the TARGET makes ("it must pass a Strength saving throw (8 + ...)",
+   * "makes a Willpower saving throw against your Spell Save DC") need a DC in the data, or the
+   * sheet shows none. Texts about your own saves never give a DC to beat.
+   */
+  const texts = new Map(
+    [
+      ...classes.flatMap((c) => [
+        ...c.features,
+        ...c.subclasses.flatMap((s) => s.features),
+        ...(c.tales ?? []),
+      ]),
+      ...races.flatMap((r) => r.traits),
+      ...birthsigns.flatMap((b) => b.features),
+    ].map((f) => [f.effect, f.text]),
+  );
+  const target =
+    /8 \+ proficiency|(makes|(?<!you )make|make the target pass|must pass|unless (they|it) pass(es)?|must make) an? \w+ saving throw/i;
+
+  it('gives every feature that makes a target save a DC', () => {
+    const missing = all
+      .filter((f) => target.test(texts.get(f.effect) ?? ''))
+      .filter((f) => !JSON.stringify(f.effect).includes('"dc":{'))
+      // Relentless Fury and Survivalist-style texts are the character's own saves.
+      .filter((f) => !(f.effect.result ?? []).some((r) => r.type === 'escalatingSave'))
+      .map(label);
+    expect(missing).toEqual([]);
+  });
+
+  it('finds them (the check is not empty)', () => {
+    expect(all.filter((f) => target.test(texts.get(f.effect) ?? '')).length).toBeGreaterThan(14);
+  });
+});

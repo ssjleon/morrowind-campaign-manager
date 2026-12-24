@@ -109,6 +109,7 @@ export class SpellCaster {
       spell.sneakAttack
         ? [{ label: spell.sneakAttack.label, formula: spell.sneakAttack.formula, onHit: true }]
         : [],
+      spell.autoHit,
     );
     if (spell.healing) {
       const healing = spell.healing;

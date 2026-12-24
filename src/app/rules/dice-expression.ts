@@ -17,6 +17,13 @@ export function parseDice(text: string): DiceExpression {
   return { count: Number(match[1]), sides: Number(match[2]), modifier };
 }
 
+/** Two dice texts rolled together: "8d6" and "2d6" are "10d6". Only for the same die. */
+export function addDice(a: string, b: string): string {
+  const [x, y] = [parseDice(a), parseDice(b)];
+  if (x.sides !== y.sides) throw new Error(`Different dice: "${a}" and "${b}"`);
+  return `${x.count + y.count}d${x.sides}`;
+}
+
 /** "1d8", "1d8 + 3", "1d4 - 1". */
 export function formatDice(expr: DiceExpression): string {
   // No dice (a non-Monk unarmed strike: 1 + mod): only the number.

@@ -6,6 +6,8 @@ import { FeatureView } from '../logic/derive';
 import { inputNeeded, techniquesOf } from '../logic/feature-actions';
 import { RollOutcome } from '../roller';
 import { SheetStore } from '../sheet-store';
+import { DcTip } from './dc-tip';
+import { LaterDamage } from './later-damage';
 import { RollButton } from './roll-button';
 
 const ACTION_TEXT: Record<FeatureAction, string> = {
@@ -25,7 +27,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-feature-row',
-  imports: [RollButton],
+  imports: [DcTip, LaterDamage, RollButton],
   template: `
     @let f = feature();
     <div class="row">
@@ -50,7 +52,10 @@ let nextId = 0;
       <p class="text">{{ f.text }}</p>
     }
     @for (dc of f.dcs; track dc.label) {
-      <p class="muted">{{ dc.label }}: DC {{ dc.value }}</p>
+      <p class="muted"><app-dc-tip [dc]="dc" /></p>
+    }
+    @if (!compact()) {
+      <app-later-damage [damage]="f.laterDamage" />
     }
     @if (!f.automated) {
       <p class="muted">Counted here; apply its effect by hand.</p>

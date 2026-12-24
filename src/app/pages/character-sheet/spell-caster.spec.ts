@@ -134,6 +134,27 @@ describe('SpellCaster', () => {
     expect(longer!.note).toContain('lasts twice as long');
   });
 
+  it('Battle Magus: the spell also lands without a hit roll, doubled after a critical', async () => {
+    const { caster, lastLog } = await open(
+      testOf(
+        'sorcerer',
+        'nord',
+        17,
+        { 3: { subclassId: 'spellsword' } },
+        { knownSpells: known('heartbite') },
+      ),
+    );
+    const result = await caster.cast('heartbite');
+    expect(labels(result)).toEqual([
+      expect.stringContaining('hit'),
+      'Spellstrike: roll damage',
+      'Spellstrike after a critical weapon hit: roll damage',
+    ]);
+    expect((await result!.followUps[1].run())!.total).toBe(2); // 2d8, all ones
+    expect((await result!.followUps[2].run())!.total).toBe(4);
+    expect(lastLog()).toContain('Heartbite damage: 4 (critical)');
+  });
+
   it('Bound equipment takes its duration from the overcharge', async () => {
     const { caster, store } = await open(wizard(6, ['Conjuration', 'Illusion'], 'bound-dagger'));
     const result = await caster.cast('bound-dagger', true);

@@ -3,6 +3,7 @@ import { rollDie } from '../../rules/dice';
 import { parseDice, rollDamage } from '../../rules/dice-expression';
 import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
 import { bonusParts } from '../../rules/features';
+import { dcSentence } from '../../rules/roll-parts';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { rollD20 } from '../../rules/d20';
 import { modeText } from '../../rules/roll-mode';
@@ -132,7 +133,7 @@ export class FeatureRunner {
   }
 
   /** Rolls a toggle's roll button (North Wind's frost damage each turn). */
-  rollButton(feature: FeatureView, button: { label: string; dice: string }): RollOutcome {
+  rollButton(feature: { name: string }, button: { label: string; dice: string }): RollOutcome {
     return this.roller.rollDamage(feature.name, {
       label: button.label,
       formula: { dice: parseDice(button.dice), parts: [] },
@@ -154,7 +155,9 @@ export class FeatureRunner {
     if ('problem' in result) return refusal(title, result.problem);
     const problem = this.store.apply(asAction(result));
     if (problem) return refusal(title, problem);
-    const dice = found?.options.find((o) => o.words === words)?.dice ?? null;
+    const option = found?.options.find((o) => o.words === words);
+    const dice = option?.dice ?? null;
+    const label = option?.bonus ? `${dice}, with ${option.bonus}` : `${dice}`;
     const notes = view.featureNotes.shout;
     return {
       title,
@@ -166,10 +169,10 @@ export class FeatureRunner {
       followUps: dice
         ? [
             {
-              label: `Roll ${dice}`,
+              label: `Roll ${label}`,
               run: () =>
                 this.roller.rollDamage(title, {
-                  label: dice,
+                  label,
                   formula: { dice: parseDice(dice), parts: [] },
                   onHit: false,
                 }),
@@ -196,7 +199,7 @@ export class FeatureRunner {
 
   private note(feature: FeatureView): string | null {
     const lines = [
-      ...feature.dcs.map((d) => `${d.label}: DC ${d.value}`),
+      ...feature.dcs.map((d) => dcSentence(d)),
       ...(feature.duration && feature.kind === 'toggle'
         ? [`Lasts ${feature.duration}: press End when it is over.`]
         : []),

@@ -1,7 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { formatParts } from '../../../rules/roll-parts';
-import { schoolClass, spellFacts } from '../../../shared/spell-row/spell-facts';
+import { dcBreakdown, formatParts } from '../../../rules/roll-parts';
+import { schoolClass, SpellFact, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { SpellRow } from '../../../shared/spell-row/spell-row';
 import { FreeCastView, SpellView } from '../logic/derive';
 import {
@@ -266,10 +266,11 @@ export class SpellsTab {
   protected readonly schoolClass = schoolClass;
 
   /** Level, cast time, duration, the caster's hit bonus or save DC, damage. */
-  protected facts(s: SpellView): string[] {
+  protected facts(s: SpellView): SpellFact[] {
     return spellFacts(s.spell, s.damage.map(damageLabel), {
       hitBonus: s.hitBonus,
       saveDC: s.saveDC,
+      saveDCTip: s.saveDCParts && dcBreakdown(s.saveDCParts),
     });
   }
 

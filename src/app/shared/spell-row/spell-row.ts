@@ -1,6 +1,7 @@
 import { Component, computed, input, model } from '@angular/core';
 import { Spell } from '../../models';
-import { schoolClass } from './spell-facts';
+import { InfoTip } from '../info-tip/info-tip';
+import { schoolClass, SpellFact } from './spell-facts';
 
 /** How wide the actions column is: Cast (sheet), Buy + Add (Spellbook), or the price. */
 export type SpellRowActions = 'cast' | 'learn' | 'price';
@@ -19,6 +20,7 @@ export type SpellRowActions = 'cast' | 'learn' | 'price';
  */
 @Component({
   selector: 'li[app-spell-row]',
+  imports: [InfoTip],
   host: { '[class]': 'hostClass()' },
   template: `
     <div class="line">
@@ -29,7 +31,12 @@ export type SpellRowActions = 'cast' | 'learn' | 'price';
     <p class="facts">
       <span class="school-label">{{ spell().school }}</span>
       @for (f of facts(); track $index) {
-        <span aria-hidden="true"> · </span>{{ f }}
+        <span aria-hidden="true"> · </span>
+        @if (asTip(f); as t) {
+          <app-info-tip [label]="t.label" [text]="t.tip" />
+        } @else {
+          {{ f }}
+        }
       }
     </p>
     <ng-content select="[status]" />
@@ -44,10 +51,14 @@ export type SpellRowActions = 'cast' | 'learn' | 'price';
 export class SpellRow {
   readonly spell = input.required<Spell>();
   /** Level, cast time, duration, hit/save, damage (see spellFacts()). */
-  readonly facts = input.required<readonly string[]>();
+  readonly facts = input.required<readonly SpellFact[]>();
   readonly actions = input<SpellRowActions>('cast');
   /** Whether the description is open; the Spellbook opens it to show why Buy is disabled. */
   readonly expanded = model(false);
+
+  protected asTip(fact: SpellFact) {
+    return typeof fact === 'string' ? null : fact;
+  }
 
   protected readonly hostClass = computed(
     () => `spell ${schoolClass(this.spell().school)} actions-${this.actions()}`,

@@ -12,12 +12,15 @@ import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { itemUses } from '../../../rules/enchantment';
 import { entryOf } from '../../../rules/equipment';
-import { POISON_ROUNDS } from '../../../rules/poisons';
+import { POISON_DC_TEXT, POISON_ROUNDS } from '../../../rules/poisons';
 import { isStrikeAmmo } from '../../../rules/strikes';
+import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { InventoryActions } from '../inventory-actions';
 import { inventoryRows } from '../logic/items';
 import { BoundEquipment } from './bound-equipment';
 import { DurabilityBar } from './durability-bar';
+import { DcTip } from './dc-tip';
+import { LaterDamage } from './later-damage';
 import { RollButton } from './roll-button';
 
 /** Active bound spells with End spell, then toggles and Fortify effects as removable badges. They stay until the player removes them. */
@@ -144,7 +147,7 @@ export class EffectsPanel {
  */
 @Component({
   selector: 'app-attacks-panel',
-  imports: [DurabilityBar, RollButton],
+  imports: [DcTip, DurabilityBar, InfoTip, LaterDamage, RollButton],
   template: `
     @if (view().attacksPerAction > 1) {
       <p class="note">Attack action: {{ view().attacksPerAction }} attacks</p>
@@ -170,6 +173,9 @@ export class EffectsPanel {
               @if (a.enchantment) {
                 <span class="note enchant"
                   >{{ a.strike ? 'Strikes: ' : '' }}{{ a.enchantment }}
+                  @if (a.enchantmentDC; as dc) {
+                    <app-info-tip [label]="'Save DC ' + dc.value" [text]="dc.text" />
+                  }
                   @if (usesText(a); as u) {
                     <span class="uses">{{ u }}</span>
                   }
@@ -221,8 +227,29 @@ export class EffectsPanel {
                       <span class="note">({{ o.note }})</span>
                     }
                   </label>
+                  @if (o.dc; as dc) {
+                    <app-dc-tip [dc]="dc" />
+                  }
                 }
               </fieldset>
+            } @else if (a.damageOptions.length) {
+              <ul class="options saves">
+                @for (o of a.damageOptions; track o.key) {
+                  <li>
+                    {{ o.label }}{{ o.dice ? ' +' + o.dice : '' }}
+                    @if (o.dc; as dc) {
+                      · <app-dc-tip [dc]="dc" />
+                    }
+                  </li>
+                }
+              </ul>
+            }
+            @if (a.dcs.length) {
+              <p class="options">
+                @for (dc of a.dcs; track dc.label) {
+                  <app-dc-tip [dc]="dc" />
+                }
+              </p>
             }
             @if (a.ammoKind && ammoOptions(a.ammoKind).length && !store.readOnly()) {
               <label class="ammo">
@@ -261,7 +288,8 @@ export class EffectsPanel {
             @if (a.poison; as p) {
               <span class="poison">
                 <span
-                  >Poisoned: {{ p.name }}, DC {{ p.dc }}
+                  >Poisoned: {{ p.name }},
+                  <app-info-tip [label]="'DC ' + p.dc" [text]="poisonTip" />
                   <span class="note">· lasts {{ rounds }} rounds</span></span
                 >
                 @if (!store.readOnly()) {
@@ -274,6 +302,7 @@ export class EffectsPanel {
           </li>
         }
       </ul>
+      <app-later-damage [damage]="view().laterDamage" />
       @if (problem(); as p) {
         <p class="field-error" role="alert">{{ p }}</p>
       }
@@ -287,7 +316,8 @@ export class EffectsPanel {
     @use 'tokens' as *;
     @use 'mixins' as *;
     @use 'sheet' as *;
-    .list {
+    .list,
+    .saves {
       @include plain-list;
     }
     .attack {
@@ -364,6 +394,7 @@ export class AttacksPanel {
   protected readonly view = computed(() => this.store.view()!);
   protected readonly bonus = formatBonus;
   protected readonly rounds = POISON_ROUNDS;
+  protected readonly poisonTip = POISON_DC_TEXT;
   protected readonly problem = signal<string | null>(null);
   /** The ammunition picked per bow or crossbow (inventory row key; '' = plain). */
   private readonly ammo = signal<Record<string, string>>({});

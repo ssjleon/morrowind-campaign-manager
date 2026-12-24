@@ -4,7 +4,9 @@ import { FeatureView } from '../logic/derive';
 import { quickFeatures } from '../logic/action-tabs';
 import { FeatureTabId, featureTabOf, featureTabs } from '../logic/feature-tabs';
 import { SheetStore } from '../sheet-store';
+import { DcTip } from './dc-tip';
 import { FeatureRow } from './feature-row';
+import { LaterDamage } from './later-damage';
 import { ShoutsList } from './shouts-list';
 import { panelId, tabId, TabList } from './tab-list';
 import { rememberedSelection, tabMemoryKey } from './tab-memory';
@@ -16,7 +18,7 @@ import { rememberedSelection, tabMemoryKey } from './tab-memory';
  */
 @Component({
   selector: 'app-features-tab',
-  imports: [FeatureRow, ShoutsList, TabList],
+  imports: [DcTip, FeatureRow, LaterDamage, ShoutsList, TabList],
   template: `
     <app-tab-list
       prefix="features"
@@ -52,8 +54,9 @@ import { rememberedSelection, tabMemoryKey } from './tab-memory';
                     <p class="pick">Your pick: {{ pick }}</p>
                   }
                   @for (dc of f.dcs; track dc.label) {
-                    <p class="muted">{{ dc.label }}: DC {{ dc.value }}</p>
+                    <p class="muted"><app-dc-tip [dc]="dc" /></p>
                   }
+                  <app-later-damage [damage]="f.laterDamage" />
                   @if (f.kind === 'inPlay' && f.reason) {
                     <p class="muted">At the table: {{ f.reason }}</p>
                   }

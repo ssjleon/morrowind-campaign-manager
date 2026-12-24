@@ -19,6 +19,11 @@ import { CatalogEntry } from './catalog';
 /** The Enchant check to recharge an item with a soul gem. */
 export const RECHARGE_DC = 10;
 
+/** Where an item's save DC comes from, for its explanation on the sheet. */
+export const ITEM_DC_TEXT = 'Set by the item, not by your own numbers.';
+export const MAKER_DC_TEXT =
+  "The maker's DC when it was enchanted: 8 + proficiency bonus (if proficient in Enchant) + Intelligence mod, plus Master Artificer.";
+
 /** Full charge and cost per use of an enchantment measured in charge; null otherwise. */
 export function chargeOf(entry: CatalogEntry | undefined): { full: number; cost: number } | null {
   const e = entry?.enchantment;

@@ -4,7 +4,9 @@ import { IngredientEffects } from '../pages/character-sheet/parts/ingredient-eff
 import { KnownEffect, potionEffectsText } from '../rules/alchemy';
 import { CatalogEntry, CATEGORY_LABEL } from '../rules/catalog';
 import { choiceText } from '../rules/enchanting';
-import { POISON_DC } from '../rules/poisons';
+import { ITEM_DC_TEXT } from '../rules/enchantment';
+import { POISON_DC, POISON_DC_TEXT } from '../rules/poisons';
+import { InfoTip } from '../shared/info-tip/info-tip';
 import { allEffects } from './armory-browser';
 
 const KIND_TEXT: Record<string, string> = {
@@ -21,7 +23,7 @@ const KIND_TEXT: Record<string, string> = {
  */
 @Component({
   selector: 'app-item-details',
-  imports: [IngredientEffects],
+  imports: [InfoTip, IngredientEffects],
   template: `
     @let e = entry();
     <dl>
@@ -94,7 +96,7 @@ const KIND_TEXT: Record<string, string> = {
       }
       @if (e.potion?.poison && e.quality) {
         <dt>Poison</dt>
-        <dd>Save DC {{ poisonDC(e.quality) }} (Endurance)</dd>
+        <dd><app-info-tip [label]="'Save DC ' + poisonDC(e.quality)" [text]="poisonTip" /></dd>
       }
       @if (e.enchantment; as en) {
         <dt>Enchantment</dt>
@@ -113,7 +115,9 @@ const KIND_TEXT: Record<string, string> = {
         }
         @if (en.saveDC) {
           <dt>Save DC / spell attack</dt>
-          <dd>{{ en.saveDC }} / +{{ en.spellAttack }}</dd>
+          <dd>
+            <app-info-tip [label]="'' + en.saveDC" [text]="itemTip" /> / +{{ en.spellAttack }}
+          </dd>
         }
       }
       @if (spell(); as s) {
@@ -195,6 +199,8 @@ const KIND_TEXT: Record<string, string> = {
   `,
 })
 export class ItemDetails {
+  protected readonly poisonTip = POISON_DC_TEXT;
+  protected readonly itemTip = ITEM_DC_TEXT;
   readonly entry = input.required<CatalogEntry>();
   readonly spells = input<readonly Spell[]>([]);
   /** An ingredient's effects as the reader may see them; null = all of them (the DM). */

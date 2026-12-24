@@ -7,7 +7,7 @@ import { AttributeId, FeatureResult, LogLine } from '../../../models';
 import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
 import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
 import { DamageFormula } from '../../../rules/dice-expression';
-import { formatParts } from '../../../rules/roll-parts';
+import { dcSentence, formatParts } from '../../../rules/roll-parts';
 import {
   shoutKey,
   VOICE_KEY,
@@ -607,7 +607,7 @@ export function shout(
   const spoken = found.shout.words.split(' (')[0].split(' ').slice(0, words).join(' ');
   const summary = [
     option.text,
-    ...(found.dc ? [`${found.dc.label} ${found.dc.value}`] : []),
+    ...(found.dc ? [dcSentence(found.dc)] : []),
     `Voice: ${VOICE_TEXT[voice].toLowerCase()}${keeper ? ` (${keeper.name})` : ''}`,
   ];
   return {

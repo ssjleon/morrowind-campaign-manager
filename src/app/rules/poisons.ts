@@ -22,6 +22,10 @@ export const POISON_DC: Record<PotionQuality, number> = {
  */
 export const POISON_ROUNDS = 10;
 
+/** Where a poison's DC comes from, for its explanation on the sheet. */
+export const POISON_DC_TEXT =
+  "Endurance save. The poison's quality sets it (10 Bargain to 14 Exclusive), plus your proficiency bonus with Poisoner when it was applied.";
+
 /** The Assassin feature (level 1): coating is a bonus action and the DC goes up by Prof. */
 export const POISONER = 'Poisoner';
 

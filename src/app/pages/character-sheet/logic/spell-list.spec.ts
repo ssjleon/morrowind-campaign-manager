@@ -25,6 +25,7 @@ function view(id: string, castProblem: string | null = null): SpellView {
     cost: spell.magicka,
     costParts: [{ label: 'Magicka', value: spell.magicka }],
     critMin: 20,
+    autoHit: null,
     healing: null,
     overcharge: null,
     overchargeKinds: [],

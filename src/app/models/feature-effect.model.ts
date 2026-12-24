@@ -60,6 +60,8 @@ export interface SpellFilter {
   groups?: string[];
   /** Only the Wizard's devoted schools. */
   devoted?: true;
+  /** Only touch spells (a melee spell attack). */
+  touch?: true;
 }
 
 /** Which attacks a modifier touches (all given fields must match). */
@@ -72,6 +74,8 @@ export interface WeaponFilter {
   strength?: true;
   /** Unarmed strikes only. */
   unarmed?: true;
+  /** Bows and crossbows (not thrown weapons). */
+  shoots?: true;
 }
 
 /** Where a reminder shows. */
@@ -86,6 +90,8 @@ export interface FeatureDC {
   label: string;
   attribute?: AttributeId | 'weapon';
   school?: SpellSchool;
+  /** A save that comes with a hit: the DC also shows on these attacks ({} = all of them). */
+  onAttacks?: WeaponFilter;
 }
 
 export type FeatureModifier = { when?: FeatureWhen[] } &
@@ -145,10 +151,15 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     /** +value to checks of an attribute; 'chosen' = the toggle's picked attribute (Seven Graces). */
     | { type: 'checkBonus'; attribute: AttributeId | 'chosen'; value: number }
     | { type: 'attacks'; count: number }
-    /** An option in the damage roll of matching attacks (Sneak Attack, Quarry, Stunning Strike). */
+    /**
+     * An option in the damage roll of matching attacks (Sneak Attack, Quarry, Stunning Strike).
+     * `later`: damage the target takes afterwards (Rending Claws' bleeding), rolled on its own and
+     * never part of the hit; "{dice}" in the label stands for its dice after upgrades.
+     */
     | {
         type: 'damageOption';
         label: string;
+        later?: { dice: string; label: string };
         dice?: ByLevel<string>;
         weapons?: WeaponFilter;
         cost?: FeatureCost;
@@ -216,9 +227,24 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     /** Upgrades of another feature of the same character (by feature id). */
     | { type: 'uses'; feature: string; count: UsesCount }
     | { type: 'reset'; feature: string; reset: FeatureReset }
-    /** New dice for a feature's damage option (`option`: its index, default 0). */
-    | { type: 'dice'; feature: string; dice: string; option?: number }
-    /** A feature's cost becomes 0 (`free`) or this fatigue. */
+    /**
+     * New dice for a feature's damage option (`option`: its index, default 0), or for what it does
+     * `later`, which may then stack (`stacks`: Thousand Cuts, three bleeds).
+     */
+    | { type: 'dice'; feature: string; dice: string; option?: number; stacks?: number }
+    /** A new label for a feature's damage option (Soul Grip: Mystic Strike works on 1–5). */
+    | { type: 'optionLabel'; feature: string; label: string }
+    /** A feature's damage option also does what another feature's does, for free (Clawmaster). */
+    | { type: 'optionAlso'; feature: string; also: string }
+    /** A feature's duration, as text (Master of the Bottle). */
+    | { type: 'duration'; feature: string; duration: string }
+    /** A technique with this label gets the new text or cost; an unknown label adds one. */
+    | { type: 'technique'; feature: string; label: string; text: string; fatigue?: number }
+    /** More damage dice for these shouts (Dragon Aspect). */
+    | { type: 'shoutDice'; shouts: string[]; dice: string }
+    /** After a melee weapon hit these spells land without a hit roll (Battle Magus). */
+    | { type: 'spellAutoHit'; spells: SpellFilter }
+    /** A feature's cost, or its damage option's, becomes 0 (`free`) or this fatigue. */
     | { type: 'featureCost'; feature: string; free?: true; fatigue?: number }
     /** The feature may be used in heavy armor (Iron Hide for Battle Fury). */
     | { type: 'allowInHeavyArmor'; feature: string }

@@ -1,6 +1,6 @@
 import spellsJson from '../../../../public/data/spells.json';
 import { Spell } from '../../models';
-import { schoolClass, spellFacts } from './spell-facts';
+import { factText, schoolClass, spellFacts } from './spell-facts';
 
 const spells = (spellsJson as unknown as { spells: Spell[] }).spells;
 const byName = (name: string) => spells.find((s) => s.name === name)!;
@@ -24,7 +24,9 @@ describe('spellFacts', () => {
   it("uses the caster's hit bonus and save DC on the sheet", () => {
     expect(spellFacts(attack, [], { hitBonus: 5 })).toContain('Hit +5');
     expect(spellFacts(attack, [], { hitBonus: -1 })).toContain('Hit -1');
-    expect(spellFacts(saved, [], { saveDC: 13 }).some((f) => f.endsWith('save DC 13'))).toBe(true);
+    expect(
+      spellFacts(saved, [], { saveDC: 13 }).some((f) => factText(f).endsWith('save DC 13')),
+    ).toBe(true);
   });
 
   it('adds the duration in rounds', () => {

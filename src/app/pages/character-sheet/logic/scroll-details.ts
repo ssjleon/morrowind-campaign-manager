@@ -8,7 +8,7 @@
 import { Spell } from '../../../models';
 import { CatalogEntry } from '../../../rules/catalog';
 import { choiceText, scaledSpell } from '../../../rules/enchanting';
-import { spellFacts } from '../../../shared/spell-row/spell-facts';
+import { factText, spellFacts } from '../../../shared/spell-row/spell-facts';
 import { damageLabel, spellDamageViews } from './spell-text';
 
 export interface ScrollSpellView {
@@ -54,8 +54,8 @@ export function scrollDetails(
     spells: bound.map(({ spell, boundAt }) => {
       const facts = spellFacts(spell, spellDamageViews(spell).map(damageLabel), {
         hitBonus: spell.attack ? scroll.spellAttack : null,
-        saveDC: spell.save ? scroll.saveDC : null,
-      });
+        saveDC: spell.save || spell.id === 'lock' ? scroll.saveDC : null,
+      }).map(factText);
       const rolled = rolledDuration(spell);
       return {
         name: spell.name,
