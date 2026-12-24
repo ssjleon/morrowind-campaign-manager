@@ -627,6 +627,58 @@ describe('CharacterSheetPage', () => {
     expect(tabText(selected)).toBe('Exertions');
   });
 
+  it('splits Features into sub-tabs, by keyboard, remembered; Shouts only for a shouter', async () => {
+    setup();
+    backend.docs.set(
+      'char-1',
+      testOf('barbarian', 'nord', 3, {
+        3: { subclassId: 'tongue', choices: { 'tongue-thuum': ['fire-breath', 'cyclone'] } },
+      }),
+    );
+    const open = async () => {
+      const { fixture, el } = await render();
+      menuTabs(el)[3].click();
+      await fixture.whenStable();
+      const block = el.querySelector('app-features-tab')!;
+      return { fixture, el, block, tabs: () => tabsOf(block) };
+    };
+    const first = await open();
+    const names = first.tabs().map(tabText);
+    expect(names).toContain('Toggles');
+    expect(names.slice(-2)).toEqual(['Features & traits', 'Shouts']);
+    first.tabs()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'End' }));
+    await first.fixture.whenStable();
+    const visible = [...first.block.querySelectorAll<HTMLElement>('[role="tabpanel"]')].filter(
+      (p) => !p.hidden,
+    );
+    expect(visible).toHaveLength(1);
+    expect(visible[0].getAttribute('aria-labelledby')).toBe(first.tabs().at(-1)!.id);
+    expect(visible[0].textContent).toContain('Three words');
+    // The Actions block has its own Shouts tab: the Voice and the controls, without the texts.
+    const actions = first.el.querySelector('app-actions-block')!;
+    const shouts = tabsOf(actions).find((t) => tabText(t) === 'Shouts')!;
+    shouts.click();
+    await first.fixture.whenStable();
+    const panel = actions.querySelector(`#${shouts.getAttribute('aria-controls')}`)!;
+    expect(panel.textContent).toContain('Voice: ');
+    expect(panel.querySelectorAll('app-shout-controls')).toHaveLength(2);
+    expect(panel.textContent).not.toContain('Three words');
+    expect(actions.querySelector('app-powers-panel app-shout-controls')).toBeNull();
+    first.fixture.destroy();
+
+    const again = await open();
+    expect(again.tabs().at(-1)!.getAttribute('aria-selected')).toBe('true');
+    again.fixture.destroy();
+    // A Mage knows no shouts: no such tab, and the first one is shown instead.
+    backend.docs.set('char-1', testCharacter());
+    const mage = await open();
+    expect(mage.tabs().map(tabText)).not.toContain('Shouts');
+    expect(mage.tabs()[0].getAttribute('aria-selected')).toBe('true');
+    expect(tabsOf(mage.el.querySelector('app-actions-block')!).map(tabText)).not.toContain(
+      'Shouts',
+    );
+  });
+
   it('shows the combat blocks as Actions tabs, with arrow keys and counts', async () => {
     setup();
     localStorage.setItem('sheet-collapsed:attacks', '1');

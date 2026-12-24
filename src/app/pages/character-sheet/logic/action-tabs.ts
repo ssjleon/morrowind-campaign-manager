@@ -1,7 +1,8 @@
 import { TabDef } from '../parts/tab-list';
 import { FeatureView } from './derive';
 
-export type ActionTabId = 'powers' | 'attacks' | 'exertions' | 'fortify' | 'afflictions';
+export type ActionTabId =
+  'powers' | 'shouts' | 'attacks' | 'exertions' | 'fortify' | 'afflictions';
 
 /**
  * The powers and toggles used most in a fight (bonus actions, reactions, anything with uses
@@ -37,12 +38,13 @@ export interface ActionTabsInput {
 
 /**
  * The Actions block's tabs with their counts, so nothing active hides behind another tab.
- * Powers only shows when there is something to list (as the old Powers block did).
+ * Powers only shows when there is something to list, Shouts only once a shout is known (only
+ * the Tongue and the Graybeard learn them).
  */
 export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
   const quick = quickFeatures(input.features);
   const tabs: TabDef<ActionTabId>[] = [];
-  if (quick.length || input.shoutCount) {
+  if (quick.length) {
     tabs.push({
       id: 'powers',
       label: 'Powers',
@@ -50,6 +52,7 @@ export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
       countLabel: 'with uses left',
     });
   }
+  if (input.shoutCount) tabs.push({ id: 'shouts', label: 'Shouts' });
   tabs.push(
     { id: 'attacks', label: 'Attacks' },
     { id: 'exertions', label: 'Exertions' },

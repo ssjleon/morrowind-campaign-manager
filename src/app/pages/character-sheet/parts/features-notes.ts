@@ -1,108 +1,81 @@
 import { Component, computed, inject } from '@angular/core';
-import { Shout } from '../../../models';
-import { SHOUT_WORD_LEVELS } from '../../../rules/levels';
 import { featureColor } from '../../../shared/class-color';
 import { FeatureView } from '../logic/derive';
 import { quickFeatures } from '../logic/action-tabs';
+import { FeatureTabId, featureTabOf, featureTabs } from '../logic/feature-tabs';
 import { SheetStore } from '../sheet-store';
 import { FeatureRow } from './feature-row';
-import { ShoutControls, VoiceStatus } from './shout-controls';
+import { ShoutsList } from './shouts-list';
+import { panelId, tabId, TabList } from './tab-list';
+import { rememberedSelection, tabMemoryKey } from './tab-memory';
 
-const USABLE_GROUPS = [
-  { kind: 'power', heading: 'Powers' },
-  { kind: 'toggle', heading: 'Toggles' },
-  { kind: 'reaction', heading: 'Reactions' },
-] as const;
-
-/** Powers, toggles and reactions with their buttons, then the other features and shouts. */
+/**
+ * Every feature, as sub-tabs: Powers, Toggles and Reactions with their buttons, then the
+ * features and traits that are always on, and the shouts. Empty ones are left out; the last
+ * one is remembered per character in this browser.
+ */
 @Component({
   selector: 'app-features-tab',
-  imports: [FeatureRow, ShoutControls, VoiceStatus],
+  imports: [FeatureRow, ShoutsList, TabList],
   template: `
-    @for (group of groups(); track group.heading) {
-      <h3 class="heading">{{ group.heading }}</h3>
-      <ul class="list">
-        @for (f of group.features; track f.key) {
-          <li class="entry" [class]="color(f)">
-            <app-feature-row [feature]="f" />
-            <p class="muted">{{ sourceText(f) }}</p>
-          </li>
-        }
-      </ul>
-    }
-    <h3 class="heading">Features and traits</h3>
-    <ul class="list">
-      @for (f of passives(); track f.key) {
-        <li class="entry" [class]="color(f)">
-          <div class="row">
-            <span class="name" [class]="color(f)">{{ f.name }}</span>
-            <span class="muted">{{ sourceText(f) }}</span>
-          </div>
-          <p class="text">{{ f.text }}</p>
-          @for (pick of f.picks ?? []; track $index) {
-            <p class="pick">Your pick: {{ pick }}</p>
-          }
-          @for (dc of f.dcs; track dc.label) {
-            <p class="muted">{{ dc.label }}: DC {{ dc.value }}</p>
-          }
-          @if (f.kind === 'inPlay' && f.reason) {
-            <p class="muted">At the table: {{ f.reason }}</p>
-          }
-        </li>
-      }
-    </ul>
-    @if (view().shouts.length) {
-      <h3 class="heading class-dragon-shouts">Shouts</h3>
-      <p class="muted">
-        You can speak up to {{ view().levels.shoutWords }}
-        {{ view().levels.shoutWords === 1 ? 'word' : 'words' }} of power. A shout is not a spell: no
-        magicka, and Silence can't stop it.
-      </p>
-      <app-voice-status />
-      @for (note of view().featureNotes.shout; track note) {
-        <p class="muted">{{ note }}</p>
-      }
-      <ul class="list">
-        @for (s of view().shouts; track s.shout.id) {
-          <li class="entry class-dragon-shouts">
-            <div class="row">
-              <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
-              <span class="muted"
-                >{{ s.shout.words }} · {{ s.shout.category
-                }}{{ s.shout.save !== '—' ? ' · ' + s.shout.save + ' save' : '' }}</span
-              >
-            </div>
-            <dl class="words">
-              @for (w of words(s.shout); track w.label) {
-                <div>
-                  <dt>
-                    {{ w.label }}
-                    @if (w.count > view().levels.shoutWords) {
-                      <span class="muted">(level {{ w.from }})</span>
-                    }
-                  </dt>
-                  <dd>{{ w.text }}</dd>
-                </div>
-              }
-            </dl>
-            @if (s.shout.note) {
-              <p class="muted">{{ s.shout.note }}</p>
+    <app-tab-list
+      prefix="features"
+      label="Kinds of features"
+      [tabs]="tabs()"
+      [(selected)]="selected"
+    />
+    @for (tab of tabs(); track tab.id) {
+      <div
+        class="tab-panel"
+        role="tabpanel"
+        tabindex="0"
+        [id]="panelIdOf(tab.id)"
+        [attr.aria-labelledby]="tabIdOf(tab.id)"
+        [hidden]="selected() !== tab.id"
+      >
+        @if (tab.id === 'shouts') {
+          <app-shouts-list />
+        } @else {
+          <ul class="list">
+            @for (f of featuresOf(tab.id); track f.key) {
+              <li class="entry" [class]="color(f)">
+                @if (tab.id !== 'traits') {
+                  <app-feature-row [feature]="f" />
+                  <p class="muted">{{ sourceText(f) }}</p>
+                } @else {
+                  <div class="row">
+                    <span class="name" [class]="color(f)">{{ f.name }}</span>
+                    <span class="muted">{{ sourceText(f) }}</span>
+                  </div>
+                  <p class="text">{{ f.text }}</p>
+                  @for (pick of f.picks ?? []; track $index) {
+                    <p class="pick">Your pick: {{ pick }}</p>
+                  }
+                  @for (dc of f.dcs; track dc.label) {
+                    <p class="muted">{{ dc.label }}: DC {{ dc.value }}</p>
+                  }
+                  @if (f.kind === 'inPlay' && f.reason) {
+                    <p class="muted">At the table: {{ f.reason }}</p>
+                  }
+                }
+              </li>
             }
-            <app-shout-controls [shout]="s" />
-          </li>
+          </ul>
         }
-      </ul>
+      </div>
     }
   `,
   styles: `
     @use 'tokens' as *;
     @use 'mixins' as *;
     @use 'sheet' as *;
-    .heading {
-      @include group-heading;
-      @include class-color;
-      &:first-child {
-        margin-top: 0;
+    .tab-panel {
+      margin-top: $space-3;
+      &[hidden] {
+        display: none;
+      }
+      &:focus-visible {
+        @include focus-ring;
       }
     }
     .list {
@@ -114,7 +87,7 @@ const USABLE_GROUPS = [
     .entry + .entry {
       border-top: 1px solid $color-brass-dark;
     }
-    // Class features and shouts: a bar in their colour.
+    // Class features: a bar in their colour.
     .entry[class*='class-'] {
       padding-left: $space-2;
       border-left: $class-bar solid;
@@ -146,35 +119,23 @@ const USABLE_GROUPS = [
       margin: $space-1 0 0;
       color: $color-heading;
     }
-    .words {
-      margin: $space-1 0 0;
-      div {
-        display: flex;
-        gap: $space-2;
-      }
-      dt {
-        flex: 0 0 5.5rem;
-        color: $color-heading;
-      }
-      dd {
-        margin: 0;
-      }
-    }
   `,
 })
 export class FeaturesTab {
   protected readonly store = inject(SheetStore);
   protected readonly view = computed(() => this.store.view()!);
 
-  protected readonly groups = computed(() =>
-    USABLE_GROUPS.map((g) => ({
-      heading: g.heading,
-      features: this.view().features.filter((f) => f.kind === g.kind),
-    })).filter((g) => g.features.length),
+  protected readonly tabs = computed(() =>
+    featureTabs(this.view().features, this.view().shouts.length),
   );
-  protected readonly passives = computed(() =>
-    this.view().features.filter((f) => f.kind === 'passive' || f.kind === 'inPlay'),
+  protected readonly selected = rememberedSelection(
+    tabMemoryKey(this.store.character()?.id ?? '', 'features'),
+    this.tabs,
   );
+
+  protected featuresOf(tab: FeatureTabId): FeatureView[] {
+    return this.view().features.filter((f) => featureTabOf(f) === tab);
+  }
 
   protected color(f: FeatureView): string {
     return featureColor(f, this.view().cls.id);
@@ -184,14 +145,11 @@ export class FeaturesTab {
     return f.source + (f.level ? ' · level ' + f.level : '');
   }
 
-  /** The three word counts, with the level each can first be spoken at. */
-  protected words(shout: Shout): { label: string; count: number; from: number; text: string }[] {
-    const [one, two, three] = SHOUT_WORD_LEVELS;
-    return [
-      { label: 'One word', count: 1, from: one, text: shout.effects.oneWord },
-      { label: 'Two words', count: 2, from: two, text: shout.effects.twoWords },
-      { label: 'Three words', count: 3, from: three, text: shout.effects.threeWords },
-    ];
+  protected tabIdOf(id: string): string {
+    return tabId('features', id);
+  }
+  protected panelIdOf(id: string): string {
+    return panelId('features', id);
   }
 }
 
@@ -201,21 +159,11 @@ export class FeaturesTab {
  */
 @Component({
   selector: 'app-powers-panel',
-  imports: [FeatureRow, ShoutControls, VoiceStatus],
+  imports: [FeatureRow],
   template: `
-    @let shouts = store.view()?.shouts ?? [];
     <ul class="list">
       @for (f of quick(); track f.key) {
         <li class="entry"><app-feature-row [feature]="f" [compact]="true" /></li>
-      }
-      @if (shouts.length) {
-        <li class="entry"><app-voice-status /></li>
-      }
-      @for (s of shouts; track s.shout.id) {
-        <li class="entry">
-          <span class="name class-dragon-shouts">{{ s.shout.name }}</span>
-          <app-shout-controls [shout]="s" />
-        </li>
       }
     </ul>
     <p class="muted">Every feature, with its text, is in the Features tab.</p>
@@ -232,10 +180,6 @@ export class FeaturesTab {
     }
     .entry + .entry {
       border-top: 1px solid $color-brass-dark;
-    }
-    .name {
-      color: $color-heading;
-      @include class-color;
     }
     .muted {
       @include muted-small;

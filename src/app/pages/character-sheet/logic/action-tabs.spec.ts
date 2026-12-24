@@ -60,8 +60,10 @@ describe('actionTabs', () => {
     expect(tabs[0]).toMatchObject({ id: 'powers', count: 1, countLabel: 'with uses left' });
   });
 
-  it('shows Powers for shouts alone', () => {
-    expect(actionTabs({ ...none, shoutCount: 1 })[0].id).toBe('powers');
+  it('shows Shouts after Powers, once a shout is known', () => {
+    expect(actionTabs({ ...none, shoutCount: 1 })[0].id).toBe('shouts');
+    const both = actionTabs({ ...none, shoutCount: 2, features: [feature({ uses: uses(1) })] });
+    expect(both.slice(0, 3).map((t) => t.id)).toEqual(['powers', 'shouts', 'attacks']);
   });
 
   it('counts Fortify effects with toggles that are on, and conditions with defenses', () => {
