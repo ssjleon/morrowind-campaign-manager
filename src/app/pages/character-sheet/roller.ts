@@ -89,6 +89,13 @@ export interface D20Request {
   floor?: { value: number; label: string } | null;
 }
 
+/** "fire: 1d12 (7) = 7": the label without the dice, which the roll itself shows. */
+function labelled({ label, formula }: DamageOption, detail: string): string {
+  const dice = formatDamage(formula);
+  const rest = label.startsWith(dice) ? label.slice(dice.length).trim() : label;
+  return rest ? `${rest}: ${detail}` : detail;
+}
+
 /** A refusal shown in the popover instead of a roll. */
 export function refusal(title: string, reason: string): RollOutcome {
   return {
@@ -366,7 +373,7 @@ export class SheetRoller {
     void this.store.writeLog({
       kind: 'roll',
       text: `${title} damage: ${roll.total}${critical ? ' (critical)' : ''}`,
-      detail: `${option.label}: ${roll.detail}`,
+      detail: labelled(option, roll.detail),
       flag: critical ? 'critical' : null,
     });
     return {
@@ -398,7 +405,7 @@ export class SheetRoller {
       roll: rollDamage(o.formula, this.random, critical && !o.noDouble),
     }));
     const total = rolls.reduce((sum, r) => sum + r.roll.total, 0);
-    const detail = rolls.map((r) => `${r.o.label}: ${r.roll.detail}`).join(' · ');
+    const detail = rolls.map((r) => labelled(r.o, r.roll.detail)).join(' · ');
     void this.store.writeLog({
       kind: 'roll',
       text: `${title} ${noun}: ${total}${critical ? ' (critical)' : ''}`,

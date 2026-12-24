@@ -68,7 +68,7 @@ describe('SpellCaster', () => {
     const result = await runner.use(grand, { spellId: 'gods-frost' });
     expect(result!.problem).toBeUndefined();
     expect(labels(result)[0]).toContain('+ 1 die (Overcharge)');
-    expect(result!.note).toMatch(/agility save against DC \d+ \(/);
+    expect(result!.note).toMatch(/an Agility save against DC \d+ \(/);
     const damage = await result!.followUps[0].run();
     expect(damage!.total).toBe(11); // 10d6 + 1 die, all ones
     expect(store.state()!.resources!.magicka).toBe(1);

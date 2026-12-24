@@ -543,7 +543,11 @@ export function castSpell(
     return { problem: `Not enough magicka (${now.magicka} of ${cost})` };
   }
   const after = now.magicka - cost;
-  const parts = spell.costParts.length > 1 ? formatParts(spell.costParts) : null;
+  const costParts = [
+    ...spell.costParts,
+    ...(overcharge ? [{ label: 'Overcharge', value: spell.overcharge!.extraCost }] : []),
+  ];
+  const parts = costParts.length > 1 ? formatParts(costParts) : null;
   return {
     state: withPools(state, view, { ...now, magicka: after }),
     log: line(

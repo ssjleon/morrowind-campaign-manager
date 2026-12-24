@@ -174,7 +174,15 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     | { type: 'dc'; dc: FeatureDC }
     /** A roll button on the active toggle (North Wind's 4d6 each turn). */
     | { type: 'rollButton'; dice: string; label: string }
-    | { type: 'note'; on: NoteTarget; text: string; attribute?: AttributeId; spells?: SpellFilter }
+    | {
+        type: 'note';
+        on: NoteTarget;
+        text: string;
+        attribute?: AttributeId;
+        spells?: SpellFilter;
+        /** Only for shouts of this many words. */
+        words?: number;
+      }
     /**
      * Advantage or disadvantage on these d20 rolls: pre-selected in the roll's choice, never
      * forced. With a `situation` the sheet can't know ("against spells") it is only a hint;

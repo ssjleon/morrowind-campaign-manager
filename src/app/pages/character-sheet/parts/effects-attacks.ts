@@ -202,7 +202,8 @@ export class EffectsPanel {
                 variant="action"
                 [text]="'Power (' + a.powerAttack.cost + ')'"
                 [label]="
-                  a.weapon.name + ' power attack: +1 damage die, ' + a.powerAttack.cost + ' fatigue'
+                  a.weapon.name +
+                  (a.damage.dice.count ? ' power attack: +1 damage die, ' : ' power attack: +1 damage, ') + a.powerAttack.cost + ' fatigue'
                 "
                 [blocked]="a.powerAttack.problem"
                 [run]="powerHit(a)"
@@ -479,7 +480,9 @@ export class AttacksPanel {
 
   private option(a: AttackView, powerAttack = false): DamageOption {
     return {
-      label: powerAttack ? `${a.damageText} + 1 die` : a.damageText,
+      label: powerAttack
+        ? `${a.damageText} + 1${a.damage.dice.count ? ' die' : ''}`
+        : a.damageText,
       formula: a.damage,
       onHit: true,
       run: (critical) => this.rollDamage(a, critical, powerAttack),

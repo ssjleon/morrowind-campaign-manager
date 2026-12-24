@@ -61,7 +61,7 @@ import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
 import { DamageOption, FollowUp } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
-import { dcSentence } from '../../rules/roll-parts';
+import { aSave, dcSentence } from '../../rules/roll-parts';
 import {
   add,
   InventoryResult,
@@ -489,7 +489,7 @@ export class InventoryActions {
     const notes = cast.map((s) => {
       const numbers = scrollCast(s, scroll);
       return numbers.saveDC !== null
-        ? ` Targets make a ${s.save} save against DC ${numbers.saveDC} (${s.name}).`
+        ? ` Targets make ${aSave(s.save!)} against DC ${numbers.saveDC} (${s.name}).`
         : '';
     });
     // What the spell does, at the scroll's strength (a homemade scroll's bound dice).
@@ -1166,12 +1166,17 @@ export class InventoryActions {
   ): Promise<RollOutcome> {
     const name = attack.weapon.name;
     // A power attack (paid when it was made) adds one weapon damage die.
-    const dice = extras.powerAttack
-      ? { ...attack.damage.dice, count: attack.damage.dice.count + 1 }
-      : attack.damage.dice;
+    const { dice, parts } = attack.damage;
+    // An unarmed strike without a die (1 + mod) has no die to add: 1 more damage.
+    const noDie = dice.count === 0;
+    const extra = noDie ? { label: 'Power attack', value: critical ? 2 : 1 } : null;
     const weaponOption: DamageOption = {
-      label: extras.powerAttack ? `${name} (power attack, +1 die)` : name,
-      formula: { ...attack.damage, dice },
+      label: extras.powerAttack ? `${name} (power attack, ${noDie ? '+1' : '+1 die'})` : name,
+      formula: !extras.powerAttack
+        ? attack.damage
+        : extra
+          ? { ...attack.damage, parts: [...parts, extra] }
+          : { ...attack.damage, dice: { ...dice, count: dice.count + 1 } },
       onHit: true,
     };
     // Feature dice (Berserk +1d6) roll with the weapon and double on a critical.

@@ -610,7 +610,7 @@ export function shout(
   );
   const spoken = found.shout.words.split(' (')[0].split(' ').slice(0, words).join(' ');
   const summary = [
-    option.text,
+    option.text.replace(/\.$/, ''),
     ...(found.dc ? [dcSentence(found.dc)] : []),
     `Voice: ${VOICE_TEXT[voice].toLowerCase()}${keeper ? ` (${keeper.name})` : ''}`,
   ];

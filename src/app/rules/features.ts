@@ -662,12 +662,15 @@ export function notesFor(
   filter: {
     attribute?: AttributeId;
     spell?: Pick<Spell, 'id' | 'school' | 'level' | 'group' | 'attack'>;
+    words?: number;
   } = {},
   devotedSchools: readonly SpellSchool[] = [],
 ): string[] {
   return ofType(applied, 'note')
     .filter((a) => a.modifier.on === on)
     .filter((a) => !a.modifier.attribute || a.modifier.attribute === filter.attribute)
+    // A shout of other words; without `words` (the shouts list) every note shows.
+    .filter((a) => !a.modifier.words || !filter.words || a.modifier.words === filter.words)
     .filter(
       (a) =>
         !a.modifier.spells ||

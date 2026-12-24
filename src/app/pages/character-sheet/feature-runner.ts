@@ -2,7 +2,7 @@ import { inject, Injectable } from '@angular/core';
 import { rollDie } from '../../rules/dice';
 import { parseDice, rollDamage } from '../../rules/dice-expression';
 import { schoolAttribute, spellHitParts } from '../../rules/spell-rolls';
-import { bonusParts } from '../../rules/features';
+import { bonusParts, notesFor } from '../../rules/features';
 import { dcSentence } from '../../rules/roll-parts';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { rollD20 } from '../../rules/d20';
@@ -158,7 +158,7 @@ export class FeatureRunner {
     const option = found?.options.find((o) => o.words === words);
     const dice = option?.dice ?? null;
     const label = option?.bonus ? `${dice}, with ${option.bonus}` : `${dice}`;
-    const notes = view.featureNotes.shout;
+    const notes = notesFor(view.applied, 'shout', { words });
     return {
       title,
       total: null,

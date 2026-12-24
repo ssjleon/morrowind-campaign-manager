@@ -1894,7 +1894,7 @@ export function deriveSheet(
     encumbrance: {
       ...carry,
       weight,
-      effects: data.rules.encumbrance.find((e) => e.tier === tier)?.effects ?? '',
+      effects: (data.rules.encumbrance.find((e) => e.tier === tier)?.effects ?? '').replace('None', ''),
     },
     ac: {
       total: sumParts(acParts),

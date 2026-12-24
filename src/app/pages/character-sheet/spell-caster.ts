@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { spellDuration } from '../../rules/carry';
-import { formatParts, sumParts } from '../../rules/roll-parts';
+import { aSave, formatParts, sumParts } from '../../rules/roll-parts';
 import { OVERCHARGE_DC, OVERCHARGE_LABEL, SpellOvercharge } from '../../rules/spell-overcharge';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { InventoryActions } from './inventory-actions';
@@ -119,7 +119,7 @@ export class SpellCaster {
     const dc = dcParts && `${sumParts(dcParts)} (${formatParts(dcParts)})`;
     const lasts = spellDuration(spell.spell, times);
     const notes = [
-      dc && spell.spell.save ? `Targets make a ${spell.spell.save} save against DC ${dc}.` : null,
+      dc && spell.spell.save ? `Targets make ${aSave(spell.spell.save)} against DC ${dc}.` : null,
       dc && !spell.spell.save ? `The lock level is ${dc}.` : null,
       overcharge === 'duration'
         ? `Overcharge: lasts twice as long${lasts ? ` (${lasts})` : ''}.`

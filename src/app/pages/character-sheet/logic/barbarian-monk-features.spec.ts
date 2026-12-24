@@ -1,4 +1,5 @@
 import { Character, InventoryItem, LevelEntry, WithId } from '../../../models';
+import { notesFor } from '../../../rules/features';
 import { VOICE_KEY } from '../../../rules/shouts';
 import { takeLongRest, takeShortRest } from './actions';
 import { deriveSheet, SheetState, SheetView } from './derive';
@@ -257,6 +258,15 @@ describe('shouts', () => {
         problem: 'Recovering: ready at the start of your next turn',
       });
     }
+  });
+
+  it("War Cry's note is only about one-word shouts", () => {
+    const c = tongue(14);
+    const furious = { ...stateOf(c), activeFeatures: { [key('battle-fury')]: '' } };
+    const { applied } = viewOf(c, [], furious);
+    const about = (words: number) =>
+      notesFor(applied, 'shout', { words }).filter((n) => /bonus action/i.test(n)).length;
+    expect([1, 2, 3].map(about)).toEqual([1, 0, 0]);
   });
 
   it('three words lock the Voice until a short rest', () => {

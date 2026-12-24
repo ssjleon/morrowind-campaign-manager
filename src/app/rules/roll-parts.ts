@@ -42,6 +42,12 @@ export function dcSentence(dc: {
   return `${dc.label}: DC ${dc.value} (${dcBreakdown(dc.parts).replace(/ = -?\d+$/, '')})`;
 }
 
+/** "an Agility save", "a Willpower save" (from "agility" or "Agility"). */
+export function aSave(attribute: string): string {
+  const name = attribute.charAt(0).toUpperCase() + attribute.slice(1);
+  return `${/^[AEIOU]/.test(name) ? 'an' : 'a'} ${name} save`;
+}
+
 /**
  * A part list without the parts that add nothing, except those marked as always shown
  * (an attribute mod of 0 still tells the player which attribute was used).

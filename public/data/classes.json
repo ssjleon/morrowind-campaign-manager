@@ -2693,6 +2693,7 @@
                     "type": "note",
                     "on": "shout",
                     "text": "While furious, one-word shouts are a bonus action",
+                    "words": 1,
                     "when": [
                       "toggle:battle-fury"
                     ]
