@@ -441,7 +441,12 @@ export class InventoryItemRow {
   private readonly resultDialog = inject(RollResultDialogService);
 
   protected readonly busy = signal(false);
-  protected readonly problem = signal<string | null>(null);
+  /** Why the last action was refused, until anything on the sheet changes: then it may be over. */
+  protected readonly problem = computed(() => {
+    const r = this.refused();
+    return r && r.view === this.store.view() ? r.text : null;
+  });
+  private readonly refused = signal<{ text: string; view: unknown } | null>(null);
   protected readonly filling = signal(false);
   protected readonly soulText = signal('');
   protected readonly soulId = `soul-${nextId++}`;
@@ -573,12 +578,16 @@ export class InventoryItemRow {
   protected readonly recharge = () => this.actions.recharge(this.row());
   protected readonly enchant = () => this.actions.enchant(this.row());
 
+  private refuse(text: string | null): void {
+    this.refused.set(text ? { text, view: this.store.view() } : null);
+  }
+
   protected async run(action: () => Promise<string | null>): Promise<void> {
     if (this.busy()) return;
     this.busy.set(true);
-    this.problem.set(null);
+    this.refuse(null);
     try {
-      this.problem.set(await action());
+      this.refuse(await action());
     } finally {
       this.busy.set(false);
     }
@@ -613,10 +622,10 @@ export class InventoryItemRow {
   protected async repair(button: HTMLElement): Promise<void> {
     if (this.busy()) return;
     const blocked = this.repairBlocked();
-    if (blocked) return this.problem.set(`Can't repair: ${blocked}`);
+    if (blocked) return this.refuse(`Can't repair: ${blocked}`);
     const inventory = button.closest<HTMLElement>('app-inventory-tab');
     this.busy.set(true);
-    this.problem.set(null);
+    this.refuse(null);
     let outcome;
     try {
       outcome = await this.actions.repair(this.row());
@@ -682,10 +691,10 @@ export class InventoryItemRow {
   protected async sell(): Promise<void> {
     const row = this.row();
     const blocked = this.sellBlocked();
-    if (blocked) return this.problem.set(`Can't sell it: ${blocked}`);
+    if (blocked) return this.refuse(`Can't sell it: ${blocked}`);
     const value = (count: number) => this.actions.sellValue(row, count);
     if (row.quantity === 1 && value(1) < 1) {
-      return this.problem.set("Can't sell it: worth less than 1 gold");
+      return this.refuse("Can't sell it: worth less than 1 gold");
     }
     const count =
       row.quantity > 1

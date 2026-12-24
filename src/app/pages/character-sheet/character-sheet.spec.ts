@@ -979,6 +979,42 @@ describe('CharacterSheetPage', () => {
       expect(row("Journeyman's").textContent).toContain('19 of 20 uses left');
     });
 
+    it('drinking the last potion and eating the last ingredient keep their results open', async () => {
+      const { row, click } = await inventory([
+        item('bargain-restore-health'),
+        item('marshmerrow'),
+      ]);
+      for (const [name, action] of [
+        ['Restore Health', 'Drink'],
+        ['Marshmerrow', 'Eat'],
+      ]) {
+        await click(row(name), action);
+        expect(row(name), name).toBeUndefined();
+        const result = document.querySelector('app-roll-result-dialog')!;
+        expect(result, name).not.toBeNull();
+        expect(result.textContent).toContain(name);
+        await click(result, 'Close');
+        expect(document.querySelector('app-roll-result-dialog')).toBeNull();
+      }
+    });
+
+    it('Brew potion says a mortar is missing, also with an empty bag', async () => {
+      const { el } = await inventory([]);
+      const tab = el.querySelector('app-inventory-tab')!;
+      expect(tab.textContent).toContain('You need a Mortar and Pestle to brew');
+      expect(tab.textContent).not.toContain('still loading');
+    });
+
+    it('a refusal on a row goes once the sheet changes', async () => {
+      const { fixture, row, click } = await inventory([item('steel:cuirass', { durability: 350 })]);
+      await click(row('Steel Cuirass'), 'Repair…');
+      expect(row('Steel Cuirass').textContent).toContain('You need a repair tool');
+      const store = fixture.debugElement.injector.get(SheetStore);
+      store.apply({ state: { ...store.state()!, gold: 1 }, log: { kind: 'gold', text: 'x', detail: null, flag: null } });
+      await fixture.whenStable();
+      expect(row('Steel Cuirass').textContent).not.toContain('You need a repair tool');
+    });
+
     it('cancelling the roll spends nothing; without a tool Repair says why', async () => {
       const { row, click } = await inventory([
         item('steel:cuirass', { durability: 350 }),
