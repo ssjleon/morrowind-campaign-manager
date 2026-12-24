@@ -3,6 +3,7 @@ import { createFlexibleConnectedPositionStrategy } from '@angular/cdk/overlay';
 import { Component, inject, Injectable, Injector } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { RollOutcome } from '../roller';
+import { Resized } from './resized';
 import { RollResults } from './roll-results';
 
 /** The width from which the result sits over its section instead of the screen's centre. */
@@ -22,9 +23,9 @@ export interface RollResultOptions {
  */
 @Component({
   selector: 'app-roll-result-dialog',
-  imports: [RollResults],
+  imports: [Resized, RollResults],
   template: `
-    <div class="dialog">
+    <div class="dialog" (appResized)="ref.updatePosition()">
       <app-roll-results
         [outcome]="outcome"
         titleId="roll-result-title"

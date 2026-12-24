@@ -195,6 +195,7 @@ let nextId = 0;
           <app-roll-button
             variant="action"
             text="Drink"
+            [resultInDialog]="true"
             [label]="'Drink ' + row().name"
             [run]="drink"
           />
@@ -203,13 +204,20 @@ let nextId = 0;
           <app-roll-button
             variant="action"
             text="Apply"
+            [resultInDialog]="true"
             [label]="'Apply ' + row().name + ' to a weapon'"
             [blocked]="applyBlocked()"
             [run]="coat"
           />
         }
         @if (row().entry?.ingredientEffects) {
-          <app-roll-button variant="action" text="Eat" [label]="'Eat ' + row().name" [run]="eat" />
+          <app-roll-button
+            variant="action"
+            text="Eat"
+            [resultInDialog]="true"
+            [label]="'Eat ' + row().name"
+            [run]="eat"
+          />
         }
         @if (row().docs[0].brew) {
           <button type="button" class="small" [disabled]="busy()" (click)="startRename()">
@@ -236,12 +244,14 @@ let nextId = 0;
             <app-roll-button
               variant="action"
               text="Recharge"
+              [resultInDialog]="true"
               [label]="'Recharge with ' + row().name"
               [run]="recharge"
             />
             <app-roll-button
               variant="action"
               text="Enchant…"
+              [resultInDialog]="true"
               [label]="'Enchant an item or write a scroll with ' + row().name"
               [run]="enchant"
             />

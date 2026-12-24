@@ -15,6 +15,7 @@ import {
   suggestMode,
 } from '../../../rules/roll-mode';
 import { formatBonus } from '../../../rules/roll-parts';
+import { Resized } from './resized';
 
 /** The width from which the choice opens next to the button instead of the screen's centre. */
 const TABLET_QUERY = '(min-width: 48rem)';
@@ -37,8 +38,14 @@ export interface RollModeRequest {
  */
 @Component({
   selector: 'app-roll-mode-dialog',
+  imports: [Resized],
   template: `
-    <form class="dialog" novalidate (submit)="$event.preventDefault(); roll()">
+    <form
+      class="dialog"
+      novalidate
+      (submit)="$event.preventDefault(); roll()"
+      (appResized)="ref.updatePosition()"
+    >
       <h2 id="roll-mode-title">{{ data.title }} ({{ bonus }})</h2>
       @if (data.fixedMode) {
         <p class="reason">Same roll again: {{ labels[mode()] }}.</p>

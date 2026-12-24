@@ -22,6 +22,7 @@
 
   <ng-template
     cdkConnectedOverlay
+    #overlay="cdkConnectedOverlay"
     [cdkConnectedOverlayOrigin]="origin"
     [cdkConnectedOverlayOpen]="!!outcome()"
     [cdkConnectedOverlayPositions]="positions"
@@ -38,6 +39,7 @@
         [attr.aria-labelledby]="titleId"
         cdkTrapFocus
         [cdkTrapFocusAutoCapture]="true"
+        (appResized)="overlay.overlayRef.updatePosition()"
       >
         <app-roll-results [outcome]="outcome" [titleId]="titleId" (closed)="close()" />
       </div>

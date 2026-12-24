@@ -9,6 +9,8 @@ import { Component, computed, ElementRef, inject, input, signal, viewChild } fro
 import { SheetStore } from '../sheet-store';
 import { refusal, RollOutcome } from '../roller';
 import { RollModeDialogService } from './roll-mode-dialog';
+import { Resized } from './resized';
+import { RollResultDialogService } from './roll-result-dialog';
 import { RollResults } from './roll-results';
 
 let nextId = 0;
@@ -24,7 +26,7 @@ let nextId = 0;
  */
 @Component({
   selector: 'app-roll-button',
-  imports: [CdkOverlayOrigin, CdkConnectedOverlay, CdkTrapFocus, RollResults],
+  imports: [CdkOverlayOrigin, CdkConnectedOverlay, CdkTrapFocus, Resized, RollResults],
   templateUrl: './roll-button.html',
   styleUrl: './roll-button.scss',
 })
@@ -38,11 +40,17 @@ export class RollButton {
   readonly blocked = input<string | null>(null);
   /** 'roll' is the compact bonus button; 'action' a normal button (Cast). */
   readonly variant = input<'roll' | 'action'>('roll');
+  /**
+   * For actions that can use up the item the button belongs to: its row goes, and a popover on
+   * it would too, so the result opens in a dialog over the inventory instead.
+   */
+  readonly resultInDialog = input(false);
   /** The DM's read-only sheet: nothing is rolled or spent (SheetStore.readOnly). */
   protected readonly readOnly = computed(() => this.store?.readOnly() ?? false);
   private readonly store = inject(SheetStore, { optional: true });
 
   private readonly modeDialog = inject(RollModeDialogService);
+  private readonly resultDialog = inject(RollResultDialogService);
   private readonly button = viewChild<ElementRef<HTMLButtonElement>>('button');
   /** The result shown in the popover (follow-ups are added by RollResults); null when closed. */
   protected readonly outcome = signal<RollOutcome | null>(null);
@@ -61,13 +69,22 @@ export class RollButton {
     this.busy.set(true);
     // Closing another button's popover moved the focus there; the roll's choice opens next to
     // the focused button and gives the focus back to it.
-    this.button()?.nativeElement.focus();
+    const button = this.button()?.nativeElement;
+    button?.focus();
+    // Found now: afterwards the button may be gone.
+    const inventory = button?.closest<HTMLElement>('app-inventory-tab');
+    let outcome: RollOutcome | null;
     try {
-      const outcome = await this.run()();
-      if (outcome) this.show(outcome);
+      outcome = await this.run()();
     } finally {
       this.busy.set(false);
     }
+    if (!outcome) return;
+    if (!this.resultInDialog()) return this.show(outcome);
+    await this.resultDialog.show(outcome, {
+      anchor: inventory,
+      returnFocus: [button, inventory?.querySelector<HTMLElement>('[role="tabpanel"]')],
+    });
   }
 
   private show(outcome: RollOutcome): void {
