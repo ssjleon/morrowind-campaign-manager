@@ -54,7 +54,7 @@
   </section>
 
   <div class="table-wrap">
-    <table class="attributes">
+    <table class="attributes" [class.with-pool]="!!pool()">
       <caption class="visually-hidden">
         Attribute scores: base score, bonuses, final score and modifier
       </caption>
@@ -135,11 +135,11 @@
                 }
               </span>
             </td>
-            <td>{{ formatMod(row.race) }}</td>
-            <td>{{ formatMod(row.birthsign) }}</td>
-            <td>{{ row.favored ? formatMod(row.favored) : '0' }}</td>
-            <td class="final">{{ row.final ?? '—' }}</td>
-            <td class="final">{{ formatMod(row.mod) }}</td>
+            <td data-label="Race">{{ formatMod(row.race) }}</td>
+            <td data-label="Sign">{{ formatMod(row.birthsign) }}</td>
+            <td data-label="Class">{{ row.favored ? formatMod(row.favored) : '0' }}</td>
+            <td data-label="Final" class="final">{{ row.final ?? '—' }}</td>
+            <td data-label="Mod" class="final">{{ formatMod(row.mod) }}</td>
           </tr>
         }
       </tbody>

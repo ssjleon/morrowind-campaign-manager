@@ -199,4 +199,53 @@
     font-family: $font-heading;
     color: $color-heading;
   }
+
+  // Phones: every attribute is a small block (name and score, then the five numbers with their
+  // names), so nothing has to be scrolled into view.
+  @media (max-width: $breakpoint-phone) {
+    &,
+    tbody {
+      display: block;
+    }
+
+    thead {
+      display: none;
+    }
+
+    tbody tr {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      align-items: center;
+      border-bottom: 1px solid $color-brass-dark;
+    }
+
+    th,
+    td {
+      padding: $space-1;
+      border: 0;
+    }
+
+    tbody th {
+      grid-column: span 3;
+    }
+
+    td:not([data-label]) {
+      grid-column: span 2;
+    }
+
+    &.with-pool tbody th {
+      grid-column: 1 / -1;
+    }
+
+    &.with-pool td:not([data-label]):nth-child(2) {
+      grid-column: span 3;
+    }
+
+    [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font: $font-size-small $font-body;
+      color: $color-text-muted;
+    }
+  }
 }

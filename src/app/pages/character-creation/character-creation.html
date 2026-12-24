@@ -29,7 +29,7 @@
           (input)="setName($event)"
           aria-describedby="name-hint"
         />
-        <p id="name-hint" class="hint">You can change it at any time; it's needed to finish.</p>
+        <p id="name-hint" class="hint">It's needed to finish, and can't be changed after that.</p>
       </div>
       <p class="save-status" role="status" [class]="'save-status ' + store.saveState()">
         @switch (store.saveState()) {
