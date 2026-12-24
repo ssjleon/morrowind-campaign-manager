@@ -89,10 +89,14 @@ export interface D20Request {
   floor?: { value: number; label: string } | null;
 }
 
-/** "fire: 1d12 (7) = 7": the label without the dice, which the roll itself shows. */
-function labelled({ label, formula }: DamageOption, detail: string): string {
+/** "Strike fire: 1d12 (7) = 7": the label without the dice, which the roll itself shows. */
+export function labelled({ label, formula }: Pick<DamageOption, 'label' | 'formula'>, detail: string): string {
   const dice = formatDamage(formula);
-  const rest = label.startsWith(dice) ? label.slice(dice.length).trim() : label;
+  const rest = formula.dice.count
+    ? ` ${label} `.replace(` ${dice} `, ' ').trim()
+    : label === dice
+      ? ''
+      : label;
   return rest ? `${rest}: ${detail}` : detail;
 }
 

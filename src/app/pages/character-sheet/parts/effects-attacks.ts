@@ -481,7 +481,7 @@ export class AttacksPanel {
   private option(a: AttackView, powerAttack = false): DamageOption {
     return {
       label: powerAttack
-        ? `${a.damageText} + 1${a.damage.dice.count ? ' die' : ''}`
+        ? `${a.damageText} + 1 die`
         : a.damageText,
       formula: a.damage,
       onHit: true,
