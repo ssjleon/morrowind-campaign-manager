@@ -320,7 +320,9 @@ function runResults(
       case 'voiceStep': {
         const voice = voiceState(next.powerUses);
         const stepped = voiceStepped(voice);
-        if (stepped === null) return { problem: 'Your Voice is ready' };
+        if (stepped === null) {
+          return { problem: voice ? VOICE_TEXT[voice] : 'Your Voice is ready' };
+        }
         next = { ...next, powerUses: withVoice(next.powerUses, stepped) };
         summary.push(`Voice: ${VOICE_TEXT[voice].toLowerCase()} → ${VOICE_TEXT[stepped].toLowerCase()}`);
         break;

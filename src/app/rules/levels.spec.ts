@@ -250,6 +250,10 @@ describe('choice options and problems', () => {
     expect(options.every((o) => spells.find((s) => s.id === o.id)!.school === 'Destruction')).toBe(
       true,
     );
+    // Only spells already known.
+    const few = choiceOptions(choice('spell-mastery'), { ...c, knownSpells: known.slice(0, 5) });
+    expect(few.every((o) => known.slice(0, 5).some((s) => s.id === o.id))).toBe(true);
+    expect(choiceOptions(choice('spell-mastery'), { ...c, knownSpells: [] })).toEqual([]);
     const apprentice = options.find((o) => o.group === 'Apprentice')!.id;
     const journeyman = options.find((o) => o.group === 'Journeyman')!.id;
     const mastery = choice('spell-mastery');

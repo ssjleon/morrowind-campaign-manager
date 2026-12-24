@@ -75,9 +75,9 @@ export function voiceAfterShout(shout: Shout, words: ShoutWords, eachTurn: boole
 
 /**
  * Kynareth's Breath: one step faster. Three words become the normal recovery (1d4 rounds,
- * which the player ends); anything shorter is ready at once (decided with the player: the app
- * doesn't track turns). Null when the Voice is ready already.
+ * which the player ends); 1d4 rounds or a one-word wait become ready at the start of your next
+ * turn. Null when there is nothing to speed up: ready now, or at the start of your next turn.
  */
 export function voiceStepped(state: VoiceState): VoiceState | null {
-  return state === 0 ? null : state === 3 ? 2 : 0;
+  return state === 0 || state === 4 ? null : state === 3 ? 2 : 4;
 }

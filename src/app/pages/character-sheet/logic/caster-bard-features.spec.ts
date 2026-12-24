@@ -156,6 +156,53 @@ describe('Master Enchanter (Bard tale): recharging with magicka', () => {
   });
 });
 
+describe('what the Classes texts promise', () => {
+  it('Deadeye: 19-20 with a bow, 18-20 with a Keen one', () => {
+    const c = of('archer', 18);
+    const bow = fullCatalog.get('long-bow')!;
+    const keen = { ...bow, weapon: { ...bow.weapon!, properties: ['Keen' as const] } };
+    const held = [item('long-bow', { equipped: true })];
+    const critMin = (catalog: typeof fullCatalog) =>
+      deriveSheet(c, stateOf(c), held, sheetData, catalog).attacks[0].critMin;
+    expect(critMin(fullCatalog)).toBe(19);
+    expect(critMin(new Map([...fullCatalog, ['long-bow', keen]]))).toBe(18);
+  });
+
+  it('Command the Dead: the Conjuration Spell Save DC', () => {
+    const c = {
+      ...of('sorcerer', 11, { 3: { subclassId: 'necromancer' } }),
+      knownSpells: known('fleabite', 'command-creature', 'turn-undead'),
+    };
+    const view = viewOf(c);
+    const dc = view.features.find((f) => f.name === 'Command the Dead')!.dcs[0];
+    const conjuration = view.spells.find((s) => s.spell.school === 'Conjuration' && s.saveDC);
+    expect(conjuration, 'a Conjuration spell with a save').toBeDefined();
+    expect(dc.value).toBe(conjuration!.saveDC);
+  });
+
+  it('Learned: spells of the extra school are cast without the proficiency bonus', () => {
+    const c = {
+      ...of('bard', 10, { 10: { choices: { 'learned-school': ['Destruction'] } } }),
+      knownSpells: known('fleabite'),
+    };
+    const spell = viewOf(c).spells[0];
+    expect(spell.tooHigh).toBeNull();
+    expect(spell.proficient).toBe(false);
+    const parts = [...(spell.hitParts ?? []), ...(spell.saveDCParts ?? [])];
+    expect(parts.length).toBeGreaterThan(0);
+    expect(parts.some((p) => p.label.startsWith('Prof') && p.value !== 0)).toBe(false);
+  });
+
+  it('level 1 Expertise is picked from skills without weapon skills', () => {
+    const weapons = new Set(sheetData.weapons.weapons.map((w) => w.skill.toLowerCase()));
+    for (const cls of sheetData.classes.filter((c) => c.levelOneChoice?.kind === 'expertise')) {
+      const { fixed, options } = cls.skillProficiencies;
+      const names = [...fixed, ...options].map((id) => id.replace(/-/g, ' '));
+      expect(names.filter((n) => weapons.has(n) || n === 'hand to hand')).toEqual([]);
+    }
+  });
+});
+
 describe('Sorcerer and Bard passives', () => {
   it('Binder: summons last twice as long (a note on the spell)', () => {
     const c = { ...of('sorcerer', 1), knownSpells: known('summon-ancestral-ghost') };

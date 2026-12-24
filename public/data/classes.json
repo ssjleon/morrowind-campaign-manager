@@ -928,7 +928,7 @@
           "id": "meditation",
           "level": 2,
           "name": "Meditation",
-          "text": "Once per long rest, a short rest recovers magicka equal to 5 × your level and gives one enchanted item you carry 1 use back.",
+          "text": "Once per long rest, a short rest recovers magicka equal to 5 × your level and gives one enchanted item you carry 1 use back. An Atronach-born Mage regains no magicka this way (Wombburn), but the enchanted item still gets its use back.",
           "effect": {
             "kind": "power",
             "uses": {
@@ -1485,7 +1485,7 @@
               "id": "spell-mastery",
               "level": 17,
               "name": "Spell Mastery",
-              "text": "Choose one Apprentice spell and one Journeyman spell from your devoted schools. You can cast the Apprentice spell without spending magicka, and the Journeyman spell without spending magicka once per short rest. Both still count as your magic action.",
+              "text": "Choose one Apprentice spell and one Journeyman spell you already know from your devoted schools. You can cast the Apprentice spell without spending magicka, and the Journeyman spell without spending magicka once per short rest. Both still count as your magic action.",
               "choices": [
                 {
                   "id": "spell-mastery",
@@ -1591,7 +1591,7 @@
           "id": "expertise",
           "level": 1,
           "name": "Expertise",
-          "text": "Choose two of your proficient skills. You gain expertise in them.",
+          "text": "Choose two of your proficient skills (not weapon skills). You gain expertise in them.",
           "effect": {
             "kind": "passive",
             "handledBy": "choices"
@@ -2113,7 +2113,7 @@
           "id": "battle-fury",
           "level": 1,
           "name": "Battle Fury",
-          "text": "As a bonus action, enter a fury for 1 minute. You gain +2 damage on Strength melee attacks, resistance to physical damage, advantage on Strength checks and saving throws, and your power attacks cost no fatigue. You cannot cast spells while furious. 2 uses per long rest (3 at level 5, 4 at level 10, 5 at level 18).",
+          "text": "As a bonus action, enter a fury for 1 minute. You gain +2 damage on Strength melee attacks, resistance to physical damage, advantage on Strength checks and saving throws, and your power attacks cost no fatigue. You cannot cast spells while furious, and you can't enter Battle Fury while wearing heavy armor (see Iron Hide). 2 uses per long rest (3 at level 5, 4 at level 10, 5 at level 18).",
           "effect": {
             "kind": "toggle",
             "uses": {
@@ -2279,7 +2279,7 @@
           "id": "brutal-critical",
           "level": 13,
           "name": "Brutal Critical",
-          "text": "When you score a critical hit with a melee weapon, roll one extra weapon damage die.",
+          "text": "When you score a critical hit with a melee weapon, roll one extra weapon damage die (this die isn't doubled).",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -3288,7 +3288,7 @@
               "id": "command-the-dead",
               "level": 11,
               "name": "Command the Dead",
-              "text": "As an action, an undead creature within 30 ft makes a Willpower saving throw against your Spell Save DC. On a failure, it obeys you for 1 minute. Once per short rest.",
+              "text": "As an action, an undead creature within 30 ft makes a Willpower saving throw against your Conjuration Spell Save DC. On a failure, it obeys you for 1 minute. Once per short rest.",
               "effect": {
                 "kind": "power",
                 "uses": {
@@ -3421,7 +3421,7 @@
               "id": "overcharge-item",
               "level": 11,
               "name": "Overcharge Item",
-              "text": "When you use a Used or Strikes enchantment, you can spend one extra use to overcharge it: its damage or healing dice are rolled twice, or its DC is +2, your choice.",
+              "text": "When you use a Used or Strikes enchantment, you can spend one extra use to overcharge it: its damage or healing dice are rolled twice, or its DC is +2, your choice. If an overcharged strike is also a critical hit, both apply: an overcharged 1d8 is rolled as 4d8.",
               "inPlayChoice": true,
               "effect": {
                 "kind": "passive",
@@ -3470,7 +3470,7 @@
               "id": "master-artificer",
               "level": 19,
               "name": "Master Artificer",
-              "text": "Items you enchant use your own Spell Save DC + 2 and your spell attack + 2. Once per long rest, you can bind a spell you don't know, of Expert level or lower, from a scroll you have (the scroll is used up).",
+              "text": "Items you enchant use your own Spell Save DC + 2 and your spell attack + 2. Once per long rest, you can bind a spell you don't know, of Expert level or lower, from a scroll you have (the scroll is used up only if the Enchant check succeeds; a failure breaks only the soul gem).",
               "effect": {
                 "kind": "power",
                 "uses": {
@@ -3598,7 +3598,7 @@
           "id": "jack-of-all-trades",
           "level": 2,
           "name": "Jack of All Trades",
-          "text": "Add half your proficiency bonus (round down) to skill checks you are not proficient in.",
+          "text": "Add half your proficiency bonus (round down) to skill checks you are not proficient in. It also applies to your Passive Perception and Bargaining, but not to initiative.",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -3648,7 +3648,7 @@
           "id": "learned",
           "level": 10,
           "name": "Learned",
-          "text": "You gain expertise in two skills, and can learn Novice and Apprentice spells from one other school as if you were proficient in it.",
+          "text": "You gain expertise in two skills you are proficient in (not weapon skills), and can learn Novice and Apprentice spells from one other school as if you were proficient in it. You cast those spells without your proficiency bonus.",
           "choices": [
             {
               "id": "learned-expertise",
@@ -3855,7 +3855,7 @@
           "id": "traders-eye",
           "name": "Trader's Eye",
           "level": 6,
-          "text": "You buy for 10% less and sell for 10% more.",
+          "text": "You buy items and spells for 10% less and sell for 10% more (round the total down).",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -4002,7 +4002,7 @@
           "id": "mantle-of-majesty",
           "name": "Mantle of Majesty",
           "level": 17,
-          "text": "As a bonus action, for 1 minute, creatures that try to attack you must pass a Personality saving throw or choose another target.",
+          "text": "As a bonus action, for 1 minute, creatures that try to attack you must pass a Personality saving throw or choose another target. The DC is 8 + your proficiency bonus + your Personality mod.",
           "inPlayChoice": true,
           "effect": {
             "kind": "toggle",
@@ -5332,7 +5332,7 @@
               "id": "kynareths-breath",
               "level": 6,
               "name": "Kynareth's Breath",
-              "text": "You learn one more Graybeard shout. When your Voice is recovering, you can spend 3 fatigue as a bonus action to recover it one step faster: three words become 1d4 rounds, and 1d4 rounds become ready at the start of your next turn.",
+              "text": "You learn one more Graybeard shout. When your Voice is recovering, you can spend 3 fatigue as a bonus action to recover it one step faster: three words become 1d4 rounds, and 1d4 rounds or a one-word wait become ready at the start of your next turn.",
               "choices": [
                 {
                   "id": "graybeard-kynareths-breath",
@@ -5691,7 +5691,7 @@
           "id": "deadeye",
           "level": 18,
           "name": "Deadeye",
-          "text": "Your ranged attacks score a critical hit on a 19 or 20, and Quarry deals 1d8.",
+          "text": "Your ranged attacks score a critical hit on a 19 or 20 (18–20 with a Keen weapon), and Quarry deals 1d8.",
           "effect": {
             "kind": "passive",
             "modifiers": [

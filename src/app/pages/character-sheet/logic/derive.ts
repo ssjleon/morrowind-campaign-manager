@@ -180,7 +180,7 @@ import {
   effectiveEquipment,
   GearInUse,
 } from '../../../rules/bound';
-import { carriedWeight, entryOf, piecesOf, usableProblem } from '../../../rules/equipment';
+import { carriedWeight, entryOf, piecesOf, usableProblem, wornPieces } from '../../../rules/equipment';
 import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
 import { magickaByLevel, maxMagicka } from '../../../rules/magicka';
@@ -1003,6 +1003,13 @@ export function deriveSheet(
       (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
     conscious: !unblinded.includes('unconscious'),
   });
+  // Heavy armor still on after its proficiency is lost (levelled down) counts for nothing else.
+  const heavyOn = paysHeavyArmorFatigue(
+    wornPieces(
+      items.filter((i) => !gear.setAside[i.id]),
+      catalog,
+    ),
+  );
   const wearing = (boundAs: ArmorType) => {
     const worn = equipped.flatMap((e) =>
       piecesOf([e]).map((p) => (e.bound ? { ...p, type: boundAs } : p)),
@@ -1653,7 +1660,9 @@ export function deriveSheet(
       // heavy armor).
       const allowed = ofType(applied, 'allowInHeavyArmor').some((a) => a.modifier.feature === f.id);
       const refused = (e.refusedWhen ?? []).find(
-        (w) => !(w === 'heavyArmor' && allowed) && whenHolds([w], conditions, toggledOn),
+        (w) =>
+          !(w === 'heavyArmor' && allowed) &&
+          (whenHolds([w], conditions, toggledOn) || (w === 'heavyArmor' && heavyOn)),
       );
       if (refused) return `Not ${whenText(refused)}`;
       if ((freeCast || freeScroll) && !freeCastSpells.length) {

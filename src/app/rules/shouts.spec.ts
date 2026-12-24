@@ -20,11 +20,11 @@ describe('shouts', () => {
     expect(voiceState({ [VOICE_KEY]: 7 })).toBe(0);
   });
 
-  it("Kynareth's Breath: 3 words -> 1d4 rounds; anything shorter is ready at once", () => {
+  it("Kynareth's Breath: 3 words -> 1d4 rounds; shorter -> the start of your next turn", () => {
     expect(voiceStepped(3)).toBe(2);
-    expect(voiceStepped(2)).toBe(0);
-    expect(voiceStepped(1)).toBe(0);
-    expect(voiceStepped(4)).toBe(0);
+    expect(voiceStepped(2)).toBe(4);
+    expect(voiceStepped(1)).toBe(4);
+    expect(voiceStepped(4)).toBeNull();
     expect(voiceStepped(0)).toBeNull();
   });
 

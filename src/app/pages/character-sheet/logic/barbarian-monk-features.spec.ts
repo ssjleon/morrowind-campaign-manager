@@ -140,6 +140,16 @@ describe('Barbarian', () => {
     expect(rested.state.powerUses[key('relentless-fury')]).toBeUndefined();
   });
 
+  it('Battle Fury is refused in heavy armor without Iron Hide', () => {
+    // It can't be equipped without the grant, but an Ironclad levelled down still has it on.
+    const c = of('barbarian', 2);
+    const state = stateOf(c);
+    const view = viewOf(c, [item('iron:cuirass', { equipped: true })], state);
+    expect(view.features.find((f) => f.id === 'battle-fury')!.problem).toBe('Not in heavy armor');
+    expect(useFeature(state, view, key('battle-fury'))).toEqual({ problem: 'Not in heavy armor' });
+    expect(viewOf(c).features.find((f) => f.id === 'battle-fury')!.problem).toBeNull();
+  });
+
   it('Iron Hide lets an Ironclad rage in heavy armor, with no heavy-armor fatigue', () => {
     const c = of('barbarian', 3, 'nord', { 3: { subclassId: 'ironclad' } });
     const gear = [item('iron:cuirass', { equipped: true })];
@@ -238,11 +248,14 @@ describe('shouts', () => {
     const used = ok(useFeature(state, viewOf(c, [], state), key('kynareths-breath')));
     expect(used.state.powerUses[VOICE_KEY]).toBe(2);
     expect(used.state.resources!.fatigue).toBe(7);
-    // Two words, one word: ready at once.
+    // Two words, one word: ready at the start of the next turn, and then nothing to speed up.
     for (const words of [1, 2]) {
       const now = { ...state, powerUses: { [VOICE_KEY]: words } };
       const quick = ok(useFeature(now, viewOf(c, [], now), key('kynareths-breath')));
-      expect(quick.state.powerUses[VOICE_KEY]).toBeUndefined();
+      expect(quick.state.powerUses[VOICE_KEY]).toBe(4);
+      expect(useFeature(quick.state, viewOf(c, [], quick.state), key('kynareths-breath'))).toEqual({
+        problem: 'Recovering: ready at the start of your next turn',
+      });
     }
   });
 
