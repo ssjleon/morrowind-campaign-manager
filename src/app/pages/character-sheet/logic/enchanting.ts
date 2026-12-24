@@ -4,6 +4,7 @@
  * The numbers come from rules/enchanting.ts. Pure: tested without Angular.
  */
 import {
+  checkLine,
   CustomEnchantment,
   CustomEnchantmentKind,
   InventoryItem,
@@ -36,7 +37,6 @@ import {
   totalCost,
 } from '../../../rules/enchanting';
 import { gemSpent, InventoryResult, splitOff, takeFrom } from './armory-actions';
-import { LogLine } from './actions';
 
 export interface EnchantInput {
   gem: CatalogEntry;
@@ -160,10 +160,6 @@ function spellsWithKind(input: EnchantInput, preview: EnchantPreview): string {
   return `${input.spells.map(boundSpellText).join(' and ')} (${extras.join(', ')})`;
 }
 
-function itemLine(text: string, detail: string | null = null): LogLine {
-  return { kind: 'item', text, detail, flag: null };
-}
-
 /**
  * The result of the Enchant check (rolled by the caller):
  * - success: the made item or scroll is created with its custom name and enchantment; one
@@ -196,7 +192,7 @@ export function enchantResult(
     const tried = scroll
       ? `${characterName} tried to write '${name}' with ${spells}`
       : `${characterName} tried to enchant ${what} as '${name}' with ${spells}`;
-    return { commit: { ...gem, log: itemLine(`${tried} - failed, ${how}`) } };
+    return { commit: { ...gem, log: checkLine(`${tried} - failed, ${how}`) } };
   }
 
   const enchantment: CustomEnchantment = {
@@ -237,7 +233,7 @@ export function enchantResult(
       create: [made],
       update: [...(taken.update ?? []), ...(gem.update ?? [])],
       remove: [...(taken.remove ?? []), ...(gem.remove ?? [])],
-      log: itemLine(text),
+      log: checkLine(text),
     },
   };
 }

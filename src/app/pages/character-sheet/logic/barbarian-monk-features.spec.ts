@@ -126,6 +126,8 @@ describe('Barbarian', () => {
     const view = viewOf(c, [], furious);
     const first = ok(useFeature(furious, view, key('relentless-fury'), { rolls: [10] }));
     expect(first.summary[0]).toContain('vs DC 10: success');
+    expect(first.log.kind).toBe('roll');
+    expect(first.log.detail).toContain('vs DC 10: success');
     expect(first.state.resources!.health).toBe(1);
     // A second try the same day: DC 15; a 1 fails.
     const again = ok(useFeature(furious, view, key('relentless-fury'), { rolls: [1] }));

@@ -5,6 +5,7 @@
  * Tested without Angular.
  */
 import {
+  checkLine,
   InventoryItem,
   InventoryItemChange,
   NewInventoryItem,
@@ -536,7 +537,7 @@ export function recharge(
   } else {
     text = `${characterName} failed to recharge ${target.name}: the soul of ${gemDoc.soul} is lost`;
   }
-  return { commit: { update, remove: gemChange.remove, log: itemLine(text) } };
+  return { commit: { update, remove: gemChange.remove, log: checkLine(text) } };
 }
 
 /** Reading a scroll uses it up, whether the spell was cast or the scroll crumbled. */
@@ -554,5 +555,7 @@ export function readScroll(
   const text = cast
     ? `${characterName} read ${scroll.name}${how}: ${spellName} is cast (DC ${scroll.scroll.saveDC} / +${scroll.scroll.spellAttack})`
     : `${characterName} read ${scroll.name}${how}: the scroll crumbles`;
-  return { commit: { ...takeFrom(docs, 1), log: itemLine(text) } };
+  // Scroll and Ring (a bonus action) reads without a check.
+  const log = bonusAction ? itemLine(text) : checkLine(text);
+  return { commit: { ...takeFrom(docs, 1), log } };
 }

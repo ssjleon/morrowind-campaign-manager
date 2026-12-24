@@ -57,6 +57,7 @@ describe('brewing', () => {
     const potion = brewPotion({ shared, quality: 'Standard', apparatus: {}, table });
     const commit = commitOf(
       brewResult({
+        rolled: true,
         picked: [alit, pod],
         potion,
         failure: null,
@@ -72,6 +73,7 @@ describe('brewing', () => {
       brew: potion,
     });
     expect(commit.learned).toEqual({ 'alit-hide': [3], 'ampoule-pod': [2] });
+    expect(commit.log.kind).toBe('roll');
     expect(commit.log.text).toBe(
       "Manami brewed 'Standard Detect Animal' (Detect Animal) - Standard",
     );
@@ -80,6 +82,7 @@ describe('brewing', () => {
   it('loses one of each ingredient when no effect is shared, without a potion or learning', () => {
     const commit = commitOf(
       brewResult({
+        rolled: false,
         picked: [alit, yam],
         potion: null,
         failure: 'No effect is shared',
@@ -91,6 +94,7 @@ describe('brewing', () => {
     expect(commit.remove).toEqual([yam.docs[0].id]);
     expect(commit.create).toBeUndefined();
     expect(commit.learned).toBeUndefined();
+    expect(commit.log.kind).toBe('item');
     expect(commit.log.text).toBe('Manami brewed Alit Hide, Ash Yam - failed, ingredients lost');
   });
 

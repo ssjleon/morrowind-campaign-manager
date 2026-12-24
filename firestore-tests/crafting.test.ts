@@ -180,6 +180,7 @@ describe('alchemy', () => {
     ];
     const potion = brewPotion({ shared, quality: 'Standard', apparatus: {}, table });
     const result = brewResult({
+      rolled: true,
       picked,
       potion,
       failure: null,
@@ -207,6 +208,7 @@ describe('alchemy', () => {
       })),
     );
     const result = brewResult({
+      rolled: true,
       picked,
       potion: null,
       failure: 'No effect is shared',
@@ -351,7 +353,14 @@ describe('poisons on weapons', () => {
     character = await commit(
       backend,
       character,
-      brewResult({ picked, potion, failure: null, learned: {}, characterName: character.name }),
+      brewResult({
+        picked,
+        potion,
+        failure: null,
+        rolled: true,
+        learned: {},
+        characterName: character.name,
+      }),
     );
     const brewRow = await rowOf(backend, character.id, 'brewed-potion');
     const coated = await coatDagger(character, { entry: brewRow.entry!, docs: brewRow.docs });

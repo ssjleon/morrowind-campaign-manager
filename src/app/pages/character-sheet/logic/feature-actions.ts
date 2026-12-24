@@ -3,7 +3,7 @@
  * toggles (rules/features.ts). Pure: the caller rolls the dice first (`diceFor`) and passes
  * the totals in, so the result can be tested without randomness.
  */
-import { AttributeId, FeatureResult, LogLine } from '../../../models';
+import { AttributeId, checkLine, FeatureResult, LogLine } from '../../../models';
 import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
 import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
 import { DamageFormula } from '../../../rules/dice-expression';
@@ -430,9 +430,11 @@ export function useFeature(
     ...ran.summary,
     ...(feature.automated ? [] : ['Apply its effect by hand (not automated yet).']),
   ];
+  // Relentless Fury rolls a save: a 'roll' entry, like every other save.
+  const logLine = feature.results.some((r) => r.type === 'escalatingSave') ? checkLine : line;
   return {
     state: ran.state,
-    log: line(
+    log: logLine(
       `${verb} ${feature.name}${choice}${paid}${usesText(feature, used)}`,
       summary.length ? summary.join('; ').slice(0, 500) : null,
     ),

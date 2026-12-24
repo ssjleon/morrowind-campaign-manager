@@ -131,6 +131,7 @@ describe('enchantResult', () => {
     expect(commit.create).toBeUndefined();
     expect(commit.remove).toEqual([input.gemDoc.id]);
     expect(commit.update).toEqual([]);
+    expect(commit.log.kind).toBe('roll');
     expect(commit.log.text).toMatch(/- failed, the soul gem broke$/);
   });
 
@@ -171,6 +172,7 @@ describe('enchantResult', () => {
       customEnchantment: { kind: 'scroll', saveDC: 13, spellAttack: 5 },
     });
     expect(done.update).toContainEqual({ id: parchments.id, change: { quantity: 2 } });
+    expect(done.log.kind).toBe('roll');
     expect(done.log.text).toBe(
       "Manami wrote 'Scroll of Firebite' (DC 13) with Firebite (1d12, Scroll (Cast Once)) - success",
     );

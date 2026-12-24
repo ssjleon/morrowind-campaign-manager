@@ -3,7 +3,7 @@
  * the writes of one batch with its journal line, or a problem. The numbers come from
  * rules/durability.ts. Pure.
  */
-import { InventoryItem, WeaponPoison, WithId } from '../../../models';
+import { checkLine, InventoryItem, WeaponPoison, WithId } from '../../../models';
 import { CatalogEntry } from '../../../rules/catalog';
 import {
   afterRepair,
@@ -140,7 +140,7 @@ export function repairItem(input: {
         ...(spent?.update ?? []),
       ],
       remove: spent?.remove ?? [],
-      log: itemLine(text),
+      log: checkLine(text),
     },
   };
 }

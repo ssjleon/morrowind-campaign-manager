@@ -61,6 +61,11 @@ describe('rolling with advantage or disadvantage', () => {
   const button = (root: ParentNode, text: string) =>
     [...root.querySelectorAll('button')].find((b) => b.textContent!.trim().startsWith(text))!;
   const rollLines = () => log.entries().filter((e) => e.kind === 'roll');
+  /** The d20 itself once, then how it turned out: both are rolls for the DM's "Rolls only". */
+  const expectOneCheck = () => {
+    expect(rollLines().filter((e) => / check/.test(e.text))).toHaveLength(1);
+    expect(rollLines()).toHaveLength(2);
+  };
   const condition = (id: 'prone' | 'invisible') => [{ id, source: null, duration: null }];
   /** A Warrior's sheet with a longsword in hand. */
   const warrior = (level = 1, overrides: Partial<Character> = {}) =>
@@ -169,7 +174,7 @@ describe('rolling with advantage or disadvantage', () => {
     expect(outcome!.twoDice!.dice.map((d) => d.value)).toEqual([2, 15]);
     expect(row('Firebite').quantity).toBe(2);
     expect(backend.commitInventory).toHaveBeenCalledTimes(1);
-    expect(rollLines()).toHaveLength(1);
+    expectOneCheck();
     expect(store.view()!.pools.magicka.current).toBe(store.view()!.pools.magicka.max);
   });
 
@@ -198,7 +203,7 @@ describe('rolling with advantage or disadvantage', () => {
     await actions.recharge(row('Petty Soul Gem'));
     expect(gems()).toBe(1);
     expect(backend.items.find((i) => i.catalogId === 'ring-of-fireball')!.charge).toBe(20);
-    expect(rollLines()).toHaveLength(1);
+    expectOneCheck();
   });
 
   it('brewing with Steady Hands is advantage: one line, each ingredient lost once', async () => {
@@ -236,7 +241,7 @@ describe('rolling with advantage or disadvantage', () => {
       { mode: 'advantage', source: 'Steady Hands', situation: null },
     ]);
     expect(outcome!.twoDice!.label).toBe('Advantage (Steady Hands)');
-    expect(rollLines()).toHaveLength(1);
+    expectOneCheck();
     expect(pair.map((e) => row(e.name).quantity)).toEqual([1, 1]);
   });
 

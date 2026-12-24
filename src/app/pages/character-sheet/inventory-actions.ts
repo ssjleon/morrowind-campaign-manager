@@ -854,7 +854,7 @@ export class InventoryActions {
 
     if (!shared.length) {
       const failure = 'No effect is shared by two of the ingredients: the brew fails.';
-      const result = brewResult({ ...base, potion: null, failure });
+      const result = brewResult({ ...base, potion: null, failure, rolled: false });
       const problem = await this.store.commitInventory(result);
       if (problem) return refusal(title, problem);
       return {
@@ -878,7 +878,7 @@ export class InventoryActions {
     const quality = brewQuality(check.total ?? 0, view.alchemy.proficient);
     const potion = quality ? brewPotion({ shared, quality, apparatus, table }) : null;
     const failure = quality ? null : `Alchemy check ${check.total}: 9 or less fails.`;
-    const result = brewResult({ ...base, potion, failure });
+    const result = brewResult({ ...base, potion, failure, rolled: true });
     const problem = await this.store.commitInventory(result);
     if (problem) return refusal(title, problem);
     const made = 'commit' in result ? result.commit.create?.[0] : undefined;

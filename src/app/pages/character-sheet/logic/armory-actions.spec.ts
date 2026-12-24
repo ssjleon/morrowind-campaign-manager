@@ -271,6 +271,7 @@ describe('soul gems', () => {
     );
     expect(commit.remove).toEqual([gem.id]);
     expect(commit.update).toEqual([{ id: target.id, change: { charge: 7, usesSpent: 0 } }]);
+    expect(commit.log.kind).toBe('roll');
     expect(commit.log.text).toBe(
       'Manami recharged Chest of Fire with a soul of 5: charge 7/10, 3 of 5 uses',
     );
@@ -367,6 +368,7 @@ describe('readScroll', () => {
     const doc = item('scroll-of-burden', { quantity: 2 });
     const commit = commitOf(readScroll(scroll(), [doc], true, 'Burden', 'Manami', false));
     expect(commit.update).toEqual([{ id: doc.id, change: { quantity: 1 } }]);
+    expect(commit.log.kind).toBe('roll');
     expect(commit.log.text).toBe('Manami read Scroll of Burden: Burden is cast (DC 13 / +5)');
   });
 
@@ -374,6 +376,7 @@ describe('readScroll', () => {
     const doc = item('scroll-of-burden');
     const commit = commitOf(readScroll(scroll(), [doc], false, 'Burden', 'Manami', false));
     expect(commit.remove).toEqual([doc.id]);
+    expect(commit.log.kind).toBe('roll');
     expect(commit.log.text).toBe('Manami read Scroll of Burden: the scroll crumbles');
   });
 
@@ -381,6 +384,8 @@ describe('readScroll', () => {
     const commit = commitOf(
       readScroll(scroll(), [item('scroll-of-burden')], true, 'Burden', 'Manami', true),
     );
+    // No check was rolled.
+    expect(commit.log.kind).toBe('item');
     expect(commit.log.text).toBe(
       'Manami read Scroll of Burden (bonus action): Burden is cast (DC 13 / +5)',
     );

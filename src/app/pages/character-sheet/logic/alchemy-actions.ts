@@ -4,6 +4,7 @@
  * a poison). Each returns one batch (InventoryCommit) with its log line, or a problem.
  */
 import {
+  checkLine,
   BREWED_POTION_ID,
   BrewedPotion,
   InventoryItem,
@@ -113,6 +114,8 @@ export function brewResult(input: {
   picked: readonly BrewIngredient[];
   potion: BrewedPotion | null;
   failure: string | null;
+  /** The Alchemy check was rolled (ingredients that share nothing fail without one). */
+  rolled: boolean;
   learned: LearnedEffects;
   characterName: string;
 }): InventoryResult {
@@ -121,11 +124,12 @@ export function brewResult(input: {
   if (problem) return { problem };
   const taken = merged(picked.map((p) => takeFrom(p.docs, 1)));
   const names = picked.map((p) => p.entry.name).join(', ');
+  const logLine = input.rolled ? checkLine : itemLine;
   if (!potion) {
     return {
       commit: {
         ...taken,
-        log: itemLine(`${characterName} brewed ${names} - failed, ingredients lost`, input.failure),
+        log: logLine(`${characterName} brewed ${names} - failed, ingredients lost`, input.failure),
       },
     };
   }
@@ -154,7 +158,7 @@ export function brewResult(input: {
         picked.map((p) => ({ id: p.entry.id, effects: p.entry.ingredientEffects ?? [] })),
         effectNames,
       ),
-      log: itemLine(
+      log: logLine(
         `${characterName} brewed '${name}' (${effectNames.join(', ')}) - ${potion.quality}`,
         `From ${names}. ${potion.effects.map(potionEffectText).join('; ')}`,
       ),

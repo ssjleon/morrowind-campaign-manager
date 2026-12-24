@@ -57,6 +57,14 @@ export type NewLogEntry = Omit<LogEntry, 'createdAt'>;
 /** What a player action writes to the journal: the entry without who wrote it. */
 export type LogLine = Pick<NewLogEntry, 'kind' | 'text' | 'detail' | 'flag'>;
 
+/**
+ * How a check that was rolled turned out (enchanting, brewing, repairing, reading a scroll): a
+ * 'roll' entry, so the DM's "Rolls only" list shows the result next to the d20 itself.
+ */
+export function checkLine(text: string, detail: string | null = null): LogLine {
+  return { kind: 'roll', text, detail, flag: null };
+}
+
 /** The character fields that decide where its entries go. */
 export interface ChannelOwner {
   id: string;
