@@ -536,3 +536,31 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 **Stuck**
 - Firestore rules can only read 20 documents per write, and a trade has to check every item on both sides. That's why there's a limit of 3 items per player.
 - These were the last new features. What's left is updating the books, the README and a demo campaign.
+
+## 2026-12-25 (evening): Summons, ammunition and the last additions
+
+**Worked on**
+- Compared all five books with the app one last time, looking for rules it didn't cover yet.
+- Summons and companions show on the sheet with their stat block, Health and rolls. They're named after their owner, like "Scamp (Manami)", and stand right after them in the initiative order.
+- Arrows, bolts and thrown weapons are used up when you attack, and you can pick some of them up afterwards.
+- Lockpicks and probes can be used, with a DC for the lock or trap.
+- A "Regain" button for fatigue, with the number from my Basic Rules.
+- Longswords can be used with two hands for the bigger damage die.
+- NPCs that say "any race" can now be given a race and sex. The whole stat block changes with it: attributes, Health, magicka, AC, attacks, resistances and racial traits.
+
+**Decisions**
+- One-handed weapons always start in one hand. The player chooses when to use two.
+- Summons appear by themselves when the spell is cast. A Beastmaster picks the beast they tamed.
+- The player controls their creature's Health, not the DM, the same as with their own character.
+- Everyone sees a creature's Health bar, but without numbers.
+- Most potions and buff spells are still applied by hand. I decided the app doesn't need to do that.
+- An NPC with a race gets its real movement from its Speed. My templates all say 30 ft, so a fast NPC like the Thief moves much further once it has a race.
+- When the Bestiary's race table and the Basic Rules differ, the app follows the Basic Rules.
+
+**AI**
+- Claude checked the plan against my books before I approved it. It pointed out that long creature and character names together wouldn't fit the name limit.
+- Claude Code found a bug in its own live test before release: moving someone in the initiative order could separate another player from their creature.
+- I had Claude work out three NPCs separately from Claude Code before approving the plan. Both got the same numbers.
+
+**Stuck**
+- In some of the live tests, the DM's screen took a while to show that an encounter had ended (26 seconds in one case). It corrected itself. It could be the internet connection, because a big download was running at the time, but I haven't confirmed that.
