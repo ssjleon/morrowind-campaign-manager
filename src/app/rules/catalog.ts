@@ -103,6 +103,8 @@ export interface CatalogArmor {
   armorPoints: number;
   /** A single gauntlet made for the right hand (Wraithguard). */
   rightOnly?: true;
+  /** Helms only: true for an open one, which Argonians and Khajiit can wear. */
+  open?: boolean;
 }
 
 export interface CatalogEnchantment {
@@ -381,7 +383,13 @@ function plainEntries(weapons: WeaponsData, armor: ArmorData): CatalogEntry[] {
         weight: piece.weight,
         rarity: 'common',
         keyStat: `${piece.armorPoints} armor points`,
-        armor: { slot: piece.slot, pieces: 1, type: set.type, armorPoints: piece.armorPoints },
+        armor: {
+          slot: piece.slot,
+          pieces: 1,
+          type: set.type,
+          armorPoints: piece.armorPoints,
+          ...(piece.slot === 'helm' ? { open: piece.open ?? false } : {}),
+        },
         durability: piece.durability,
         armorType: set.type,
         slot: SLOT_LABEL[piece.slot],
@@ -508,6 +516,7 @@ function itemEntry(
           type: item.armorType,
           armorPoints: points,
           ...(item.slot === 'gauntlet-right' ? { rightOnly: true as const } : {}),
+          ...(slot === 'helm' ? { open: from?.armor?.open ?? item.open ?? false } : {}),
         },
         durability: from?.durability ?? item.durability ?? null,
         armorType: item.armorType,

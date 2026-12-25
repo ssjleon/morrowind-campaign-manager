@@ -56,6 +56,7 @@
         {
           "slot": "helm",
           "name": "Netch Leather Helm",
+          "open": true,
           "armorPoints": 1,
           "weight": 3,
           "durability": 50,
@@ -126,6 +127,7 @@
         {
           "slot": "helm",
           "name": "Boiled Netch Leather Helm",
+          "open": false,
           "armorPoints": 1,
           "weight": 3,
           "durability": 70,
@@ -196,6 +198,7 @@
         {
           "slot": "helm",
           "name": "Nordic Fur Helm",
+          "open": true,
           "armorPoints": 1,
           "weight": 1.5,
           "durability": 50,
@@ -266,6 +269,7 @@
         {
           "slot": "helm",
           "name": "Chitin Helm",
+          "open": false,
           "armorPoints": 2,
           "weight": 1,
           "durability": 100,
@@ -336,6 +340,7 @@
         {
           "slot": "helm",
           "name": "Imperial Studded Leather Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 1.5,
           "durability": 100,
@@ -406,6 +411,7 @@
         {
           "slot": "helm",
           "name": "Imperial Newtscale Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 1.5,
           "durability": 100,
@@ -476,6 +482,7 @@
         {
           "slot": "helm",
           "name": "Wolf Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 2,
           "durability": 110,
@@ -546,6 +553,7 @@
         {
           "slot": "helm",
           "name": "Dark Brotherhood Helm",
+          "open": false,
           "armorPoints": 3,
           "weight": 1,
           "durability": 100,
@@ -616,6 +624,7 @@
         {
           "slot": "helm",
           "name": "Glass Helm",
+          "open": true,
           "armorPoints": 5,
           "weight": 3,
           "durability": 500,
@@ -686,6 +695,7 @@
         {
           "slot": "helm",
           "name": "Nordic Ringmail Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 3.5,
           "durability": 100,
@@ -756,6 +766,7 @@
         {
           "slot": "helm",
           "name": "Imperial Chain Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 3.5,
           "durability": 100,
@@ -826,6 +837,7 @@
         {
           "slot": "helm",
           "name": "Bear Helm",
+          "open": true,
           "armorPoints": 2,
           "weight": 4,
           "durability": 110,
@@ -896,6 +908,7 @@
         {
           "slot": "helm",
           "name": "Bonemold Helm",
+          "open": false,
           "armorPoints": 3,
           "weight": 4,
           "durability": 160,
@@ -966,6 +979,7 @@
         {
           "slot": "helm",
           "name": "Imperial Dragonscale Helm",
+          "open": true,
           "armorPoints": 3,
           "weight": 4,
           "durability": 200,
@@ -1036,6 +1050,7 @@
         {
           "slot": "helm",
           "name": "Orcish Helm",
+          "open": false,
           "armorPoints": 4,
           "weight": 4.4,
           "durability": 300,
@@ -1106,6 +1121,7 @@
         {
           "slot": "helm",
           "name": "Dreugh Helm",
+          "open": true,
           "armorPoints": 5,
           "weight": 4.5,
           "durability": 400,
@@ -1176,6 +1192,7 @@
         {
           "slot": "helm",
           "name": "Indoril Helm",
+          "open": false,
           "armorPoints": 5,
           "weight": 4.5,
           "durability": 450,
@@ -1246,6 +1263,7 @@
         {
           "slot": "helm",
           "name": "Adamantium Helm",
+          "open": true,
           "armorPoints": 5,
           "weight": 4,
           "durability": 300,
@@ -1316,6 +1334,7 @@
         {
           "slot": "helm",
           "name": "Stalhrim (Ice) Helm",
+          "open": true,
           "armorPoints": 6,
           "weight": 4,
           "durability": 330,
@@ -1386,6 +1405,7 @@
         {
           "slot": "helm",
           "name": "Royal Guard Helm",
+          "open": false,
           "armorPoints": 6,
           "weight": 4,
           "durability": 500,
@@ -1456,6 +1476,7 @@
         {
           "slot": "helm",
           "name": "Iron Helm",
+          "open": false,
           "armorPoints": 3,
           "weight": 5,
           "durability": 100,
@@ -1526,6 +1547,7 @@
         {
           "slot": "helm",
           "name": "Steel Helm",
+          "open": false,
           "armorPoints": 4,
           "weight": 5,
           "durability": 150,
@@ -1596,6 +1618,7 @@
         {
           "slot": "helm",
           "name": "Imperial Steel Helm",
+          "open": true,
           "armorPoints": 4,
           "weight": 5,
           "durability": 160,
@@ -1666,6 +1689,7 @@
         {
           "slot": "helm",
           "name": "Nordic Iron Helm",
+          "open": false,
           "armorPoints": 4,
           "weight": 8,
           "durability": 160,
@@ -1736,6 +1760,7 @@
         {
           "slot": "helm",
           "name": "Nordic Trollbone Helm",
+          "open": true,
           "armorPoints": 4,
           "weight": 8,
           "durability": 180,
@@ -1806,6 +1831,7 @@
         {
           "slot": "helm",
           "name": "Imperial Templar Helm",
+          "open": true,
           "armorPoints": 4,
           "weight": 5,
           "durability": 180,
@@ -1876,6 +1902,7 @@
         {
           "slot": "helm",
           "name": "Imperial Silver Helm",
+          "open": true,
           "armorPoints": 4,
           "weight": 5,
           "durability": 180,
@@ -1946,6 +1973,7 @@
         {
           "slot": "helm",
           "name": "Dwemer Helm",
+          "open": false,
           "armorPoints": 5,
           "weight": 5,
           "durability": 200,
@@ -2016,6 +2044,7 @@
         {
           "slot": "helm",
           "name": "Nordic Mail Helm",
+          "open": true,
           "armorPoints": 6,
           "weight": 8,
           "durability": 330,
@@ -2086,6 +2115,7 @@
         {
           "slot": "helm",
           "name": "Ebony Helm",
+          "open": false,
           "armorPoints": 7,
           "weight": 10,
           "durability": 600,
@@ -2156,6 +2186,7 @@
         {
           "slot": "helm",
           "name": "Her Hand's Helm",
+          "open": false,
           "armorPoints": 8,
           "weight": 15,
           "durability": 900,
@@ -2226,6 +2257,7 @@
         {
           "slot": "helm",
           "name": "Daedric Helm",
+          "open": false,
           "armorPoints": 8,
           "weight": 15,
           "durability": 800,

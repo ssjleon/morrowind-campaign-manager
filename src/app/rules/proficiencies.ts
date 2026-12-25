@@ -35,6 +35,8 @@ export interface Proficiencies {
   /** Skill ids with expertise (doubled proficiency). */
   expertise: ReadonlySet<string>;
   saves: AttributeId[];
+  /** Argonians and Khajiit: no boots, shoes or closed helmets, whatever the class. */
+  beast: boolean;
 }
 
 export interface ProficiencyInput {
@@ -49,6 +51,8 @@ export interface ProficiencyInput {
   modifiers: readonly Modifier[];
   /** For the source labels ("Orc (race)"); "Race" when missing. */
   raceName?: string;
+  /** Race.beast. */
+  beast?: boolean;
   /** Bard tales picked up to the level (LevelState.tales); their `grants` count. */
   tales?: readonly BardTale[];
   /**
@@ -211,6 +215,7 @@ export function proficiencies(input: ProficiencyInput): Proficiencies {
     block: p.block !== null,
     weapons: values(p.weapons),
     schools: values(p.schools),
+    beast: input.beast ?? false,
     skills: new Set(values(p.skills)),
     expertise: new Set(values(p.expertise)),
     saves: values(p.saves),

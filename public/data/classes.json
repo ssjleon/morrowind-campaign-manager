@@ -1678,7 +1678,7 @@
           "id": "fences-eye",
           "level": 10,
           "name": "Fence's Eye",
-          "text": "You gain expertise in two more skills. You always know an item's true price, and you can sell stolen goods at full price to a fence.",
+          "text": "You gain expertise in two more skills. You can always tell when an item is fake, stolen or overpriced, and you can sell stolen goods at full price to a fence.",
           "choices": [
             {
               "id": "fences-eye",

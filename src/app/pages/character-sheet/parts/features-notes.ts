@@ -5,6 +5,7 @@ import { quickFeatures } from '../logic/action-tabs';
 import { FeatureTabId, featureTabOf, featureTabs } from '../logic/feature-tabs';
 import { SheetStore } from '../sheet-store';
 import { DcTip } from './dc-tip';
+import { ExertionRow } from './exertion-row';
 import { FeatureRow } from './feature-row';
 import { LaterDamage } from './later-damage';
 import { ShoutsList } from './shouts-list';
@@ -18,7 +19,7 @@ import { rememberedSelection, tabMemoryKey } from './tab-memory';
  */
 @Component({
   selector: 'app-features-tab',
-  imports: [DcTip, FeatureRow, LaterDamage, ShoutsList, TabList],
+  imports: [DcTip, ExertionRow, FeatureRow, LaterDamage, ShoutsList, TabList],
   template: `
     <app-tab-list
       prefix="features"
@@ -39,6 +40,9 @@ import { rememberedSelection, tabMemoryKey } from './tab-memory';
           <app-shouts-list />
         } @else {
           <ul class="list">
+            @if (tab.id === 'reactions' && block(); as b) {
+              <li class="entry"><app-exertion-row [exertion]="b" /></li>
+            }
             @for (f of featuresOf(tab.id); track f.key) {
               <li class="entry" [class]="color(f)">
                 @if (tab.id !== 'traits') {
@@ -128,8 +132,10 @@ export class FeaturesTab {
   protected readonly store = inject(SheetStore);
   protected readonly view = computed(() => this.store.view()!);
 
+  /** The Block reaction: with a usable shield (a bound one too), or the Rogue's Parry. */
+  protected readonly block = computed(() => this.view().exertions.find((e) => e.id === 'block'));
   protected readonly tabs = computed(() =>
-    featureTabs(this.view().features, this.view().shouts.length),
+    featureTabs(this.view().features, this.view().shouts.length, !!this.block()),
   );
   protected readonly selected = rememberedSelection(
     tabMemoryKey(this.store.character()?.id ?? '', 'features'),

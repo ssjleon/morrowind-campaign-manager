@@ -170,6 +170,8 @@ export type ItemArmorSlot =
 export interface EnchantedArmorItem extends ItemBase {
   category: 'armor';
   slot: ItemArmorSlot;
+  /** Helms without a base item: open or closed (the others follow their base helm). */
+  open?: boolean;
   rarity: 'generic' | 'unique' | 'artifact';
   /** "setId:slot" in armor.json, or null (e.g. a cloth bracer, see baseNote). */
   baseItem: string | null;

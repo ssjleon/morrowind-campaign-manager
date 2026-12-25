@@ -52,6 +52,14 @@ const KIND_TEXT: Record<string, string> = {
         <dt>{{ e.armor ? 'Armor' : e.shield ? 'Shield' : 'Key stat' }}</dt>
         <dd>{{ e.armorType ? e.armorType + ' · ' : '' }}{{ e.keyStat }}</dd>
       }
+      @if (e.armor?.slot === 'helm') {
+        <dt>Helmet</dt>
+        <dd>
+          {{
+            e.armor!.open ? 'Open helmet: Argonians and Khajiit can wear it' : 'Closed helmet'
+          }}
+        </dd>
+      }
       @if (e.weapon?.silverGrade || e.silverGrade) {
         <dt>Grade</dt>
         <dd>Silver-grade: doesn't count as a normal weapon</dd>

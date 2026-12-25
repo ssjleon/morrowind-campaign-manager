@@ -1,4 +1,5 @@
 import { Character, InventoryItem, LevelEntry, WithId } from '../../../models';
+import { sumParts } from '../../../rules/roll-parts';
 import { addCondition, damagePool } from './actions';
 import { deriveSheet, SheetState, SheetView } from './derive';
 import { spendDamageOptions, useFeature } from './feature-actions';
@@ -113,7 +114,24 @@ describe('Rogue', () => {
 
   it('Parry (11): Block with a one-handed melee weapon, rolled with Speed', () => {
     const view = viewOf(of('thief', 11, 'rogue'), broadsword());
-    expect(view.exertions.map((e) => e.id)).toContain('block');
+    expect(view.exertions.find((e) => e.id === 'block')!.label).toBe('Block (Parry)');
+    // With a shield it is the normal Block again, with Agility.
+    const shielded = viewOf(of('thief', 11, 'rogue', { raceId: 'orc' }), [
+      ...broadsword(),
+      item('netch-leather-shield', { equipped: true }),
+    ]);
+    expect(shielded.exertions.find((e) => e.id === 'block')!.label).toBe('Block');
+    expect(shielded.block!.parts[0].label).toBe('Agi');
+    // A heavy load's Agility penalty doesn't touch a Speed roll.
+    const loaded = viewOf(of('thief', 11, 'rogue'), [
+      ...broadsword(),
+      ...Array.from({ length: 40 }, () => item('iron:cuirass')),
+    ]);
+    expect(loaded.encumbrance.tier).toBe('Overloaded');
+    expect(loaded.block!.parts.map((p) => p.label)).not.toContain('Encumbrance');
+    expect(sumParts(loaded.block!.parts)).toBe(
+      loaded.mods.speed + sumParts(view.block!.parts) - view.mods.speed,
+    );
     expect(view.block!.parts[0]).toEqual({ label: 'Spd', value: view.mods.speed });
     expect(view.block!.bash).toBeNull();
     expect(viewOf(of('thief', 10, 'rogue'), broadsword()).block).toBeNull();

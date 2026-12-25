@@ -17,12 +17,17 @@ export function featureTabOf(feature: Pick<FeatureView, 'kind'>): FeatureTabId {
   }
 }
 
-/** The Features sub-tabs; one with nothing in it is left out. */
+/**
+ * The Features sub-tabs; one with nothing in it is left out. `canBlock`: the Block reaction
+ * is listed under Reactions, whatever features there are.
+ */
 export function featureTabs(
   features: readonly Pick<FeatureView, 'kind'>[],
   shoutCount: number,
+  canBlock = false,
 ): TabDef<FeatureTabId>[] {
   const filled = new Set(features.map(featureTabOf));
+  if (canBlock) filled.add('reactions');
   if (shoutCount) filled.add('shouts');
   const all: TabDef<FeatureTabId>[] = [
     { id: 'powers', label: 'Powers' },

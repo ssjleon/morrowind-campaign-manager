@@ -670,6 +670,29 @@ describe('CharacterSheetPage', () => {
     expect(tips(el.querySelector('app-features-tab')!).join()).toContain('Stunning Strike');
   });
 
+  it('blocks from Features > Reactions and from Exertions, the same way', async () => {
+    setup();
+    backend.docs.set('char-1', testOf('warrior', 'imperial', 1));
+    backend.items = [item('netch-leather-shield', { equipped: true })];
+    const { fixture, el } = await render();
+    menuTabs(el)[3].click();
+    await fixture.whenStable();
+    const tab = el.querySelector('app-features-tab')!;
+    tabsOf(tab)
+      .find((t) => tabText(t) === 'Reactions')!
+      .click();
+    await fixture.whenStable();
+    const row = tab.querySelector('app-exertion-row')!;
+    expect(row.textContent).toContain('1 fatigue');
+    expect(row.textContent).toContain('equal or beat the attack roll: no damage');
+    expect(el.querySelector('app-exertions-panel')!.textContent).toContain('equal or beat');
+    row.querySelector('button')!.click();
+    await fixture.whenStable();
+    const lines = log.append.mock.calls.map(([e]) => (e as { text: string }).text);
+    expect(lines.some((t) => t.includes('Block') && t.includes('1 fatigue'))).toBe(true);
+    expect(lines.at(-1)).toMatch(/^Block roll/);
+  });
+
   it('splits Features into sub-tabs, by keyboard, remembered; Shouts only for a shouter', async () => {
     setup();
     backend.docs.set(

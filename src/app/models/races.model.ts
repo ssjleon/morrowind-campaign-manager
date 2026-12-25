@@ -35,6 +35,8 @@ export interface Race {
   resistances: string[];
   weaknesses: string[];
   restrictions: string[];
+  /** Argonian and Khajiit: no boots, shoes or closed helmets (rules/equipment.ts usableProblem). */
+  beast?: true;
   traits: RaceTrait[];
 }
 

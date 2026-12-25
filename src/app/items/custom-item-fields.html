@@ -168,6 +168,14 @@
           (valueChange)="set({ slot: $event })"
         />
       }
+      @case ('openHelm') {
+        <app-select-field
+          label="Helmet"
+          [value]="s.open ? 'open' : 'closed'"
+          [choices]="helmets"
+          (valueChange)="set({ open: $event === 'open' })"
+        />
+      }
       @case ('armorType') {
         <app-select-field
           label="Armor type"

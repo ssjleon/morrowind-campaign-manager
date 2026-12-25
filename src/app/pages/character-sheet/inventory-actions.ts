@@ -241,6 +241,7 @@ export class InventoryActions {
     if (!row.entry) return Promise.resolve('This item is still loading');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return Promise.resolve(cantAct);
+    if (row.unusable) return Promise.resolve(row.unusable);
     return this.store.commitInventory(useCharge(row.entry, row.docs[0], this.characterName()));
   }
 
@@ -260,6 +261,7 @@ export class InventoryActions {
       return refusal(title, 'You don’t have Overcharge Item');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return refusal(title, cantAct);
+    if (row.unusable) return refusal(title, row.unusable);
     const gains = await this.askCure(gainsOfUse(row.entry));
     if (!gains) return null;
     const check = await this.checkGains(gains);

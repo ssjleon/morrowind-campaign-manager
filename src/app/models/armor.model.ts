@@ -13,6 +13,8 @@ export interface ArmorSlotInfo {
 export interface ArmorPiece {
   slot: ArmorSlot;
   name: string;
+  /** Helms only: an open one, which Argonians and Khajiit can wear. */
+  open?: boolean;
   armorPoints: number;
   weight: number;
   durability: number;

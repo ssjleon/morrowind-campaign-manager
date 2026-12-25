@@ -871,6 +871,7 @@ export function deriveSheet(
     expertiseSkills: character.expertiseSkillIds,
     modifiers,
     raceName: race.name,
+    beast: race.beast ?? false,
     tales: levels.tales,
     featureExpertise: [
       ...levels.featureExpertise,
@@ -1415,22 +1416,25 @@ export function deriveSheet(
   const exertions: ExertionView[] = [
     exertion('sprint', EXERTION_BASE_COST.sprint),
     exertion('leap', EXERTION_BASE_COST.leap),
-    ...(shield || parryWeapon ? [exertion('block', EXERTION_BASE_COST.block)] : []),
+    ...(shield || parryWeapon
+      ? [
+          {
+            ...exertion('block', EXERTION_BASE_COST.block),
+            ...(shield ? {} : { label: 'Block (Parry)' }),
+          },
+        ]
+      : []),
     ...(shield ? [exertion('shieldBash', EXERTION_BASE_COST.shieldBash)] : []),
   ];
-  const blockSkill = skills.find((sk) => sk.skill.id === 'block')?.parts ?? [];
-  // With a shield: the Block skill roll; parrying with a weapon swaps Agility for the
-  // feature's attribute (Rogue Parry: Speed).
-  const blockParts: RollPart[] =
-    shield || !parry
-      ? blockSkill
-      : [
-          {
-            label: ATTRIBUTE_ABBR[parry.modifier.attribute],
-            value: mods[parry.modifier.attribute],
-          },
-          ...blockSkill.slice(1),
-        ];
+  const blockSkill = skills.find((sk) => sk.skill.id === 'block');
+  // With a shield: the Block skill roll; parrying with a weapon uses the feature's attribute
+  // instead of Agility (Rogue Parry: Speed), so a heavy load's Agility penalty doesn't count.
+  let blockParts: RollPart[] = blockSkill?.parts ?? [];
+  if (blockSkill && !shield && parry) {
+    const skill: Skill = { ...blockSkill.skill, attributes: [parry.modifier.attribute] };
+    const training = trainingOf(skill);
+    blockParts = skillCheckParts(skill, ctx, training, skillExtra(skill, training.proficient));
+  }
   const heavyFree = hasModifier(applied, 'noHeavyArmorFatigue');
   const heavyArmorFatigue = conditions.heavyArmor
     ? heavyFree

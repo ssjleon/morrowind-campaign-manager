@@ -35,6 +35,10 @@ const ARMOR_SLOTS = [
   { value: 'greaves', label: 'Greaves' },
   { value: 'boots', label: 'Boots' },
 ];
+const HELMETS = [
+  { value: 'closed', label: 'Closed' },
+  { value: 'open', label: 'Open (any race)' },
+];
 const CLOTHING_SLOTS = [
   'amulet',
   'belt',
@@ -86,6 +90,7 @@ export class CustomItemFields {
   protected readonly stats = computed<any>(() => this.item().stats);
 
   protected readonly armorSlots = ARMOR_SLOTS;
+  protected readonly helmets = HELMETS;
   protected readonly clothingSlots = CLOTHING_SLOTS;
   protected readonly tools = TOOLS;
   protected readonly attributes = ATTRIBUTES;

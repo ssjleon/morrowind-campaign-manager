@@ -254,6 +254,22 @@ describe('Giving items', () => {
     expect(button(el, 'Clear answered')).toBeUndefined();
   });
 
+  it('asks whether a custom helmet is open', async () => {
+    const fixture = TestBed.createComponent(ItemLibraryPage);
+    await settle();
+    await click(fixture.nativeElement as HTMLElement, 'New item');
+    const form = last('app-custom-item-dialog');
+    await type(form, 'Category', 'armor');
+    expect(has(form, 'Helmet')).toBe(false);
+    await type(form, 'Slot', 'helm');
+    expect(field(form, 'Helmet').value).toBe('closed');
+    await type(form, 'Name', 'Scale hood');
+    await type(form, 'Armor points', '5');
+    await type(form, 'Helmet', 'open');
+    await click(form, 'Save');
+    expect(library.items.get('item-1')!.item.stats).toMatchObject({ slot: 'helm', open: true });
+  });
+
   it('/items: create, duplicate, edit and delete', async () => {
     const fixture = TestBed.createComponent(ItemLibraryPage);
     await settle();

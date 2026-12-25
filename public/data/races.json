@@ -83,6 +83,7 @@
       "restrictions": [
         "Cannot wear boots, shoes or closed helmets."
       ],
+      "beast": true,
       "traits": [
         {
           "id": "amphibious",
@@ -736,6 +737,7 @@
       "restrictions": [
         "Cannot wear boots, shoes or closed helmets."
       ],
+      "beast": true,
       "traits": [
         {
           "id": "eye-of-fear",

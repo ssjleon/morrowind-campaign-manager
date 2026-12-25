@@ -950,6 +950,13 @@ Done so far:
   - Collapsed (fatigue 0): attacks, casting and checks are refused ("Collapsed: you can't act"); saves and initiative still roll.
   - Conditions: Unconscious, Paralyzed, Stunned and Collapsed can't act (attacks, casting, checks, powers, enchantment uses, reading scrolls are refused with "<Condition>: you can't act"); drinking and using items stays allowed (an ally may pour a potion). Unconscious, Paralyzed and Stunned fail Strength and Agility saves automatically (logged, no roll). Silenced can't cast spells, but scrolls, enchanted items and potions work. Blinded, Prone and Invisible pre-select advantage or disadvantage on attack rolls, Frightened is a hint on attacks and checks; checks keep the reminder that those needing sight fail while Blinded.
   - Class gear: armor only of the class's types (and the subclass's from level 3); shields need Block (class, subclass or a racial Block bonus) and the shield's armor type; weapons only with a weapon proficiency (Monk: one-handed Blunt Weapons, thrown Marksman). This follows the Basic Rules ("You can only use weapons from those skills"), not the Classes book line that allows them without proficiency. Forbidden items can be bought, added and carried, never equipped; ones already equipped are ignored for AC and attacks and flagged in the inventory, never unequipped automatically.
+  - **Argonians and Khajiit** (Basic Rules; `beast` in races.json, `Proficiencies.beast`): no boots, shoes
+    or closed helmets, enchanted and unique ones too. `usableProblem` refuses them with the reason, so
+    ones already equipped give nothing (no "Use charge" either); carrying, trading and selling are fine.
+    Helmets have `open` in armor.json, and in items.json when they have no base item (the others follow
+    their base helmet); `logic/beast-races.spec.ts` pins the whole list, so a new helmet needs the flag
+    and a line there. Custom helmets: `stats.open`, missing = closed. Bound Armor stays a full set for
+    them (Spellbook: any character can wear it).
   - Alchemy: a quality missing from a potion row (Swift Swim and Feather have no Standard) uses
     the next weaker one's strength with the rolled quality's duration; Fortify Attack uses the
     brewed-only table at every quality. Single-strength effects (Cure, Dispel, Detect,
@@ -987,7 +994,9 @@ Done so far:
     equipped Light weapon is the off-hand attack (a bonus action) and adds no attribute mod to
     damage (Twin Blades does); its power attack costs 3. Block (with a shield, a reaction) rolls
     the Block skill check; a shield bash hits with d20 + Str + Prof (if proficient in Block) +
-    fatigue and deals 1d4 / 1d6 / 1d8 + Str. Heavy armor's 1 fatigue per round is paid by hand
+    fatigue and deals 1d4 / 1d6 / 1d8 + Str. Block shows in
+    Exertions and in Features > Reactions, for a usable shield (a bound one too) or Parry, both through
+    `<app-exertion-row>` (`parts/exertion-row.ts`). Heavy armor's 1 fatigue per round is paid by hand
     ("Pay 1"); features that remove it say so. Feature crit ranges stack with Keen (Blade
     Discipline 19-20, Master's Precision 18-20). Potent Draughts and Knightly Training are notes
     on Drink (potions are still applied by hand).
@@ -997,7 +1006,8 @@ Done so far:
     Roll floors (`rollD20`'s `floor`: Master Thief, Untouchable) show as "d20 (4 → 10, Master
     Thief)". Uncanny Dodge is a "Halve it" checkbox in the Health Damage control (halved, round
     down, before temporary Health and defenses; logged). Rogue Parry: Block with a one-handed melee
-    weapon and no shield, Spd mod instead of Str. Brawler's Luck (reroll) and Silent Death
+    weapon and no shield, Speed mod instead of Agility (so a heavy load's Agility penalty doesn't
+    count), shown as "Block (Parry)". Brawler's Luck (reroll) and Silent Death
     (critical) are follow-ups on attack hit results. AC notes (Lord of Shadows, Champion of the
     Faith) show under Defenses.
   - Barbarian and Monk (batch 4): unarmed strikes are attack rows after the weapons for

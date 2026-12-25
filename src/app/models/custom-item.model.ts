@@ -48,6 +48,8 @@ export interface CustomAmmunitionStats {
 export interface CustomArmorStats {
   /** 'gauntlets' is a pair in one item, 'gauntlet-right' fits the right hand only. */
   slot: ItemArmorSlot;
+  /** Helms only: an open one. Missing (older items) = closed. */
+  open?: boolean;
   /** null: a piece that isn't armor (a cloth bracer). */
   type: ArmorType | null;
   /** Per piece. */

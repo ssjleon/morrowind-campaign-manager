@@ -192,6 +192,7 @@ function plainEntry(item: CustomItem, id: string, ctx: CustomContext): CatalogEn
           type: s.type,
           armorPoints: s.armorPoints,
           ...(s.slot === 'gauntlet-right' ? { rightOnly: true as const } : {}),
+          ...(slot === 'helm' ? { open: s.open ?? false } : {}),
         },
         durability: s.durability,
         armorType: s.type,
@@ -617,6 +618,7 @@ export function fromCatalogEntry(
         category: 'armor',
         stats: {
           slot,
+          ...(slot === 'helm' ? { open: a.open ?? false } : {}),
           type: a.type,
           armorPoints: a.armorPoints,
           material: entry.material,
@@ -725,6 +727,7 @@ export type CustomField =
   | 'ammoKind'
   | 'damageBonus'
   | 'armorSlot'
+  | 'openHelm'
   | 'armorType'
   | 'armorPoints'
   | 'shieldAc'
@@ -778,6 +781,7 @@ export function customFields(item: CustomItem): CustomField[] {
     case 'armor':
       return [
         'armorSlot',
+        ...(item.stats.slot === 'helm' ? (['openHelm'] as const) : []),
         'armorType',
         'armorPoints',
         'material',

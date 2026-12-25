@@ -12,6 +12,8 @@ const idsOf = (view: ReturnType<typeof viewOf>) =>
 describe('featureTabs', () => {
   it('leaves out the kinds a character has none of', () => {
     expect(featureTabs([], 0)).toEqual([]);
+    // Block is a reaction of its own, without any feature.
+    expect(featureTabs([], 0, true).map((t) => t.id)).toEqual(['reactions']);
     expect(featureTabs([{ kind: 'passive' }, { kind: 'inPlay' }], 0).map((t) => t.label)).toEqual([
       'Features & traits',
     ]);

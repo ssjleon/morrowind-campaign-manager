@@ -136,7 +136,7 @@ let nextId = 0;
             }}<span class="visually-hidden"> {{ row().name }}</span>
           </button>
         }
-        @if (row().equipped && row().uses && !setAside()) {
+        @if (row().equipped && row().uses && !setAside() && !row().unusable) {
           @if (isUsed()) {
             <app-roll-button
               variant="action"

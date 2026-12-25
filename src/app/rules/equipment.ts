@@ -73,13 +73,25 @@ export function canEquip(entry: CatalogEntry | undefined): boolean {
   return !!entry && !!(entry.weapon || entry.armor || entry.shield || entry.clothingSlot);
 }
 
+/** What Argonians and Khajiit can't wear about this item, or null. */
+function beastRefused(entry: CatalogEntry): string | null {
+  if (entry.armor?.slot === 'boots') return 'boots';
+  if (entry.clothingSlot === 'shoes') return 'shoes';
+  return entry.armor?.slot === 'helm' && !entry.armor.open ? 'closed helmets' : null;
+}
+
 /**
  * Why the character can't use this item at all, or null. Basic Rules: you can only wear
  * armor of your class's armor skills and use weapons of its weapon skills; shields need
  * Block (Classes: "Proficiency lets you use shields") and, as decided, the shield's armor
- * type too. Clothing and everything else is fine. The item can still be carried.
+ * type too. Argonians and Khajiit can't wear boots, shoes or closed helmets (Basic Rules).
+ * Everything else is fine. The item can still be carried.
  */
 export function usableProblem(entry: CatalogEntry, profs: Proficiencies): string | null {
+  if (profs.beast) {
+    const refused = beastRefused(entry);
+    if (refused) return `Argonians and Khajiit can't wear ${refused}`;
+  }
   const type = entry.armor?.type;
   if (type && !profs.armor.includes(type)) return `Your class can't wear ${type} armor`;
   if (entry.shield) {
