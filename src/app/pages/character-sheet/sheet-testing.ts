@@ -7,9 +7,11 @@ import {
   FakeCustomItemBackend,
   FakeJournalBackend,
   FakeOfferBackend,
+  FakeTradeBackend,
 } from '../../campaigns/testing';
 import { CustomItemBackend } from '../../services/custom-item-backend';
 import { JournalBackend } from '../../services/journal-backend';
+import { TradeBackend } from '../../services/trade-backend';
 import { OfferBackend } from '../../services/offer-backend';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { Provider, signal } from '@angular/core';
@@ -289,6 +291,7 @@ export function sheetProviders() {
   const rollMode = new FakeRollMode();
   const campaigns = new FakeCampaignBackend();
   const offers = new FakeOfferBackend();
+  const trades = new FakeTradeBackend();
   const customItems = new FakeCustomItemBackend();
   const journal = new FakeJournalBackend();
   const files: Record<string, unknown> = {
@@ -320,6 +323,7 @@ export function sheetProviders() {
     { provide: RollModeDialogService, useValue: rollMode },
     { provide: CampaignBackend, useValue: campaigns.asBackend() },
     { provide: OfferBackend, useValue: offers.asBackend() },
+    { provide: TradeBackend, useValue: trades.asBackend() },
     { provide: JournalBackend, useValue: journal.asBackend() },
     { provide: CustomItemBackend, useValue: customItems.asBackend() },
   ];
@@ -331,6 +335,7 @@ export function sheetProviders() {
     rollMode,
     campaigns,
     offers,
+    trades,
     customItems,
     journal,
     files,

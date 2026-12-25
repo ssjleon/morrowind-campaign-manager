@@ -39,6 +39,17 @@ export function withTimeout<T>(promise: Promise<T>, ms = WRITE_TIMEOUT_MS): Prom
   });
 }
 
+/** An inventory write to a document that is gone (traded, or used up in another tab). */
+export class ItemGoneError extends Error {
+  readonly code = 'item-gone';
+  constructor() {
+    super('The inventory document no longer exists');
+    this.name = 'ItemGoneError';
+  }
+}
+
+export const ITEM_GONE_MESSAGE = 'This item is no longer in your inventory';
+
 /** Shown when the browser (Brave Shields, an ad blocker) stopped a database request. */
 export const BLOCKED_DATABASE_MESSAGE =
   "Your browser's shields or an ad blocker blocked the database. Allow this site and try again.";
@@ -76,6 +87,8 @@ export function writeErrorMessage(error: unknown, online = true): string {
     return BLOCKED_DATABASE_MESSAGE;
   }
   switch (code) {
+    case 'item-gone':
+      return ITEM_GONE_MESSAGE;
     case 'permission-denied':
       return 'The database refused this change (permission denied). Reload the page and try again; if it keeps happening, the details are in the browser console.';
     case 'unauthenticated':

@@ -36,6 +36,8 @@ export function eventText(e: NewJournalEvent): string {
       return 'The encounter ended.';
     case 'defeated':
       return `${e.data.name ?? `Enemy ${e.data.enemyNo}`} was defeated.`;
+    case 'trade':
+      return `${who} and ${e.data.withName || 'another character'} completed a trade.`;
     default:
       // Posted by a newer version of the app than this tab.
       return 'Something happened.';

@@ -33,6 +33,8 @@ export interface CampaignMember {
   characterId: string;
   /** The player's display name when the request was sent. */
   playerName: string;
+  /** The character's name, for the other players (who can't read it). Missing before trades. */
+  characterName?: string;
 }
 
 export interface Campaign extends CampaignSettings {

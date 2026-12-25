@@ -26,6 +26,7 @@ import {
   PreparedEncounter,
   PreparedEncounterData,
   SavedCustomItem,
+  Trade,
   WithId,
   WrittenEntry,
 } from '../models';
@@ -33,6 +34,8 @@ import { CampaignBackend } from '../services/campaign-backend';
 import { CustomItemBackend } from '../services/custom-item-backend';
 import { JournalBackend, JournalQuery } from '../services/journal-backend';
 import { AnswerResult, OfferBackend } from '../services/offer-backend';
+import type { TradeActor, TradeBackend, TradeResult } from '../services/trade-backend';
+import { isOpen, TradePick } from './trades';
 import { EnemyRefusedError, InitiativeBackend } from '../services/initiative-backend';
 import type { EnemyNow, EnemyRefusal, EnemyUpdate } from './enemy-actions';
 import { PreparedBackend, PreparedPlace } from '../services/prepared-backend';
@@ -479,6 +482,84 @@ export class FakePreparedBackend {
 }
 
 /** Spec-only: an in-memory OfferBackend (one campaign), live. */
+/** Trades in memory: only statuses change, no inventory (the rules tests move the items). */
+export class FakeTradeBackend {
+  trades = new Map<string, WithId<Trade>>();
+  calls: string[] = [];
+  failNext: Error | null = null;
+  private listeners = new Set<Listener>();
+
+  asBackend(): TradeBackend {
+    return this as unknown as TradeBackend;
+  }
+
+  put(trade: WithId<Trade>): void {
+    this.trades.set(trade.id, trade);
+    for (const l of [...this.listeners]) l();
+  }
+
+  watchMine(_c: string, uid: string, next: (trades: WithId<Trade>[]) => void): () => void {
+    const call = () => next([...this.trades.values()].filter((t) => t.players.includes(uid)));
+    call();
+    this.listeners.add(call);
+    return () => this.listeners.delete(call);
+  }
+
+  private write(call: string): void {
+    this.calls.push(call);
+    const error = this.failNext;
+    this.failNext = null;
+    if (error) throw error;
+  }
+
+  async offer(
+    _c: string,
+    me: TradeActor,
+    to: { uid: string },
+    picks: readonly TradePick[],
+    text: string,
+  ): Promise<void> {
+    this.write(`offer(${me.uid} -> ${to.uid}: ${JSON.stringify(picks)}: ${text})`);
+  }
+
+  async counter(
+    _c: string,
+    trade: WithId<Trade>,
+    _me: TradeActor,
+    picks: readonly TradePick[],
+    text: string,
+  ): Promise<TradeResult> {
+    this.write(`counter(${trade.id}: ${JSON.stringify(picks)}: ${text})`);
+    return this.answer(trade, 'countered', null);
+  }
+
+  async complete(_c: string, trade: WithId<Trade>, me: TradeActor): Promise<TradeResult> {
+    this.write(`complete(${trade.id})`);
+    return this.answer(trade, 'completed', me.uid);
+  }
+
+  async close(
+    _c: string,
+    trade: WithId<Trade>,
+    me: TradeActor,
+    status: 'declined' | 'cancelled',
+  ): Promise<TradeResult> {
+    this.write(`${status}(${trade.id})`);
+    return this.answer(trade, status, me.uid);
+  }
+
+  private answer(
+    trade: WithId<Trade>,
+    status: Trade['status'],
+    closedBy: string | null,
+  ): TradeResult {
+    const now = this.trades.get(trade.id);
+    if (!now || !isOpen(now) || now.key !== trade.key) return 'closed';
+    this.put({ ...now, status, closedBy });
+    return 'done';
+  }
+}
+
 export class FakeOfferBackend {
   offers = new Map<string, WithId<Offer>>();
   calls: string[] = [];

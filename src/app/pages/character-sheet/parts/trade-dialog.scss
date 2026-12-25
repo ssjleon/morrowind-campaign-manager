@@ -1,0 +1,72 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+h2:focus {
+  outline: none;
+}
+
+h4 {
+  margin: $space-2 0 $space-1;
+  font-size: $font-size-small;
+}
+
+// What is received and given, side by side where there is room.
+.sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: $space-2 $space-6;
+  margin-bottom: $space-3;
+}
+
+.traded,
+.picker {
+  @include plain-list;
+  overflow-wrap: anywhere;
+}
+
+.traded summary {
+  @include focus-ring;
+  line-height: $touch-target;
+  cursor: pointer;
+}
+
+.picker {
+  margin-top: $space-3;
+
+  > li {
+    border-top: 1px solid $color-brass-dark;
+  }
+}
+
+.pick {
+  display: flex;
+  align-items: center;
+  gap: $space-3;
+  min-height: $touch-target;
+}
+
+.count {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: $space-2;
+  padding: 0 0 $space-2 $space-6;
+
+  input {
+    width: 6.5rem;
+  }
+}
+
+.reason {
+  @include muted-small;
+  display: block;
+}
+
+// In reach however long the inventory is.
+form .actions {
+  position: sticky;
+  bottom: 0;
+  padding: $space-2 0;
+  background: $color-panel;
+}

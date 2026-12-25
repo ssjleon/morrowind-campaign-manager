@@ -96,6 +96,11 @@
                 {{ n }} {{ n === 1 ? 'offer' : 'offers' }} from the DM
               </button>
             }
+            @if (trades.waiting(); as n) {
+              <button type="button" class="offers" (click)="ui.openTrades()">
+                {{ n }} {{ n === 1 ? 'trade needs' : 'trades need' }} your answer
+              </button>
+            }
           </div>
           <app-tab-list
             prefix="section"

@@ -14,6 +14,7 @@ import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CampaignMembership } from './campaign-membership';
 import { CharacterOffers } from './character-offers';
+import { CharacterTrades } from './character-trades';
 import { CanLeave } from '../../core/unsaved-changes.guard';
 import { POOLS } from '../../rules/resources';
 import { resourceIcon } from '../../shared/art/art';
@@ -107,6 +108,7 @@ const PHONE_TABS: TabDef[] = [
     SheetStore,
     CampaignMembership,
     CharacterOffers,
+    CharacterTrades,
     SheetRoller,
     SheetUi,
     InventoryActions,
@@ -123,6 +125,7 @@ export class CharacterSheetPage implements CanLeave {
   protected readonly store = inject(SheetStore);
   protected readonly membership = inject(CampaignMembership);
   protected readonly offers = inject(CharacterOffers);
+  protected readonly trades = inject(CharacterTrades);
   protected readonly ui = inject(SheetUi);
   private readonly location = inject(Location);
   private readonly confirm = inject(ConfirmService);

@@ -58,8 +58,9 @@ Bestiary). They are the single source of truth for every number.
   enumeration protection stays on in the Firebase console: Firebase only sends the email
   when the account exists and doesn't tell the app, so the page shows one neutral message.
 - Inventory is the subcollection characters/{id}/inventory, one document per item,
-  not a field on the character. Only the owner writes it; the campaign's DM reads it and
-  offers items the player accepts (Campaigns, part 6).
+  not a field on the character. Only the owner writes it, except for the last step of a trade
+  (Campaigns, Trades between players); the campaign's DM reads it and offers items the player
+  accepts (Campaigns, part 6).
 - Gold is a field on the character, not in the inventory: the player manages their
   own gold, and the DM tells them when to add or remove it. The DM does not write it.
 - Campaigns (part 1: creating, joining, the DM's page; `models/campaign.model.ts`,
@@ -412,8 +413,9 @@ Bestiary). They are the single source of truth for every number.
       leave batch), `item` (the accept transaction, id `item-<offerId>`), `encounterStarted` /
       `encounterEnded` (that write; `endEncounter` is a transaction, so a second End posts nothing),
       `defeated` (`changeEnemy` / `remove`, id `defeated-<entryId>`; Dead, or removed at 0 Health;
-      Unconscious doesn't count), `level` (id `level-<characterId>-<level>`). Never posted:
-      declined offers, levelling down, prepared encounter names, DM notes, closing a campaign.
+      Unconscious doesn't count), `level` (id `level-<characterId>-<level>`), `trade` (the last
+      step of a trade, id `trade~<pair>~<key>`: who, never what). Never posted: declined offers,
+      levelling down, prepared encounter names, DM notes, closing a campaign.
       **Nobody edits an event** (a fixed id posted again is an update, refused).
     - **`level` is its own write after the level is saved** (`SheetStore.postLevel`): nobody waits
       for it and a failure only goes to the console. It must never join the level batch or the
@@ -440,6 +442,48 @@ Bestiary). They are the single source of truth for every number.
         (`models/log.model.ts`, kind 'roll')**, not as 'item' or 'power', or the DM misses it:
         enchanting, recharging, brewing, repairing, scrolls and Relentless Fury do. Older entries
         keep their kind. Dice inside a power's own line and rests show only under Everything.
+  - **Trades between players** (`models/trade.model.ts`, `services/trade-backend.ts` `TradeBackend`,
+    pure logic in `campaigns/trades.ts`, `pages/character-sheet/character-trades.ts`
+    `CharacterTrades`, `parts/trade-dialog.ts`). Campaign button on the sheet → Trade. A offers
+    items; B declines, accepts them as a gift, or adds items in return, which A then confirms or
+    declines. Either can cancel before that. No gold. Nobody sees another inventory, only the trade.
+    - `campaigns/{id}/trades/{uidA_uidB}` (sorted uids: **one open trade per pair**; a closed one is
+      replaced by the next, with a new random `key`): `{ key, players, from, to: { uid, characterId,
+      name }, gives, returns: { itemId, item }[], givesText, returnsText, status: 'offered' |
+      'countered' | 'completed' | 'declined' | 'cancelled', closedBy, createdAt, updatedAt }`. `item`
+      is the stored inventory document without `TRADE_OWN_FIELDS`. The two players and the DM read it.
+    - **The last answer is one transaction** (`complete`): trade 'completed', each original replaced
+      by a marker `{ tradedTo, tradedAt }`, each item created for its new owner
+      (`trade~<pair>~<key>~<a|b>~<slot>`), a line in both Journals (`trade~<pair>~<key>`) and the
+      party event 'trade' ("A and B completed a trade.", never the items). The rules open the other
+      player's inventory and log only for the write that completes the trade, and each part requires
+      the others (`isTradeCompleted`, `isReceivedItem`, `isTradedAway`, `isTradeLine`), so parts can't
+      be left out or changed. Every item must still equal the offered copy, or nothing moves.
+    - Markers have no `catalogId`, so `toInventoryItem` skips them everywhere. They prove the item
+      existed and is gone (with one document read), and stay until the character is deleted.
+    - **`TRADE_ITEMS_MAX` is 3 inventory documents per side**: the rules may read 20 documents per
+      transaction, and 3 + 3 reads 16 (4 + 2 per item). Pieces got at different times are separate
+      documents, so a row made of more than 3 piles can't go in one trade.
+    - Part of a stack is split in the offer's own write: the old document is deleted and two new ones
+      take its place (one random id + `-1` / `-2`), so a stale write can't bring pieces back. Partly
+      used, charged or player-enchanted stacks go whole (`canSplit`).
+    - Refused with the reason (`tradeProblem`): equipped, set aside by a bound spell, poison-coated,
+      Scroll Hoard scrolls, already in another open trade. Quest and broken items may go.
+    - **Deleting an inventory document that isn't there (or is a marker) is refused**, except while
+      the character is 'deleting' (so a deletion can be retried). Such a write shows "This item is no
+      longer in your inventory" (`ItemGoneError`).
+    - Leaving, being removed and deleting the character cancel open trades in the same batch
+      (`cancelTrades`); `deleteCampaign` deletes them.
+    - `CampaignMember.characterName` is stored on accept; members from before show by player name.
+    - After 15 s or a lost connection the dialog says the trade went through whole or not at all; the
+      live list shows which. Pressing again is safe (a landed trade answers 'done').
+    - **Rules: a ternary's condition must never depend on `get()` / `getAfter()`** (the emulator
+      crashes and later tests time out): use `||` / `&&`.
+    - Known limits: a modified app could word its own items wrongly in the Journal text; the items
+      shown are always the real ones.
+    - Headroom (measured 2026-12-25, 3 + 3 of the largest custom items): new trade 49, adding items
+      54, split 61, completed 70, received 89, marker 90, event 88, Journal line 95; levels in a
+      campaign unchanged (1 -> 20: 27, 20 -> 1: 9).
 - Deleting: a character is deleted together with its inventory and log subcollections
   (Firestore never deletes subcollections with their parent). The log is append-only, so
   an active character is first marked `status: 'deleting'` (one way; the rules then allow
@@ -740,7 +784,7 @@ Bestiary). They are the single source of truth for every number.
 ## Current state
 
 Angular 22, Firebase JS SDK 13. Accounts (with the password policy checklist and account deletion), the home page, the dashboard (with the user's characters, which can be deleted), the look (with random background screenshots and the disclaimer footer) and character creation (with Firestore drafts) are done; the public Spellbook page (learning spells for a character) is done; campaigns part 1 is done (creating a campaign, join codes and invite links, join requests from the sheet or `/join/<code>` with Accept / Decline, the party with Remove, leaving, settings, deleting; see Data, Campaigns); the character sheet is playable (rolls, resources, effects, rests, spells, inventory, the Armory (buy and add items, scrolls, enchantment charge and uses, soul gems), enchanting your own items and scrolls, alchemy (known ingredient effects, eating, brewing), weapon poisons, automatic Strikes, an Inventory with category tabs, search, filters and paging, scroll descriptions, armor points next to the AC, a searchable paged Spells tab, a Proficiencies block, journal, levelling up and down with
-every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the Bestiary in play is done (part 5: the book's colours, a detailed search, full stat blocks, enemy Health with a players' bar, damage through the same defenses as characters in transactions, conditions, DM-only rolls); items from the DM are done (part 6, half A: offers the player accepts on the sheet, the DM's custom items at `/items`, Give item and Give loot); the party Journal is done (part 6, half B: written entries, the DM's "Only me" entries, automatic events, quiet offers). Every planned campaign part is built.
+every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the Bestiary in play is done (part 5: the book's colours, a detailed search, full stat blocks, enemy Health with a players' bar, damage through the same defenses as characters in transactions, conditions, DM-only rolls); items from the DM are done (part 6, half A: offers the player accepts on the sheet, the DM's custom items at `/items`, Give item and Give loot); the party Journal is done (part 6, half B: written entries, the DM's "Only me" entries, automatic events, quiet offers); trades between players are done (from the campaign button on the sheet). Every planned campaign part is built.
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (`InventoryItem { catalogId, quantity, equipped, acquiredBy: 'bought' | 'added', pricePaid, usesSpent, charge, soul, customName, customEnchantment, addedAt, fades?, durability?, custom?, from? }`: every stat comes from the catalog; `fades: true` only on a Scroll Hoard scroll; `soul` is set only on a filled soul gem; `charge` / `customName` / `customEnchantment` see Data; `CustomEnchantment`, `EnchantedSpell`), `items.model.ts` (`items.json`: a union on `category`, generic enchantments with `charge`/`costPerUse`, unique ones with `usesText` like "5 (300/60)"; `models/items-data.spec.ts` checks `baseItem` and `spellId` resolve), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
@@ -1043,7 +1087,7 @@ Done so far:
     temporary Health, damage through temporary Health, Meditation's short rest + item use in one
     batch), death saves (`death-saves.test.ts`: damage, ticks, rolls, the healing, inventory and
     level writes that clear them, 1 -> 20 from an older document without the newer fields),
-    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access; the DM's log lists for Player rolls, filtered or not), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), enemies in play (`enemies.test.ts`: Health, damage and two damage writes in a row, 0-Health states, conditions hidden / revealed, older enemies, refusals, recent rolls), the party Journal (`journal.test.ts`: written entries, "Only me" unreadable alone and in lists, every event through the app's backends, false events, quiet and older offers, outsiders, deleting the campaign), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
+    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access; the DM's log lists for Player rolls, filtered or not), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), enemies in play (`enemies.test.ts`: Health, damage and two damage writes in a row, 0-Health states, conditions hidden / revealed, older enemies, refusals, recent rolls), the party Journal (`journal.test.ts`: written entries, "Only me" unreadable alone and in lists, every event through the app's backends, false events, quiet and older offers, outsiders, deleting the campaign), trades (`trades.test.ts`: every kind of item both ways, 3 + 3, splits, two tabs, both at once, changes meanwhile, stale writes, leaving and deleting, the last step with parts left out or changed), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
     Health outside 0-1000), a damage option's use in a Strikes batch, a power attack's fatigue.
   - `firestore-tests/level-drafts.ts` fills level pages like a player (`fillDrafts`).
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
@@ -1076,6 +1120,8 @@ Done so far:
   - Item rules (part 6): `campaigns/{id}/offers/{offerId}`, `users/{uid}/customItems/{id}` and
     `isAllowedCustom` on inventory creates (see Data, Campaigns, part 6);
     `firestore-tests/offers.test.ts`.
+  - Trade rules: `campaigns/{id}/trades/{pair}` and the trade branches on inventory and log (see Data,
+    Campaigns, Trades between players); `firestore-tests/trades.test.ts`.
   - Journal rules (part 6): `campaigns/{id}/journal/{entryId}` (`isJournalAuthor`,
     `isJournalEdit`, `isJournalEvent`); `firestore-tests/journal.test.ts`.
   - Draft rules are deliberately looser than the app (e.g. a draft may hold a typed score, or a manual Warwyrd of `null` or 5, that the app still flags; the active rule keeps 1-4): a draft rule stricter than the UI would make autosave fail forever. Lists can only be size-checked in rules. Before deploying rules: `npm run test:rules` (also the predeploy hook), and `firebase deploy --only firestore:rules --dry-run` to compile them against the real project. Rules for characters and campaigns must also require `request.auth.token.email_verified == true` (see Data). The database location is `eur3`.

@@ -348,7 +348,11 @@ describe("the DM's answers", () => {
     const campaign = await createCampaign();
     const alice = await characterOf();
     const joined = await join(alice, campaign.id);
-    expect(joined.members[ALICE]).toEqual({ characterId: alice.id, playerName: 'Player alice' });
+    expect(joined.members[ALICE]).toEqual({
+      characterId: alice.id,
+      playerName: 'Player alice',
+      characterName: alice.name,
+    });
     expect((await campaigns.preview('ABC234'))?.playerCount).toBe(1);
     expect((await requestOf(alice.id)).status).toBe('accepted');
     signInAs(ALICE);

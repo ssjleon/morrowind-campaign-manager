@@ -5,11 +5,13 @@ import { SheetView } from './logic/derive';
 import { newEffectId } from './logic/spell-effects';
 import { CampaignMembership } from './campaign-membership';
 import { CharacterOffers } from './character-offers';
+import { CharacterTrades } from './character-trades';
 import { CampaignDialogService } from './parts/campaign-dialog';
 import { CarryDialogService } from './parts/carry-dialog';
 import { FortifyDialogService } from './parts/fortify-dialog';
 import { LevelDialogService } from './parts/level-dialog';
 import { OffersDialogService } from './parts/offers-dialog';
+import { TradeDialogService } from './parts/trade-dialog';
 import { SheetStore } from './sheet-store';
 
 /** Everything a Fortify effect can raise, in the order the form lists them. */
@@ -36,6 +38,8 @@ export class SheetUi {
 
   private readonly offers = inject(CharacterOffers);
   private readonly offersDialog = inject(OffersDialogService);
+  private readonly trades = inject(CharacterTrades);
+  private readonly tradeDialog = inject(TradeDialogService);
 
   /** Opens what the DM offers, to accept or decline. */
   openOffers(): void {
@@ -46,6 +50,12 @@ export class SheetUi {
     });
   }
 
+  /** Opens the trades with the other players of the campaign. */
+  openTrades(): void {
+    if (this.store.readOnly() || !this.trades.campaignId()) return;
+    this.tradeDialog.open({ trades: this.trades, store: this.store });
+  }
+
   /** Opens the campaign dialog (join with a code, a pending request, or the campaign). */
   openCampaign(code?: string): void {
     const character = this.store.character();
@@ -54,6 +64,7 @@ export class SheetUi {
       membership: this.membership,
       characterName: character.name,
       characterLevel: character.level,
+      trades: { waiting: this.trades.waiting, open: () => this.openTrades() },
       ...(code ? { code } : {}),
     });
   }

@@ -26,3 +26,4 @@ export * from './prepared-encounter.model';
 export * from './custom-item.model';
 export * from './offer.model';
 export * from './journal.model';
+export * from './trade.model';

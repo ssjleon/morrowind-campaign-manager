@@ -97,7 +97,7 @@ describe('CharacterSheetPage, DM read-only view', () => {
 
   /** Words that start a control which changes the character. */
   const ACTION =
-    /^(Cast|Use|Turn on|End|Equip|Unequip|Drop|Sell|Drink|Eat|Apply|Read|Buy|Add|Level|Short rest|Long rest|Spend|Fortify|Adjust|Damage|Restore|Remove|Wipe|Brew|Roll|Shout|Rename|Repair|Smith|Enchant|Fill|Recharge|Trap soul|Join campaign|Voice ready|Pay 1|Power|Overcharge|Leave)\b/;
+    /^(Cast|Use|Turn on|End|Equip|Unequip|Drop|Sell|Drink|Eat|Apply|Read|Buy|Add|Level|Short rest|Long rest|Spend|Fortify|Adjust|Damage|Restore|Remove|Wipe|Brew|Roll|Shout|Rename|Repair|Smith|Enchant|Fill|Recharge|Trap soul|Join campaign|Voice ready|Pay 1|Trade|Offer|Accept|Decline|Power|Overcharge|Leave)\b/;
   /** Controls that only show things: tabs, folds, disclosures, paging, filters, closing. */
   const VIEW_ONLY = /^(Prev|Next|Clear filters|Close|Retry|Dismiss)/;
 

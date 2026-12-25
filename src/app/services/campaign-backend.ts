@@ -32,6 +32,7 @@ import { INITIATIVE, InitiativeBackend } from './initiative-backend';
 import { JournalBackend, postEvent } from './journal-backend';
 import { OfferBackend, OFFERS } from './offer-backend';
 import { PreparedBackend } from './prepared-backend';
+import { cancelTrades, TradeBackend } from './trade-backend';
 import {
   Campaign,
   CampaignMember,
@@ -112,6 +113,7 @@ export class CampaignBackend {
   private readonly initiative = new InitiativeBackend();
   private readonly prepared = new PreparedBackend();
   private readonly offers = new OfferBackend();
+  private readonly trades = new TradeBackend();
   private readonly journal = new JournalBackend();
 
   /** A new, unused campaign id (no network). */
@@ -304,6 +306,7 @@ export class CampaignBackend {
     const member: CampaignMember = {
       characterId: request.characterId,
       playerName: request.playerName,
+      characterName: request.character.name,
     };
     const after = withMembers(campaign, (m) => (m[request.ownerId] = member));
     const batch = writeBatch(db);
@@ -400,6 +403,7 @@ export class CampaignBackend {
       });
     }
     await cancelOffers(db, batch, campaign.id, playerId);
+    await cancelTrades(db, batch, campaign.id, playerId, campaign.dmId);
     // Their place in the initiative order goes too (a missing entry is fine for the DM).
     batch.delete(doc(db, CAMPAIGNS, campaign.id, INITIATIVE, member.characterId));
     if (campaign.status === 'active') {
@@ -467,6 +471,7 @@ export class CampaignBackend {
         });
       }
       await cancelOffers(db, batch, campaignId, character.ownerId);
+      await cancelTrades(db, batch, campaignId, character.ownerId, character.ownerId);
       if (inOrder) batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id));
     }
     if (log) addLog(db, batch, log);
@@ -516,6 +521,8 @@ export class CampaignBackend {
     await this.prepared.deleteAll({ campaignId });
     // Items offered here; what was accepted stays in the characters' inventories.
     await this.offers.deleteAll(campaignId);
+    // Open trades move nothing: every item is still in its owner's inventory.
+    await this.trades.deleteAll(campaignId);
     await this.journal.deleteAll(campaignId);
     for (const playerId of Object.keys(campaign.members)) {
       await this.removeMember(campaign, playerId, 'closed');

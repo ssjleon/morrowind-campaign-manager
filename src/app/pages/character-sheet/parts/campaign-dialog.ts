@@ -1,5 +1,5 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
-import { Component, computed, inject, Injectable, OnInit, signal } from '@angular/core';
+import { Component, computed, inject, Injectable, OnInit, Signal, signal } from '@angular/core';
 import { JoinActions } from '../../../campaigns/join-actions';
 import { reportWriteError } from '../../../core/firestore-errors';
 import { JoinPreview } from '../../../models';
@@ -11,6 +11,8 @@ export interface CampaignDialogData {
   membership: CampaignMembership;
   characterName: string;
   characterLevel: number;
+  /** Trades with the other players: how many wait for an answer, and opening them. */
+  trades?: { waiting: Signal<number>; open: () => void };
   /** A code to look up straight away (an invite, or a request refused after creation). */
   code?: string;
 }
@@ -102,6 +104,19 @@ export interface CampaignDialogData {
         <button type="button" class="button dialog-close" (click)="ref.close()">Close</button>
         @switch (state.kind) {
           @case ('member') {
+            @if (data.trades; as t) {
+              <button type="button" class="button-primary trade" (click)="trade()">
+                Trade
+                @if (t.waiting(); as n) {
+                  <span class="badge"
+                    >{{ n
+                    }}<span class="visually-hidden">
+                      {{ n === 1 ? 'needs' : 'need' }} your answer</span
+                    ></span
+                  >
+                }
+              </button>
+            }
             <button
               type="button"
               class="button-danger"
@@ -172,6 +187,17 @@ export interface CampaignDialogData {
     .muted {
       color: $color-text-muted;
     }
+    .trade {
+      gap: $space-2;
+    }
+    .badge {
+      min-width: 1.25rem;
+      padding: 0 $space-1;
+      border-radius: 999px;
+      background: $color-brass;
+      color: $color-page;
+      text-align: center;
+    }
     .error {
       color: $color-error-text;
     }
@@ -235,6 +261,12 @@ export class CampaignDialog implements OnInit {
 
   protected async cancel(): Promise<void> {
     await this.data.membership.cancel();
+  }
+
+  /** The trades take this dialog's place (its focus goes back to the campaign button first). */
+  protected trade(): void {
+    this.ref.closed.subscribe(() => this.data.trades?.open());
+    this.ref.close();
   }
 
   protected async leave(): Promise<void> {

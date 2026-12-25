@@ -17,6 +17,7 @@ import {
   DocumentData,
   DocumentSnapshot,
   getDoc,
+  getDocFromServer,
   getDocs,
   query,
   serverTimestamp,
@@ -26,6 +27,7 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
+import { firestoreErrorCode, ItemGoneError } from '../core/firestore-errors';
 import { CampaignBackend } from './campaign-backend';
 import {
   Character,
@@ -338,7 +340,24 @@ export class CharacterBackend {
       ...log.entry,
       createdAt: serverTimestamp(),
     });
-    await batch.commit();
+    const ids = [...(change.update ?? []).map((u) => u.id), ...(change.remove ?? [])];
+    await batch.commit().catch((error) => this.explain(characterId, ids, error));
+  }
+
+  /**
+   * Why an inventory write was refused: when one of its items was traded away or used up
+   * meanwhile, an ItemGoneError instead of the database's own error.
+   */
+  private async explain(characterId: string, ids: string[], error: unknown): Promise<never> {
+    if (ids.length && ['permission-denied', 'not-found'].includes(firestoreErrorCode(error))) {
+      const db = await firestore();
+      const now = await Promise.all(
+        ids.map((id) => getDocFromServer(doc(db, COLLECTION, characterId, INVENTORY, id))),
+      ).catch(() => []);
+      // A traded item leaves a marker without a catalogId (trade.model.ts).
+      if (now.some((s) => !s.get('catalogId'))) throw new ItemGoneError();
+    }
+    throw error;
   }
 
   /**
@@ -386,7 +405,9 @@ export class CharacterBackend {
   /** Equips or unequips an inventory item. */
   async setEquipped(characterId: string, itemId: string, equipped: boolean): Promise<void> {
     const db = await firestore();
-    await updateDoc(doc(db, COLLECTION, characterId, INVENTORY, itemId), { equipped });
+    await updateDoc(doc(db, COLLECTION, characterId, INVENTORY, itemId), { equipped }).catch(
+      (error) => this.explain(characterId, [itemId], error),
+    );
   }
 
   /**

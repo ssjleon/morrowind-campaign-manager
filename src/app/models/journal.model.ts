@@ -34,6 +34,8 @@ export interface JournalEventData {
   encounterStarted: Record<string, never>;
   encounterEnded: Record<string, never>;
   defeated: { entryId: string; name: string | null; enemyNo: number };
+  /** Two players traded: who, never what (secret items stay secret). */
+  trade: { withId: string; withName: string };
 }
 
 export type JournalEventKind = keyof JournalEventData;

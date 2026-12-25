@@ -95,6 +95,13 @@ rules_version = '2';
 //   A custom item is created only by accepting the DM's offer with the same id (same copy and
 //   quantity), or taken off one the character has (from), with an enchantment or a soul. Limit:
 //   one item split twice in the same batch isn't noticed (the app never does it).
+//   Taken off means: enchanted or filled (the source shrinks), or a stack split in two for a
+//   trade (ids <random>-1 and <random>-2, the source gone, the quantities adding up).
+//   An item traded away is replaced by a marker { tradedTo: the received item's id, tradedAt }
+//   (not an item: no catalogId; deleted only with the character). An item that no longer
+//   exists, or is a marker, can't be deleted: a sale from a stale tab or an offline phone is
+//   refused as a whole. While the character is 'deleting' every delete passes (retries).
+//   Ids 'trade~<pair>~<key>~<a|b>~<0-2>' are only created by completing that trade.
 //   Older documents have no charge / customName / customEnchantment / brew (read as null).
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
@@ -108,7 +115,8 @@ rules_version = '2';
 // Subcollection: characters/{id}/log, the solo journal (log.model.ts). Append-only:
 //   the owner creates entries (authorId = own uid, createdAt = server time) while the
 //   character is active; nobody updates them; they are deleted only while the character
-//   is 'deleting'.
+//   is 'deleting'. The one exception: completing a trade writes the line in both logs (id
+//   'trade~<pair>~<key>'), and the rules require every word of it.
 //
 // Collection: campaigns, document id = auto id (campaign.model.ts Campaign)
 //   { dmId (creator's uid, immutable), dmName: string <= 60, name: 1-60, description: <= 1000,
@@ -203,13 +211,33 @@ rules_version = '2';
 //     library, the owner only (verified email). A custom item is { category, name (1-60),
 //     description (<= 2000), weight, price, enchantment, stats }; the app checks the stats.
 //
+// Trades between players (trade.model.ts):
+//   campaigns/{id}/trades/{uidA_uidB} (sorted uids: one trade per pair, a closed one is
+//   replaced) { key: 20 letters or digits, players: [both uids], from / to: { uid, characterId,
+//     name (null for `to` until they answer) }, gives: 1-3 / returns: 0-3 of { itemId, item:
+//     the inventory document without equipped, addedAt, acquiredBy, pricePaid, from },
+//     givesText / returnsText (<= 600; 'nothing' until `to` adds items), status: 'offered' | 'countered' | 'completed' |
+//     'declined' | 'cancelled', closedBy: null or uid, createdAt, updatedAt }
+//   Read by its two players while they are members, and by the DM. `from` offers, `to` accepts
+//   or adds items, `from` then confirms; either cancels before that; the DM only cancels when
+//   taking a player out, and deletes them with the campaign.
+//   THE LAST STEP is one write: the trade completed, every item created in the other inventory,
+//   every original replaced by its marker, both Journal lines, the party Journal's event. Each
+//   part is allowed only if the trade is completed by this same write (getAfter), the trade
+//   only if every item was received in it, an item only if its original became a marker in it,
+//   and a marker only on an unequipped item that is still exactly what was offered.
+//   Reads: campaign, trade, 2 characters, 2 per item = 16 of the 20 allowed with 3 + 3 items.
+//   Limit: a modified app could leave out the Journal lines, or word its own items wrongly in
+//   them (as with any Journal line); the items themselves are checked.
+//
 // The party Journal (campaigns part 6; journal.model.ts):
 //   campaigns/{id}/journal/{entryId}, one of
 //   { type: 'written', secret: bool (only the DM's may be true), authorId, authorName (the
 //     character's name, or 'DM'), characterId (null for the DM), title (<= 100), text (1-10000),
 //     createdAt, updatedAt }
 //   { type: 'event', secret: false, event, characterId, characterName, data, createdAt } with
-//     event and data: 'joined' | 'removed' {} (the DM's accept / remove batch), 'left' {} (the
+//     event and data: 'trade' { withId, withName } (id trade~<pair>~<key>, the write that
+//     completes a trade; never the items), 'joined' | 'removed' {} (the DM's accept / remove batch), 'left' {} (the
 //     leave batch), 'level' { level } (id level-{characterId}-{level}, after the level is saved),
 //     'item' { offerId, name, quantity } (id item-{offerId}, the accept transaction, never for a
 //     quiet offer), 'encounterStarted' | 'encounterEnded' {} (that batch), 'defeated'
@@ -824,10 +852,30 @@ service cloud.firestore {
             || getAfter(path).data.quantity <= source.quantity - data.quantity);
     }
 
+    // ...or half of a stack split for a trade: '<random>-1' and '<random>-2' replace the source
+    // in this write, and together they are exactly what it was.
+    function isHalfOfCustom(characterId, itemId, data) {
+      let source = get(inventoryPath(characterId, data.from)).data;
+      let half = itemId.split('-');
+      // '-1' and '-2' add up to 3.
+      let other = getAfter(inventoryPath(characterId,
+                                         half[0] + '-' + string(3 - int(half[1])))).data;
+      return itemId.matches('^[A-Za-z0-9]{20}-[12]$')
+        && !existsAfter(inventoryPath(characterId, data.from))
+        && source.custom == data.custom
+        && source.usesSpent == 0 && source.get('charge', null) == null
+        && source.get('customEnchantment', null) == null && !('durability' in source)
+        && data.customEnchantment == null && data.soul == source.soul
+        && other.addedAt == request.time
+        && other.from == data.from
+        && other.quantity + data.quantity == source.quantity;
+    }
+
     function isAllowedCustom(characterId, itemId, data) {
       return (!('custom' in data) && !('from' in data) && data.catalogId != 'custom-item')
         || ('custom' in data && data.catalogId == 'custom-item'
-            && (('from' in data && isSplitCustom(characterId, data))
+            && (('from' in data && (isSplitCustom(characterId, data)
+                                    || isHalfOfCustom(characterId, itemId, data)))
                 || (!('from' in data) && isAcceptedCustom(characterId, itemId, data))));
     }
 
@@ -847,6 +895,109 @@ service cloud.firestore {
         && isIntBetween(after.usesSpent, 0, 1000)
         && (after.get('charge', null) == null || isIntBetween(after.charge, 0, 100000))
         && (after.soul == null || isIntBetween(after.soul, 1, 1000));
+    }
+
+    // ---------------------------------------------------------------
+    // The last step of a trade, seen from the inventories and the logs. Ids are
+    // 'trade~<pair>~<key>' (the Journal line) and '...~<a|b>~<slot>' (an item received).
+    // ---------------------------------------------------------------
+
+    function tradePath(campaignId, pair) {
+      return /databases/$(database)/documents/campaigns/$(campaignId)/trades/$(pair);
+    }
+
+    // Completed by this very write: a completed trade never changes again.
+    //
+    // Everywhere in this file: a ternary's condition must never depend on get() or getAfter().
+    // Rules are first evaluated before those documents are read, and the emulator then crashes.
+    function isCompletedNow(trade, key) {
+      return trade.key == key
+        && trade.status == 'completed'
+        && trade.updatedAt == request.time;
+    }
+
+    function isTradeId(id) {
+      return id.matches('^trade~[^~]+~[A-Za-z0-9]{20}$');
+    }
+
+    function isReceivedId(id) {
+      return id.matches('^trade~[^~]+~[A-Za-z0-9]{20}~[ab]~[0-2]$');
+    }
+
+    // The same item, whatever its owner's own fields say.
+    function isSameItem(data, copy) {
+      return data.diff(copy).affectedKeys()
+        .hasOnly(['equipped', 'addedAt', 'acquiredBy', 'pricePaid', 'from']);
+    }
+
+    // An item received: slot n of what the other player gave, whose original this write
+    // replaced by its marker.
+    function isReceivedItem(characterId, itemId, data) {
+      let part = itemId.split('~');
+      let trade = getAfter(tradePath(characterData(characterId).campaignId, part[1])).data;
+      return isCompletedNow(trade, part[2])
+        && data.equipped == false
+        && data.acquiredBy == 'added' && data.pricePaid == null
+        && !('from' in data)
+        && data.addedAt == request.time
+        && ((part[3] == 'a' && trade.to.characterId == characterId
+              && isGiven(trade.from.characterId, trade.gives[int(part[4])], itemId, data))
+            || (part[3] == 'b' && trade.from.characterId == characterId
+              && isGiven(trade.to.characterId, trade.returns[int(part[4])], itemId, data)));
+    }
+
+    // The same item, and its original became the marker that points here.
+    function isGiven(giverId, given, itemId, data) {
+      let source = getAfter(inventoryPath(giverId, given.itemId)).data;
+      return isSameItem(data, given.item)
+        && source.tradedTo == itemId
+        && source.tradedAt == request.time;
+    }
+
+    // An original traded away becomes a marker, whoever of the two takes the last step: only
+    // an item in the trade, unequipped, not coated and still exactly what was offered.
+    function isTradedAway(characterId, itemId, before, after) {
+      let owner = characterData(characterId);
+      let part = after.tradedTo.split('~');
+      let trade = getAfter(tradePath(owner.campaignId, part[1])).data;
+      return after.keys().hasOnly(['tradedAt', 'tradedTo'])
+        && after.tradedAt == request.time
+        && isCompletedNow(trade, part[2])
+        && before.equipped == false
+        && !(itemId in owner.get('weaponPoisons', {}))
+        && ((part[3] == 'a' && trade.from.characterId == characterId
+              && isOriginal(itemId, before, trade.gives[int(part[4])]))
+            || (part[3] == 'b' && trade.to.characterId == characterId
+              && isOriginal(itemId, before, trade.returns[int(part[4])])));
+    }
+
+    function isOriginal(itemId, data, given) {
+      return given.itemId == itemId && isSameItem(data, given.item);
+    }
+
+    // The line in each of the two Journals: nothing in it is the writer's own words.
+    function isTradeLine(characterId, logId, data) {
+      let part = logId.split('~');
+      let trade = getAfter(tradePath(characterData(characterId).campaignId, part[1])).data;
+      return isCompletedNow(trade, part[2])
+        && ((trade.from.characterId == characterId
+              && data == tradeLine(trade.from, trade.to, trade.givesText, trade.returnsText))
+            || (trade.to.characterId == characterId
+              && data == tradeLine(trade.to, trade.from, trade.returnsText, trade.givesText)));
+    }
+
+    // campaigns/trades.ts completedLine() writes the same.
+    function tradeLine(me, other, gave, received) {
+      return {
+        'authorId': me.uid,
+        'characterId': me.characterId,
+        'characterName': me.name,
+        'kind': 'item',
+        'text': me.name + ' completed a trade with ' + other.name,
+        'detail': 'Gave: ' + gave + '. Received: ' + received + '.',
+        'flag': null,
+        'createdAt': request.time
+      };
     }
 
     match /characters/{characterId} {
@@ -876,24 +1027,34 @@ service cloud.firestore {
       // the account deletes its inventory first, while the character is 'deleting').
       match /inventory/{itemId} {
         // Read: the owner, or the DM of the campaign the character is in (read-only party
-        // sheets, campaigns part 2). Delete: the owner only.
+        // sheets, campaigns part 2). Delete: the owner only, and only an item that is there
+        // (see the data model), so what was sold elsewhere can't be sold again.
         allow read: if isVerified()
           && (characterData(characterId).ownerId == request.auth.uid
               || isPartyDm(characterId, characterData(characterId)));
 
         allow delete: if isVerified()
-          && characterData(characterId).ownerId == request.auth.uid;
+          && characterData(characterId).ownerId == request.auth.uid
+          && ((resource != null && !('tradedTo' in resource.data))
+              || characterData(characterId).status == 'deleting');
 
         allow create: if isVerified()
-          && characterData(characterId).ownerId == request.auth.uid
-          && characterData(characterId).status == 'active'
-          && isNewInventoryItem(request.resource.data)
-          && isAllowedCustom(characterId, itemId, request.resource.data);
+          && ((isReceivedId(itemId)
+              && isReceivedItem(characterId, itemId, request.resource.data))
+            || (!isReceivedId(itemId)
+              && characterData(characterId).ownerId == request.auth.uid
+              && characterData(characterId).status == 'active'
+              && isNewInventoryItem(request.resource.data)
+              && isAllowedCustom(characterId, itemId, request.resource.data)));
 
         allow update: if isVerified()
-          && characterData(characterId).ownerId == request.auth.uid
-          && characterData(characterId).status == 'active'
-          && isValidInventoryUpdate(resource.data, request.resource.data);
+          && (('tradedTo' in request.resource.data
+              && isReceivedId(request.resource.data.tradedTo)
+              && isTradedAway(characterId, itemId, resource.data, request.resource.data))
+            || (!('tradedTo' in request.resource.data)
+              && characterData(characterId).ownerId == request.auth.uid
+              && characterData(characterId).status == 'active'
+              && isValidInventoryUpdate(resource.data, request.resource.data)));
       }
 
       // characters/{characterId}/log/{entryId}: the solo journal. Append-only: entries
@@ -906,9 +1067,12 @@ service cloud.firestore {
               || isPartyDm(characterId, characterData(characterId)));
 
         allow create: if isVerified()
-          && characterData(characterId).ownerId == request.auth.uid
-          && characterData(characterId).status == 'active'
-          && isValidLogEntry(request.resource.data, characterId);
+          && ((isTradeId(entryId)
+              && isTradeLine(characterId, entryId, request.resource.data))
+            || (!isTradeId(entryId)
+              && characterData(characterId).ownerId == request.auth.uid
+              && characterData(characterId).status == 'active'
+              && isValidLogEntry(request.resource.data, characterId)));
 
         allow delete: if isVerified()
           && characterData(characterId).ownerId == request.auth.uid
@@ -1525,6 +1689,152 @@ service cloud.firestore {
     }
 
     // ---------------------------------------------------------------
+    // Trades between players. See the data model above.
+    // ---------------------------------------------------------------
+
+    function isOpenTrade(d) {
+      return d.status in ['offered', 'countered'];
+    }
+
+    // An item the signed-in player offers: theirs after this write (part of a stack was just
+    // split off), exactly as it is, not equipped, coated or fading.
+    function isOfferedCopy(t, character, characterId) {
+      let own = getAfter(inventoryPath(characterId, t.itemId)).data;
+      return t.keys().hasOnly(['item', 'itemId'])
+        && isSameItem(own, t.item)
+        && own.catalogId is string
+        && own.equipped == false
+        && !('fades' in own)
+        && !(t.itemId in character.get('weaponPoisons', {}));
+    }
+
+    // 1-3 different items.
+    function areOfferedCopies(list, character, characterId) {
+      return list is list && list.size() >= 1 && list.size() <= 3
+        && isOfferedCopy(list[0], character, characterId)
+        && (list.size() < 2 || (list[1].itemId != list[0].itemId
+              && isOfferedCopy(list[1], character, characterId)))
+        && (list.size() < 3 || (!(list[2].itemId in [list[0].itemId, list[1].itemId])
+              && isOfferedCopy(list[2], character, characterId)));
+    }
+
+    function isTradeText(text) {
+      return isShortString(text, 600) && text.size() >= 1;
+    }
+
+    // Both still play in this active campaign with these characters.
+    function areTraders(campaign, d) {
+      return campaign.status == 'active'
+        && holdsPlace(campaign, d.from.uid, d.from.characterId)
+        && holdsPlace(campaign, d.to.uid, d.to.characterId);
+    }
+
+    function isNewTrade(campaignId, pair, d) {
+      let character = get(characterPath(d.from.characterId)).data;
+      return d.keys().hasOnly(['closedBy', 'createdAt', 'from', 'gives', 'givesText', 'key',
+                               'players', 'returns', 'returnsText', 'status', 'to',
+                               'updatedAt'])
+        && d.keys().size() == 12
+        && d.key.matches('^[A-Za-z0-9]{20}$')
+        && d.from == { 'uid': request.auth.uid, 'characterId': d.from.characterId,
+                       'name': character.name }
+        && d.to == { 'uid': d.to.uid, 'characterId': d.to.characterId, 'name': null }
+        // The app sorts the uids, so a pair shares one document.
+        && pair in [d.from.uid + '_' + d.to.uid, d.to.uid + '_' + d.from.uid]
+        && d.from.uid != d.to.uid
+        && d.players.size() == 2
+        && d.players.toSet() == [d.from.uid, d.to.uid].toSet()
+        && areTraders(get(campaignPath(campaignId)).data, d)
+        && areOfferedCopies(d.gives, character, d.from.characterId)
+        && d.returns == []
+        && isTradeText(d.givesText) && d.returnsText == 'nothing'
+        && d.status == 'offered'
+        && d.closedBy == null
+        && d.createdAt == request.time
+        && d.updatedAt == request.time;
+    }
+
+    // `to` adds items in return; what was offered stays as it is.
+    function isTradeCounter(campaignId, before, after) {
+      let character = get(characterPath(before.to.characterId)).data;
+      return before.status == 'offered' && after.status == 'countered'
+        && before.to.uid == request.auth.uid
+        && after.diff(before).affectedKeys()
+             .hasOnly(['returns', 'returnsText', 'status', 'to', 'updatedAt'])
+        && isAnsweredBy(before, after, character)
+        && areTraders(get(campaignPath(campaignId)).data, after)
+        && areOfferedCopies(after.returns, character, after.to.characterId)
+        && isTradeText(after.returnsText);
+    }
+
+    // `to` signs with their character's name.
+    function isAnsweredBy(before, after, character) {
+      return after.to == { 'uid': before.to.uid, 'characterId': before.to.characterId,
+                           'name': character.name };
+    }
+
+    // Declined or cancelled by either player; by the DM only while taking one of them out.
+    function isTradeClosed(campaignId, before, after) {
+      return isOpenTrade(before)
+        && after.diff(before).affectedKeys().hasOnly(['closedBy', 'status', 'updatedAt'])
+        && after.closedBy == request.auth.uid
+        && ((after.status in ['declined', 'cancelled'] && request.auth.uid in before.players)
+            || (after.status == 'cancelled' && isCampaignDm(campaignId)
+                && (!isMemberAfter(campaignId, before.from.uid)
+                    || !isMemberAfter(campaignId, before.to.uid))));
+    }
+
+    // The last answer, by the player whose turn it is: every item reached the other inventory
+    // in this same write (isReceivedItem and isTradedAway check each one).
+    function isTradeCompleted(campaignId, pair, before, after) {
+      let stem = 'trade~' + pair + '~' + before.key + '~';
+      return after.status == 'completed'
+        && after.closedBy == request.auth.uid
+        && after.diff(before).affectedKeys().hasOnly(['closedBy', 'status', 'to', 'updatedAt'])
+        && ((before.status == 'offered' && before.to.uid == request.auth.uid
+              && isAnsweredBy(before, after, get(characterPath(before.to.characterId)).data))
+            || (before.status == 'countered' && before.from.uid == request.auth.uid
+              && after.to == before.to))
+        && areTraders(get(campaignPath(campaignId)).data, before)
+        && areReceived(before.gives, before.to.characterId, stem + 'a~')
+        && areReceived(before.returns, before.from.characterId, stem + 'b~');
+    }
+
+    function areReceived(list, characterId, stem) {
+      return (list.size() < 1 || isReceivedNow(characterId, stem + '0'))
+        && (list.size() < 2 || isReceivedNow(characterId, stem + '1'))
+        && (list.size() < 3 || isReceivedNow(characterId, stem + '2'));
+    }
+
+    function isReceivedNow(characterId, itemId) {
+      return getAfter(inventoryPath(characterId, itemId)).data.addedAt == request.time;
+    }
+
+    match /campaigns/{campaignId}/trades/{pair} {
+      // The two players; `resource == null` so that they can look whether one is open. The DM
+      // reads them to cancel (taking a player out) and delete (with the campaign).
+      allow read: if isVerified()
+        && (isCampaignDm(campaignId)
+            || (isCampaignReader(campaignId)
+                && (resource == null || request.auth.uid in resource.data.players)));
+      allow create: if isVerified()
+        && isNewTrade(campaignId, pair, request.resource.data);
+      allow update: if isVerified()
+        && request.resource.data.updatedAt == request.time
+        && ((isOpenTrade(resource.data)
+              && (isTradeCompleted(campaignId, pair, resource.data, request.resource.data)
+                  || isTradeCounter(campaignId, resource.data, request.resource.data)
+                  || isTradeClosed(campaignId, resource.data, request.resource.data)))
+            // A closed trade makes way for the pair's next one.
+            || (!isOpenTrade(resource.data)
+              && request.resource.data.key != resource.data.key
+              && isNewTrade(campaignId, pair, request.resource.data)));
+      allow delete: if isVerified()
+        && isCampaignDm(campaignId)
+        && get(campaignPath(campaignId)).data.status == 'deleting';
+    }
+
+    // ---------------------------------------------------------------
     // The party Journal (campaigns, part 6). See the data model above.
     // ---------------------------------------------------------------
 
@@ -1574,9 +1884,23 @@ service cloud.firestore {
         && d.secret == false
         && d.createdAt == request.time
         && campaign.status == 'active'
-        && (campaign.dmId == request.auth.uid
-            ? isDmEvent(campaignId, entryId, d)
-            : isPlayerEvent(campaignId, entryId, d, campaign.members[request.auth.uid]));
+        && ((d.event == 'trade' && isTradeEvent(campaignId, entryId, d))
+            || (d.event != 'trade' && campaign.dmId == request.auth.uid
+              && isDmEvent(campaignId, entryId, d))
+            || (d.event != 'trade' && campaign.dmId != request.auth.uid
+              && isPlayerEvent(campaignId, entryId, d, campaign.members[request.auth.uid])));
+    }
+
+    // Two players completed a trade in this write: their names, never the items.
+    function isTradeEvent(campaignId, entryId, d) {
+      let part = entryId.split('~');
+      let trade = getAfter(tradePath(campaignId, part[1])).data;
+      return isTradeId(entryId)
+        && isCompletedNow(trade, part[2])
+        && request.auth.uid in trade.players
+        && d.characterId == trade.from.characterId
+        && d.characterName == trade.from.name
+        && d.data == { 'withId': trade.to.characterId, 'withName': trade.to.name };
     }
 
     // The DM's events, each with what happened in the same write.

@@ -8,6 +8,7 @@ import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
 import { CampaignMembership } from '../campaign-membership';
 import { CharacterOffers } from '../character-offers';
+import { CharacterTrades } from '../character-trades';
 import { DrawerId, DrawerState, drawerToggleId } from '../drawer-state';
 import { AcShield } from './ac-shield';
 import { DiceRoller } from './dice-roller-dialog';
@@ -62,6 +63,14 @@ import { RollButton } from './roll-button';
                   @case ('member') {
                     <span class="visually-hidden">Campaign: </span
                     >{{ m.campaign?.name ?? 'Campaign' }}
+                    @if (trades.waiting(); as n) {
+                      <span class="badge"
+                        >{{ n
+                        }}<span class="visually-hidden">
+                          {{ n === 1 ? 'trade needs' : 'trades need' }} your answer</span
+                        ></span
+                      >
+                    }
                   }
                   @case ('pending') {
                     Request sent: {{ m.request.campaignName }}
@@ -262,6 +271,7 @@ import { RollButton } from './roll-button';
     }
     // A long campaign name wraps instead of widening the header.
     .campaign {
+      gap: $space-2;
       max-width: 100%;
       overflow-wrap: anywhere;
       text-align: left;
@@ -348,6 +358,8 @@ export class SheetHeader {
   protected readonly membership = inject(CampaignMembership);
   /** What the DM offers (nothing on the read-only sheet). */
   protected readonly offers = inject(CharacterOffers);
+  /** Trades with the other players; the count is on the campaign button. */
+  protected readonly trades = inject(CharacterTrades);
   protected readonly drawers = inject(DrawerState);
   protected readonly dice = inject(DiceRoller);
   protected readonly toggleId = drawerToggleId;
