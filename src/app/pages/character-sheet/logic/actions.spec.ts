@@ -175,14 +175,26 @@ describe('death saves', () => {
 });
 
 describe('attributes', () => {
-  it('never goes below 0', () => {
+  it('never goes below 1', () => {
     const view = viewOf(fresh);
     const damaged = ok(damageAttribute(fresh, view, 'strength', 30));
-    expect(damaged.state.attributeDamage).toEqual({ strength: 11 });
-    expect(damaged.log.text).toBe('Strength damaged by 11: 11 → 0');
+    expect(damaged.state.attributeDamage).toEqual({ strength: 10 });
+    expect(damaged.log.text).toBe('Strength damaged by 10: 11 → 1');
     expect(damageAttribute(damaged.state, viewOf(damaged.state), 'strength', 1)).toEqual({
       problem: "Strength can't go any lower",
     });
+  });
+
+  it('shows 1 for an older character damaged to 0, and restores from there', () => {
+    const old = { ...fresh, attributeDamage: { strength: 11 } };
+    const row = (s: typeof fresh) => viewOf(s).attributes.find((a) => a.id === 'strength')!;
+    expect(row(old)).toMatchObject({ current: 1, damage: 10, mod: -5 });
+    expect(damageAttribute(old, viewOf(old), 'strength', 1)).toEqual({
+      problem: "Strength can't go any lower",
+    });
+    const restored = ok(restoreAttribute(old, viewOf(old), 'strength', 1));
+    expect(restored.log.text).toBe('Strength restored by 1: 1 → 2');
+    expect(row(restored.state).current).toBe(2);
   });
 
   it('is never restored above its own normal score', () => {

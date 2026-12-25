@@ -205,7 +205,7 @@ export function startSymptoms(
 /**
  * What the diseases do to the attributes now, as effects named after them (never saved).
  * `others` is everything else on the attributes: Corprus stops at 30 and a drain at 1, whatever
- * else changes. (A score that attribute damage already took lower stays there.)
+ * else changes.
  */
 export function diseasePlayEffects(
   effects: readonly PlayEffect[],

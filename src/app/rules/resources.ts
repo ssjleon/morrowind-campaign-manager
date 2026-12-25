@@ -5,7 +5,7 @@ import {
   FortifyTarget,
   PlayEffect,
 } from '../models';
-import { ATTRIBUTE_MAX } from './final-attributes';
+import { ATTRIBUTE_MAX, ATTRIBUTE_MIN } from './final-attributes';
 
 /** The three pools the player tracks. */
 export type PoolName = 'health' | 'magicka' | 'fatigue';
@@ -87,11 +87,11 @@ export function removeFortify(
 }
 
 /**
- * An attribute's current score: the final score − Damage + Fortify, 0-30. A damaged
- * attribute can reach 0; Fortify never takes it above 30 (Armory, potions).
+ * An attribute's current score: the final score − Damage + Fortify, 1-30 (Basic Rules: scores
+ * range from 1 to 30).
  */
 export function effectiveAttribute(finalScore: number, damage: number, fortify: number): number {
-  return Math.min(ATTRIBUTE_MAX, Math.max(0, finalScore - damage + fortify));
+  return Math.min(ATTRIBUTE_MAX, Math.max(ATTRIBUTE_MIN, finalScore - damage + fortify));
 }
 
 export function effectiveAttributes(
@@ -107,13 +107,32 @@ export function effectiveAttributes(
   ) as AttributeScores;
 }
 
-/** Damaging an attribute: the damage never takes the unfortified score below 0. */
+/**
+ * The stored damage that counts: older characters may hold enough to take a score to 0, which
+ * now stops at 1.
+ */
+export function countedDamage(
+  damage: Partial<Record<AttributeId, number>>,
+  finals: AttributeScores,
+): Partial<Record<AttributeId, number>> {
+  return Object.fromEntries(
+    (Object.entries(damage) as [AttributeId, number][]).map(([a, n]) => [
+      a,
+      Math.min(n, finals[a] - ATTRIBUTE_MIN),
+    ]),
+  );
+}
+
+/**
+ * Damaging an attribute: the damage never takes the unfortified score below 1. `finalScore` is
+ * the score without what diseases drained.
+ */
 export function damageAttributeScore(
   damageSoFar: number,
   amount: number,
   finalScore: number,
 ): number {
-  return Math.min(finalScore, damageSoFar + amount);
+  return Math.max(damageSoFar, Math.min(finalScore - ATTRIBUTE_MIN, damageSoFar + amount));
 }
 
 /** Restoring an attribute: never above its own normal (unfortified) score, i.e. damage ≥ 0. */

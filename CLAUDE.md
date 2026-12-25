@@ -691,8 +691,8 @@ Bestiary). They are the single source of truth for every number.
     checks (not saves), Corprus Strength and Endurance +2 once and Intelligence, Agility, Speed,
     Personality -2 at **every** long rest. Sanies Lupinus is text only.
   - `diseasePlayEffects` turns them into attribute effects named after the disease (never saved).
-    **A drain never takes a score below 1, Corprus's +2 stops at 30**; normal attribute damage still
-    goes to 0. Restore Attribute gives back normal damage first, then drained points.
+    **A drain never takes a score below 1 (nor does normal attribute damage), Corprus's +2 stops at
+    30**. Restore Attribute gives back normal damage first, then drained points.
   - Cures on yourself, in the same write as what is spent (`CureGain` in `logic/spell-effects.ts`):
     Rilm's Cure, Vivec's Tears, Rilm's Gift, Panacea (also scrolls and Used items), potions, brews and
     ingredients with Cure Common / Blight Disease, potions whose text says so (`curesOfPotion`), and
@@ -1028,7 +1028,7 @@ Done so far:
     (`InventoryCommit.state` carries the whole play state; `meditationItemChange`,
     `meditationItems`). Song of Rest (Bard 7) is a Short rest option too (+1d6 / 1d8 Health).
   - Short rest: fatigue back in full; each hit die spent heals its roll + End mod (minimum 1); hit dice available = level - spent. Long rest: health, fatigue, hit dice and every power back ("per day" counts as a long rest), magicka too except The Atronach. Fortify effects stay until removed.
-  - Effective attribute = final score - damage + Fortify, 0-30; Restore never goes above the final score. Fortify Health/Magicka/Fatigue raises the max and the current value; removing it clamps the current value. Fortify Magicka is added after the magicka percentages.
+  - Effective attribute = final score - damage + Fortify, 1-30 (Basic Rules; older characters may hold damage down to 0: `countedDamage` reads it as 1); Restore never goes above the final score. Fortify Health/Magicka/Fatigue raises the max and the current value; removing it clamps the current value. Fortify Magicka is added after the magicka percentages.
 - `src/app/core/` (accounts):
   - `firebase.ts`: the only place that starts Firebase (`firebaseApp()`, `firebaseAuth()`, async `firestore()`), created on first use. Always the real project: the app has no emulator setup (only `firestore-tests/` uses the emulator, see Commands).
   - `auth-backend.ts`: `AuthBackend`, a logic-free wrapper around the Firebase SDK calls. Tests replace it through DI, because the Angular test runner can't `vi.mock` modules. Put decisions in `AuthService`, not here. Besides sign-in/up it has `passwordPolicy()` (`validatePassword(auth, '')` → the console's `customStrengthOptions`) and, for account deletion, `providerIds()`, `authTime()`, `reauthenticateWithPassword`, `reauthenticateWithGoogle`, `deleteProfile(uid)` (dynamic Firestore import) and `deleteCurrentUser()`. `ensureProfile(uid, name)` creates users/{uid} only when it's missing (`getDoc` first: a `setDoc` on an existing profile would be judged by the update rule and refused); `AuthService` calls it after sign-up, every sign-in and once per session restore, so older accounts without a profile get one.

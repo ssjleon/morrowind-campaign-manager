@@ -112,16 +112,16 @@ describe('clampPools', () => {
 });
 
 describe('attributes', () => {
-  it('is the final score − damage + fortify, between 0 and 30', () => {
+  it('is the final score − damage + fortify, between 1 and 30', () => {
     expect(effectiveAttribute(14, 3, 0)).toBe(11);
     expect(effectiveAttribute(14, 0, 5)).toBe(19);
     expect(effectiveAttribute(28, 0, 5)).toBe(30);
-    expect(effectiveAttribute(3, 3, 0)).toBe(0);
+    expect(effectiveAttribute(3, 3, 0)).toBe(1);
   });
 
-  it('never damages the score below 0', () => {
+  it('never damages the score below 1', () => {
     expect(damageAttributeScore(0, 4, 14)).toBe(4);
-    expect(damageAttributeScore(12, 4, 14)).toBe(14);
+    expect(damageAttributeScore(12, 4, 14)).toBe(13);
   });
 
   it('never restores above the character’s own normal score', () => {

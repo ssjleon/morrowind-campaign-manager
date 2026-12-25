@@ -155,9 +155,13 @@ describe('catching a disease and its symptoms', () => {
     const sick = rest(ok(catchDisease(low, viewOf(low), luck, 'x')).state, 4).state;
     expect(only(sick).drain).toEqual({ luck: 1 });
     expect(score(sick, 'luck').current).toBe(1);
-    // Attribute damage itself may still reach 0 (unchanged).
-    const zero = ok(damageAttribute(sick, viewOf(sick), 'luck', 30)).state;
-    expect(score(zero, 'luck').current).toBe(0);
+    // Attribute damage stops at 1 too, counting what the disease drained.
+    const lower = { problem: "Luck can't go any lower" };
+    expect(damageAttribute(sick, viewOf(sick), 'luck', 30)).toEqual(lower);
+    const fever = rest(caught('other-common', base, imperial, luck).state, 4).state;
+    const hurt = ok(damageAttribute(fever, viewOf(fever), 'luck', 30)).state;
+    expect(hurt.attributeDamage).toEqual({ luck: normal - 5 });
+    expect(score(hurt, 'luck').current).toBe(1);
     // Drained first, damaged afterwards: the drain gives way at 1.
     const drained = rest(caught('other-common', base, imperial, luck).state, 4).state;
     const both = { ...drained, attributeDamage: { luck: normal - 3 } };

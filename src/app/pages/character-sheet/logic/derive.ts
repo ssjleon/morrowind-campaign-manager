@@ -205,6 +205,7 @@ import { LevelState, levelState } from '../../../rules/levels';
 import { proficiencyBonus } from '../../../rules/proficiency';
 import { raceModifiers } from '../../../rules/race-modifiers';
 import {
+  countedDamage,
   effectiveAttributes,
   fortifiedMax,
   fortifyBonus,
@@ -893,7 +894,7 @@ export function deriveSheet(
   const constant = wornItems(equipped);
   const ownEffects: PlayEffect[] = [...state.effects, ...featureFortifyEffects(early)];
   // Diseases stop at 1 and 30 with the items counted; "becomes 30" items count the diseases.
-  const damaged = state.attributeDamage;
+  const damaged = countedDamage(state.attributeDamage, normal);
   const diseases = diseasePlayEffects(state.effects, normal, damaged, [
     ...ownEffects,
     ...itemPlayEffects(constant, normal, damaged, ownEffects),
@@ -907,7 +908,7 @@ export function deriveSheet(
     fortifyEffects(allEffects)
       .filter((e) => (isItemEffect(e) || isDiseaseChange(e)) && e.target === target)
       .map((e) => ({ label: e.source, value: e.amount }));
-  const current = effectiveAttributes(normal, state.attributeDamage, allEffects);
+  const current = effectiveAttributes(normal, damaged, allEffects);
   const mods = Object.fromEntries(
     (Object.keys(current) as AttributeId[]).map((a) => [a, attributeModifier(current[a])]),
   ) as Record<AttributeId, number>;
@@ -952,7 +953,7 @@ export function deriveSheet(
     cls.favoredAttributes,
     levels.improvements,
     level,
-  ).map((scores) => effectiveAttributes(scores, state.attributeDamage, allEffects));
+  ).map((scores) => effectiveAttributes(scores, damaged, allEffects));
   const healthLevels = healthByLevel(
     cls.hitDie,
     byLevelScores.map((s) => attributeModifier(s.endurance)),
@@ -1108,7 +1109,7 @@ export function deriveSheet(
       name: info.name,
       abbr: info.abbr,
       normal: normal[info.id],
-      damage: state.attributeDamage[info.id] ?? 0,
+      damage: damaged[info.id] ?? 0,
       fortify: fortifyBonus(allEffects, info.id),
       items: itemParts(info.id),
       current: current[info.id],

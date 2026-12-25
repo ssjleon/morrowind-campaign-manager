@@ -31,7 +31,9 @@ import {
 } from '../../../rules/diseases';
 import { addFortify } from '../../../rules/resources';
 import {
+  countedDamage,
   damageAttributeScore,
+  effectiveAttribute,
   damageResource,
   PoolName,
   Pools,
@@ -313,9 +315,10 @@ export function damageAttribute(
   const problem = amountProblem(amount);
   if (problem) return { problem };
   const row = view.attributes.find((a) => a.id === attribute)!;
-  if (row.damage >= row.normal) return { problem: `${row.name} can't go any lower` };
-  const damage = damageAttributeScore(row.damage, amount, row.normal);
-  const after = Math.max(0, Math.min(30, row.normal - damage + row.fortify));
+  const own = row.normal - drainedPoints(state.effects, attribute);
+  const damage = damageAttributeScore(row.damage, amount, own);
+  if (damage === row.damage) return { problem: `${row.name} can't go any lower` };
+  const after = effectiveAttribute(row.normal, damage, row.fortify);
   return {
     state: { ...state, attributeDamage: { ...state.attributeDamage, [attribute]: damage } },
     log: line('damage', `${row.name} damaged by ${damage - row.damage}: ${row.current} → ${after}`),
@@ -339,7 +342,7 @@ export function restoreAttribute(
   if (row.damage === 0 && drained === 0) return { problem: `${row.name} isn't damaged` };
   const damage = restoreAttributeScore(row.damage, amount);
   const undrained = Math.min(drained, amount - (row.damage - damage));
-  const after = Math.max(0, Math.min(30, row.normal - damage + row.fortify + undrained));
+  const after = effectiveAttribute(row.normal, damage, row.fortify + undrained);
   const attributeDamage = { ...state.attributeDamage };
   if (damage === 0) delete attributeDamage[attribute];
   else attributeDamage[attribute] = damage;
@@ -830,7 +833,12 @@ export function takeLongRest(
   const normal = Object.fromEntries(
     view.attributes.map((a) => [a.id, a.normal]),
   ) as AttributeScores;
-  const sick = startSymptoms(state.effects, normal, state.attributeDamage, roll ?? (() => 0));
+  const sick = startSymptoms(
+    state.effects,
+    normal,
+    countedDamage(state.attributeDamage, normal),
+    roll ?? (() => 0),
+  );
   return {
     // Toggles end and temporary Health is lost; Fortify effects stay.
     state: {
