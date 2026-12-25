@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { OVERCHARGE_CHOICES, OverchargeChoice } from '../../../rules/overcharge';
-import { FortifyEffect } from '../../../models';
+import { FortifyEffect, RegenEffect } from '../../../models';
+import { regenEffects, regenText } from '../../../rules/fatigue';
 import { fortifyEffects } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
 import { removeEffect, targetLabel } from '../logic/actions';
@@ -29,7 +30,7 @@ import { RollButton } from './roll-button';
   imports: [BoundEquipment],
   template: `
     <app-bound-equipment />
-    @if (effects().length || toggles().length) {
+    @if (effects().length || toggles().length || regen().length) {
       <ul class="badges">
         @for (t of toggles(); track t.key) {
           <li class="badge">
@@ -51,6 +52,20 @@ import { RollButton } from './roll-button';
               <button type="button" class="remove" (click)="remove(e)">
                 <span aria-hidden="true">×</span>
                 <span class="visually-hidden">Remove Fortify {{ label(e) }} ({{ e.source }})</span>
+              </button>
+            }
+          </li>
+        }
+        @for (e of regen(); track e.id) {
+          <li class="badge">
+            <span>{{ regenText(e) }}</span>
+            <span class="source"
+              >{{ e.source }}{{ e.duration ? ' · lasts ' + e.duration : '' }}</span
+            >
+            @if (!store.readOnly()) {
+              <button type="button" class="remove" (click)="remove(e)">
+                <span aria-hidden="true">×</span>
+                <span class="visually-hidden">Remove {{ regenText(e) }} ({{ e.source }})</span>
               </button>
             }
           </li>
@@ -118,6 +133,9 @@ export class EffectsPanel {
   protected readonly ui = inject(SheetUi);
   private readonly runner = inject(FeatureRunner);
   protected readonly effects = computed(() => fortifyEffects(this.store.state()?.effects ?? []));
+  /** Fatigue each turn from used items; "Regain" by Fatigue counts it. */
+  protected readonly regen = computed(() => regenEffects(this.store.state()?.effects ?? []));
+  protected readonly regenText = regenText;
   /** Toggles that are on (Dragonskin, Battle Fury...): their effects apply until End. */
   protected readonly toggles = computed(() =>
     (this.store.view()?.features ?? []).filter((f) => f.on),
@@ -132,7 +150,7 @@ export class EffectsPanel {
     return targetLabel(this.store.view()!, effect.target);
   }
 
-  protected remove(effect: FortifyEffect): void {
+  protected remove(effect: FortifyEffect | RegenEffect): void {
     const state = this.store.state();
     const view = this.store.view();
     if (!state || !view) return;

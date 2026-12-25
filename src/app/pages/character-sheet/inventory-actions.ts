@@ -787,7 +787,10 @@ export class InventoryActions {
           ? `${count} potions, a bonus action each. Apply the effects ${count} times (Restore, Fortify, conditions...).`
           : `A bonus action. Apply ${cured.length ? 'any other effects' : 'the effects'} yourself (Restore, Fortify, conditions...).`,
         ...this.curedNote(cured),
-        ...(gains.some((g) => g.kind !== 'cure')
+        ...(gains.some((g) => g.kind === 'regen')
+          ? ['"Regain" by Fatigue counts the extra fatigue by itself.']
+          : []),
+        ...(gains.some((g) => g.kind === 'feather' || g.kind === 'burden')
           ? ['Feather and Burden are added to your load by themselves.']
           : []),
         ...this.drinkNotes(),

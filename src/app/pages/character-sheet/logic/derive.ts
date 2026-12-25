@@ -111,6 +111,7 @@ import {
   isItemEffect,
   itemModifiers,
   itemPlayEffects,
+  itemRegenParts,
   ownHitParts,
   WornEnchantment,
   wornEnchantments,
@@ -189,7 +190,14 @@ import {
   GearInUse,
 } from '../../../rules/bound';
 import { carriedWeight, entryOf, piecesOf, usableProblem, wornPieces } from '../../../rules/equipment';
-import { fatigueBand, fatigueBandModifier, maxFatigue } from '../../../rules/fatigue';
+import {
+  fatigueBand,
+  fatigueBandModifier,
+  FatigueRecovery,
+  fatigueRecovery,
+  maxFatigue,
+  regenEffects,
+} from '../../../rules/fatigue';
 import { attributesByLevel, finalAttributes } from '../../../rules/final-attributes';
 import { magickaByLevel, maxMagicka } from '../../../rules/magicka';
 import { healthByLevel } from '../../../rules/max-health';
@@ -702,6 +710,8 @@ export interface SheetView {
   pools: Record<PoolName, PoolView>;
   fatigueBand: FatigueBandName;
   fatigueMod: number | null;
+  /** What "Regain" gives at the end of a turn. */
+  fatigueRecovery: FatigueRecovery;
   encumbrance: CarryLoad & {
     /** The weight really carried, without Burden. */
     weight: number;
@@ -1915,6 +1925,10 @@ export function deriveSheet(
     pools: { health: pool('health'), magicka: pool('magicka'), fatigue: pool('fatigue') },
     fatigueBand: band,
     fatigueMod,
+    fatigueRecovery: fatigueRecovery(mods.endurance, tier, [
+      ...itemRegenParts(constant),
+      ...regenEffects(state.effects).map((e) => ({ label: e.source, value: e.amount })),
+    ]),
     encumbrance: {
       ...carry,
       weight,

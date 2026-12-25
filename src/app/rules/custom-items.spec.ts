@@ -59,6 +59,8 @@ function works(e: CatalogEntry) {
   } = e;
   return {
     ...rest,
+    // A copy of the Potion of Heroism keeps its text only: its effects are done by hand.
+    potion: e.potion && { ...e.potion, fatigueRegen: undefined },
     // Potions: an Armory filter only ("Restore").
     slot: e.potion ? null : slot,
     // Only an ingredient's place matters to a player.

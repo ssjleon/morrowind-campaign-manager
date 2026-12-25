@@ -124,6 +124,19 @@ export interface CarryEffect {
   origin?: 'cast' | 'potion';
 }
 
+/**
+ * Fatigue regained at the end of each turn on top of the character's own (Merisan Helm, Potion
+ * of Heroism), rules/fatigue.ts. Added by using the item; it stays until the player removes it.
+ */
+export interface RegenEffect {
+  id: string;
+  source: string;
+  target: 'fatigueRegen';
+  amount: number;
+  /** e.g. "3 rounds". Never counted. */
+  duration: string | null;
+}
+
 /** The 8 bound spells ("bound-<id>"), and the single pieces some helms summon. */
 export type BoundId =
   | 'armor'
@@ -186,7 +199,7 @@ export interface DiseaseEffect {
   drain: Partial<Record<AttributeId, number>>;
 }
 
-export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect;
+export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect | RegenEffect;
 
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are

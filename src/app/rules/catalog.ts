@@ -129,6 +129,8 @@ export interface CatalogEnchantment {
   effects: ItemEffect[];
   /** Used: Feather on the user (Feather Ring). */
   carry: { amount: number; rounds: number } | null;
+  /** Used: fatigue regained each turn for a few rounds (Merisan Helm). */
+  fatigueRegen: { amount: number; rounds: number } | null;
   /** Used: the bound weapon or armor it puts on the user (Demon Tanto, Demon Helm). */
   bound: ItemBound | null;
   /** Homemade and the DM's: the bound spells at the strength and duration chosen. */
@@ -143,6 +145,8 @@ export interface CatalogPotion {
   poison: boolean;
   /** Empty for drinks and special potions: the description says what they do. */
   effects: PotionEffect[];
+  /** Potion of Heroism: fatigue regained each turn for a few rounds. */
+  fatigueRegen?: { amount: number; rounds: number };
 }
 
 export interface CatalogScroll {
@@ -298,6 +302,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     defenses: e.defenses ?? [],
     effects: e.effects ?? [],
     carry: e.carry ?? null,
+    fatigueRegen: e.fatigueRegen ?? null,
     bound: e.bound ?? null,
     spells: [],
   };
@@ -307,7 +312,10 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
 function potionOf(item: PotionItem | PoisonItem): CatalogPotion {
   const poison = item.category === 'poison';
   const quality = item.quality ?? null;
-  if (!item.effect) return { quality, poison, effects: [] };
+  const fatigueRegen = item.category === 'potion' ? item.fatigueRegen : undefined;
+  if (!item.effect) {
+    return { quality, poison, effects: [], ...(fatigueRegen ? { fatigueRegen } : {}) };
+  }
   const instant = isInstant(item.effect);
   return {
     quality,

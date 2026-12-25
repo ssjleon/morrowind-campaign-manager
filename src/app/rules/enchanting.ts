@@ -622,6 +622,7 @@ export function customEntry(
           ? spells.flatMap(({ spell, choice }) => constantSpellEffects(scaledSpell(spell, choice)))
           : [],
       carry: null,
+      fatigueRegen: null,
       bound: null,
       spells: spells.map(({ spell, choice }) => scaledSpell(spell, choice)),
     },

@@ -1,4 +1,5 @@
-import { EncumbranceTierName, FatigueBandName } from '../models';
+import { EncumbranceTierName, FatigueBandName, PlayEffect, RegenEffect, RollPart } from '../models';
+import { sumParts, withoutZeros } from './roll-parts';
 
 /** Max fatigue: 8 + Strength, Endurance, Agility and Willpower mods, never below 1. */
 export function maxFatigue(strMod: number, endMod: number, agiMod: number, wilMod: number): number {
@@ -23,6 +24,62 @@ export function fatigueRegen(endMod: number, encumbrance: EncumbranceTierName): 
   if (penalty === null) return 0;
   return Math.max(0, Math.max(1, 1 + endMod) + penalty);
 }
+
+/** Fatigue regained at the end of a turn, with its breakdown. */
+export interface FatigueRecovery {
+  amount: number;
+  parts: RollPart[];
+  /** Why nothing is regained, or null. */
+  problem: string | null;
+}
+
+/**
+ * What the character regains at the end of a turn (Basic Rules, Fatigue): 1 + Endurance mod
+ * (minimum 1), less the load's penalty, plus what items give. Overloaded is "No regen", items
+ * included. The parts always add up to the amount.
+ */
+export function fatigueRecovery(
+  endMod: number,
+  encumbrance: EncumbranceTierName,
+  items: readonly RollPart[] = [],
+): FatigueRecovery {
+  const penalty = REGEN_PENALTY[encumbrance];
+  if (penalty === null) {
+    return { amount: 0, parts: [], problem: 'Overloaded: you regain no fatigue' };
+  }
+  const parts = withoutZeros(
+    [
+      { label: 'Base', value: 1 },
+      { label: 'End', value: endMod },
+      { label: 'Minimum 1', value: Math.max(0, -endMod) },
+      { label: encumbrance, value: penalty },
+      ...items,
+    ],
+    ['End'],
+  );
+  const total = sumParts(parts);
+  if (total <= 0) {
+    if (total < 0) parts.push({ label: 'Never below 0', value: -total });
+    return { amount: 0, parts, problem: `${encumbrance} load: you regain no fatigue` };
+  }
+  return { amount: total, parts, problem: null };
+}
+
+export const isRegen = (effect: PlayEffect): effect is RegenEffect =>
+  effect.target === 'fatigueRegen';
+
+export function regenEffects(effects: readonly PlayEffect[]): RegenEffect[] {
+  return effects.filter(isRegen);
+}
+
+/** Adds one; using the same item again only starts it again. */
+export function withRegen(effects: readonly PlayEffect[], added: RegenEffect): PlayEffect[] {
+  return [...effects.filter((e) => !(isRegen(e) && e.source === added.source)), added];
+}
+
+/** "+1 fatigue each turn". */
+export const regenText = (effect: Pick<RegenEffect, 'amount'>): string =>
+  `+${effect.amount} fatigue each turn`;
 
 /**
  * The fatigue band for current fatigue out of max (rules.json fatigue.bands):

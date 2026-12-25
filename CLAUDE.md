@@ -673,6 +673,14 @@ Bestiary). They are the single source of truth for every number.
     be read stays text.
   - Stacking: different sources add up; the same spell or item again only restarts it; potions don't
     stack (Armory, "No stacking": the stronger one stays). Effects typed by hand are never replaced.
+- **Fatigue recovery** (Basic Rules, Fatigue; `fatigueRecovery()` in `rules/fatigue.ts`,
+  `SheetView.fatigueRecovery`, `regainFatigue`): "Regain N" by Fatigue, pressed by the player at the
+  end of their turn (nothing is counted). 1 + Endurance mod (minimum 1), then the load (Burdened -1,
+  Heavy -2, Overloaded none at all), plus items; the parts always add up to N. It works while Collapsed.
+  - Constant items have the `fatigueRegen` item effect (Ring of Azura, Darksun Shield). Used items and
+    the Potion of Heroism (`fatigueRegen: { amount, rounds }` in items.json) add one
+    `{ target: 'fatigueRegen', amount, source, duration (text) }` to `effects`, removed by the player
+    in Fortify & toggles; the same item again only restarts it. No class or race feature changes it.
 - **Diseases** (Bestiary p. 7; `rules/diseases.ts`, `parts/disease-list.ts`, `parts/disease-dialog.ts`,
   in Effects & Afflictions): one `{ target: 'disease', source (its name), disease, kind: 'common' |
   'blight' | 'corprus' | 'lycanthropy', attributes, symptoms, drain }` each in `effects` (no Firestore

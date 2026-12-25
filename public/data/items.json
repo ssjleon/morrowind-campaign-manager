@@ -6343,7 +6343,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "note": null,
       "silverGrade": true,
@@ -7118,7 +7122,11 @@
             "dice": "1d8",
             "type": "Health regained"
           }
-        ]
+        ],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "silverGrade": true,
       "weight": 16,
@@ -7181,7 +7189,11 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 5
+        }
       },
       "silverGrade": true,
       "weight": 7,
@@ -7975,7 +7987,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "price": 335
     },
@@ -8416,7 +8432,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "price": 319
     },
@@ -9265,8 +9285,8 @@
             "text": "When a spell is aimed at you, roll a d10: on a 1–2 it rebounds."
           },
           {
-            "type": "text",
-            "text": "You regain 1 fatigue at the start of each of your turns."
+            "type": "fatigueRegen",
+            "amount": 1
           },
           {
             "type": "text",
@@ -9300,7 +9320,11 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "price": 2400,
       "where": "Kogoruhn, Bleeding Heart."
@@ -9389,6 +9413,10 @@
         "carry": {
           "amount": 20,
           "rounds": 2
+        },
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
         }
       },
       "price": 15000,
@@ -12544,7 +12572,11 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "fatigueRegen": {
+          "amount": 1,
+          "rounds": 3
+        }
       },
       "price": 330,
       "weight": null
@@ -15417,8 +15449,8 @@
             "text": "Darkvision 60 ft."
           },
           {
-            "type": "text",
-            "text": "You regain 1 fatigue at the start of each of your turns."
+            "type": "fatigueRegen",
+            "amount": 1
           }
         ],
         "charge": null,
@@ -19474,7 +19506,11 @@
       "description": "For 10 rounds: +3 to attack rolls, +3 AC, and you regain 1d4 Health and 1 fatigue at the start of each of your turns. You also gain 4d8 temporary Health and 1d8 temporary fatigue until the end of your next turn.",
       "price": 1456,
       "note": "Mudan Grotto, Central Vault; another comes with the Shoes of St. Rilms quest.",
-      "weight": null
+      "weight": null,
+      "fatigueRegen": {
+        "amount": 1,
+        "rounds": 10
+      }
     },
     {
       "id": "blood-of-the-quarra-masters",

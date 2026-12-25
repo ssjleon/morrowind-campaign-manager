@@ -6,13 +6,13 @@ import {
   netDefenseTitle,
 } from '../../../rules/defenses';
 import { POOLS, PoolName } from '../../../rules/resources';
-import { formatBonus } from '../../../rules/roll-parts';
+import { formatBonus, formatParts } from '../../../rules/roll-parts';
 import { fortifyText } from '../logic/fortify-text';
 import { resourceIcon } from '../../../shared/art/art';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { Panel } from '../../../shared/panel/panel';
 import { ResourceBar } from '../../../shared/resource-bar/resource-bar';
-import { ActionResult, damagePool, POOL_LABEL, restorePool } from '../logic/actions';
+import { ActionResult, damagePool, POOL_LABEL, regainFatigue, restorePool } from '../logic/actions';
 import { PoolView } from '../logic/derive';
 import { SheetStore } from '../sheet-store';
 import { SheetUi } from '../sheet-ui';
@@ -110,6 +110,32 @@ import { AmountAction, AmountControl } from './amount-control';
               }
             </span>
           </div>
+          @if (pool === 'fatigue') {
+            <p class="regain">
+              @if (!store.readOnly()) {
+                <button
+                  type="button"
+                  class="small"
+                  [attr.aria-disabled]="!!regainProblem()"
+                  aria-describedby="regain-problem"
+                  (click)="regain()"
+                >
+                  Regain {{ view().fatigueRecovery.amount
+                  }}<span class="visually-hidden"> fatigue, at the end of your turn</span>
+                </button>
+              }
+              <app-info-tip
+                [label]="
+                  store.readOnly()
+                    ? 'Regains ' + view().fatigueRecovery.amount + ' a turn'
+                    : 'At the end of your turn'
+                "
+                [text]="regainText()"
+                extra="A short or long rest restores it all."
+              />
+              <span class="note" id="regain-problem">{{ regainProblem() ?? '' }}</span>
+            </p>
+          }
           @if (pool === 'health' && lastDamage(); as text) {
             <p class="note" role="status">{{ text }}</p>
           }
@@ -189,6 +215,16 @@ import { AmountAction, AmountControl } from './amount-control';
       gap: $space-2;
       align-items: center;
     }
+    .regain {
+      display: flex;
+      flex-wrap: wrap;
+      gap: $space-2;
+      align-items: center;
+      margin: $space-2 0 0;
+      .note {
+        margin: 0;
+      }
+    }
     // The band's name is always written, so the colour is only a second signal.
     .band {
       margin-left: auto;
@@ -244,6 +280,22 @@ export class ResourcesPanel {
   protected readonly actions = Object.fromEntries(
     POOLS.map((pool) => [pool, this.poolActions(pool)]),
   ) as Record<PoolName, AmountAction[]>;
+
+  /** Why Regain can't do anything now, or null. */
+  protected readonly regainProblem = computed(() => {
+    const { fatigueRecovery, pools } = this.view();
+    if (fatigueRecovery.problem) return fatigueRecovery.problem;
+    return pools.fatigue.current >= pools.fatigue.max ? 'Fatigue is already full' : null;
+  });
+  /** "Base 1 + End 2 + Burdened -1 = 2". */
+  protected readonly regainText = computed(() => {
+    const { amount, parts, problem } = this.view().fatigueRecovery;
+    return parts.length ? `${formatParts(parts)} = ${amount}` : problem!;
+  });
+
+  protected regain(): void {
+    if (!this.regainProblem()) this.run(() => regainFatigue(this.state(), this.view()));
+  }
 
   /** What the pool is, in the Basic Rules' words. */
   protected explanation(pool: PoolName): string {

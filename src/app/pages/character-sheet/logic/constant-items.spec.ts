@@ -58,7 +58,9 @@ describe('Constant items: the data', () => {
     const said = [...text.matchAll(/(?<![\d\w])([+-]\d+)/g)].map((m) => Number(m[1]));
     // "drops by 200" has no sign.
     if (c.id === 'fork-of-horripilation') said.push(-200);
-    const given = c.enchantment.effects!.flatMap((e) => ('amount' in e ? [e.amount] : []));
+    const given = c.enchantment.effects!.flatMap((e) =>
+      'amount' in e && e.type !== 'fatigueRegen' ? [e.amount] : [],
+    );
     expect([...given].sort((a, b) => a - b)).toEqual([...said].sort((a, b) => a - b));
   });
 
@@ -68,11 +70,13 @@ describe('Constant items: the data', () => {
       .join(' ')
       .toLowerCase();
     const text = c.enchantment.text.toLowerCase();
+    // Fatigue regained each turn is applied (Regain, by Fatigue); anything else regained isn't.
+    const regen = c.enchantment.effects!.some((e) => e.type === 'fatigueRegen');
+    expect(regen, c.id).toBe(text.includes('regain 1 fatigue at the start of each'));
     for (const word of [
       'darkvision',
       'rebounds',
       'absorbed',
-      'regain',
       'normal weapon',
       'mortal wound',
       'nerevarine',

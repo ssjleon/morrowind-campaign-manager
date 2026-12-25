@@ -130,6 +130,15 @@ export function itemModifiers(worn: readonly WornItem[]): AppliedModifier[] {
   });
 }
 
+/** Fatigue regained each turn (Ring of Azura), one part per item. */
+export function itemRegenParts(worn: readonly WornItem[]): RollPart[] {
+  return worn.flatMap((item) =>
+    item.enchantment.effects.flatMap((e) =>
+      e.type === 'fatigueRegen' ? [{ label: item.name, value: e.amount }] : [],
+    ),
+  );
+}
+
 /** What the weapon adds to its own hit rolls (Sunder +3). */
 export function ownHitParts(worn: readonly WornItem[], itemId: string): RollPart[] {
   const item = worn.find((w) => w.itemId === itemId);
@@ -248,6 +257,9 @@ export function wornEnchantments(
           break;
         case 'capacity':
           applied.push(`${signed(e.amount)} lb carrying capacity`);
+          break;
+        case 'fatigueRegen':
+          applied.push(`regain ${e.amount} more fatigue each turn (Regain, by Fatigue)`);
           break;
         case 'ac':
           applied.push(`${signed(e.amount)} AC`);

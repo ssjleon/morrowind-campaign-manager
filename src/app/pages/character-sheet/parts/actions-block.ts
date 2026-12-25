@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { regenEffects } from '../../../rules/fatigue';
 import { fortifyEffects } from '../../../rules/resources';
 import { forgetCollapsed } from '../../../shared/panel/collapse-memory';
 import { Panel } from '../../../shared/panel/panel';
@@ -95,7 +96,10 @@ export class ActionsBlock {
     return actionTabs({
       features: view?.features ?? [],
       shoutCount: view?.shouts.length ?? 0,
-      effectCount: fortifyEffects(state?.effects ?? []).length + (view?.bound.length ?? 0),
+      effectCount:
+        fortifyEffects(state?.effects ?? []).length +
+        regenEffects(state?.effects ?? []).length +
+        (view?.bound.length ?? 0),
       conditionCount: view?.conditions.length ?? 0,
       diseaseCount: view?.diseases.length ?? 0,
       defenseCount: state?.addedDefenses.length ?? 0,

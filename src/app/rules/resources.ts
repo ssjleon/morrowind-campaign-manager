@@ -5,6 +5,7 @@ import {
   FortifyTarget,
   PlayEffect,
 } from '../models';
+import { ATTRIBUTE_ABBR } from './roll-parts';
 import { ATTRIBUTE_MAX, ATTRIBUTE_MIN } from './final-attributes';
 
 /** The three pools the player tracks. */
@@ -31,12 +32,16 @@ export function clampPools(current: Pools, max: Pools): Pools {
   };
 }
 
-/** The Fortify effects of the list (it also holds Feather, Burden, bound spells and diseases). */
+/** What a Fortify effect can raise. Every other `target` in the list is another kind of effect. */
+const FORTIFY_TARGETS: ReadonlySet<string> = new Set<FortifyTarget>([
+  ...POOLS,
+  'armorClass',
+  ...(Object.keys(ATTRIBUTE_ABBR) as AttributeId[]),
+]);
+
+/** The Fortify effects of the list (it also holds Feather, Burden, bound spells, diseases...). */
 export function fortifyEffects(effects: readonly PlayEffect[]): FortifyEffect[] {
-  return effects.filter(
-    (e): e is FortifyEffect =>
-      e.target !== 'carry' && e.target !== 'bound' && e.target !== 'disease',
-  );
+  return effects.filter((e): e is FortifyEffect => FORTIFY_TARGETS.has(e.target));
 }
 
 /** The total of the active Fortify effects on one target. */

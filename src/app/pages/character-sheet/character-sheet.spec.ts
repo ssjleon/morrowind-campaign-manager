@@ -379,7 +379,9 @@ describe('CharacterSheetPage', () => {
     expect(attributes).toHaveLength(8);
     expect(attributes[0]).toContain('Strength: Affects physical damage dealt with heavy weapons');
     const pools = explanations('app-resources-panel');
-    expect(pools).toHaveLength(3);
+    // The three pools, and what Regain gives.
+    expect(pools).toHaveLength(4);
+    expect(pools[3]).toContain('At the end of your turn: Base 1 + End');
     expect(pools[2]).toContain('Fatigue: Affects all actions performed by a character');
   });
 

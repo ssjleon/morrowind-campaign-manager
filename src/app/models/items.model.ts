@@ -47,6 +47,8 @@ export type ItemEffect =
   /** A maximum. */
   | { type: 'pool'; pool: 'health' | 'magicka' | 'fatigue'; amount: number }
   | { type: 'capacity'; amount: number }
+  /** "You regain 1 fatigue at the start of each of your turns." */
+  | { type: 'fatigueRegen'; amount: number }
   | { type: 'ac'; amount: number }
   /** To hit with this weapon, a weapon skill, or every attack roll (spells too). */
   | { type: 'hit'; amount: number; with: 'this' | 'all' | WeaponSkill }
@@ -94,6 +96,8 @@ interface EnchantmentBase {
   defenses?: { defense: 'immunity' | 'resistance' | 'weakness'; to: string }[];
   /** Used only: using it lets you carry `amount` lb more for `rounds` rounds (Feather). */
   carry?: { amount: number; rounds: number };
+  /** Used only: fatigue regained each turn, for `rounds` rounds. */
+  fatigueRegen?: { amount: number; rounds: number };
   /**
    * Used only: using it puts a bound weapon or armor piece on for `rounds` rounds; Fiend and
    * Devil items also give `shield`: AC and resistance to an element for a few rounds.
@@ -226,6 +230,8 @@ export interface PotionItem extends ItemBase {
   /** Dice or a number, e.g. "1d6" or "5". */
   strength?: string;
   durationRounds?: number;
+  /** Potion of Heroism: fatigue regained each turn, for `rounds` rounds. */
+  fatigueRegen?: { amount: number; rounds: number };
   note?: string;
 }
 

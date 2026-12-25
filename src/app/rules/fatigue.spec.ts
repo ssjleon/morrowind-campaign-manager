@@ -1,6 +1,14 @@
 import { EncumbranceTierName, FatigueBandName } from '../models';
 import rules from '../../../public/data/rules.json';
-import { fatigueBand, fatigueBandModifier, fatigueRegen, maxFatigue } from './fatigue';
+import {
+  fatigueBand,
+  fatigueBandModifier,
+  fatigueRecovery,
+  fatigueRegen,
+  maxFatigue,
+  withRegen,
+} from './fatigue';
+import { sumParts } from './roll-parts';
 
 describe('maxFatigue', () => {
   it('is 8 with all mods at 0', () => {
@@ -54,6 +62,53 @@ describe('fatigueRegen', () => {
       expect(fatigueRegen(4, tier)).toBe(fromData === null ? 0 : base + fromData);
     },
   );
+});
+
+describe('fatigueRecovery', () => {
+  const tiers: EncumbranceTierName[] = ['Light', 'Burdened', 'Heavy', 'Overloaded'];
+
+  it('always agrees with fatigueRegen, and its parts add up to it', () => {
+    for (let end = -5; end <= 10; end++) {
+      for (const tier of tiers) {
+        const r = fatigueRecovery(end, tier);
+        expect(r.amount, `${end} ${tier}`).toBe(fatigueRegen(end, tier));
+        expect(sumParts(r.parts)).toBe(r.amount);
+        expect(r.problem === null).toBe(r.amount > 0);
+      }
+    }
+  });
+
+  it('names every part: End +2, Burdened', () => {
+    expect(fatigueRecovery(2, 'Burdened').parts).toEqual([
+      { label: 'Base', value: 1 },
+      { label: 'End', value: 2 },
+      { label: 'Burdened', value: -1 },
+    ]);
+  });
+
+  it('says why nothing is regained', () => {
+    expect(fatigueRecovery(4, 'Overloaded').problem).toBe('Overloaded: you regain no fatigue');
+    expect(fatigueRecovery(0, 'Heavy').problem).toBe('Heavy load: you regain no fatigue');
+  });
+
+  it('adds items, but not when Overloaded', () => {
+    const ring = [{ label: 'Ring of Azura', value: 1 }];
+    expect(fatigueRecovery(1, 'Light', ring).amount).toBe(3);
+    expect(fatigueRecovery(0, 'Burdened', ring).amount).toBe(1);
+    expect(fatigueRecovery(5, 'Overloaded', ring).amount).toBe(0);
+  });
+
+  it('the same item again only starts again', () => {
+    const helm = {
+      id: 'a',
+      source: 'Merisan Helm',
+      target: 'fatigueRegen',
+      amount: 1,
+      duration: '3 rounds',
+    } as const;
+    expect(withRegen([helm], { ...helm, id: 'b' })).toEqual([{ ...helm, id: 'b' }]);
+    expect(withRegen([helm], { ...helm, id: 'b', source: 'Amulet of Rest' })).toHaveLength(2);
+  });
 });
 
 const BANDS: FatigueBandName[] = ['Fresh', 'Steady', 'Winded', 'Weary', 'Collapsed'];

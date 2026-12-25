@@ -25,6 +25,7 @@ import {
   withCarry,
 } from '../../../rules/carry';
 import { CatalogEntry } from '../../../rules/catalog';
+import { regenText, withRegen } from '../../../rules/fatigue';
 import {
   curedBy,
   CureKind,
@@ -77,8 +78,25 @@ export interface CureGain {
   sanies: boolean;
 }
 
+/** Fatigue regained each turn for a few rounds (Merisan Helm, Potion of Heroism). */
+export interface RegenGain {
+  kind: 'regen';
+  amount: number;
+  source: string;
+  duration: string | null;
+}
+
+function regenGain(
+  regen: { amount: number; rounds: number } | null | undefined,
+  source: string,
+): RegenGain[] {
+  return regen
+    ? [{ kind: 'regen', amount: regen.amount, source, duration: roundsText(regen.rounds) }]
+    : [];
+}
+
 /** An effect to add; dice are rolled when it is. */
-export type EffectGain = CarryGain | BoundGain | ShieldGain | CureGain;
+export type EffectGain = CarryGain | BoundGain | ShieldGain | CureGain | RegenGain;
 
 function cureGain(
   cures: readonly CureKind[],
@@ -150,7 +168,12 @@ export function gainsOfUse(entry: CatalogEntry): EffectGain[] {
       });
     }
   }
-  return [...carry, ...bound, ...gainsOfSpells(e.spells, entry.name)];
+  return [
+    ...carry,
+    ...bound,
+    ...regenGain(e.fatigueRegen, entry.name),
+    ...gainsOfSpells(e.spells, entry.name),
+  ];
 }
 
 /** What drinking this potion gives. */
@@ -160,7 +183,11 @@ export function gainsOfPotion(entry: CatalogEntry): EffectGain[] {
     entry.potion && !entry.potion.poison
       ? curesOfPotion({ effects, description: entry.description })
       : [];
-  return [...carryOfPotion(effects, entry.name), ...cureGain(cures, entry.name)];
+  return [
+    ...carryOfPotion(effects, entry.name),
+    ...regenGain(entry.potion?.fatigueRegen, entry.name),
+    ...cureGain(cures, entry.name),
+  ];
 }
 
 /** What eating an ingredient with this effect gives. */
@@ -186,6 +213,18 @@ export function addGains(
       if (!cured.length) continue;
       next = next.filter((e) => !cured.some((d) => d.id === e.id));
       lines.push(`cured of ${nameList(cured.map((d) => d.source))}`);
+      continue;
+    }
+    if (gain.kind === 'regen') {
+      const { amount, source, duration } = gain;
+      next = withRegen(next, {
+        id: tools.newId(),
+        target: 'fatigueRegen',
+        amount,
+        source,
+        duration,
+      });
+      lines.push(`${regenText(gain)}${duration ? `, ${duration}` : ''}`);
       continue;
     }
     if (gain.kind === 'bound') {

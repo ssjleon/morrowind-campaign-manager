@@ -58,6 +58,7 @@ import {
   noDeathSaves,
   rollDeathSave,
 } from '../../../rules/death-saves';
+import { isRegen, regenText } from '../../../rules/fatigue';
 import { formatParts } from '../../../rules/roll-parts';
 import { OVERCHARGE_TEXT, SpellOvercharge } from '../../../rules/spell-overcharge';
 import { currentPools, SheetState, SheetView, SPELL_MASTERY_KEY, SpellView } from './derive';
@@ -289,6 +290,26 @@ export function restorePool(
   };
 }
 
+/**
+ * "Regain N" at the end of the player's turn (Basic Rules: "Pay first, regen after"). It works
+ * while Collapsed; nothing is counted.
+ */
+export function regainFatigue(state: SheetState, view: SheetView): ActionResult {
+  const { amount, parts, problem } = view.fatigueRecovery;
+  if (problem) return { problem };
+  const { current, max } = view.pools.fatigue;
+  if (current >= max) return { problem: 'Fatigue is already full' };
+  const after = restoreResource(current, amount, max);
+  return {
+    state: withPools(state, view, { ...pools(state, view), fatigue: after }),
+    log: line(
+      'restore',
+      `Regained ${after - current} fatigue: ${current} → ${after}`,
+      `${formatParts(parts)} = ${amount}`,
+    ),
+  };
+}
+
 /** Temporary Health doesn't stack: the higher one stays. */
 export function gainTempHealth(state: SheetState, amount: number): ActionResult {
   const problem = amountProblem(amount);
@@ -437,7 +458,9 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
   if (isDisease(effect)) return { problem: `${effect.source} has to be cured` };
   const what = isCarry(effect)
     ? carryText(effect)
-    : `Fortify ${targetLabel(view, effect.target)} +${effect.amount}`;
+    : isRegen(effect)
+      ? regenText(effect)
+      : `Fortify ${targetLabel(view, effect.target)} +${effect.amount}`;
   return {
     state: { ...state, effects: state.effects.filter((e) => e.id !== id) },
     log: line('fortify', `${what} ended (${effect.source})`),
