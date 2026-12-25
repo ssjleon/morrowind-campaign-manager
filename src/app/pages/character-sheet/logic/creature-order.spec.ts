@@ -150,6 +150,21 @@ describe('creatures move with their owner', () => {
     expect(apply(list, moveTo(list, 'a~x', 0))).toEqual(['a~x', 'b', 'a', 'c', 'd']);
   });
 
+  it('moving past another character passes its creatures too', () => {
+    // Down past a: not between a and its creature. Up from below: above a.
+    expect(apply(list, moveTo(list, 'b', 1))).toEqual(['a', 'a~x', 'b', 'c', 'd']);
+    expect(apply(list, moveTo(list, 'c', 2))).toEqual(['b', 'c', 'a', 'a~x', 'd']);
+    // A character with a creature of its own.
+    const other = { ...pet('y', 5, 3.5), id: 'c~y', characterId: 'c', ownerId: 'c' } as Entry;
+    const two = [...list, other];
+    expect(apply(two, moveTo(two, 'a', 2))).toEqual(['b', 'c', 'c~y', 'a', 'a~x', 'd']);
+    expect(apply(two, moveTo(two, 'c', 2))).toEqual(['b', 'c', 'c~y', 'a', 'a~x', 'd']);
+    // Between two creatures of a: only its own creatures.
+    const pair = [...list, pet('z', 12, 2.7)];
+    expect(apply(pair, moveTo(pair, 'a~z', 2))).toEqual(['b', 'a', 'a~z', 'a~x', 'c', 'd']);
+    expect(apply(pair, moveTo(pair, 'd', 3))).toEqual(['b', 'd', 'a', 'a~x', 'a~z', 'c']);
+  });
+
   it('nothing below: moving down does nothing', () => {
     const end = list.slice(0, 3);
     expect(moveTo(end, 'a', 2)).toEqual({});

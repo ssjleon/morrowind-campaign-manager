@@ -131,6 +131,31 @@ export function placeByValue(
 }
 
 /**
+ * `index` among `others`, moved past a character and its creatures when it falls between them,
+ * so passing a character never takes its creatures away from it. A creature may go anywhere
+ * among its own character's.
+ */
+function outsideGroups(
+  others: readonly Entry[],
+  moved: Entry,
+  index: number,
+  down: boolean,
+): number {
+  const next = others[index];
+  if (next?.kind !== 'creature') return index;
+  const owner = next.characterId;
+  if (moved.kind === 'creature' && moved.characterId === owner) return index;
+  const isTheirs = (e: Entry | undefined) => e?.kind === 'creature' && e.characterId === owner;
+  let start = index;
+  while (isTheirs(others[start - 1])) start--;
+  if (others[start - 1]?.id !== owner) return index;
+  if (!down) return start - 1;
+  let end = index;
+  while (isTheirs(others[end])) end++;
+  return end;
+}
+
+/**
  * The orders to write to move entry `id` to position `toIndex` of the whole list (a drag,
  * or Move up / Move down), or {} when it doesn't move. A character takes its creatures along.
  */
@@ -145,14 +170,18 @@ export function moveTo(
   const to = Math.max(0, Math.min(toIndex, sorted.length - 1));
   if (to === from) return {};
   const ids = groupOf(list, id);
-  if (ids.length === 1) return placeAt(list, id, to);
+  const others = sorted.filter((e) => !ids.includes(e.id));
+  const down = to > from;
+  if (ids.length === 1) {
+    return placeAt(list, id, outsideGroups(others, sorted[from], to, down));
+  }
   // The place among the entries that don't move with it; dropped on its own creatures counts as
   // one place down.
   const before = sorted.filter((e) => e.id !== id).slice(0, to);
   let index = before.filter((e) => !ids.includes(e.id)).length;
   if (index === from) index++;
   if (index > sorted.length - ids.length) return {};
-  return placeGroupAt(list, ids, index);
+  return placeGroupAt(list, ids, outsideGroups(others, sorted[from], index, down));
 }
 
 /**
