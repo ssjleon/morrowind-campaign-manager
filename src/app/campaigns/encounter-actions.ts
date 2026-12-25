@@ -21,6 +21,7 @@ import {
   nextEnemyNo,
   NumberedEnemy,
   numberEnemies,
+  numberingKey,
   placeByValue,
   sortByInitiative,
   withOrders,
@@ -92,9 +93,9 @@ export function spawnNames(
 ): { names: string[]; renames: { id: string; name: string }[] } {
   const names: (string | null)[] = spawns.map((s) => s.name);
   const renames: { id: string; name: string }[] = [];
-  const keys = [...new Set(spawns.map((s) => s.sourceKey))];
+  const keys = [...new Set(spawns.map((s) => numberingKey(s.sourceKey)))];
   for (const key of keys) {
-    const indices = spawns.flatMap((s, i) => (s.sourceKey === key ? [i] : []));
+    const indices = spawns.flatMap((s, i) => (numberingKey(s.sourceKey) === key ? [i] : []));
     const baseName = spawns[indices[0]].baseName;
     const custom = indices
       .filter((i) => names[i] !== null)

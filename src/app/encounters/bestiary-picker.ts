@@ -241,6 +241,6 @@ export class BestiaryPicker implements OnInit {
 
   protected openBlock(e: BestiaryEntry): void {
     const block = this.bestiary.block(e.key);
-    if (block) this.blocks.open(block);
+    if (block) this.blocks.open(block, true);
   }
 }

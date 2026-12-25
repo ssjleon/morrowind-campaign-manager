@@ -1,22 +1,25 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { BestiaryEntry } from '../../campaigns/bestiary';
 import { MAX_ADD } from '../../campaigns/encounter-actions';
 import { BestiaryPicker } from '../../encounters/bestiary-picker';
+import { BestiaryService } from '../../encounters/bestiary.service';
+import { RaceSelect } from '../../encounters/race-select';
 import { EncounterStore } from './encounter-store';
 
 /**
  * Adding enemies from the Bestiary (creatures.json: creatures, NPC template ranks, named
- * NPCs): search, pick one, how many, Add. Each one's initiative is rolled (d20 + Agility mod,
+ * NPCs): search, pick one, an NPC template's race ("Any race" until chosen), how many, Add. Each one's initiative is rolled (d20 + Agility mod,
  * advantage with Feral Instinct), several of the same are numbered, and all start hidden
  * from players.
  */
 @Component({
   selector: 'app-add-enemies',
-  imports: [BestiaryPicker],
+  imports: [BestiaryPicker, RaceSelect],
   template: `
-    <app-bestiary-picker [selected]="picked()?.key ?? null" (picked)="picked.set($event)" />
+    <app-bestiary-picker [selected]="base()?.key ?? null" (picked)="pick($event)" />
     @if (picked(); as p) {
       <form class="add" novalidate (submit)="$event.preventDefault(); add(p)">
+        <app-race-select [key]="p.key" [of]="base()!.name" (keyChange)="key.set($event)" />
         <label>
           How many {{ p.name }}
           <input
@@ -42,11 +45,21 @@ import { EncounterStore } from './encounter-store';
 })
 export class AddEnemies {
   protected readonly store = inject(EncounterStore);
+  private readonly bestiary = inject(BestiaryService);
   protected readonly max = MAX_ADD;
 
-  protected readonly picked = signal<BestiaryEntry | null>(null);
+  /** The entry picked in the search, and its key with the race chosen for it. */
+  protected readonly base = signal<BestiaryEntry | null>(null);
+  protected readonly key = signal('');
+  protected readonly picked = computed(() => this.base() && this.bestiary.entry(this.key()));
   protected readonly count = signal('1');
   protected readonly problem = signal<string | null>(null);
+
+  /** Every new pick starts at "Any race". */
+  protected pick(entry: BestiaryEntry): void {
+    this.base.set(entry);
+    this.key.set(entry.key);
+  }
 
   protected async add(entry: BestiaryEntry): Promise<void> {
     const count = Number(this.count());

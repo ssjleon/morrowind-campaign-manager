@@ -1,10 +1,20 @@
 import { TestBed } from '@angular/core/testing';
 import { of } from 'rxjs';
+import classesJson from '../../../public/data/classes.json';
 import creaturesJson from '../../../public/data/creatures.json';
+import racesJson from '../../../public/data/races.json';
+import skillsJson from '../../../public/data/skills.json';
 import { PreparedEncounterData } from '../models';
 import { RulesDataService } from '../services/rules-data.service';
 import { ConfirmService } from '../shared/confirm-dialog/confirm-dialog';
 import { PreparedDialogService } from './prepared-dialog';
+
+const files: Record<string, unknown> = {
+  creatures: creaturesJson,
+  races: racesJson,
+  classes: classesJson,
+  skills: skillsJson,
+};
 
 describe('PreparedDialog (the prepared encounter editor)', () => {
   let confirm: { ask: ReturnType<typeof vi.fn> };
@@ -18,7 +28,7 @@ describe('PreparedDialog (the prepared encounter editor)', () => {
     TestBed.configureTestingModule({
       providers: [
         { provide: ConfirmService, useValue: confirm },
-        { provide: RulesDataService, useValue: { load: () => of(creaturesJson) } },
+        { provide: RulesDataService, useValue: { load: (f: string) => of(files[f]) } },
       ],
     });
   });
@@ -167,5 +177,79 @@ describe('PreparedDialog (the prepared encounter editor)', () => {
     await settle();
     expect(await result).toBe(false);
     expect(saved).toEqual([]);
+  });
+
+  const choose = (select: HTMLSelectElement, value: string) => {
+    select.value = value;
+    select.dispatchEvent(new Event('change'));
+    TestBed.tick();
+  };
+  const guard = { sourceKey: 'npc:guard:1', baseName: 'Guard', color: 'warrior' as const };
+
+  it("chooses a template row's race and sex; custom names and Shown stay", async () => {
+    open({
+      name: 'Gate',
+      notes: '',
+      enemies: [
+        { ...guard, name: 'Captain Bol', shown: true },
+        { ...guard, name: null, shown: false },
+        { sourceKey: 'creature:rat', baseName: 'Rat', color: 'beasts', name: null, shown: false },
+      ],
+    });
+    await settle();
+    // Only the template's row has the select, on "Any race".
+    expect(root().querySelectorAll('.row select.race')).toHaveLength(1);
+    const race = () => root().querySelector<HTMLSelectElement>('.row select.race')!;
+    expect(race().value).toBe('');
+    expect(race().options).toHaveLength(11);
+    expect(race().closest('label')!.textContent).toContain('Race of Guard');
+    expect(root().querySelector('.row select.sex')).toBeNull();
+    race().focus();
+    choose(race(), 'orc');
+    // The row is kept, so the focus is too.
+    expect(document.activeElement).toBe(race());
+    choose(root().querySelector<HTMLSelectElement>('.row select.sex')!, 'female');
+    expect(root().querySelector('.row legend')!.textContent).toBe('Orc Guard');
+    button('Save').click();
+    await settle();
+    const orc = { sourceKey: 'npc:guard:1:orc:female', baseName: 'Orc Guard', color: 'warrior' };
+    expect(saved[0].enemies.slice(0, 2)).toEqual([
+      { ...orc, name: 'Captain Bol', shown: true },
+      { ...orc, name: null, shown: false },
+    ]);
+  });
+
+  it('refuses more than 20 of the same race and sex over two rows', async () => {
+    const many = (sourceKey: string, n: number) =>
+      Array.from({ length: n }, () => ({ ...guard, sourceKey, name: null, shown: false }));
+    open({
+      name: 'Gate',
+      notes: '',
+      enemies: [...many('npc:guard:1:orc:male', 15), ...many('npc:guard:1:orc:female', 15)].map(
+        (e) => ({ ...e, baseName: 'Orc Guard' }),
+      ),
+    });
+    await settle();
+    choose(root().querySelectorAll<HTMLSelectElement>('.row select.sex')[1], 'male');
+    button('Save').click();
+    await settle();
+    expect(saved).toEqual([]);
+    expect(root().textContent).toContain('at most 20 of the same race and sex (now 30)');
+  });
+
+  it("shows a template's block with a race from the search, without changing the pick", async () => {
+    open();
+    await settle();
+    type(root().querySelector<HTMLInputElement>('input[type="search"]')!, 'captain of the guard');
+    await settle();
+    root().querySelector<HTMLButtonElement>('.results .block')!.click();
+    await settle();
+    const dialog = document.querySelector('app-stat-block-dialog')!;
+    expect(dialog.textContent).toContain('any race');
+    choose(dialog.querySelector<HTMLSelectElement>('select.race')!, 'high-elf');
+    expect(dialog.querySelector('h2')!.textContent).toBe('High Elf Captain of the guard');
+    choose(dialog.querySelector<HTMLSelectElement>('select.race')!, '');
+    expect(dialog.querySelector('h2')!.textContent).toBe('Captain of the guard');
+    expect(root().querySelectorAll('.row')).toHaveLength(0);
   });
 });

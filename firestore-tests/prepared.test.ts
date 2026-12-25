@@ -16,10 +16,14 @@ import {
   updateDoc,
   writeBatch,
 } from 'firebase/firestore';
+import classesJson from '../public/data/classes.json';
 import creaturesJson from '../public/data/creatures.json';
-import { bestiaryEntries } from '../src/app/campaigns/bestiary';
+import racesJson from '../public/data/races.json';
+import skillsJson from '../public/data/skills.json';
+import { revealUpdate } from '../src/app/campaigns/enemy-actions';
 import { publicName, sortedEntries } from '../src/app/campaigns/initiative-order';
 import { runLoad } from '../src/app/campaigns/load-prepared';
+import { bestiaryBook, NpcRaceData } from '../src/app/campaigns/npc-race';
 import {
   copyOf,
   LoadChoice,
@@ -49,7 +53,15 @@ const characters = new CharacterBackend();
 const initiative = new InitiativeBackend();
 const prepared = new PreparedBackend();
 const db = () => emulatorFirebase.firestore();
-const bestiary = bestiaryEntries(creaturesJson as unknown as CreaturesData);
+const book = bestiaryBook(
+  creaturesJson as unknown as CreaturesData,
+  {
+    races: racesJson,
+    classes: classesJson,
+    skills: skillsJson,
+  } as unknown as NpcRaceData,
+);
+const bestiary = book.entries;
 const racer = bestiary.find((e) => e.key === 'creature:cliff-racer')!;
 const ghoul = bestiary.find((e) => e.key === 'creature:ash-ghoul')!;
 
@@ -338,7 +350,7 @@ async function loadedOf(campaignId: string) {
 async function load(campaignId: string, item: WithId<PreparedEncounter>, choice: LoadChoice) {
   signInAs(DM);
   const running = (await encounterOf(campaignId)).exists();
-  const resolved = resolveEnemies(item.enemies, bestiary);
+  const resolved = resolveEnemies(item.enemies, book.entry);
   if ('problem' in resolved) throw new Error(resolved.problem);
   return runLoad(initiative, {
     campaignId,
@@ -356,6 +368,37 @@ async function load(campaignId: string, item: WithId<PreparedEncounter>, choice:
 }
 
 describe('loading a prepared encounter', () => {
+  it('NPC templates with a race: saved, copied, loaded, damaged and revealed', async () => {
+    const { campaign } = await campaignWithAlice();
+    const here = { campaignId: campaign.id };
+    const orc = book.entry('npc:guard:1:orc:female')!;
+    // The longest name there is.
+    const long = book.entry('npc:ordinator:1:high-elf:male')!;
+    const gate = {
+      name: 'Gate',
+      notes: '',
+      enemies: [enemy(orc), enemy(orc, null, true), enemy(long)],
+    };
+    await assertSucceeds(prepared.create({ uid: DM }, gate));
+    const [library] = await prepared.list({ uid: DM });
+    await assertSucceeds(prepared.create(here, copyOf(library)));
+    const [item] = await prepared.list(here);
+    expect(item.enemies.map((e) => e.sourceKey)).toEqual([orc.key, orc.key, long.key]);
+    await assertSucceeds(load(campaign.id, item, null));
+    const details = await detailsOf(campaign.id);
+    const first = details.find((d) => d.name === 'Orc Guard 1')!;
+    expect(first).toMatchObject({ sourceKey: orc.key, health: orc.health, maxHealth: orc.health });
+    expect(details.map((d) => d.name).sort()).toEqual([long.name, 'Orc Guard 1', 'Orc Guard 2']);
+    const context = { bestiaryHealth: orc.health, color: orc.color };
+    await assertSucceeds(
+      initiative.changeEnemy(campaign.id, first.id, (now) => revealUpdate(now, context, true)),
+    );
+    const entries = await entriesOf(campaign.id);
+    expect(entries.map((e) => publicName(e, entries)).sort()).toEqual(
+      expect.arrayContaining(['Orc Guard 1', 'Orc Guard 2']),
+    );
+  });
+
   it('with nothing running: starts it with the enemies rolled, numbered, hidden or shown', async () => {
     const { campaign } = await campaignWithAlice();
     const here = { campaignId: campaign.id };

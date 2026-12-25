@@ -143,7 +143,6 @@ export class EncounterStore {
     const list = sortedEntries(this.entries());
     const details = new Map(this.details().map((d) => [d.id, d]));
     const members = this.campaign()?.members ?? {};
-    const sources = new Map((this.bestiary() ?? []).map((b) => [b.key, b]));
     return list.map((e) => {
       if (e.kind === 'character') {
         const member = members[e.ownerId];
@@ -185,7 +184,7 @@ export class EncounterStore {
         };
       }
       const d = details.get(e.id);
-      const source = d ? sources.get(d.sourceKey) : undefined;
+      const source = d ? this.bestiaryService.entry(d.sourceKey) : null;
       return {
         id: e.id,
         kind: e.kind,
@@ -330,7 +329,7 @@ export class EncounterStore {
       this.error.set(`${context} didn't work: couldn't load the Bestiary. Try again.`);
       return false;
     }
-    const resolved = resolveEnemies(prepared.enemies, bestiary);
+    const resolved = resolveEnemies(prepared.enemies, (key) => this.bestiaryService.entry(key));
     if ('problem' in resolved) {
       this.error.set(`${context} didn't work. ${resolved.problem} Edit the encounter first.`);
       return false;
@@ -519,7 +518,7 @@ export class EncounterStore {
   }
 
   private contextOf(row: OrderRow): EnemyContext {
-    const source = (this.bestiary() ?? []).find((b) => b.key === row.sourceKey);
+    const source = row.sourceKey ? this.bestiaryService.entry(row.sourceKey) : null;
     return { bestiaryHealth: source?.health ?? null, color: source?.color ?? null };
   }
 

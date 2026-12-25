@@ -70,6 +70,13 @@ export interface EnemyBlock {
     magicka: number;
     current: boolean;
   }[];
+  /** A template with a race chosen (npc-race.ts): what its race adds to saving throws. */
+  race?: {
+    /** "against fire spells": the DM's one-click hints on saves. */
+    saveHints: { mode: 'advantage' | 'disadvantage'; source: string; situation: string }[];
+    /** Notes on one attribute's saves (extra proficiency against common diseases). */
+    saveNotes: Partial<Record<AttributeId, string[]>>;
+  };
 }
 
 const ATTRIBUTE_LABEL: Record<AttributeId, string> = {
@@ -87,7 +94,10 @@ function line(label: string, text: string | number | null | undefined): StatLine
   return text === null || text === undefined || text === '' ? [] : [{ label, text: String(text) }];
 }
 
-function attributesOf(data: CreaturesData, scores: Record<AttributeId, number>) {
+export function attributesOf(
+  data: Pick<CreaturesData, 'attributeOrder'>,
+  scores: Record<AttributeId, number>,
+) {
   return data.attributeOrder.map((id) => ({
     id,
     label: ATTRIBUTE_LABEL[id],
@@ -108,7 +118,9 @@ function creaturePassive(luck: number, skills: string | null): number {
 
 /** The stat block for a Bestiary key, or null when the key isn't in the data. */
 export function statBlockOf(data: CreaturesData, key: string): EnemyBlock | null {
-  const [kind, id, rank] = key.split(':');
+  const [kind, id, rank, extra] = key.split(':');
+  // A key with a race is built by npc-race.ts, from this block.
+  if (extra !== undefined) return null;
   if (kind === 'creature') {
     const c = data.creatures.find((x) => x.id === id);
     if (!c) return null;

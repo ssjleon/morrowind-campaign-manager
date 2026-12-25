@@ -12,6 +12,7 @@ import {
   resizeRow,
   toDraft,
   withColors,
+  withSource,
 } from '../campaigns/prepared-encounters';
 import {
   PREPARED_ENEMIES_MAX,
@@ -24,6 +25,7 @@ import { ConfirmService } from '../shared/confirm-dialog/confirm-dialog';
 import { bestiaryColorClass } from '../shared/bestiary-color';
 import { BestiaryPicker } from './bestiary-picker';
 import { BestiaryService } from './bestiary.service';
+import { RaceSelect } from './race-select';
 import { StatBlockDialogService } from './stat-block-dialog';
 
 export interface PreparedDialogOptions {
@@ -37,13 +39,13 @@ const same = (a: PreparedDraft, b: PreparedDraft) => JSON.stringify(a) === JSON.
 
 /**
  * Creating or editing a prepared encounter: name, DM notes, and enemies from the Bestiary,
- * one row per kind with how many, and per enemy an optional custom name and whether it
+ * one row per kind (an NPC template with the race chosen on the row) with how many, and per enemy an optional custom name and whether it
  * starts shown to players. No initiative is stored: it is rolled each time it's loaded.
  * Full screen on phones. Open it through PreparedDialogService.
  */
 @Component({
   selector: 'app-prepared-dialog',
-  imports: [BestiaryPicker],
+  imports: [BestiaryPicker, RaceSelect],
   template: `
     <div class="dialog">
       <h2 id="prepared-title">
@@ -80,10 +82,15 @@ const same = (a: PreparedDraft, b: PreparedDraft) => JSON.stringify(a) === JSON.
         @if (!draft().rows.length) {
           <p class="muted">No enemies yet: add them from the Bestiary below.</p>
         }
-        @for (row of draft().rows; track row.sourceKey; let r = $index) {
+        @for (row of draft().rows; track $index; let r = $index) {
           <fieldset class="row">
             <legend [class]="colorOf(row.sourceKey)">{{ row.baseName }}</legend>
             <div class="row-head">
+              <app-race-select
+                [key]="row.sourceKey"
+                [of]="row.baseName"
+                (keyChange)="setKey(r, $event)"
+              />
               <label>
                 How many
                 <input
@@ -170,9 +177,6 @@ export class PreparedDialog {
   private readonly confirm = inject(ConfirmService);
   protected readonly bestiary = inject(BestiaryService);
   protected readonly blocks = inject(StatBlockDialogService);
-  private readonly colors = computed(
-    () => new Map((this.bestiary.entries() ?? []).map((e) => [e.key, e.color])),
-  );
   protected readonly nameMax = PREPARED_NAME_MAX;
   protected readonly notesMax = PREPARED_NOTES_MAX;
   protected readonly enemiesMax = PREPARED_ENEMIES_MAX;
@@ -193,7 +197,7 @@ export class PreparedDialog {
 
   protected colorOf(key: string): string {
     return bestiaryColorClass(
-      this.colors().get(key) ?? this.draft().rows.find((r) => r.sourceKey === key)?.color,
+      this.bestiary.entry(key)?.color ?? this.draft().rows.find((r) => r.sourceKey === key)?.color,
     );
   }
 
@@ -218,6 +222,13 @@ export class PreparedDialog {
     this.setRows(this.draft().rows.map((row, i) => (i === r ? resizeRow(row, count) : row)));
   }
 
+  /** Another race or sex for the whole row. */
+  protected setKey(r: number, key: string): void {
+    const source = this.bestiary.entry(key);
+    if (!source) return;
+    this.setRows(this.draft().rows.map((row, i) => (i === r ? withSource(row, source) : row)));
+  }
+
   protected removeRow(r: number): void {
     const removed = this.draft().rows[r];
     this.setRows(this.draft().rows.filter((_, i) => i !== r));
@@ -240,7 +251,7 @@ export class PreparedDialog {
     this.saving.set(true);
     this.saveError.set(null);
     // Older encounters have no colours saved: they get the Bestiary's now (when it is loaded).
-    const rows = withColors(this.draft().rows, this.colors());
+    const rows = withColors(this.draft().rows, (key) => this.bestiary.entry(key)?.color);
     const problem = await this.options.save(fromDraft({ ...this.draft(), rows }));
     this.saving.set(false);
     if (problem) this.saveError.set(problem);

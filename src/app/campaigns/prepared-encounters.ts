@@ -107,6 +107,16 @@ export function preparedProblems(draft: PreparedDraft): string[] {
       problems.push(`${row.baseName}: names can have at most ${PREPARED_NAME_MAX} characters.`);
     }
   }
+  // Two rows of the same kind (the same race and sex) become one when it is opened again.
+  for (const key of new Set(draft.rows.map((r) => r.sourceKey))) {
+    const same = draft.rows.filter((r) => r.sourceKey === key);
+    const count = same.reduce((sum, r) => sum + r.enemies.length, 0);
+    if (same.length > 1 && count > PREPARED_ROW_MAX) {
+      problems.push(
+        `${same[0].baseName}: at most ${PREPARED_ROW_MAX} of the same race and sex (now ${count}).`,
+      );
+    }
+  }
   const total = draft.rows.reduce((sum, r) => sum + r.enemies.length, 0);
   if (total > PREPARED_ENEMIES_MAX) {
     problems.push(`At most ${PREPARED_ENEMIES_MAX} enemies in one encounter (now ${total}).`);
@@ -138,6 +148,11 @@ export function addToRows(rows: readonly PreparedRow[], source: BestiaryEntry): 
   ];
 }
 
+/** The row as another Bestiary entry (a race chosen): counts, names and Shown stay. */
+export function withSource(row: PreparedRow, source: BestiaryEntry): PreparedRow {
+  return { ...row, sourceKey: source.key, baseName: source.name, color: source.color };
+}
+
 /**
  * The names the enemies would get if loaded into an empty encounter, per row ("Bandit 1",
  * "Bandit Leader", ...): the editor's preview and placeholders.
@@ -155,9 +170,9 @@ export function previewNames(rows: readonly PreparedRow[]): string[][] {
  */
 export function withColors(
   rows: readonly PreparedRow[],
-  colors: ReadonlyMap<string, BestiaryColor>,
+  colorOf: (key: string) => BestiaryColor | null | undefined,
 ): PreparedRow[] {
-  return rows.map((r) => (r.color ? r : { ...r, color: colors.get(r.sourceKey) ?? null }));
+  return rows.map((r) => (r.color ? r : { ...r, color: colorOf(r.sourceKey) ?? null }));
 }
 
 /** One part of a summary: "3 Cliff Racer", in its Bestiary colour (null: neutral). */
@@ -205,14 +220,13 @@ export function duplicateName(name: string): string {
  */
 export function resolveEnemies(
   enemies: readonly PreparedEnemy[],
-  bestiary: readonly BestiaryEntry[],
+  /** The Bestiary's entry for a key, a race's too (BestiaryBook.entry). */
+  entryOf: (key: string) => BestiaryEntry | null | undefined,
 ): { sources: BestiaryEntry[] } | { problem: string } {
-  const byKey = new Map(bestiary.map((b) => [b.key, b]));
-  const missing = [
-    ...new Set(enemies.filter((e) => !byKey.has(e.sourceKey)).map((e) => e.baseName)),
-  ];
+  const sources = enemies.map((e) => entryOf(e.sourceKey));
+  const missing = [...new Set(enemies.filter((_, i) => !sources[i]).map((e) => e.baseName))];
   if (missing.length) return { problem: `Not in the Bestiary any more: ${missing.join(', ')}.` };
-  return { sources: enemies.map((e) => byKey.get(e.sourceKey)!) };
+  return { sources: sources as BestiaryEntry[] };
 }
 
 /** The DM's answer when an encounter is already running. */

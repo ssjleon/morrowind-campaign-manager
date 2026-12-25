@@ -56,6 +56,8 @@ const enemy = (s: BestiaryEntry, name: string | null = null, shown = false): Pre
   shown,
 });
 
+const find = (list: BestiaryEntry[]) => (key: string) => list.find((e) => e.key === key);
+
 describe('rows', () => {
   const list = [enemy(racer), enemy(ghoul), enemy(racer, 'Big Racer', true), enemy(racer)];
 
@@ -115,8 +117,11 @@ describe('rows', () => {
       [racer.key, 'beasts'],
       [ghoul.key, 'undead'],
     ]);
-    expect(withColors(rows, colors).map((r) => r.color)).toEqual(['beasts', 'sixth-house']);
-    expect(withColors(rows, new Map()).map((r) => r.color)).toEqual([null, 'sixth-house']);
+    expect(withColors(rows, (key) => colors.get(key)).map((r) => r.color)).toEqual([
+      'beasts',
+      'sixth-house',
+    ]);
+    expect(withColors(rows, () => null).map((r) => r.color)).toEqual([null, 'sixth-house']);
   });
 
   it('resizes a row, keeping the first ones and their names', () => {
@@ -238,10 +243,10 @@ describe('copies are independent', () => {
 
 describe('loading', () => {
   it('finds every Bestiary entry, or refuses with the missing ones', () => {
-    expect(resolveEnemies([enemy(racer), enemy(ghoul)], [racer, ghoul])).toEqual({
+    expect(resolveEnemies([enemy(racer), enemy(ghoul)], find([racer, ghoul]))).toEqual({
       sources: [racer, ghoul],
     });
-    expect(resolveEnemies([enemy(racer), enemy(ghoul), enemy(ghoul)], [racer])).toEqual({
+    expect(resolveEnemies([enemy(racer), enemy(ghoul), enemy(ghoul)], find([racer]))).toEqual({
       problem: 'Not in the Bestiary any more: Ash Ghoul.',
     });
   });
@@ -266,7 +271,7 @@ describe('loading', () => {
 
 describe('building the enemies of a load', () => {
   const spawnsOf = (enemies: PreparedEnemy[], rolls: number[], prefix = 'n'): EnemySpawn[] => {
-    const resolved = resolveEnemies(enemies, [bandit, racer, ghoul]);
+    const resolved = resolveEnemies(enemies, find([bandit, racer, ghoul]));
     if (!('sources' in resolved)) throw new Error(resolved.problem);
     return enemies.map((e, i) => ({
       source: resolved.sources[i],

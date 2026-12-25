@@ -5,7 +5,6 @@
  * DM screen both use it.
  */
 import { AttributeId, CreatureEffect, NamedText, PlayEffect } from '../models';
-import { parseDice } from '../rules/dice-expression';
 import {
   bonusesFor,
   creatureBar,
@@ -17,43 +16,12 @@ import {
 } from '../rules/creatures';
 import { formatBonus } from '../rules/roll-parts';
 import { listedSaves } from '../rules/stat-block-rolls';
+import { addDamage, changeHit, isAttackText } from '../rules/stat-block-text';
 import { BestiaryEntry } from './bestiary';
 import type { EnemyBlock } from './stat-block';
 
 /** Green Pact Taming: "its attack bonus is your proficiency bonus + 3". */
 const COMPANION_HIT = 3;
-
-const DICE = String.raw`\d+d\d+(?:\s*[+\-\u2212]\s*\d+)?`;
-const ATTACK = /\b((?:(?:melee|ranged)(?: or ranged)? )?(?:spell |weapon )?attack:? )([+\-\u2212]\d+)/gi;
-/** "6 (1d8 + 2) physical damage", or the two-handed "9 (1d10 + 4) with two hands". */
-const FIRST_DAMAGE = new RegExp(String.raw`(?:(\d+) \()?(${DICE})(\))?(?= (?:\w+ )?damage)`, 'i');
-const TWO_HANDS = new RegExp(String.raw`(\d+) \((${DICE})\)(?= with two hands)`, 'i');
-
-const number = (text: string) => Number(text.replace('\u2212', '-'));
-
-/** "1d8 + 2" and 3 -> "1d8 + 5". */
-function addToDice(dice: string, bonus: number): string {
-  const d = parseDice(dice.replace('\u2212', '-').replace(/\s+/g, ''));
-  const modifier = d.modifier + bonus;
-  const tail = modifier ? ` ${modifier < 0 ? '-' : '+'} ${Math.abs(modifier)}` : '';
-  return `${d.count}d${d.sides}${tail}`;
-}
-
-/** The first damage roll of an attack or ability with the bonus added, its average too. */
-function addDamage(text: string, bonus: number): string {
-  if (!bonus) return text;
-  return text
-    .replace(FIRST_DAMAGE, (_m, average: string | undefined, dice: string, close = '') =>
-      average === undefined
-        ? addToDice(dice, bonus) + close
-        : `${Number(average) + bonus} (${addToDice(dice, bonus)}${close}`,
-    )
-    .replace(
-      TWO_HANDS,
-      (_m, average: string, dice: string) =>
-        `${Number(average) + bonus} (${addToDice(dice, bonus)})`,
-    );
-}
 
 const ATTRIBUTE_NAMES: Record<AttributeId, string> = {
   strength: 'Strength',
@@ -78,26 +46,23 @@ export function creatureBlock(
   const sum = (of: 'hit' | 'damage' | 'saves') => bonuses.reduce((n, b) => n + b[of], 0);
   const damage = sum('damage');
   const apex = bonuses.some((b) => b.apex);
-  const isAttack = (text: string) => new RegExp(ATTACK.source, 'i').test(text);
 
   const changed = (items: readonly NamedText[]): NamedText[] =>
     items.map((i) => ({
       ...i,
       text:
         addDamage(
-          i.text.replace(
-            ATTACK,
-            (_m, label: string, bonus: string) =>
-              label + formatBonus((companion ? prof + COMPANION_HIT : number(bonus)) + sum('hit')),
-          ),
+          changeHit(i.text, (hit) => (companion ? prof + COMPANION_HIT : hit) + sum('hit')),
           damage,
-        ) + (apex && isAttack(i.text) ? ' Counts as Silver-grade.' : ''),
+        ) + (apex && isAttackText(i.text) ? ' Counts as Silver-grade.' : ''),
     }));
 
   const listed = listedSaves(block.saves);
   const saves = sum('saves')
     ? block.attributes
-        .map((a) => `${ATTRIBUTE_NAMES[a.id]} ${formatBonus((listed[a.id] ?? a.mod) + sum('saves'))}`)
+        .map(
+          (a) => `${ATTRIBUTE_NAMES[a.id]} ${formatBonus((listed[a.id] ?? a.mod) + sum('saves'))}`,
+        )
         .join(', ')
     : block.saves;
 

@@ -223,6 +223,14 @@ export interface NumberedEnemy {
 const escape = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /**
+ * What counts as the same kind when numbering: the Bestiary key, without a chosen race's sex
+ * ("npc:guard:1:orc:female"), so male and female Orc Guards share one numbering.
+ */
+export function numberingKey(sourceKey: string): string {
+  return sourceKey.replace(/:(?:male|female)$/, '');
+}
+
+/**
  * The names for `count` new enemies from one Bestiary entry: "Cliff Racer" for a single
  * one, "Cliff Racer 1", "Cliff Racer 2"... for several, continuing after the highest number
  * of the same kind already in the encounter. A lone unnumbered one already there becomes
@@ -234,7 +242,10 @@ export function numberEnemies(
   sourceKey: string,
   count: number,
 ): { names: string[]; renames: { id: string; name: string }[] } {
-  const same = existing.filter((e) => e.sourceKey === sourceKey && e.baseName === baseName);
+  const kind = numberingKey(sourceKey);
+  const same = existing.filter(
+    (e) => numberingKey(e.sourceKey) === kind && e.baseName === baseName,
+  );
   if (!same.length && count === 1) return { names: [baseName], renames: [] };
   const pattern = new RegExp(`^${escape(baseName)} (\\d+)$`);
   let next = 1 + Math.max(0, ...same.map((e) => Number(pattern.exec(e.name)?.[1] ?? 0)));

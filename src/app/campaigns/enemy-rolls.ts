@@ -65,7 +65,8 @@ export function saveText(save: ParsedSave): string {
 
 /** The traits' "advantage on ..." sentences, as hints the DM clicks when they apply. */
 function traitHints(block: EnemyBlock): ModeSource[] {
-  return modeTraits([...block.traits, ...block.racialTraits]);
+  // A chosen race's are known exactly (block.race.saveHints), and only for saves.
+  return modeTraits(block.race ? block.traits : [...block.traits, ...block.racialTraits]);
 }
 
 /**
@@ -116,8 +117,8 @@ export function d20Plan(
         title: title(`${request.label} save`),
         parts: enemySaveParts(request.attribute, request.score, block.saves),
         hit: false,
-        sources: hints,
-        notes: [],
+        sources: [...hints, ...(block.race?.saveHints ?? [])],
+        notes: block.race?.saveNotes[request.attribute] ?? [],
       };
     }
     default:

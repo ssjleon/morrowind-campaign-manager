@@ -171,6 +171,49 @@ describe('CampaignRunPage (the DM screen)', () => {
     expect(el.querySelector('app-order-panel')!.textContent).toContain('players see Enemy 1');
   });
 
+  it("adds an NPC template with a race: its name, Health and stat block; hidden stays 'Enemy'", async () => {
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
+    const { el, settle } = await render();
+    const add = el.querySelector('app-add-enemies')!;
+    const pick = async (name: string) => {
+      type(add.querySelector('input[type="search"]')!, name);
+      await settle();
+      [...add.querySelectorAll<HTMLButtonElement>('.pick')]
+        .find((b) => b.querySelector('.name')!.textContent === name)!
+        .click();
+      await settle();
+    };
+    const choose = async (css: string, value: string) => {
+      const select = add.querySelector<HTMLSelectElement>(css)!;
+      select.value = value;
+      select.dispatchEvent(new Event('change'));
+      await settle();
+    };
+    await pick('Cliff Racer');
+    expect(add.querySelector('select.race')).toBeNull();
+    await pick('Guard');
+    await choose('select.race', 'orc');
+    button(add, 'Roll initiative and add').click();
+    await settle();
+    await choose('select.sex', 'female');
+    button(add, 'Roll initiative and add').click();
+    await settle();
+    const details = [...initiative.details.values()];
+    expect(details.map((d) => [d.name, d.sourceKey, d.health, d.initiativeMod])).toEqual([
+      ['Orc Guard 1', 'npc:guard:1:orc:male', 97, 0],
+      ['Orc Guard 2', 'npc:guard:1:orc:female', 97, 0],
+    ]);
+    expect(
+      [...initiative.entries.values()].every((e) => e.kind === 'enemy' && e.name === null),
+    ).toBe(true);
+    expect(el.querySelector('app-order-panel')!.textContent).toContain(
+      'Guard template · Orc, female',
+    );
+    // The next pick starts at "Any race".
+    await pick('Bandit');
+    expect(add.querySelector<HTMLSelectElement>('select.race')!.value).toBe('');
+  });
+
   it('reveals an enemy, moves it with the keyboard buttons, sorts and removes', async () => {
     initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
     initiative.entries.set('e1', {
