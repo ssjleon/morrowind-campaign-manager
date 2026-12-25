@@ -1,3 +1,4 @@
+import { curedBy, nameList } from '../../rules/diseases';
 import { inject, Injectable } from '@angular/core';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import {
@@ -13,7 +14,6 @@ import {
   sharedEffects,
 } from '../../rules/alchemy';
 import { boundCheck } from '../../rules/bound';
-import { carryOfPotion } from '../../rules/carry';
 import { CatalogEntry } from '../../rules/catalog';
 import { entryOf } from '../../rules/equipment';
 import {
@@ -96,6 +96,8 @@ import { scrollDetails } from './logic/scroll-details';
 import {
   boundIdsOf,
   EffectGain,
+  curedNames,
+  gainsOfEating,
   gainsOfPotion,
   gainsOfSpells,
   gainsOfUse,
@@ -258,7 +260,8 @@ export class InventoryActions {
       return refusal(title, 'You don’t have Overcharge Item');
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return refusal(title, cantAct);
-    const gains = gainsOfUse(row.entry);
+    const gains = await this.askCure(gainsOfUse(row.entry));
+    if (!gains) return null;
     const check = await this.checkGains(gains);
     if (check === 'cancelled') return null;
     if (check) return refusal(title, check);
@@ -339,6 +342,57 @@ export class InventoryActions {
       confirmLabel: 'Go on',
     });
     return ok ? null : 'cancelled';
+  }
+
+  /**
+   * Before a cure is paid for, when it would end a disease: who it is for (Rilm's Gift,
+   * Panacea) and whether Sanies Lupinus' three days are over (nothing counts them). Returns
+   * the gains with the answers, or null when the player cancels.
+   */
+  async askCure(gains: readonly EffectGain[]): Promise<EffectGain[] | null> {
+    const effects = this.store.state()?.effects ?? [];
+    const out: EffectGain[] = [];
+    let sanies: boolean | null = null;
+    for (const gain of gains) {
+      if (gain.kind !== 'cure') {
+        out.push(gain);
+        continue;
+      }
+      const cured = curedBy(effects, gain.cures);
+      if (!cured.length) continue;
+      if (gain.target === 'anyone') {
+        const who = await this.confirm.choose({
+          title: `Who is ${gain.source} for?`,
+          message: `On yourself it cures ${nameList(cured.map((d) => d.source))}.`,
+          choices: [
+            { id: 'self', label: 'Myself' },
+            { id: 'other', label: 'Someone else' },
+          ],
+        });
+        if (!who) return null;
+        if (who === 'other') continue;
+      }
+      if (sanies === null && cured.some((d) => d.kind === 'lycanthropy')) {
+        const time = await this.confirm.choose({
+          title: 'Is it still within three days?',
+          message:
+            'Cure Common Disease ends Sanies Lupinus only within three days of catching it. Afterwards only a quest does.',
+          choices: [
+            { id: 'yes', label: 'Yes, cure it' },
+            { id: 'no', label: 'No, it stays' },
+          ],
+        });
+        if (!time) return null;
+        sanies = time === 'yes';
+      }
+      out.push({ ...gain, sanies: sanies ?? true });
+    }
+    return out;
+  }
+
+  /** "Cured of Witbane." for the result, or nothing. */
+  private curedNote(cured: readonly string[]): string[] {
+    return cured.length ? [`Cured of ${nameList(cured)}.`] : [];
   }
 
   fillGem(row: InventoryRow, soul: number): Promise<string | null> {
@@ -443,7 +497,9 @@ export class InventoryActions {
           return s ? [scaledSpell(s, c)] : [];
         })
       : [spell];
-    const check = await this.checkGains(gainsOfSpells(cast));
+    const gains = await this.askCure(gainsOfSpells(cast));
+    if (!gains) return null;
+    const check = await this.checkGains(gains);
     if (check === 'cancelled') return null;
     if (check) return refusal(title, check);
     const sorcerer = view.features.some((f) => f.name === SCROLL_AND_RING);
@@ -468,7 +524,7 @@ export class InventoryActions {
     const problem = await this.store.commitInventory(
       this.withGains(
         readScroll(entry, row.docs, success, names, this.characterName(), sorcerer),
-        success ? gainsOfSpells(cast) : [],
+        success ? gains : [],
       ),
     );
     if (problem) return refusal(title, problem);
@@ -704,11 +760,13 @@ export class InventoryActions {
   // ---------------------------------------------------------------- potions and ingredients
 
   /** Drinks potions (a bonus action each): the result lists their effects to apply. */
-  async drink(row: InventoryRow, count = 1): Promise<RollOutcome> {
+  async drink(row: InventoryRow, count = 1): Promise<RollOutcome | null> {
     const entry = row.entry;
     const title = `Drink ${countedName(count, row.name)}`;
     if (!entry) return refusal(title, 'This item is still loading');
-    const gains = gainsOfPotion(entry);
+    const gains = await this.askCure(gainsOfPotion(entry));
+    if (!gains) return null;
+    const cured = curedNames(this.store.state()?.effects ?? [], gains);
     const problem = await this.store.commitInventory(
       this.withGains(useItem(entry, row.docs, this.characterName(), count), gains),
     );
@@ -725,8 +783,11 @@ export class InventoryActions {
       note: [
         count > 1
           ? `${count} potions, a bonus action each. Apply the effects ${count} times (Restore, Fortify, conditions...).`
-          : 'A bonus action. Apply the effects yourself (Restore, Fortify, conditions...).',
-        ...(gains.length ? ['Feather and Burden are added to your load by themselves.'] : []),
+          : `A bonus action. Apply ${cured.length ? 'any other effects' : 'the effects'} yourself (Restore, Fortify, conditions...).`,
+        ...this.curedNote(cured),
+        ...(gains.some((g) => g.kind !== 'cure')
+          ? ['Feather and Burden are added to your load by themselves.']
+          : []),
         ...this.drinkNotes(),
       ].join(' '),
       followUps: [],
@@ -752,7 +813,7 @@ export class InventoryActions {
    * Eats ingredients (a bonus action each): the first effect works at Bargain strength and
    * is learned.
    */
-  async eat(row: InventoryRow, count = 1): Promise<RollOutcome> {
+  async eat(row: InventoryRow, count = 1): Promise<RollOutcome | null> {
     const entry = row.entry;
     const title = `Eat ${countedName(count, row.name)}`;
     const table = this.store.potionTable();
@@ -766,7 +827,9 @@ export class InventoryActions {
       this.characterName(),
       count,
     );
-    const gains = effect ? carryOfPotion([effect], entry.name) : [];
+    const gains = await this.askCure(effect ? gainsOfEating(effect, entry.name) : []);
+    if (!gains) return null;
+    const cured = curedNames(this.store.state()?.effects ?? [], gains);
     const problem = await this.store.commitInventory(this.withGains(result, gains));
     if (problem || !effect) return refusal(title, problem ?? 'Nothing to eat');
     return {
@@ -775,7 +838,7 @@ export class InventoryActions {
       detail: `${potionEffectText(effect)}${effect.harmful ? ' (harmful)' : ''}.`,
       critical: false,
       autoMiss: false,
-      note: `${count > 1 ? `${count} eaten, a bonus action each` : 'A bonus action'}. You now know ${row.name}'s first effect: ${effect.effect}. ${gains.length ? 'It is added to your load.' : `Apply it ${count > 1 ? `${count} times` : 'yourself'}.`}`,
+      note: `${count > 1 ? `${count} eaten, a bonus action each` : 'A bonus action'}. You now know ${row.name}'s first effect: ${effect.effect}. ${cured.length ? this.curedNote(cured)[0] : gains.some((g) => g.kind !== 'cure') ? 'It is added to your load.' : `Apply it ${count > 1 ? `${count} times` : 'yourself'}.`}`,
       followUps: [],
     };
   }

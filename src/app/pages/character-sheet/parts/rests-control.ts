@@ -13,6 +13,7 @@ import {
   takeShortRest,
 } from '../logic/actions';
 import { meditationItemChange, meditationItems } from '../logic/armory-actions';
+import { nameList, symptomsDue } from '../../../rules/diseases';
 import { SheetStore } from '../sheet-store';
 
 /**
@@ -190,24 +191,37 @@ export class RestsControl {
   }
 
   protected async longRest(): Promise<void> {
+    const starting = symptomsDue(this.state().effects);
+    const due = starting.map((d) => d.source);
+    const common = starting.some((d) => d.kind === 'common');
     const ok = await this.confirm.ask({
       title: 'Take a long rest?',
       message:
-        'Health, fatigue, hit dice and powers come back (magicka too, except for The Atronach). Fortify effects stay; bound spells end.',
+        'Health, fatigue, hit dice and powers come back (magicka too, except for The Atronach). Fortify effects stay; bound spells end.' +
+        (due.length
+          ? ` You feel the symptoms of ${nameList(due)} afterwards.`
+          : '') +
+        (common
+          ? ' If someone passes a DC 15 Medicine check for a common disease during this rest, mark it as cured first.'
+          : ''),
       confirmLabel: 'Long rest',
     });
     if (!ok) return;
-    const problem = this.store.apply(takeLongRest(this.state(), this.view()));
+    const roll = (dice: string) => rollDamage({ dice: parseDice(dice), parts: [] }, this.random).total;
+    const problem = this.store.apply(takeLongRest(this.state(), this.view(), roll));
     if (problem) {
       this.message.set({ text: problem, problem: true });
       return;
     }
+    const sick = this.view()
+      .diseases.filter((d) => due.includes(d.name))
+      .map((d) => `${d.name}: ${d.short}.`);
     // Enchanted items regain 1 use (2 when proficient in Enchant); a short rest gives none.
     const chargeProblem = await this.store.longRestCharges();
     this.message.set(
       chargeProblem
         ? { text: `Rested, but the item uses weren't restored: ${chargeProblem}`, problem: true }
-        : { text: 'Long rest taken.', problem: false },
+        : { text: ['Long rest taken.', ...sick].join(' '), problem: false },
     );
   }
 

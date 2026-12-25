@@ -603,7 +603,12 @@
                   },
                   "reset": "long"
                 },
-                "action": "action"
+                "action": "action",
+                "result": [
+                  {
+                    "type": "cureDisease"
+                  }
+                ]
               }
             },
             {

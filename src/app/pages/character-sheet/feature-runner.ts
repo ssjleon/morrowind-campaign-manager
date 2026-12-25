@@ -1,3 +1,5 @@
+import { curedBy } from '../../rules/diseases';
+import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { inject, Injectable } from '@angular/core';
 import { rollDie } from '../../rules/dice';
 import { parseDice, rollDamage } from '../../rules/dice-expression';
@@ -34,6 +36,7 @@ export class FeatureRunner {
   private readonly random = inject(DICE_RANDOM);
   private readonly inventory = inject(InventoryActions);
   private readonly caster = inject(SpellCaster);
+  private readonly confirm = inject(ConfirmService);
 
   /** Uses a power or reaction, or turns a toggle on. */
   use(
@@ -46,8 +49,34 @@ export class FeatureRunner {
         ? refusal(feature.name, feature.problem)
         : this.caster.castFree(input.spellId ?? '', feature.key);
     }
+    if (feature.results.some((r) => r.type === 'cureDisease')) {
+      return this.useCure(feature, input);
+    }
     const save = feature.results.find((r) => r.type === 'escalatingSave');
     return save ? this.useSave(feature, save.attribute, input) : this.useNow(feature, input);
+  }
+
+  /** Cleansing Touch: which of your diseases it ends, or none (someone else, a poison). */
+  private async useCure(
+    feature: FeatureView,
+    input: Omit<FeatureInput, 'rolls'>,
+  ): Promise<RollOutcome | null> {
+    if (feature.problem) return refusal(feature.name, feature.problem);
+    const sick = curedBy(this.store.state()?.effects ?? [], ['common', 'blight']);
+    if (!sick.length) return this.useNow(feature, input);
+    const picked = await this.confirm.choose({
+      title: `What does ${feature.name} end?`,
+      message: 'One disease, poison or paralysis on a creature you touch.',
+      choices: [
+        ...sick.map((d) => ({
+          id: d.id,
+          label: `My ${d.source}${d.kind === 'lycanthropy' ? ' (within three days)' : ''}`,
+        })),
+        { id: 'other', label: 'Something else, or on someone else' },
+      ],
+    });
+    if (!picked) return null;
+    return this.useNow(feature, picked === 'other' ? input : { ...input, diseaseId: picked });
   }
 
   /**

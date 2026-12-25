@@ -9,6 +9,7 @@ import {
   BoundId,
   FortifyEffect,
   PlayEffect,
+  PotionEffect,
   Spell,
 } from '../../../models';
 import { BOUND, boundOfSpell, withBound } from '../../../rules/bound';
@@ -24,6 +25,14 @@ import {
   withCarry,
 } from '../../../rules/carry';
 import { CatalogEntry } from '../../../rules/catalog';
+import {
+  curedBy,
+  CureKind,
+  curesOfEffects,
+  curesOfPotion,
+  curesOfSpell,
+  nameList,
+} from '../../../rules/diseases';
 import { DamageType } from '../../../rules/defenses';
 import { ActionResult, MAX_ADDED_DEFENSES } from './actions';
 import { InventoryResult } from './armory-actions';
@@ -57,8 +66,42 @@ export interface ShieldGain {
   duration: string | null;
 }
 
+/** Cure Common / Blight Disease: ends the diseases of these kinds on the character. */
+export interface CureGain {
+  kind: 'cure';
+  cures: readonly CureKind[];
+  source: string;
+  /** Who can be cured: Rilm's Gift and Panacea may be for someone else (the player is asked). */
+  target: 'self' | 'anyone';
+  /** False when Sanies Lupinus' three days are over: it stays (the player is asked). */
+  sanies: boolean;
+}
+
 /** An effect to add; dice are rolled when it is. */
-export type EffectGain = CarryGain | BoundGain | ShieldGain;
+export type EffectGain = CarryGain | BoundGain | ShieldGain | CureGain;
+
+function cureGain(
+  cures: readonly CureKind[],
+  source: string,
+  target: CureGain['target'] = 'self',
+): CureGain[] {
+  return cures.length ? [{ kind: 'cure', cures, source, target, sanies: true }] : [];
+}
+
+/** The diseases these gains end now. */
+export function curedNames(
+  effects: readonly PlayEffect[],
+  gains: readonly EffectGain[],
+): string[] {
+  const ids = new Map(
+    gains.flatMap((g) =>
+      g.kind === 'cure'
+        ? curedBy(effects, g.cures, g.sanies).map((d) => [d.id, d.source] as const)
+        : [],
+    ),
+  );
+  return [...ids.values()];
+}
 
 /** The bound items among the gains, to check before anything is paid (rules/bound.ts). */
 export function boundIdsOf(gains: readonly EffectGain[]): BoundId[] {
@@ -71,6 +114,8 @@ export function gainsOfSpells(spells: readonly Spell[], source?: string, times =
     const from = source ?? s.name;
     const bound = boundOfSpell(s);
     if (bound) return [{ kind: 'bound', bound, source: from, duration: spellDuration(s, times) }];
+    const cure = cureGain(curesOfSpell(s), from, s.target === 'self' ? 'self' : 'anyone');
+    if (cure.length) return cure;
     const carry = carryOfSpell(s, from, times);
     return carry ? [carry] : [];
   });
@@ -110,7 +155,17 @@ export function gainsOfUse(entry: CatalogEntry): EffectGain[] {
 
 /** What drinking this potion gives. */
 export function gainsOfPotion(entry: CatalogEntry): EffectGain[] {
-  return carryOfPotion(entry.potion?.effects ?? [], entry.name);
+  const effects = entry.potion?.effects ?? [];
+  const cures =
+    entry.potion && !entry.potion.poison
+      ? curesOfPotion({ effects, description: entry.description })
+      : [];
+  return [...carryOfPotion(effects, entry.name), ...cureGain(cures, entry.name)];
+}
+
+/** What eating an ingredient with this effect gives. */
+export function gainsOfEating(effect: PotionEffect, source: string): EffectGain[] {
+  return [...carryOfPotion([effect], source), ...cureGain(curesOfEffects([effect]), source)];
 }
 
 /** What the gains change: the effects, and the resistances of Fiend and Devil items. */
@@ -126,6 +181,13 @@ export function addGains(
   let defenses: AddedDefense[] = state.addedDefenses;
   const lines: string[] = [];
   for (const gain of gains) {
+    if (gain.kind === 'cure') {
+      const cured = curedBy(next, gain.cures, gain.sanies);
+      if (!cured.length) continue;
+      next = next.filter((e) => !cured.some((d) => d.id === e.id));
+      lines.push(`cured of ${nameList(cured.map((d) => d.source))}`);
+      continue;
+    }
     if (gain.kind === 'bound') {
       const { bound, source, duration } = gain;
       const effect: BoundEffect = { id: tools.newId(), source, target: 'bound', bound, duration };
@@ -191,7 +253,7 @@ export function withCastGains(
   const { effects, addedDefenses } = added;
   return {
     state: { ...result.state, effects, addedDefenses },
-    log: { ...result.log, text: `${result.log.text}; ${added.text}` },
+    log: { ...result.log, text: [result.log.text, added.text].filter(Boolean).join('; ') },
   };
 }
 
@@ -205,6 +267,7 @@ export function withItemGains(
   if ('problem' in result || !gains.length) return result;
   const added = addGains(state, gains, tools);
   if ('problem' in added) return added;
+  if (!added.text) return result;
   return {
     commit: {
       ...result.commit,

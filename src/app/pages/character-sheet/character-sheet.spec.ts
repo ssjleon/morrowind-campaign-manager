@@ -757,7 +757,7 @@ describe('CharacterSheetPage', () => {
     select.value = 'condition:blinded';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    button(panel, 'Add').click();
+    panel.querySelector<HTMLButtonElement>('form.add button')!.click();
     await fixture.whenStable();
     expect(tabText(tabs()[last])).toBe('Effects & Afflictions 1');
     expect(tabs()[last].querySelector('.visually-hidden')!.textContent).toContain('1 active');
@@ -788,7 +788,7 @@ describe('CharacterSheetPage', () => {
     select.value = 'condition:stunned';
     select.dispatchEvent(new Event('change'));
     await fixture.whenStable();
-    button(panel, 'Add').click();
+    panel.querySelector<HTMLButtonElement>('form.add button')!.click();
     await fixture.whenStable();
     expect(panel.querySelector('.badges')!.textContent).toContain('Stunned');
     expect(log.append).toHaveBeenCalledWith(

@@ -7,14 +7,28 @@ import { VOICE_KEY } from '../../../rules/shouts';
 import {
   AddedDefense,
   AttributeId,
+  AttributeScores,
   CarryEffect,
   ConditionId,
+  DiseaseEffect,
+  DiseaseId,
   FortifyEffect,
   FortifyTarget,
   LogLine,
 } from '../../../models';
 import { BOUND, boundEffects, isBound } from '../../../rules/bound';
 import { carryText, isCarry, MAX_EFFECTS, TOO_MANY_EFFECTS } from '../../../rules/carry';
+import {
+  attributeLabel,
+  catchProblem,
+  diseaseInfo,
+  DRAINED,
+  drainedPoints,
+  isDisease,
+  restoreDrain,
+  startSymptoms,
+  symptomsDue,
+} from '../../../rules/diseases';
 import { addFortify } from '../../../rules/resources';
 import {
   damageAttributeScore,
@@ -308,7 +322,10 @@ export function damageAttribute(
   };
 }
 
-/** Restoring an attribute: never above the character's own (unfortified) score. */
+/**
+ * Restoring an attribute: never above the character's own (unfortified) score. Damage goes
+ * first, then what a disease drained (Armory, "lost to Damage effects or disease").
+ */
 export function restoreAttribute(
   state: SheetState,
   view: SheetView,
@@ -318,17 +335,23 @@ export function restoreAttribute(
   const problem = amountProblem(amount);
   if (problem) return { problem };
   const row = view.attributes.find((a) => a.id === attribute)!;
-  if (row.damage === 0) return { problem: `${row.name} isn't damaged` };
+  const drained = drainedPoints(state.effects, attribute);
+  if (row.damage === 0 && drained === 0) return { problem: `${row.name} isn't damaged` };
   const damage = restoreAttributeScore(row.damage, amount);
-  const after = Math.max(0, Math.min(30, row.normal - damage + row.fortify));
+  const undrained = Math.min(drained, amount - (row.damage - damage));
+  const after = Math.max(0, Math.min(30, row.normal - damage + row.fortify + undrained));
   const attributeDamage = { ...state.attributeDamage };
   if (damage === 0) delete attributeDamage[attribute];
   else attributeDamage[attribute] = damage;
   return {
-    state: { ...state, attributeDamage },
+    state: {
+      ...state,
+      attributeDamage,
+      ...(undrained ? { effects: restoreDrain(state.effects, attribute, undrained) } : {}),
+    },
     log: line(
       'restore',
-      `${row.name} restored by ${row.damage - damage}: ${row.current} → ${after}`,
+      `${row.name} restored by ${row.damage - damage + undrained}: ${row.current} → ${after}`,
     ),
   };
 }
@@ -408,6 +431,7 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
       ),
     };
   }
+  if (isDisease(effect)) return { problem: `${effect.source} has to be cured` };
   const what = isCarry(effect)
     ? carryText(effect)
     : `Fortify ${targetLabel(view, effect.target)} +${effect.amount}`;
@@ -518,6 +542,89 @@ export function removeCondition(state: SheetState, view: SheetView, id: Conditio
 
 function conditionName(view: SheetView, id: ConditionId): string {
   return view.conditionRules.find((c) => c.id === id)?.name ?? id;
+}
+
+// ---------------------------------------------------------------- diseases (rules/diseases.ts)
+
+/** What the player enters: the disease, a name for "another" one, and the drained attributes. */
+export interface DiseaseInput {
+  disease: DiseaseId;
+  name?: string;
+  attributes: readonly AttributeId[];
+}
+
+export const DISEASE_NAME_MAX = 40;
+
+/** The disease as it would be caught, or why it can't be. */
+export function newDisease(
+  state: SheetState,
+  view: SheetView,
+  input: DiseaseInput,
+  id: string,
+): { disease: DiseaseEffect } | { problem: string } {
+  const info = diseaseInfo(input.disease);
+  const other = info.id === 'other-common' || info.id === 'other-blight';
+  const source = other ? (input.name ?? '').trim().slice(0, DISEASE_NAME_MAX) : info.name;
+  if (!source) return { problem: 'Name the disease' };
+  const problem = catchProblem({ source, kind: info.kind }, state.effects, view.defenses);
+  if (problem) return { problem };
+  const attributes = info.attribute ? [info.attribute] : [...new Set(input.attributes)];
+  const count = DRAINED[info.kind];
+  if (count && attributes.length !== count) {
+    return {
+      problem: count === 1 ? 'Pick the attribute it drains' : 'Pick two different attributes',
+    };
+  }
+  if (state.effects.length >= MAX_EFFECTS) return { problem: TOO_MANY_EFFECTS };
+  return {
+    disease: {
+      id,
+      source,
+      target: 'disease',
+      disease: info.id,
+      kind: info.kind,
+      attributes: count ? attributes : [],
+      symptoms: false,
+      drain: {},
+    },
+  };
+}
+
+/** Catches a disease: its symptoms start after the next long rest. */
+export function catchDisease(
+  state: SheetState,
+  view: SheetView,
+  input: DiseaseInput,
+  id: string,
+): ActionResult {
+  const made = newDisease(state, view, input, id);
+  if ('problem' in made) return made;
+  const { disease } = made;
+  const what =
+    disease.kind === 'lycanthropy'
+      ? 'cure it within three days'
+      : `symptoms start after the next long rest${
+          disease.attributes.length
+            ? ` (drains ${disease.attributes.map(attributeLabel).join(' and ')})`
+            : ''
+        }`;
+  return {
+    state: { ...state, effects: [...state.effects, disease] },
+    log: line('condition', `Caught ${disease.source}: ${what}`),
+  };
+}
+
+/** "Mark as cured": a temple, a Medicine check, someone else's spell, a quest. */
+export function markCured(state: SheetState, id: string, how: string | null): ActionResult {
+  const disease = state.effects.find((e) => e.id === id);
+  if (!disease || !isDisease(disease)) return { problem: 'That disease is already gone' };
+  return {
+    state: { ...state, effects: state.effects.filter((e) => e.id !== id) },
+    log: line(
+      'condition',
+      how ? `Cured of ${disease.source} (${how})` : `${disease.source} removed (added by mistake)`,
+    ),
+  };
 }
 
 /** Casting pays the spell's magicka; it can't be cast without enough (or when collapsed). */
@@ -698,9 +805,15 @@ export function takeShortRest(
 
 /**
  * Long rest: everything back (except The Atronach's magicka); bound spells end, the other
- * effects (Fortify, Feather, Burden) stay.
+ * effects (Fortify, Feather, Burden) stay. The symptoms of diseases start (`roll` rolls their
+ * drain); the store then settles the pools on the new maximums.
  */
-export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
+export function takeLongRest(
+  state: SheetState,
+  view: SheetView,
+  roll?: (dice: string) => number,
+): ActionResult {
+  if (!roll && symptomsDue(state.effects).length) return { problem: 'The symptoms need a roll' };
   const now = pools(state, view);
   const max = {
     health: view.pools.health.max,
@@ -714,6 +827,10 @@ export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
   );
   const atronach = after.current.magicka < max.magicka;
   const ended = boundEffects(state.effects).map((b) => BOUND[b.bound].name);
+  const normal = Object.fromEntries(
+    view.attributes.map((a) => [a.id, a.normal]),
+  ) as AttributeScores;
+  const sick = startSymptoms(state.effects, normal, state.attributeDamage, roll ?? (() => 0));
   return {
     // Toggles end and temporary Health is lost; Fortify effects stay.
     state: {
@@ -721,14 +838,16 @@ export function takeLongRest(state: SheetState, view: SheetView): ActionResult {
       powerUses: after.powerUses,
       activeFeatures: {},
       tempHealth: 0,
-      effects: state.effects.filter((e) => !isBound(e)),
+      effects: sick.effects.filter((e) => !isBound(e)),
     },
     log: line(
       'rest',
       (atronach
         ? 'Long rest: health, fatigue, hit dice and powers restored (no magicka: The Atronach)'
         : 'Long rest: health, magicka, fatigue, hit dice and powers restored') +
-        (ended.length ? `; ${ended.join(' and ')} ended` : ''),
+        (ended.length ? `; ${ended.join(' and ')} ended` : '') +
+        sick.lines.map((l) => `; ${l}`).join(''),
+      sick.rolls.join('; ') || null,
     ),
   };
 }

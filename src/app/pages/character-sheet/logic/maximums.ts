@@ -2,10 +2,11 @@
  * Constant items change the maximums of Health, magicka and fatigue. Putting one on raises a
  * maximum but never heals, taking it off lowers the current values to the new maximum. Used
  * by every write that changes what is in use: equipping, dropping, selling, breaking,
- * enchanting, bound spells (SheetStore). Pure.
+ * enchanting, bound spells, a disease's drain and its cure (SheetStore). Pure.
  */
 import { CurrentResources, InventoryItem, PlayEffect, WithId } from '../../../models';
 import { boundEffects } from '../../../rules/bound';
+import { diseaseEffects } from '../../../rules/diseases';
 import { POOLS } from '../../../rules/resources';
 import { POOL_LABEL, pools } from './actions';
 import type { InventoryCommit } from './armory-actions';
@@ -22,7 +23,7 @@ export function itemsAfter(
     .map((i) => ({ ...i, ...changes.get(i.id) }) as WithId<InventoryItem>);
 }
 
-/** Whether what the character wears, holds or has bound is different. */
+/** Whether what the character wears, holds or has bound, or what a disease drains, is different. */
 export function gearChanged(
   before: { items: readonly WithId<InventoryItem>[]; effects: readonly PlayEffect[] },
   after: { items: readonly WithId<InventoryItem>[]; effects: readonly PlayEffect[] },
@@ -31,6 +32,9 @@ export function gearChanged(
     [
       ...x.items.filter((i) => i.equipped).map((i) => i.id),
       ...boundEffects(x.effects).map((b) => `bound:${b.id}`),
+      ...diseaseEffects(x.effects)
+        .filter((d) => d.symptoms)
+        .map((d) => `disease:${d.id}:${JSON.stringify(d.drain)}`),
     ].join('|');
   return key(before) !== key(after);
 }

@@ -167,7 +167,8 @@ const HEALTH = ['vitality', 'blood-gift', 'daedric-health'];
 const FATIGUE = ['enrichment', 'vigor', 'daedric-fatigue'];
 const WATER = 'You can breathe under water.';
 const SANCTUARY = 'Physical attacks against you have disadvantage.';
-const BLIGHT = 'You resist blight diseases.';
+/** Resist blight diseases: advantage on the saves, as the Armory's Resist potions. */
+const BLIGHT_RESIST = ['shield-of-armiger', 'seryns-blessing'];
 /** Constant spells whose effect is for the table. */
 const SPELL_TEXT: Readonly<Record<string, string>> = {
   levitate: 'You can float in any direction; your movement is halved while you do.',
@@ -180,8 +181,6 @@ const SPELL_TEXT: Readonly<Record<string, string>> = {
   sanctuary: SANCTUARY,
   'sothas-grace': SANCTUARY,
   'fathers-hand': SANCTUARY,
-  'shield-of-armiger': BLIGHT,
-  'seryns-blessing': BLIGHT,
 };
 
 /** Dice in a Constant effect count as their average, rounded down (decided), at least 1. */
@@ -207,6 +206,9 @@ export function constantSpellEffects(spell: Spell): ItemEffect[] {
         text: `Enemies that end their turn within 5 ft of you take ${spell.magnitude.dice} ${type} damage.`,
       },
     ];
+  }
+  if (BLIGHT_RESIST.includes(spell.id)) {
+    return [{ type: 'saveAdvantage', against: 'blight diseases' }];
   }
   if (SPELL_DEFENSES[spell.id]) return [];
   return [{ type: 'text', text: SPELL_TEXT[spell.id] ?? `${spell.name}: ${spell.description}` }];

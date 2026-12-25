@@ -14,6 +14,7 @@ import {
 } from '../logic/actions';
 import { ConditionView } from '../logic/derive';
 import { SheetStore } from '../sheet-store';
+import { DiseaseList } from './disease-list';
 import { WornEnchantments } from './worn-enchantments';
 
 const CAUSE: Record<ConditionView['source'], string> = {
@@ -53,11 +54,11 @@ let nextId = 0;
  * Effects & Afflictions: conditions (Basic Rules, Conditions), weaknesses, resistances and
  * immunities the player puts on the character, each with an optional source and duration
  * (text only, never counted), plus the conditions that come with Fatigue 0 and Health 0. A
- * badge opens its text; the player removes it when it is over (rests don't).
+ * badge opens its text. Diseases have their own list (DiseaseList); the player removes it when it is over (rests don't).
  */
 @Component({
   selector: 'app-afflictions-panel',
-  imports: [WornEnchantments],
+  imports: [DiseaseList, WornEnchantments],
   template: `
     @if (badges().length) {
       <ul class="badges">
@@ -85,7 +86,7 @@ let nextId = 0;
           </li>
         }
       </ul>
-    } @else {
+    } @else if (!store.view()!.diseases.length) {
       <p class="empty">No effects or afflictions.</p>
     }
     <div [id]="id + '-text'">
@@ -95,6 +96,7 @@ let nextId = 0;
         </p>
       }
     </div>
+    <app-disease-list />
     <app-worn-enchantments />
     @if (!store.readOnly()) {
       <form class="add" (submit)="$event.preventDefault(); add()">

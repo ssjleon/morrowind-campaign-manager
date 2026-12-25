@@ -31,9 +31,12 @@ export function clampPools(current: Pools, max: Pools): Pools {
   };
 }
 
-/** The Fortify effects of the list (it also holds Feather, Burden and bound spells). */
+/** The Fortify effects of the list (it also holds Feather, Burden, bound spells and diseases). */
 export function fortifyEffects(effects: readonly PlayEffect[]): FortifyEffect[] {
-  return effects.filter((e): e is FortifyEffect => e.target !== 'carry' && e.target !== 'bound');
+  return effects.filter(
+    (e): e is FortifyEffect =>
+      e.target !== 'carry' && e.target !== 'bound' && e.target !== 'disease',
+  );
 }
 
 /** The total of the active Fortify effects on one target. */

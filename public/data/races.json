@@ -122,6 +122,10 @@
                 "type": "note",
                 "on": "save",
                 "text": "Add your Prof to saves against common diseases"
+              },
+              {
+                "type": "diseaseSave",
+                "against": "common"
               }
             ]
           }
@@ -495,6 +499,10 @@
                 "type": "note",
                 "on": "save",
                 "text": "Add your Prof to saves against common diseases"
+              },
+              {
+                "type": "diseaseSave",
+                "against": "common"
               }
             ],
             "handledBy": "raceModifiers"
@@ -1329,6 +1337,10 @@
                 "type": "note",
                 "on": "save",
                 "text": "Add your Prof to saves against common diseases"
+              },
+              {
+                "type": "diseaseSave",
+                "against": "common"
               }
             ]
           }

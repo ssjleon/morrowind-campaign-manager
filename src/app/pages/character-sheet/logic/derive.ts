@@ -4,6 +4,14 @@
  * stored. Pure: tested without Angular.
  */
 import {
+  diseaseCheckModes,
+  diseaseEffects,
+  diseasePlayEffects,
+  DiseaseView,
+  diseaseView,
+  isDiseaseChange,
+} from '../../../rules/diseases';
+import {
   ArmorData,
   ArmorType,
   AttributeId,
@@ -643,6 +651,8 @@ export interface SheetView {
   trollkin: Trollkin | null;
   /** Conditions a feature keeps off (Unstoppable while furious...): id -> feature name. */
   conditionImmune: Partial<Record<ConditionId, string>>;
+  /** Diseases caught and not cured yet (rules/diseases.ts). */
+  diseases: DiseaseView[];
   /** Feature reminders by where they show. */
   featureNotes: {
     initiative: string[];
@@ -882,13 +892,20 @@ export function deriveSheet(
   const equipped: GearInUse[] = gear.inUse;
   const constant = wornItems(equipped);
   const ownEffects: PlayEffect[] = [...state.effects, ...featureFortifyEffects(early)];
-  const allEffects: PlayEffect[] = [
+  // Diseases stop at 1 and 30 with the items counted; "becomes 30" items count the diseases.
+  const damaged = state.attributeDamage;
+  const diseases = diseasePlayEffects(state.effects, normal, damaged, [
     ...ownEffects,
-    ...itemPlayEffects(constant, normal, state.attributeDamage, ownEffects),
+    ...itemPlayEffects(constant, normal, damaged, ownEffects),
+  ]);
+  const withDiseases = [...ownEffects, ...diseases];
+  const allEffects: PlayEffect[] = [
+    ...withDiseases,
+    ...itemPlayEffects(constant, normal, damaged, withDiseases),
   ];
   const itemParts = (target: FortifyTarget): RollPart[] =>
     fortifyEffects(allEffects)
-      .filter((e) => isItemEffect(e) && e.target === target)
+      .filter((e) => (isItemEffect(e) || isDiseaseChange(e)) && e.target === target)
       .map((e) => ({ label: e.source, value: e.amount }));
   const current = effectiveAttributes(normal, state.attributeDamage, allEffects);
   const mods = Object.fromEntries(
@@ -1075,6 +1092,7 @@ export function deriveSheet(
   // Advantage and disadvantage: conditions first, then features.
   const checkModes = (attribute: AttributeId, skill?: string): ModeSource[] => [
     ...conditionCheckModes(conditionIds),
+    ...diseaseCheckModes(state.effects, attribute),
     ...featureModes(applied, 'check', { attribute, skill }),
   ];
   const attackModes = (weapon?: Weapon): ModeSource[] => [
@@ -1834,6 +1852,7 @@ export function deriveSheet(
     netDefenses,
     trollkin,
     conditionImmune,
+    diseases: diseaseEffects(state.effects).map(diseaseView),
     featureNotes: {
       initiative: notesFor(applied, 'initiative'),
       ac: notesFor(applied, 'ac'),

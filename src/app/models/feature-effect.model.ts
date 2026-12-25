@@ -123,6 +123,8 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     /** Dual wielding with any one-handed weapons, not only Light ones. */
     | { type: 'dualWieldAny' }
     | { type: 'save'; value: number }
+    /** + Prof on saves against this kind of disease (rules/diseases.ts). */
+    | { type: 'diseaseSave'; against: 'common' }
     | { type: 'saveDC'; value: number; schools: SpellSchool[] }
     /** Adds an attribute mod to the damage of spells. */
     | { type: 'spellDamage'; attribute: AttributeId; spells: SpellFilter }
@@ -296,6 +298,8 @@ export type FeatureResult =
   | { type: 'spendFatigue'; fraction: 'halfCurrentUp' }
   | { type: 'addCondition'; condition: ConditionId }
   | { type: 'removeCondition'; conditions: ConditionId[] }
+  /** Ends one disease the player picks, never Corprus (Cleansing Touch). */
+  | { type: 'cureDisease' }
   /** A roll shown in the result: dice + attribute mod + perLevel × level. */
   | {
       type: 'roll';

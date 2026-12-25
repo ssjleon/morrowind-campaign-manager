@@ -36,6 +36,7 @@ const none: ActionTabsInput = {
   effectCount: 0,
   conditionCount: 0,
   defenseCount: 0,
+  diseaseCount: 0,
   wornCount: 0,
 };
 

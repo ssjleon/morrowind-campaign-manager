@@ -153,7 +153,40 @@ export interface BoundEffect {
 }
 
 /** Everything in the character's `effects` list, told apart by `target`. */
-export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect;
+export type DiseaseKind = 'common' | 'blight' | 'corprus' | 'lycanthropy';
+export type DiseaseId =
+  | 'witbane'
+  | 'rotbone'
+  | 'brown-rot'
+  | 'other-common'
+  | 'ash-woe'
+  | 'black-heart'
+  | 'ash-chancre'
+  | 'chantrax'
+  | 'other-blight'
+  | 'corprus'
+  | 'sanies-lupinus';
+
+/**
+ * A disease the character has caught (rules/diseases.ts). It stays until it is cured. The
+ * drained points are saved because they are rolled.
+ */
+export interface DiseaseEffect {
+  id: string;
+  /** Its name: "Witbane", or what the player called another disease. */
+  source: string;
+  target: 'disease';
+  disease: DiseaseId;
+  kind: DiseaseKind;
+  /** The attributes it drains: one (common), two (blight), none otherwise. */
+  attributes: AttributeId[];
+  /** False until the first long rest after catching it. */
+  symptoms: boolean;
+  /** Points drained and not restored yet. */
+  drain: Partial<Record<AttributeId, number>>;
+}
+
+export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect;
 
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are

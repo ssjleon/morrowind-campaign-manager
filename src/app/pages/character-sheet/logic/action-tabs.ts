@@ -32,6 +32,8 @@ export interface ActionTabsInput {
   conditionCount: number;
   /** Weaknesses, resistances and immunities the player added. */
   defenseCount: number;
+  /** Diseases caught and not cured. */
+  diseaseCount: number;
   /** Constant items in use. */
   wornCount: number;
 }
@@ -65,7 +67,7 @@ export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
     {
       id: 'afflictions',
       label: 'Effects & Afflictions',
-      count: input.conditionCount + input.defenseCount + input.wornCount,
+      count: input.conditionCount + input.diseaseCount + input.defenseCount + input.wornCount,
       countLabel: 'active',
     },
   );

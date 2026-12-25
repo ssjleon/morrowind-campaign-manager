@@ -33,6 +33,16 @@ describe('CharacterSheetPage, DM read-only view', () => {
         { id: 'e1', source: 'Potion', target: 'magicka', amount: 2 },
         { id: 'e2', source: 'Ogre', target: 'carry', kind: 'burden', amount: 9, duration: null },
         { id: 'e3', source: 'Bound Mace', target: 'bound', bound: 'mace', duration: '4 rounds' },
+        {
+          id: 'e4',
+          source: 'Witbane',
+          target: 'disease',
+          disease: 'witbane',
+          kind: 'common',
+          attributes: ['intelligence'],
+          symptoms: true,
+          drain: { intelligence: 3 },
+        },
       ],
       conditions: [{ id: 'blinded', source: 'Ash', duration: '1 minute' }],
       addedDefenses: [
@@ -97,7 +107,7 @@ describe('CharacterSheetPage, DM read-only view', () => {
 
   /** Words that start a control which changes the character. */
   const ACTION =
-    /^(Cast|Use|Turn on|End|Equip|Unequip|Drop|Sell|Drink|Eat|Apply|Read|Buy|Add|Level|Short rest|Long rest|Spend|Fortify|Adjust|Damage|Restore|Remove|Wipe|Brew|Roll|Shout|Rename|Repair|Smith|Enchant|Fill|Recharge|Trap soul|Join campaign|Voice ready|Pay 1|Trade|Offer|Accept|Decline|Power|Overcharge|Leave)\b/;
+    /^(Cast|Use|Turn on|End|Equip|Unequip|Drop|Sell|Drink|Eat|Apply|Read|Buy|Add|Level|Short rest|Long rest|Spend|Fortify|Adjust|Damage|Restore|Remove|Wipe|Brew|Roll|Shout|Rename|Repair|Smith|Enchant|Fill|Recharge|Trap soul|Join campaign|Voice ready|Pay 1|Trade|Offer|Accept|Decline|Power|Overcharge|Leave|Mark as cured)\b/;
   /** Controls that only show things: tabs, folds, disclosures, paging, filters, closing. */
   const VIEW_ONLY = /^(Prev|Next|Clear filters|Close|Retry|Dismiss)/;
 
@@ -186,6 +196,8 @@ describe('CharacterSheetPage, DM read-only view', () => {
       expect(el.textContent).toContain(text);
     }
     expect(el.querySelectorAll('app-affliction-strip li').length).toBeGreaterThanOrEqual(4);
+    expect(el.querySelector('app-affliction-strip')!.textContent).toContain('Intelligence −3');
+    expect(el.querySelector('app-disease-list')!.textContent).toContain('Witbane');
     const { problems: found, tabs } = await walk(fixture, el);
     expect(tabs).toBeGreaterThanOrEqual(10);
     expect(found).toEqual([]);

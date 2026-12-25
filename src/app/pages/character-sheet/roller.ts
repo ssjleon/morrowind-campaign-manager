@@ -87,6 +87,8 @@ export interface D20Request {
   followUpKind?: { kind: 'save' | 'check'; attribute: AttributeId | null };
   /** A d20 below the floor counts as the floor (Master Thief). */
   floor?: { value: number; label: string } | null;
+  /** A DC the sheet knows (a save against a disease): says success or failure, rerolls too. */
+  against?: { dc: number; success: string; failure: string; onFailure: FollowUp[] };
 }
 
 /** "Strike fire: 1d12 (7) = 7": the label without the dice, which the roll itself shows. */
@@ -180,11 +182,14 @@ export class SheetRoller {
       : roll.autoMiss
         ? ' (natural 1: automatic miss)'
         : '';
+    const { against } = request;
+    const success = !against || roll.total >= against.dc;
+    const verdict = against ? (success ? ', success' : ', failure') : '';
     void this.store.writeLog({
       kind: 'roll',
       text: `${request.title}${modeText(choice, modes)}: ${
         choice.mode === 'normal' ? roll.total : roll.short
-      }${flagText}`,
+      }${flagText}${verdict}`,
       detail: roll.detail,
       flag: roll.critical ? 'critical' : roll.autoMiss ? 'autoMiss' : null,
     });
@@ -198,7 +203,16 @@ export class SheetRoller {
       autoMiss: roll.autoMiss,
       note: request.note ?? null,
       ...this.twoDice(roll, choice, modes),
+      ...(against
+        ? {
+            headline: {
+              text: success ? against.success : against.failure,
+              tone: success ? ('success' as const) : ('failure' as const),
+            },
+          }
+        : {}),
       followUps: [
+        ...(against && !success ? against.onFailure : []),
         ...damage.map((option) => {
           const critical = roll.critical && option.onHit;
           return {

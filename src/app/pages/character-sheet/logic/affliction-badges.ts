@@ -17,11 +17,11 @@ export function afflictionLabel(source: string | null, duration: string | null):
 }
 
 /**
- * The active conditions (automatic ones too: Collapsed, Unconscious...), then the added
+ * The active conditions (automatic ones too: Collapsed, Unconscious...), diseases, then the added
  * weaknesses, resistances and immunities.
  */
 export function afflictionBadges(
-  view: Pick<SheetView, 'conditions'>,
+  view: Pick<SheetView, 'conditions' | 'diseases'>,
   state: Pick<SheetState, 'addedDefenses'>,
 ): AfflictionBadge[] {
   return [
@@ -31,6 +31,13 @@ export function afflictionBadges(
       duration: c.duration,
       title: [afflictionLabel(c.from, null), c.text].filter(Boolean).join(': '),
       tone: c.id === 'invisible' ? ('good' as const) : ('bad' as const),
+    })),
+    ...view.diseases.map((d) => ({
+      key: d.id,
+      name: d.name,
+      duration: d.short,
+      title: `${d.text} ${d.cure}`,
+      tone: 'bad' as const,
     })),
     ...state.addedDefenses.map((d) => ({
       key: d.id,

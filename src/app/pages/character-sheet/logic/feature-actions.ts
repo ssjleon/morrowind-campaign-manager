@@ -7,6 +7,7 @@ import { AttributeId, checkLine, FeatureResult, LogLine } from '../../../models'
 import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
 import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
 import { DamageFormula } from '../../../rules/dice-expression';
+import { diseaseEffects } from '../../../rules/diseases';
 import { dcSentence, formatParts } from '../../../rules/roll-parts';
 import {
   shoutKey,
@@ -32,6 +33,8 @@ export interface FeatureInput {
   hitDice?: number[];
   /** Scroll Hoard: the spell id. */
   spellId?: string;
+  /** Cleansing Touch: the disease (its effect id) it ends; missing when it is for something else. */
+  diseaseId?: string;
 }
 
 export type FeatureResultAction =
@@ -222,6 +225,16 @@ function runResults(
             ? `Ended: ${removed.map((c) => view.conditionRules.find((x) => x.id === c.id)?.name ?? c.id).join(', ')}`
             : 'No such condition on you',
         );
+        break;
+      }
+      case 'cureDisease': {
+        // Cleansing Touch: without a disease it was for someone else, or for a poison.
+        if (!input.diseaseId) break;
+        const cured = diseaseEffects(next.effects).find((d) => d.id === input.diseaseId);
+        if (!cured) return { problem: 'That disease is already gone' };
+        if (cured.kind === 'corprus') return { problem: "Corprus can't be cured this way" };
+        next = { ...next, effects: next.effects.filter((e) => e.id !== cured.id) };
+        summary.push(`Cured of ${cured.source}`);
         break;
       }
       case 'roll': {
