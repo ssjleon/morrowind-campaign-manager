@@ -12,13 +12,14 @@ import { PickDialogService } from '../../encounters/pick-dialog';
 import { LootDialogService } from '../../items/loot-dialog';
 import { PreparedEncounter, PreparedEnemy } from '../../models';
 import { CampaignBackend } from '../../services/campaign-backend';
+import { CharacterBackend } from '../../services/character-backend';
 import { InitiativeBackend } from '../../services/initiative-backend';
 import { PreparedBackend } from '../../services/prepared-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
 import { testCharacter } from '../character-sheet/logic/testing';
-import { sheetProviders } from '../character-sheet/sheet-testing';
+import { FakeSheetBackend, sheetProviders } from '../character-sheet/sheet-testing';
 import { CampaignRunPage } from './campaign-run';
 import { ordinal } from './encounter-store';
 
@@ -282,6 +283,90 @@ describe('CampaignRunPage (the DM screen)', () => {
     campaigns.campaigns.clear();
     const { el } = await render();
     expect(el.textContent).toContain('Campaign not found');
+  });
+
+  it("a player's creature: bar, its real stat block, moves with its owner, goes with them", async () => {
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
+    const fakes = TestBed.inject(CharacterBackend) as unknown as FakeSheetBackend;
+    fakes.docs.set('char-bob', {
+      ...fakes.docs.get('char-bob')!,
+      effects: [
+        {
+          id: 'x',
+          target: 'creature',
+          kind: 'summon',
+          sourceKey: 'creature:scamp',
+          name: 'Scamp',
+          color: 'daedra',
+          source: 'Summon Scamp',
+          lost: 4,
+          temp: 0,
+          duration: '10 rounds',
+        },
+      ],
+    } as never);
+    const person = (id: string, ownerId: string, name: string, value: number, order: number) =>
+      initiative.entries.set(id, {
+        id,
+        kind: 'character',
+        characterId: id,
+        ownerId,
+        name,
+        value,
+        order,
+        dmSet: false,
+        updatedAt: null,
+      });
+    person('char-bob', 'bob', 'Vivec', 12, 1);
+    person('char-cy', 'cy', 'Almalexia', 5, 3);
+    initiative.entries.set('char-bob~x', {
+      id: 'char-bob~x',
+      kind: 'creature',
+      characterId: 'char-bob',
+      ownerId: 'bob',
+      creature: 'Scamp',
+      name: 'Scamp (Vivec)',
+      bar: 80,
+      color: 'daedra',
+      value: 12,
+      order: 2,
+      updatedAt: null,
+    });
+    const { el, settle } = await render();
+    expect(rows(el)).toEqual(['12 Vivec', '12 Scamp (Vivec)', '5 Almalexia']);
+    const row = (name: string) =>
+      [...el.querySelectorAll('app-order-panel li.row')].find((r) =>
+        r.querySelector('.name')!.textContent!.includes(name),
+      )!;
+    const scamp = row('Scamp');
+    expect(scamp.querySelector('app-enemy-bar')).not.toBeNull();
+    for (const text of ['Edit', 'Damage', 'Conditions', 'Give loot', 'Re-roll']) {
+      expect(button(scamp, text), text).toBeUndefined();
+    }
+
+    scamp.querySelector<HTMLButtonElement>('.name-button')!.click();
+    await settle();
+    const dialog = document.querySelector('app-creature-stats')!;
+    const max = creaturesJson.creatures.find((c) => c.id === 'scamp')!.health;
+    expect(dialog.textContent).toContain(`Health ${max - 4} / ${max}`);
+    expect(dialog.querySelector('app-stat-block')!.textContent).toContain('Scamp (Vivec)');
+    expect(dialog.querySelector('app-stat-block button')).toBeNull();
+    button(dialog, 'Close').click();
+    await settle();
+
+    button(row('Vivec'), 'Move down').click();
+    await settle();
+    expect(rows(el)).toEqual(['5 Almalexia', '12 Vivec', '12 Scamp (Vivec)']);
+    expect(el.querySelector('.status')!.textContent).toContain('Vivec moved to 2nd');
+    // Nothing below its creature: it can't move down any more.
+    expect(button(row('Vivec'), 'Move down').disabled).toBe(true);
+    button(row('Scamp'), 'Move up').click();
+    await settle();
+    expect(rows(el)).toEqual(['5 Almalexia', '12 Scamp (Vivec)', '12 Vivec']);
+
+    button([...el.querySelectorAll('app-order-panel li.row')].at(-1)!, 'Remove').click();
+    await settle();
+    expect(rows(el)).toEqual(['5 Almalexia']);
   });
 
   it('writes positions as ordinals', () => {

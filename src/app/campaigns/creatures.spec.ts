@@ -95,7 +95,9 @@ describe('what can be summoned', () => {
       }
     }
     const missing = all.filter(
-      (i) => /\bsummons?\b/i.test(JSON.stringify(i.enchantment ?? '')) && !withData.includes(i),
+      (i) =>
+        /\bsummons?\b(?! the matching Bound weapon)/i.test(i.enchantment?.text ?? '') &&
+        !withData.includes(i),
     );
     expect(missing.map((i) => i.name)).toEqual([]);
   });

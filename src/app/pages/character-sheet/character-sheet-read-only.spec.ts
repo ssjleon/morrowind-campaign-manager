@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import creaturesJson from '../../../../public/data/creatures.json';
 import { FakeCampaignBackend, testCampaign } from '../../campaigns/testing';
 import { AuthService } from '../../core/auth.service';
 import { CharacterDoc, WithId } from '../../models';
@@ -43,6 +44,18 @@ describe('CharacterSheetPage, DM read-only view', () => {
           symptoms: true,
           drain: { intelligence: 3 },
         },
+        {
+          id: 'e5',
+          source: 'Summon Scamp',
+          target: 'creature',
+          kind: 'summon',
+          sourceKey: 'creature:scamp',
+          name: 'Scamp',
+          color: 'daedra',
+          lost: 2,
+          temp: 0,
+          duration: '10 rounds',
+        },
       ],
       conditions: [{ id: 'blinded', source: 'Ash', duration: '1 minute' }],
       addedDefenses: [
@@ -64,6 +77,7 @@ describe('CharacterSheetPage, DM read-only view', () => {
   function setup(uid = 'dm') {
     localStorage.clear();
     const fakes = sheetProviders();
+    fakes.files['creatures'] = creaturesJson;
     backend = fakes.backend;
     log = fakes.log;
     campaigns = fakes.campaigns;
@@ -198,6 +212,12 @@ describe('CharacterSheetPage, DM read-only view', () => {
     expect(el.querySelectorAll('app-affliction-strip li').length).toBeGreaterThanOrEqual(4);
     expect(el.querySelector('app-affliction-strip')!.textContent).toContain('Intelligence −3');
     expect(el.querySelector('app-disease-list')!.textContent).toContain('Witbane');
+    // A summon: its Health and stat block, no Damage, rolls or Dismiss.
+    const creatures = el.querySelector('app-creatures-panel')!;
+    expect(creatures.textContent).toContain('Scamp (Nerevar)');
+    expect(creatures.textContent).toMatch(/Health \d+ \/ \d+/);
+    expect(creatures.querySelector('app-stat-block')).not.toBeNull();
+    expect(creatures.querySelectorAll('button, input, select')).toHaveLength(0);
     const { problems: found, tabs } = await walk(fixture, el);
     expect(tabs).toBeGreaterThanOrEqual(10);
     expect(found).toEqual([]);
