@@ -16,6 +16,7 @@ import {
 import { BestiaryEntry } from './bestiary';
 import { freshHealth, publicOf } from './enemy-actions';
 import {
+  groupOf,
   moveTo,
   nextEnemyNo,
   NumberedEnemy,
@@ -232,6 +233,10 @@ export function editEntry(
   const changes: EntryChange[] = [];
   if (edit.value !== undefined && edit.value !== entry.value) {
     const orders = placeByValue(entries, id, edit.value);
+    // A character's creatures behind it keep its number.
+    for (const other of groupOf(entries, id).slice(1)) {
+      changes.push({ id: other, entry: { value: edit.value } });
+    }
     changes.push({
       id,
       entry: {
@@ -242,7 +247,8 @@ export function editEntry(
     });
     changes.push(...orderChanges(orders, new Set([id])));
   }
-  if (edit.name !== undefined) {
+  // A creature is always named after its owner.
+  if (edit.name !== undefined && entry.kind !== 'creature') {
     if (entry.kind === 'character') changes.push({ id, entry: { name: edit.name } });
     else {
       changes.push({

@@ -1,4 +1,5 @@
 import { Component, computed, inject } from '@angular/core';
+import { creatureEffects } from '../../../rules/creatures';
 import { regenEffects } from '../../../rules/fatigue';
 import { fortifyEffects } from '../../../rules/resources';
 import { forgetCollapsed } from '../../../shared/panel/collapse-memory';
@@ -7,6 +8,7 @@ import { actionTabs } from '../logic/action-tabs';
 import { SheetStore } from '../sheet-store';
 import { AfflictionsPanel } from './afflictions-panel';
 import { AttacksPanel, EffectsPanel } from './effects-attacks';
+import { CreaturesPanel } from './creatures-panel';
 import { ExertionsPanel } from './exertions-panel';
 import { PowersPanel } from './features-notes';
 import { panelId, tabId, TabList } from './tab-list';
@@ -17,7 +19,8 @@ import { rememberedSelection, tabMemoryKey } from './tab-memory';
 const OLD_COLLAPSE_KEYS = ['powers', 'attacks', 'exertions', 'fortify', 'afflictions'];
 
 /**
- * Actions: Powers, Shouts (Tongue and Graybeard), Attacks, Exertions, Fortify & toggles and
+ * Actions: Powers, Shouts (Tongue and Graybeard), Attacks, Creatures (summons and
+ * companions), Exertions, Fortify & toggles and
  * Effects & Afflictions as tabs in one block that folds as a whole. Every tab stays mounted (hidden when not selected), so what
  * was typed in one survives switching. The last tab is remembered per character in this browser.
  * Tabs with something on or left show a small count.
@@ -30,6 +33,7 @@ const OLD_COLLAPSE_KEYS = ['powers', 'attacks', 'exertions', 'fortify', 'afflict
     PowersPanel,
     ShoutsList,
     AttacksPanel,
+    CreaturesPanel,
     ExertionsPanel,
     EffectsPanel,
     AfflictionsPanel,
@@ -55,6 +59,9 @@ const OLD_COLLAPSE_KEYS = ['powers', 'attacks', 'exertions', 'fortify', 'afflict
             }
             @case ('attacks') {
               <app-attacks-panel />
+            }
+            @case ('creatures') {
+              <app-creatures-panel />
             }
             @case ('exertions') {
               <app-exertions-panel />
@@ -96,6 +103,8 @@ export class ActionsBlock {
     return actionTabs({
       features: view?.features ?? [],
       shoutCount: view?.shouts.length ?? 0,
+      creatureCount: creatureEffects(state?.effects ?? []).length,
+      canTame: !!view?.creatureOwner.limits.companion,
       effectCount:
         fortifyEffects(state?.effects ?? []).length +
         regenEffects(state?.effects ?? []).length +

@@ -7,6 +7,7 @@ import {
   CampaignSettings,
   CustomItem,
   CharacterEntryWrite,
+  CreatureWrites,
   DM_ROLLS_KEPT,
   DmRoll,
   EnemyDetails,
@@ -340,6 +341,21 @@ export class FakeInitiativeBackend {
     this.apply(changes);
   }
 
+  async writeCreatures(_c: string, writes: CreatureWrites): Promise<void> {
+    this.write(
+      `writeCreatures(${writes.add.length}, ${writes.bars.length}, ${writes.remove.length})`,
+    );
+    for (const { id, ...a } of writes.add) {
+      this.entries.set(id, { id, kind: 'creature', ...a, updatedAt: null });
+    }
+    for (const { id, bar } of writes.bars) {
+      const e = this.entries.get(id);
+      if (e?.kind === 'creature') this.entries.set(id, { ...e, bar });
+    }
+    for (const id of writes.remove) this.entries.delete(id);
+    this.changed();
+  }
+
   async update(_c: string, changes: EntryChange[]): Promise<void> {
     if (!changes.length) return;
     this.write(`update(${changes.map((c) => c.id).join(',')})`);
@@ -381,9 +397,14 @@ export class FakeInitiativeBackend {
     this.changed();
   }
 
-  async remove(_c: string, id: string): Promise<void> {
-    this.write(`remove(${id})`);
-    this.entries.delete(id);
+  async remove(
+    _c: string,
+    id: string,
+    _kind?: InitiativeEntry['kind'],
+    creatures: readonly string[] = [],
+  ): Promise<void> {
+    this.write(`remove(${[id, ...creatures].join(',')})`);
+    for (const each of [id, ...creatures]) this.entries.delete(each);
     this.details.delete(id);
     this.changed();
   }

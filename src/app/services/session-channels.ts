@@ -26,11 +26,17 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { ownEntry } from '../campaigns/encounter-actions';
-import { PlayerAddPlan, playerAddPlan, sortedEntries } from '../campaigns/initiative-order';
+import {
+  creaturesInOrder,
+  PlayerAddPlan,
+  playerAddPlan,
+  sortedEntries,
+} from '../campaigns/initiative-order';
 import { firestore } from '../core/firebase';
 import { InitiativeBackend } from './initiative-backend';
 import {
   ChannelOwner,
+  CreatureWrites,
   InitiativeEntry,
   LogEntry,
   logCollectionPath,
@@ -76,7 +82,9 @@ export interface InitiativeTracker {
    * replacing). Players can't type a number: the value always comes from the roll.
    */
   addSelf(character: { id: string; ownerId: string; name: string }, value: number): Promise<void>;
-  /** Removes the character's own entry from the order. */
+  /** Writes the character's creatures in the order (character-sheet/creature-keeper.ts). */
+  writeCreatures(writes: CreatureWrites): Promise<void>;
+  /** Removes the character's own entry from the order, and their creatures'. */
   leave(characterId: string): Promise<void>;
   close(): void;
 }
@@ -177,6 +185,7 @@ export class NoInitiative implements InitiativeTracker {
     return playerAddPlan([], characterId, value);
   }
   async addSelf(): Promise<void> {}
+  async writeCreatures(): Promise<void> {}
   async leave(): Promise<void> {}
   close(): void {}
 }
@@ -221,11 +230,22 @@ export class CampaignInitiative implements InitiativeTracker {
   async addSelf(character: { id: string; ownerId: string; name: string }, value: number) {
     const plan = this.plan(character.id, value);
     if (plan.kind === 'dmSet') throw new Error(DM_SET_PROBLEM);
-    await this.backend.setCharacterEntry(this.campaignId, ownEntry(character, value, plan.order));
+    // Their creatures directly behind them take the new number and move along.
+    const creatures = plan.kind === 'replace' ? (plan.creatures ?? []) : [];
+    await this.backend.setCharacterEntry(
+      this.campaignId,
+      ownEntry(character, value, plan.order),
+      creatures.map(({ id, order }) => ({ id, entry: { value, order } })),
+    );
+  }
+
+  writeCreatures(writes: CreatureWrites): Promise<void> {
+    return this.backend.writeCreatures(this.campaignId, writes);
   }
 
   async leave(characterId: string): Promise<void> {
-    await this.backend.remove(this.campaignId, characterId, 'character');
+    const creatures = creaturesInOrder(this.list(), characterId).map((c) => c.id);
+    await this.backend.remove(this.campaignId, characterId, 'character', creatures);
   }
 
   close(): void {
@@ -254,6 +274,9 @@ export class ReadOnlyInitiative implements InitiativeTracker {
     return this.inner.plan(characterId, value);
   }
   async addSelf(): Promise<void> {
+    throw new Error(this.problem);
+  }
+  async writeCreatures(): Promise<void> {
     throw new Error(this.problem);
   }
   async leave(): Promise<void> {

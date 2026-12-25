@@ -8,6 +8,7 @@ import { Panel } from '../../shared/panel/panel';
 import { PartyCard } from '../campaign/party-card';
 import { giftParty, PartyEntry, PartyWatch } from '../campaign/party-watch';
 import { AddEnemies } from './add-enemies';
+import { CreatureStatsService } from './creature-stats';
 import { EncounterStore } from './encounter-store';
 import { EnemyDialogService } from './enemy-dialog';
 import { EnemyRoller } from './enemy-roller';
@@ -37,7 +38,10 @@ import { RecentRolls } from './recent-rolls';
     RecentRolls,
     RouterLink,
   ],
-  providers: [EncounterStore, EnemyDialogService, EnemyRoller, PartyWatch, PreparedList],
+  providers: [
+    EncounterStore,
+    CreatureStatsService,
+    EnemyDialogService, EnemyRoller, PartyWatch, PreparedList],
   templateUrl: './campaign-run.html',
   styleUrl: './campaign-run.scss',
 })

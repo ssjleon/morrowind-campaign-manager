@@ -14,6 +14,7 @@ import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CampaignMembership } from './campaign-membership';
 import { CharacterOffers } from './character-offers';
+import { CreatureActions, CreatureRoller } from './creature-actions';
 import { CharacterTrades } from './character-trades';
 import { CanLeave } from '../../core/unsaved-changes.guard';
 import { POOLS } from '../../rules/resources';
@@ -24,6 +25,7 @@ import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
 import { AfflictionStrip } from './parts/affliction-strip';
+import { CreatureDialogService } from './parts/creature-dialog';
 import { DeathSavesPanel } from './parts/death-saves-panel';
 import { DiceRoller } from './parts/dice-roller-dialog';
 import { ActionsBlock } from './parts/actions-block';
@@ -116,6 +118,9 @@ const PHONE_TABS: TabDef[] = [
     FeatureRunner,
     SpellCaster,
     DiceRoller,
+    CreatureActions,
+    CreatureRoller,
+    CreatureDialogService,
   ],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',
@@ -127,6 +132,8 @@ export class CharacterSheetPage implements CanLeave {
   protected readonly offers = inject(CharacterOffers);
   protected readonly trades = inject(CharacterTrades);
   protected readonly ui = inject(SheetUi);
+  /** Started with the page: it keeps summons and companions in the initiative order. */
+  private readonly creatures = inject(CreatureActions);
   private readonly location = inject(Location);
   private readonly confirm = inject(ConfirmService);
   /** Loading counts as pending work, so whenStable() (tests) waits for it. */

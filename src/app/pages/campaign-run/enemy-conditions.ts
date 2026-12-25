@@ -79,7 +79,7 @@ const ENEMY_CONDITION_IDS = CONDITION_IDS.filter((id) => id !== 'collapsed');
       </form>
     }
   `,
-  styleUrl: './enemy-forms.scss',
+  styleUrl: '../../encounters/enemy-forms.scss',
 })
 export class EnemyConditions {
   protected readonly store = inject(EncounterStore);

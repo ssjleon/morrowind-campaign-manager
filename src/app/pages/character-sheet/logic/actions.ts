@@ -29,6 +29,7 @@ import {
   startSymptoms,
   symptomsDue,
 } from '../../../rules/diseases';
+import { creaturesAfterRest, isCreature } from '../../../rules/creatures';
 import { addFortify } from '../../../rules/resources';
 import {
   countedDamage,
@@ -457,6 +458,7 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
     };
   }
   if (isDisease(effect)) return { problem: `${effect.source} has to be cured` };
+  if (isCreature(effect)) return { problem: `${effect.name} is dismissed or released in Creatures` };
   if (isTwoHands(effect)) return setTwoHands(state, view, effect.itemId, false, id);
   const what = isCarry(effect)
     ? carryText(effect)
@@ -840,10 +842,14 @@ export function takeShortRest(
         )
         .join('; ')
     : null;
+  // Companions regain Health as the player does (Green Pact Taming).
+  const creatures = creaturesAfterRest(state.effects, { healed: after.healed });
+  extras.push(...creatures.healed);
   return {
     state: {
       ...withPools(state, view, current, after.hitDiceSpent),
       powerUses,
+      effects: creatures.effects,
     },
     log: line(
       'rest',
@@ -854,7 +860,7 @@ export function takeShortRest(
 }
 
 /**
- * Long rest: everything back (except The Atronach's magicka); bound spells end, the other
+ * Long rest: everything back (except The Atronach's magicka); bound spells and summons end, the other
  * effects (Fortify, Feather, Burden) stay. The symptoms of diseases start (`roll` rolls their
  * drain); the store then settles the pools on the new maximums.
  */
@@ -876,12 +882,16 @@ export function takeLongRest(
     view.modifiers,
   );
   const atronach = after.current.magicka < max.magicka;
-  const ended = boundEffects(state.effects).map((b) => BOUND[b.bound].name);
+  const creatures = creaturesAfterRest(state.effects, { long: true });
+  const ended = [
+    ...boundEffects(state.effects).map((b) => BOUND[b.bound].name),
+    ...creatures.ended,
+  ];
   const normal = Object.fromEntries(
     view.attributes.map((a) => [a.id, a.normal]),
   ) as AttributeScores;
   const sick = startSymptoms(
-    state.effects,
+    creatures.effects,
     normal,
     countedDamage(state.attributeDamage, normal),
     roll ?? (() => 0),
@@ -901,6 +911,7 @@ export function takeLongRest(
         ? 'Long rest: health, fatigue, hit dice and powers restored (no magicka: The Atronach)'
         : 'Long rest: health, magicka, fatigue, hit dice and powers restored') +
         (ended.length ? `; ${ended.join(' and ')} ended` : '') +
+        creatures.healed.map((l) => `; ${l}`).join('') +
         sick.lines.map((l) => `; ${l}`).join(''),
       sick.rolls.join('; ') || null,
     ),

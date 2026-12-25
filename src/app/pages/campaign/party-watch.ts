@@ -1,10 +1,12 @@
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
 import { CampaignMember, Character, CharacterDoc, InventoryItem, WithId } from '../../models';
+import { CreatureView, creatureViews } from '../../campaigns/creatures';
+import { BestiaryService } from '../../encounters/bestiary.service';
 import { buildCatalog, CatalogEntry } from '../../rules/catalog';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CharacterBackend } from '../../services/character-backend';
 import { RulesDataService } from '../../services/rules-data.service';
-import { deriveSheet, SheetData } from '../character-sheet/logic/derive';
+import { deriveSheet, SheetData, SheetState, SheetView } from '../character-sheet/logic/derive';
 import {
   loadSheetData,
   needsFullCatalog,
@@ -35,6 +37,14 @@ export function giftParty(party: readonly PartyEntry[]): GiftPlayer[] {
 /** Waits before reading a member's character again after the rules refused it. */
 export const RETRY_DELAYS_MS: readonly number[] = [1000, 2000, 4000, 8000];
 
+/** `incomplete`: worked out without their items. */
+interface MemberSheet {
+  character: WithId<Character>;
+  view: SheetView;
+  state: SheetState;
+  incomplete: boolean;
+}
+
 type DocState = WithId<CharacterDoc> | null | 'loading' | 'error';
 
 /**
@@ -48,6 +58,7 @@ export class PartyWatch {
   private readonly backend = inject(CharacterBackend);
   private readonly rulesData = inject(RulesDataService);
   private readonly armory = inject(ArmoryCatalogService);
+  private readonly bestiary = inject(BestiaryService);
 
   private readonly members = signal<[string, CampaignMember][]>([]);
   private readonly docs = signal<ReadonlyMap<string, DocState>>(new Map());
@@ -160,11 +171,40 @@ export class PartyWatch {
     }
   }
 
+  /**
+   * The summon or companion behind an initiative entry ("<characterId>~<effect id>"), with its
+   * owner's numbers; null when it is gone or its character can't be read.
+   */
+  creature(entryId: string): CreatureView | null {
+    const [characterId, effectId] = entryId.split('~');
+    const member = this.members().find(([, m]) => m.characterId === characterId)?.[1];
+    if (!member) return null;
+    const found = this.sheetOf(member, this.docs().get(characterId), this.data());
+    if (typeof found === 'string') return null;
+    const views = creatureViews(found.state.effects, found.view.creatureOwner, (key) =>
+      this.bestiary.block(key),
+    );
+    return views.find((v) => v.effect.id === effectId) ?? null;
+  }
+
   private cardOf(
     member: CampaignMember,
     doc: DocState | undefined,
     data: SheetData | null,
   ): PartyEntry['card'] {
+    const found = this.sheetOf(member, doc, data);
+    if (typeof found === 'string') return found;
+    const { character, view, state, incomplete } = found;
+    const card = partyCard(character, view, state, member.playerName);
+    return incomplete ? { ...card, note: NO_ITEMS } : card;
+  }
+
+  /** A member's sheet, or why there is none. */
+  private sheetOf(
+    member: CampaignMember,
+    doc: DocState | undefined,
+    data: SheetData | null,
+  ): MemberSheet | 'loading' | 'error' | 'inactive' {
     if (doc === undefined || doc === 'loading') return 'loading';
     if (doc === 'error') return 'error';
     if (!doc || doc.status !== 'active') return 'inactive';
@@ -184,13 +224,8 @@ export class PartyWatch {
     if (missing && this.catalog() !== 'error') return 'loading';
     const state = playStateOf(character);
     try {
-      const card = partyCard(
-        character,
-        deriveSheet(character, state, items, data, catalog),
-        state,
-        member.playerName,
-      );
-      return missing || found === 'error' ? { ...card, note: NO_ITEMS } : card;
+      const view = deriveSheet(character, state, items, data, catalog);
+      return { character, view, state, incomplete: missing || found === 'error' };
     } catch {
       return 'error';
     }

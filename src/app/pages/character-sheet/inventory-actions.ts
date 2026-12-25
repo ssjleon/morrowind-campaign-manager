@@ -26,6 +26,7 @@ import {
   poisonHitText,
 } from '../../rules/poisons';
 import { ModeSource } from '../../rules/roll-mode';
+import { mustReplace, SUMMONABLE, summonsOf } from '../../rules/creatures';
 import { listPrice, sellTotal } from '../../rules/selling';
 import { strikeOf } from '../../rules/strikes';
 import {
@@ -83,7 +84,7 @@ import {
   useCharge,
   useItem,
 } from './logic/armory-actions';
-import { RollPart, Spell } from '../../models';
+import { CreatureEffect, RollPart, Spell } from '../../models';
 import {
   ARTIFICER_BONUS,
   enchantableProblem,
@@ -106,6 +107,7 @@ import {
   gainsOfPotion,
   gainsOfSpells,
   gainsOfUse,
+  isSummonGain,
   withItemGains,
 } from './logic/spell-effects';
 import { scrollCast } from './logic/spell-text';
@@ -269,7 +271,7 @@ export class InventoryActions {
     const cantAct = this.store.view()?.actProblem;
     if (cantAct) return refusal(title, cantAct);
     if (row.unusable) return refusal(title, row.unusable);
-    const gains = await this.askCure(gainsOfUse(row.entry));
+    const gains = await this.askGains(gainsOfUse(row.entry, this.summonTimes()));
     if (!gains) return null;
     const check = await this.checkGains(gains);
     if (check === 'cancelled') return null;
@@ -351,6 +353,68 @@ export class InventoryActions {
       confirmLabel: 'Go on',
     });
     return ok ? null : 'cancelled';
+  }
+
+  /** Binder, Bound Commander: how many times as long the character's summons last. */
+  private summonTimes(): number {
+    return this.store.view()?.creatureOwner.summonTimes ?? 1;
+  }
+
+  /**
+   * The questions gains need before anything is paid: cures (askCure), and which active summon a
+   * new one replaces when there is no room. Null when the player cancels.
+   */
+  async askGains(gains: readonly EffectGain[]): Promise<EffectGain[] | null> {
+    const cured = await this.askCure(gains);
+    const owner = this.store.view()?.creatureOwner;
+    const wanted = cured?.filter(isSummonGain) ?? [];
+    if (!cured || !wanted.length || !owner) return cured;
+    const active = summonsOf(this.store.state()?.effects ?? []);
+    const names = nameList(wanted.map((g) => SUMMONABLE[g.creature].name));
+    const replaces = await this.pickReplaced(
+      active,
+      mustReplace(active.length, wanted.length, owner.limits.summon),
+      names,
+    );
+    if (!replaces) return null;
+    return cured.map((g) =>
+      isSummonGain(g)
+        ? { ...g, temp: owner.summonTemp, replaces: g === wanted[0] ? replaces : [] }
+        : g,
+    );
+  }
+
+  /** Asks which `count` of the active summons go; their ids, or null when cancelled. */
+  private async pickReplaced(
+    active: readonly CreatureEffect[],
+    count: number,
+    names: string,
+  ): Promise<string[] | null> {
+    if (count >= active.length) {
+      if (!count) return [];
+      const old = nameList(active.map((c) => c.name));
+      const ok = await this.confirm.ask({
+        title: `Replace ${old}?`,
+        message: `There is no room for another summon: ${old} ${active.length > 1 ? 'disappear' : 'disappears'} when ${names} ${names.includes(' and ') ? 'appear' : 'appears'}.`,
+        confirmLabel: 'Replace',
+      });
+      return ok ? active.map((c) => c.id) : null;
+    }
+    const gone: string[] = [];
+    while (gone.length < count) {
+      const left = active.filter((c) => !gone.includes(c.id));
+      const picked = await this.confirm.choose({
+        title: `Which summon does ${names} replace?`,
+        message: 'There is no room for another one.',
+        choices: left.map((c) => ({
+          id: c.id,
+          label: `${c.name}${c.duration ? ` (${c.duration})` : ''}`,
+        })),
+      });
+      if (!picked) return null;
+      gone.push(picked);
+    }
+    return gone;
   }
 
   /**
@@ -506,7 +570,7 @@ export class InventoryActions {
           return s ? [scaledSpell(s, c)] : [];
         })
       : [spell];
-    const gains = await this.askCure(gainsOfSpells(cast));
+    const gains = await this.askGains(gainsOfSpells(cast, undefined, 1, this.summonTimes()));
     if (!gains) return null;
     const check = await this.checkGains(gains);
     if (check === 'cancelled') return null;

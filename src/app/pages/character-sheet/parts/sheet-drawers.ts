@@ -41,7 +41,8 @@ export class SheetDrawers {
   /**
    * The order as players see it: hidden enemies are "Enemy" / "Enemy 2", with no colour and
    * no conditions (the public entry holds none while hidden). Every enemy has its Health bar
-   * (never numbers) and its Dead / Unconscious mark.
+   * (never numbers) and its Dead / Unconscious mark. Players' summons and companions show their
+   * name and bar.
    */
   protected readonly rows = computed(() => {
     const list = this.order();
@@ -54,6 +55,12 @@ export class SheetDrawers {
         value: e.value,
         label: publicName(e, list),
         mine: e.id === id,
+        /** The character's own summon or companion. */
+        yours: e.kind === 'creature' && e.characterId === id,
+        creature:
+          e.kind === 'creature'
+            ? { bar: e.bar, color: bestiaryColorClass(e.color as BestiaryColor | null) }
+            : null,
         dmSet: e.kind === 'character' && e.dmSet,
         enemy: enemy
           ? {
@@ -72,6 +79,11 @@ export class SheetDrawers {
       };
     });
   });
+
+  protected nameClass(row: ReturnType<typeof this.rows>[number]): string | null {
+    const color = row.enemy?.color || row.creature?.color;
+    return color ? `enemy-name ${color}` : null;
+  }
 
   protected close(): void {
     this.drawers.close();

@@ -21,8 +21,10 @@ import {
   QueryDocumentSnapshot,
   runTransaction,
   serverTimestamp,
+  setDoc,
   Timestamp,
   Transaction,
+  updateDoc,
   writeBatch,
 } from 'firebase/firestore';
 import { firestore } from '../core/firebase';
@@ -30,6 +32,7 @@ import { defeatedEvent, defeatedEventId, isDefeat } from '../campaigns/journal';
 import type { EnemyNow, EnemyRefusal, EnemyUpdate } from '../campaigns/enemy-actions';
 import {
   CharacterEntryWrite,
+  CreatureWrites,
   DM_ROLLS_KEPT,
   DmRoll,
   EnemyDetails,
@@ -288,6 +291,26 @@ export class InitiativeBackend {
     await batch.commit();
   }
 
+  /**
+   * A player's own creatures: new ones, changed bars, gone ones. Each change is its own write, so
+   * one the DM removed meanwhile (refused) doesn't stop the others.
+   */
+  async writeCreatures(campaignId: string, writes: CreatureWrites): Promise<void> {
+    const db = await firestore();
+    const ref = (id: string) => doc(db, CAMPAIGNS, campaignId, INITIATIVE, id);
+    const results = await Promise.allSettled([
+      ...writes.add.map(({ id, ...entry }) =>
+        setDoc(ref(id), { kind: 'creature', ...entry, updatedAt: serverTimestamp() }),
+      ),
+      ...writes.bars.map(({ id, bar }) =>
+        updateDoc(ref(id), { bar, updatedAt: serverTimestamp() }),
+      ),
+      ...writes.remove.map((id) => deleteDoc(ref(id))),
+    ]);
+    const failed = results.find((r) => r.status === 'rejected');
+    if (failed) throw failed.reason;
+  }
+
   /** Changes entries (numbers, orders, names, reveal) in one batch. */
   async update(campaignId: string, changes: EntryChange[]): Promise<void> {
     if (!changes.length) return;
@@ -298,13 +321,25 @@ export class InitiativeBackend {
   }
 
   /**
-   * Removes an entry (and an enemy's details). A player removes only their own. An enemy
+   * Removes an entry (and an enemy's details; `creatures`: a character's creatures, which go
+   * with it). A player removes only their own. An enemy
    * removed at 0 Health counts as defeated, unless the Journal already says so.
    */
-  async remove(campaignId: string, id: string, kind: InitiativeEntry['kind']): Promise<void> {
+  async remove(
+    campaignId: string,
+    id: string,
+    kind: InitiativeEntry['kind'],
+    creatures: readonly string[] = [],
+  ): Promise<void> {
     const db = await firestore();
     const entryRef = doc(db, CAMPAIGNS, campaignId, INITIATIVE, id);
-    if (kind === 'character') return deleteDoc(entryRef);
+    if (kind !== 'enemy') {
+      const batch = writeBatch(db);
+      for (const each of [id, ...creatures]) {
+        batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, each));
+      }
+      return batch.commit();
+    }
     const detailsRef = doc(db, CAMPAIGNS, campaignId, ENEMIES, id);
     await runTransaction(db, async (tx) => {
       const [details, entry] = [await tx.get(detailsRef), await tx.get(entryRef)];

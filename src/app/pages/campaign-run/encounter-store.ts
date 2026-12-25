@@ -23,7 +23,13 @@ import {
   moveChanges,
   sortChanges,
 } from '../../campaigns/encounter-actions';
-import { notRolled, publicName, sortedEntries } from '../../campaigns/initiative-order';
+import {
+  creaturesInOrder,
+  groupOf,
+  notRolled,
+  publicName,
+  sortedEntries,
+} from '../../campaigns/initiative-order';
 import { runLoad } from '../../campaigns/load-prepared';
 import {
   LoadChoice,
@@ -48,12 +54,12 @@ import {
   WithId,
 } from '../../models';
 import { rollCreatureInitiative } from '../../rules/creature-initiative';
-import { DamageType } from '../../rules/defenses';
 import { conditionProblem } from '../../rules/enemy-health';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { EnemyRefusedError, InitiativeBackend } from '../../services/initiative-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { BestiaryService } from '../../encounters/bestiary.service';
+import { HealthChange } from '../../encounters/health-form';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
 
@@ -76,20 +82,16 @@ export interface OrderRow {
   canReroll: boolean;
   /** A character entry whose character has left the campaign. */
   departed: boolean;
-  /** Enemies: the Bestiary colour (null until the Bestiary is loaded, or for characters). */
+  /** Enemies and creatures: the Bestiary colour (null until it is known, or for characters). */
   color: BestiaryColor | null;
   /** Enemies: the Bestiary key. */
   sourceKey: string | null;
   /** Enemies: Health, state and conditions (null for characters, or while unknown). */
   health: EnemyHealth | null;
-}
-
-/** A Damage or Heal from the DM screen. */
-export interface HealthChange {
-  amount: number;
-  type: DamageType | null;
-  /** A normal weapon (false: silver-grade or better, bound, enchanted, or a spell). */
-  normalWeapon: boolean;
+  /** A player's summon or companion: the bar everyone sees (its Health is the player's). */
+  creatureBar: number | null;
+  /** The last row of what moves with it: a character's creatures directly behind it. */
+  lastOfGroup: string;
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -159,6 +161,27 @@ export class EncounterStore {
           color: null,
           sourceKey: null,
           health: null,
+          creatureBar: null,
+          lastOfGroup: groupOf(list, e.id).at(-1)!,
+        };
+      }
+      if (e.kind === 'creature') {
+        return {
+          id: e.id,
+          kind: e.kind,
+          value: e.value,
+          name: e.name,
+          publicName: e.name,
+          revealed: true,
+          subtitle: `Played by ${members[e.ownerId]?.playerName ?? 'a player'}`,
+          dmSet: false,
+          canReroll: false,
+          departed: members[e.ownerId]?.characterId !== e.characterId,
+          color: e.color as BestiaryColor | null,
+          sourceKey: null,
+          health: null,
+          creatureBar: e.bar,
+          lastOfGroup: e.id,
         };
       }
       const d = details.get(e.id);
@@ -177,6 +200,8 @@ export class EncounterStore {
         color: source?.color ?? null,
         sourceKey: d?.sourceKey ?? null,
         health: d ? enemyHealthOf(d, source?.health ?? null) : null,
+        creatureBar: null,
+        lastOfGroup: e.id,
       };
     });
   });
@@ -191,9 +216,9 @@ export class EncounterStore {
 
   constructor() {
     inject(DestroyRef).onDestroy(() => this.stop());
-    // Enemies in the order need the Bestiary for their colours, Health and stat blocks.
+    // Enemies (and players' creatures) in the order need the Bestiary for their colours, Health and stat blocks.
     effect(() => {
-      const enemies = this.entries().some((e) => e.kind === 'enemy');
+      const enemies = this.entries().some((e) => e.kind !== 'character');
       if (enemies && this.bestiaryState() === 'idle') untracked(() => void this.loadBestiary());
     });
   }
@@ -519,11 +544,12 @@ export class EncounterStore {
     // Shown at once; the listener brings the saved order back (or the old one on failure).
     const name = this.rows().find((r) => r.id === id)?.name ?? 'The entry';
     this.applyLocally(changes);
+    const place = sortedEntries(this.entries()).findIndex((e) => e.id === id) + 1;
     return this.write(
       `move:${id}`,
       'Moving an entry',
       changes,
-      `${name} moved to ${ordinal(toIndex + 1)}.`,
+      `${name} moved to ${ordinal(place)}.`,
     );
   }
 
@@ -537,10 +563,14 @@ export class EncounterStore {
     return this.write('sort', 'Sorting the order', changes, 'Sorted by initiative.');
   }
 
+  /** A character's creatures leave the order with it. */
   remove(row: OrderRow): Promise<boolean> {
+    const creatures =
+      row.kind === 'character' ? creaturesInOrder(this.entries(), row.id).map((c) => c.id) : [];
     return this.run(`remove:${row.id}`, 'Removing an entry', async () => {
-      await this.backend.remove(this.id, row.id, row.kind);
-      this.status.set(`${row.name} was removed from the order.`);
+      await this.backend.remove(this.id, row.id, row.kind, creatures);
+      const more = creatures.length ? ' and their creatures were' : ' was';
+      this.status.set(`${row.name}${more} removed from the order.`);
     });
   }
 

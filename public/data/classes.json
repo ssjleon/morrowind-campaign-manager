@@ -2940,14 +2940,10 @@
             "kind": "passive",
             "modifiers": [
               {
-                "type": "note",
-                "on": "spell",
-                "text": "Your summon gains temporary Health = 2 × your level and adds your Prof to its damage",
-                "spells": {
-                  "groups": [
-                    "Summoning"
-                  ]
-                }
+                "type": "creature",
+                "of": "summon",
+                "tempPerLevel": 2,
+                "damage": "prof"
               }
             ]
           }
@@ -2999,8 +2995,14 @@
           "name": "Twin Summons",
           "text": "You can keep two summoned creatures at once.",
           "effect": {
-            "kind": "inPlay",
-            "reason": "Summoned creatures are run at the table"
+            "kind": "passive",
+            "modifiers": [
+              {
+                "type": "creature",
+                "of": "summon",
+                "keep": 2
+              }
+            ]
           }
         },
         {
@@ -3029,7 +3031,13 @@
             "uses": {
               "count": 1,
               "reset": "long"
-            }
+            },
+            "result": [
+              {
+                "type": "longSummon",
+                "duration": "1 hour"
+              }
+            ]
           }
         }
       ],
@@ -3280,12 +3288,14 @@
               "name": "Bone Armor",
               "text": "While you control an undead summon, you gain +2 AC.",
               "effect": {
-                "kind": "toggle",
-                "duration": "while you control an undead summon",
+                "kind": "passive",
                 "modifiers": [
                   {
                     "type": "ac",
-                    "value": 2
+                    "value": 2,
+                    "when": [
+                      "undeadSummon"
+                    ]
                   }
                 ]
               }
@@ -3322,18 +3332,12 @@
                 "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "note",
-                    "on": "spell",
-                    "text": "Your undead summon: +2 to hit and damage, Health + your level",
-                    "spells": {
-                      "ids": [
-                        "summon-skeletal-minion",
-                        "summon-least-bonewalker",
-                        "summon-greater-bonewalker",
-                        "summon-bonelord",
-                        "summon-ancestral-ghost"
-                      ]
-                    }
+                    "type": "creature",
+                    "of": "summon",
+                    "undead": true,
+                    "hit": 2,
+                    "damage": 2,
+                    "healthPerLevel": 1
                   }
                 ]
               }
@@ -6009,9 +6013,13 @@
               "name": "Green Pact Taming",
               "text": "You gain proficiency in Survival and Willpower saving throws. As an action, you can try to tame a beast (the Beasts family in the Bestiary) you can see within 30 ft whose level is no higher than yours. A hostile beast must be at half its Health or less. It makes a Willpower saving throw (8 + proficiency + Willpower mod): on a failure it stops fighting and becomes your companion; on a success it can't be tamed by you for 24 hours. Out of combat, taming a calm beast takes 10 minutes and needs no save. You can keep one companion at a time; taming another releases the first. Your companion uses its Bestiary stat block (movement, senses, traits and its attacks' damage dice and effects), with three numbers set by your level instead: its AC is its own AC + your proficiency bonus; its maximum Health is (its level + your level) × 5, or its own Health if that is higher; and its attack bonus is your proficiency bonus + 3. It acts right after you in initiative. It moves and defends itself on its own (taking the Dodge action), but only attacks when you command it with a bonus action. It regains Health and fatigue on rests as you do. If it dies, it is gone, and you must tame a new one.",
               "effect": {
-                "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)",
+                "kind": "passive",
                 "modifiers": [
+                  {
+                    "type": "creature",
+                    "of": "companion",
+                    "keep": 1
+                  },
                   {
                     "type": "dc",
                     "dc": {
@@ -6028,8 +6036,15 @@
               "name": "Bonded Beast",
               "text": "Your companion adds your proficiency bonus to its damage rolls and saving throws, and it can take the Dash, Disengage or Help action on its own turn without your command.",
               "effect": {
-                "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "kind": "passive",
+                "modifiers": [
+                  {
+                    "type": "creature",
+                    "of": "companion",
+                    "damage": "prof",
+                    "saves": "prof"
+                  }
+                ]
               }
             },
             {
@@ -6039,7 +6054,7 @@
               "text": "When you take the Attack action, you can replace one of your attacks with a command to your companion. When you hit a creature with a weapon, your companion can use its reaction to make one attack against it.",
               "effect": {
                 "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "reason": "You decide at the table when your companion attacks; roll its attack in Creatures"
               }
             },
             {
@@ -6048,8 +6063,14 @@
               "name": "Pack Leader",
               "text": "You can keep two companions at once, and one bonus action commands both.",
               "effect": {
-                "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "kind": "passive",
+                "modifiers": [
+                  {
+                    "type": "creature",
+                    "of": "companion",
+                    "keep": 2
+                  }
+                ]
               }
             },
             {
@@ -6059,7 +6080,7 @@
               "text": "As a bonus action, you can see and hear through a companion within 1 mile until the end of your next turn. Your companions can't be charmed or frightened while they are within 60 ft of you.",
               "effect": {
                 "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "reason": "Seeing through your companion, and the conditions it can’t have, are kept at the table"
               }
             },
             {
@@ -6068,8 +6089,25 @@
               "name": "Apex Pack",
               "text": "When you command a companion to attack, it attacks twice, and its attacks count as Silver-grade. Once per long rest, when one of your companions drops to 0 Health, it drops to 1 instead. You can also try to tame a beast as a bonus action.",
               "effect": {
-                "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)"
+                "kind": "reaction",
+                "action": "free",
+                "trigger": "A companion drops to 0 Health: it drops to 1 instead",
+                "uses": {
+                  "count": 1,
+                  "reset": "long"
+                },
+                "modifiers": [
+                  {
+                    "type": "creature",
+                    "of": "companion",
+                    "apex": true
+                  }
+                ],
+                "result": [
+                  {
+                    "type": "companionStands"
+                  }
+                ]
               }
             },
             {
@@ -6078,11 +6116,12 @@
               "name": "Hunt as One",
               "text": "Once per turn, when you and one of your companions both hit the same creature in the same round, it takes an extra 2d8 damage and must pass a Strength saving throw (8 + proficiency + Willpower mod) or be knocked prone.",
               "effect": {
-                "kind": "inPlay",
-                "reason": "The companion is run at the table for now (a companion card with Bestiary stats comes later)",
+                "kind": "passive",
                 "modifiers": [
                   {
-                    "type": "dc",
+                    "type": "damageOption",
+                    "label": "Hunt as One (you and a companion both hit it, once per turn)",
+                    "dice": "2d8",
                     "dc": {
                       "label": "Hunt as One: Strength save or prone",
                       "attribute": "willpower"

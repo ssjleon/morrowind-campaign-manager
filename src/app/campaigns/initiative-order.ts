@@ -8,7 +8,7 @@
  * so ties keep their order and the DM drags to settle them. "Sort by initiative" re-sorts
  * by number, keeping the order of ties.
  */
-import { CampaignMember, InitiativeEntry, WithId } from '../models';
+import { CampaignMember, CreatureInitiativeEntry, InitiativeEntry, WithId } from '../models';
 
 type Entry = WithId<InitiativeEntry>;
 type Ordered = { id: string; order: number };
@@ -29,6 +29,46 @@ export function orderBetween(before: number | null, after: number | null): numbe
   if (before === null) return after! - ORDER_STEP;
   if (after === null) return before + ORDER_STEP;
   return (before + after) / 2;
+}
+
+/** `count` order numbers between two neighbours, evenly spread. */
+export function ordersBetween(
+  before: number | null,
+  after: number | null,
+  count: number,
+): number[] {
+  const at = Array.from({ length: count }, (_, i) => i + 1);
+  if (before === null && after === null) return at.map((i) => i * ORDER_STEP);
+  if (before === null) return at.map((i) => after! - (count + 1 - i) * ORDER_STEP);
+  if (after === null) return at.map((i) => before + i * ORDER_STEP);
+  return at.map((i) => before + ((after - before) * i) / (count + 1));
+}
+
+/** The creatures of a character in the order, wherever they are. */
+export function creaturesInOrder(
+  list: readonly Entry[],
+  characterId: string,
+): WithId<CreatureInitiativeEntry>[] {
+  return sortedEntries(list).filter(
+    (e): e is WithId<CreatureInitiativeEntry> =>
+      e.kind === 'creature' && e.characterId === characterId,
+  );
+}
+
+/**
+ * What moves together with entry `id`: a character and its creatures directly behind it (ones
+ * the DM put elsewhere stay there). Any other entry moves alone.
+ */
+export function groupOf(list: readonly Entry[], id: string): string[] {
+  const sorted = sortedEntries(list);
+  const at = sorted.findIndex((e) => e.id === id);
+  if (sorted[at]?.kind !== 'character') return [id];
+  const ids = [id];
+  for (const e of sorted.slice(at + 1)) {
+    if (e.kind !== 'creature' || e.characterId !== id) break;
+    ids.push(e.id);
+  }
+  return ids;
 }
 
 /** Where an initiative number goes among `sorted`: after every entry with value >= it. */
@@ -59,22 +99,43 @@ export function placeAt(
   return Object.fromEntries(ids.map((each, i) => [each, (i + 1) * ORDER_STEP]));
 }
 
+/** placeAt for a group: `ids` one after the other at `index` of the others. */
+function placeGroupAt(
+  list: readonly Ordered[],
+  ids: readonly string[],
+  index: number,
+): Record<string, number> {
+  if (ids.length === 1) return placeAt(list, ids[0], index);
+  const others = sortedEntries(list.filter((e) => !ids.includes(e.id)));
+  const at = Math.max(0, Math.min(index, others.length));
+  const before = others[at - 1]?.order ?? null;
+  const after = others[at]?.order ?? null;
+  if (before === null || after === null || (after - before) / (ids.length + 1) >= MIN_GAP) {
+    const orders = ordersBetween(before, after, ids.length);
+    return Object.fromEntries(ids.map((id, i) => [id, orders[i]]));
+  }
+  const all = others.map((e) => e.id);
+  all.splice(at, 0, ...ids);
+  return Object.fromEntries(all.map((each, i) => [each, (i + 1) * ORDER_STEP]));
+}
+
 /** The orders to write to place entry `id` with initiative `value` by its number. */
 export function placeByValue(
   list: readonly Entry[],
   id: string,
   value: number,
 ): Record<string, number> {
-  const others = sortedEntries(list.filter((e) => e.id !== id));
-  return placeAt(list, id, indexForValue(others, value));
+  const ids = groupOf(list, id);
+  const others = sortedEntries(list.filter((e) => !ids.includes(e.id)));
+  return placeGroupAt(list, ids, indexForValue(others, value));
 }
 
 /**
  * The orders to write to move entry `id` to position `toIndex` of the whole list (a drag,
- * or Move up / Move down), or {} when it doesn't move.
+ * or Move up / Move down), or {} when it doesn't move. A character takes its creatures along.
  */
 export function moveTo(
-  list: readonly Ordered[],
+  list: readonly Entry[],
   id: string,
   toIndex: number,
 ): Record<string, number> {
@@ -83,7 +144,15 @@ export function moveTo(
   if (from === -1) return {};
   const to = Math.max(0, Math.min(toIndex, sorted.length - 1));
   if (to === from) return {};
-  return placeAt(list, id, to);
+  const ids = groupOf(list, id);
+  if (ids.length === 1) return placeAt(list, id, to);
+  // The place among the entries that don't move with it; dropped on its own creatures counts as
+  // one place down.
+  const before = sorted.filter((e) => e.id !== id).slice(0, to);
+  let index = before.filter((e) => !ids.includes(e.id)).length;
+  if (index === from) index++;
+  if (index > sorted.length - ids.length) return {};
+  return placeGroupAt(list, ids, index);
 }
 
 /**
@@ -161,7 +230,7 @@ export function nextEnemyNo(list: readonly Entry[], lastEnemyNo = 0): number {
  * "Enemy" when it is the only enemy, otherwise "Enemy <its number>".
  */
 export function publicName(entry: InitiativeEntry, list: readonly InitiativeEntry[]): string {
-  if (entry.kind === 'character') return entry.name;
+  if (entry.kind !== 'enemy') return entry.name;
   if (entry.name !== null) return entry.name;
   const enemies = list.filter((e) => e.kind === 'enemy').length;
   return enemies <= 1 ? 'Enemy' : `Enemy ${entry.enemyNo}`;
@@ -194,11 +263,17 @@ export function notRolled(
  * - add: the character isn't in the order yet;
  * - replace: it is (`previous` is its number), the player is asked first;
  * - dmSet: the DM set the number; the player can't change it.
- * `order` places the new number (players never renumber others: a midpoint is enough).
+ * `order` places the new number (players never renumber others: a midpoint is enough);
+ * `creatures`: the new orders of their creatures directly behind them, which move along.
  */
 export type PlayerAddPlan =
   | { kind: 'add'; order: number }
-  | { kind: 'replace'; previous: number; order: number }
+  | {
+      kind: 'replace';
+      previous: number;
+      order: number;
+      creatures?: { id: string; order: number }[];
+    }
   | { kind: 'dmSet'; previous: number };
 
 export function playerAddPlan(
@@ -208,8 +283,20 @@ export function playerAddPlan(
 ): PlayerAddPlan {
   const mine = list.find((e) => e.id === characterId);
   if (mine?.kind === 'character' && mine.dmSet) return { kind: 'dmSet', previous: mine.value };
-  const others = sortedEntries(list.filter((e) => e.id !== characterId));
+  const ids = groupOf(list, characterId);
+  const others = sortedEntries(list.filter((e) => !ids.includes(e.id)));
   const index = indexForValue(others, value);
-  const order = orderBetween(others[index - 1]?.order ?? null, others[index]?.order ?? null);
-  return mine ? { kind: 'replace', previous: mine.value, order } : { kind: 'add', order };
+  const [order, ...behind] = ordersBetween(
+    others[index - 1]?.order ?? null,
+    others[index]?.order ?? null,
+    ids.length,
+  );
+  if (!mine) return { kind: 'add', order };
+  const creatures = behind.map((o, i) => ({ id: ids[i + 1], order: o }));
+  return {
+    kind: 'replace',
+    previous: mine.value,
+    order,
+    ...(creatures.length ? { creatures } : {}),
+  };
 }

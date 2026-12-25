@@ -103,6 +103,8 @@ interface EnchantmentBase {
    * Devil items also give `shield`: AC and resistance to an element for a few rounds.
    */
   bound?: ItemBound;
+  /** Used only: the Bestiary creatures using it summons, each for `rounds` rounds. */
+  summons?: { id: string; rounds: number }[];
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

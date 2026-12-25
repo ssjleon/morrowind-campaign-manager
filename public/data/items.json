@@ -6211,7 +6211,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -6233,7 +6239,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "note": null,
       "silverGrade": true,
@@ -6599,7 +6611,13 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 16
+          }
+        ]
       },
       "silverGrade": true,
       "weight": 8,
@@ -7417,7 +7435,17 @@
         "uses": 5,
         "saveDC": 17,
         "spellAttack": 9,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "dremora",
+            "rounds": 5
+          },
+          {
+            "id": "scamp",
+            "rounds": 5
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -7918,7 +7946,13 @@
         "uses": 5,
         "saveDC": 17,
         "spellAttack": 9,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "storm-atronach",
+            "rounds": 5
+          }
+        ]
       },
       "silverGrade": true,
       "weight": null,
@@ -8777,7 +8811,13 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "price": 3050
     },
@@ -9119,7 +9159,13 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "skeletal-minion",
+            "rounds": 5
+          }
+        ]
       },
       "price": 34000,
       "where": "Carried by Crazy Batou, Maren Ancestral Tomb."
@@ -9149,7 +9195,13 @@
         "bound": {
           "id": "helm",
           "rounds": 20
-        }
+        },
+        "summons": [
+          {
+            "id": "dremora",
+            "rounds": 20
+          }
+        ]
       },
       "price": 50,
       "where": "Reward for Mission to Nchuleft (House Telvanni)."
@@ -14102,7 +14154,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1170,
       "weight": null
@@ -14124,7 +14182,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1170,
       "weight": null
@@ -14146,7 +14210,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "ancestral-ghost",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1170,
       "weight": null
@@ -14168,7 +14238,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "bonewalker",
+            "rounds": 10
+          }
+        ]
       },
       "price": 2070,
       "weight": null
@@ -14190,7 +14266,13 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "scamp",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1805,
       "weight": null
@@ -14212,7 +14294,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "skeletal-minion",
+            "rounds": 10
+          }
+        ]
       },
       "price": 2070,
       "weight": null
@@ -14234,7 +14322,13 @@
         "uses": 5,
         "saveDC": 12,
         "spellAttack": 4,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "skeletal-minion",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1980,
       "weight": null
@@ -14256,7 +14350,13 @@
         "uses": 5,
         "saveDC": 14,
         "spellAttack": 6,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "skeletal-minion",
+            "rounds": 10
+          }
+        ]
       },
       "price": 2190,
       "weight": null
@@ -14360,7 +14460,13 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "flame-atronach",
+            "rounds": 10
+          }
+        ]
       },
       "price": 1000,
       "where": "Worn by Brallion, owner of the Sadrith Mora slave market.",
@@ -14816,7 +14922,21 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "summons": [
+          {
+            "id": "flame-atronach",
+            "rounds": 20
+          },
+          {
+            "id": "frost-atronach",
+            "rounds": 15
+          },
+          {
+            "id": "storm-atronach",
+            "rounds": 10
+          }
+        ]
       },
       "price": 94,
       "where": "Master Aryon, for Recruit a Mouth (House Telvanni).",

@@ -38,6 +38,8 @@ const none: ActionTabsInput = {
   defenseCount: 0,
   diseaseCount: 0,
   wornCount: 0,
+  creatureCount: 0,
+  canTame: false,
 };
 
 const uses = (left: number) => ({ max: 2, used: 2 - left, left, reset: 'long' as const });

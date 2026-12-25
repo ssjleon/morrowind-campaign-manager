@@ -133,6 +133,8 @@ export interface CatalogEnchantment {
   fatigueRegen: { amount: number; rounds: number } | null;
   /** Used: the bound weapon or armor it puts on the user (Demon Tanto, Demon Helm). */
   bound: ItemBound | null;
+  /** Used: the Bestiary creatures it summons (Scamp Slinker Belt). */
+  summons: { id: string; rounds: number }[];
   /** Homemade and the DM's: the bound spells at the strength and duration chosen. */
   spells: Spell[];
 }
@@ -307,6 +309,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     carry: e.carry ?? null,
     fatigueRegen: e.fatigueRegen ?? null,
     bound: e.bound ?? null,
+    summons: e.summons ?? [],
     spells: [],
   };
 }

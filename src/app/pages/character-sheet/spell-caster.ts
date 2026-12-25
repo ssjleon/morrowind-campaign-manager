@@ -77,7 +77,7 @@ export class SpellCaster {
     }
     // Overcharge and Binder change how long it lasts.
     const times = before.durationTimes * (overcharge === 'duration' ? 2 : 1);
-    const gains = await this.inventory.askCure(gainsOfSpells([before.spell], undefined, times));
+    const gains = await this.inventory.askGains(gainsOfSpells([before.spell], undefined, times));
     if (!gains) return null;
     const check = await this.inventory.checkGains(gains);
     if (check === 'cancelled') return null;

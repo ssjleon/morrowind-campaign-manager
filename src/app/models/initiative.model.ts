@@ -80,7 +80,43 @@ export interface EnemyInitiativeEntry {
   updatedAt: Date | null;
 }
 
-export type InitiativeEntry = CharacterInitiativeEntry | EnemyInitiativeEntry;
+/**
+ * A player's summon or companion, right after its owner. The player's app writes it (its id is
+ * `<characterId>~<the effect's id>`); the DM only moves or removes it. Everyone sees the name
+ * and the bar, never the real Health.
+ */
+export interface CreatureInitiativeEntry {
+  kind: 'creature';
+  characterId: string;
+  ownerId: string;
+  /** "Scamp". */
+  creature: string;
+  /** "Scamp (Manami)": longer than other names may be, never cut (the rules allow it). */
+  name: string;
+  /** The share of Health left, a whole percent 0-100. */
+  bar: number;
+  /** The Bestiary colour key. */
+  color: string | null;
+  /** The owner's number. */
+  value: number;
+  order: number;
+  updatedAt: Date | null;
+}
+
+export type InitiativeEntry =
+  CharacterInitiativeEntry | EnemyInitiativeEntry | CreatureInitiativeEntry;
+
+/** A creature entry as the player's app writes it. */
+export type CreatureEntryWrite = Omit<CreatureInitiativeEntry, 'kind' | 'updatedAt'> & {
+  id: string;
+};
+
+/** What a player's app changes about its creatures in the order. */
+export interface CreatureWrites {
+  add: CreatureEntryWrite[];
+  bars: { id: string; bar: number }[];
+  remove: string[];
+}
 
 /** The DM-only details of an enemy entry. */
 export interface EnemyDetails {

@@ -191,6 +191,7 @@ import {
   effectiveEquipment,
   GearInUse,
 } from '../../../rules/bound';
+import { CreatureOwner, creatureOwner, summonsOf } from '../../../rules/creatures';
 import { carriedWeight, entryOf, piecesOf, usableProblem, wornPieces } from '../../../rules/equipment';
 import {
   fatigueBand,
@@ -372,6 +373,7 @@ const WHEN_TEXT: Record<string, string> = {
   emptyOffHand: 'with an empty off hand',
   bladeDiscipline: 'with one blade and an empty off hand',
   conscious: 'while conscious',
+  undeadSummon: 'while you control an undead summon',
 };
 
 /** Features that change repairing gear; each names the feature, or is null. */
@@ -647,6 +649,8 @@ export interface SheetView {
    */
   magickaByLevel: number[];
   shouts: ShoutView[];
+  /** What the character's summons and companions get from it (rules/creatures.ts). */
+  creatureOwner: CreatureOwner;
   /** Active bound spells: what each puts on the character and what it replaced. */
   bound: BoundView[];
   /** Equipped items not in use because of one: document id -> the spell's name. */
@@ -1037,6 +1041,7 @@ export function deriveSheet(
       !!blade &&
       (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
     conscious: !unblinded.includes('unconscious'),
+    undeadSummon: summonsOf(state.effects).some((c) => c.color === 'undead'),
   });
   // Heavy armor still on after its proficiency is lost (levelled down) counts for nothing else.
   const heavyOn = paysHeavyArmorFatigue(
@@ -1735,6 +1740,12 @@ export function deriveSheet(
       if (results.some((r) => r.type === 'bindFromScroll')) {
         return 'Use it when you enchant: Enchant… on a filled soul gem offers your scrolls’ spells';
       }
+      if (results.some((r) => r.type === 'longSummon') && !summonsOf(state.effects).length) {
+        return 'You have no summoned creature';
+      }
+      if (results.some((r) => r.type === 'companionStands')) {
+        return 'Offered in Creatures when a companion drops to 0 Health';
+      }
       if (results.some((r) => r.type === 'voiceKept')) {
         return 'Tick it when you shout three words';
       }
@@ -1868,6 +1879,7 @@ export function deriveSheet(
     healthByLevel: healthLevels,
     magickaByLevel: magickaLevels,
     shouts,
+    creatureOwner: creatureOwner(character.name, level, prof, applied),
     bound: boundEffects(state.effects).map((b): BoundView => ({
       id: b.id,
       name: BOUND[b.bound].name,

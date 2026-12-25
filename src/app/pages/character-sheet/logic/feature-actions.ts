@@ -7,6 +7,7 @@ import { AttributeId, checkLine, FeatureResult, LogLine } from '../../../models'
 import { POOL_LABEL, pools, withPools, ActionResult } from './actions';
 import { AttackView, ExertionView, FeatureView, SheetState, SheetView } from './derive';
 import { DamageFormula } from '../../../rules/dice-expression';
+import { summonsOf, withCreature } from '../../../rules/creatures';
 import { diseaseEffects } from '../../../rules/diseases';
 import { dcSentence, formatParts } from '../../../rules/roll-parts';
 import {
@@ -35,6 +36,8 @@ export interface FeatureInput {
   spellId?: string;
   /** Cleansing Touch: the disease (its effect id) it ends; missing when it is for something else. */
   diseaseId?: string;
+  /** Master Conjurer: the summon (its effect id) that stays. */
+  creatureId?: string;
 }
 
 export type FeatureResultAction =
@@ -338,6 +341,17 @@ function runResults(
         }
         next = { ...next, powerUses: withVoice(next.powerUses, stepped) };
         summary.push(`Voice: ${VOICE_TEXT[voice].toLowerCase()} → ${VOICE_TEXT[stepped].toLowerCase()}`);
+        break;
+      }
+      case 'longSummon': {
+        const summons = summonsOf(next.effects);
+        const picked = summons.find((c) => c.id === input.creatureId) ?? summons[0];
+        if (!picked) return { problem: 'You have no summoned creature' };
+        next = {
+          ...next,
+          effects: withCreature(next.effects, picked.id, { duration: r.duration }),
+        };
+        summary.push(`${picked.name} stays for ${r.duration}`);
         break;
       }
       default:

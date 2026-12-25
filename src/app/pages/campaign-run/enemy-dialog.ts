@@ -4,6 +4,7 @@ import { StatRoll } from '../../campaigns/enemy-rolls';
 import { healthLine } from '../../campaigns/enemy-actions';
 import { lootText } from '../../campaigns/loot';
 import { LootDialogService } from '../../items/loot-dialog';
+import { LastRoll } from '../../encounters/last-roll';
 import { StatBlockView } from '../../encounters/stat-block';
 import { sidePanelConfig } from '../../encounters/stat-block-dialog';
 import { healthBar } from '../../rules/enemy-health';
@@ -22,7 +23,7 @@ import { EnemyRoller } from './enemy-roller';
  */
 @Component({
   selector: 'app-enemy-dialog',
-  imports: [EnemyBar, EnemyConditions, EnemyHealthForm, StatBlockView],
+  imports: [EnemyBar, EnemyConditions, EnemyHealthForm, LastRoll, StatBlockView],
   template: `
     <div class="panel">
       <div class="bar">
@@ -63,17 +64,7 @@ import { EnemyRoller } from './enemy-roller';
           (rolled)="roll($event)"
         />
         @if (roller.last(); as r) {
-          <section class="result" aria-label="Last roll">
-            <p class="r-title">{{ r.title }}</p>
-            <p class="r-headline" role="status">{{ r.headline }}</p>
-            <p class="r-detail">{{ r.detail }}</p>
-            @for (n of r.notes; track n) {
-              <p class="r-detail">{{ n }}</p>
-            }
-            @for (f of r.followUps; track f.label) {
-              <button type="button" class="small" (click)="f.run()">{{ f.label }}</button>
-            }
-          </section>
+          <app-last-roll [roll]="r" />
         }
       } @else {
         <h2 id="stat-block-title">{{ row.name }}</h2>

@@ -6,6 +6,7 @@ import { INITIATIVE_MAX, INITIATIVE_MIN } from '../../models';
 import { healthBar } from '../../rules/enemy-health';
 import { bestiaryColorClass } from '../../shared/bestiary-color';
 import { EnemyBar } from '../../shared/enemy-bar';
+import { CreatureStatsService } from './creature-stats';
 import { EncounterStore, OrderRow } from './encounter-store';
 import { EnemyConditions } from './enemy-conditions';
 import { EnemyDialogService } from './enemy-dialog';
@@ -17,7 +18,9 @@ import { EnemyHealthForm } from './enemy-health-form';
  * initiative" sorts by number (ties keep their order). Each row: Edit (number, name),
  * Re-roll (enemies), the Reveal switch (enemies) and Remove. Enemies also show their exact
  * Health with the bar players see, the Dead / Unconscious mark and their conditions; the name
- * opens the live stat block, and Damage / Heal and Conditions open inline forms.
+ * opens the live stat block, and Damage / Heal and Conditions open inline forms. A player's
+ * summon or companion moves with its owner while it is right behind them; the DM can move or
+ * remove it and read its stat block, but its Health is the player's.
  */
 @Component({
   selector: 'app-order-panel',
@@ -50,13 +53,17 @@ import { EnemyHealthForm } from './enemy-health-form';
           <li
             cdkDrag
             [cdkDragData]="row"
-            [class]="'row' + (row.kind === 'enemy' ? ' enemy ' + colorOf(row) : '')"
+            [class]="'row' + (row.kind === 'character' ? '' : ' enemy ' + colorOf(row))"
           >
             <span class="handle" cdkDragHandle aria-hidden="true" title="Drag to reorder">⠿</span>
             <span class="value" [attr.aria-label]="'Initiative ' + row.value">{{ row.value }}</span>
             <div class="who">
               @if (row.kind === 'enemy') {
                 <button type="button" class="name name-button" (click)="dialogs.open(row.id)">
+                  {{ row.name }}<span class="visually-hidden">: open the stat block</span>
+                </button>
+              } @else if (row.kind === 'creature') {
+                <button type="button" class="name name-button" (click)="creatures.open(row.id)">
                   {{ row.name }}<span class="visually-hidden">: open the stat block</span>
                 </button>
               } @else {
@@ -68,12 +75,21 @@ import { EnemyHealthForm } from './enemy-health-form';
                   <strong>{{ row.revealed ? row.name : row.publicName }}</strong>
                 } @else {
                   {{ row.subtitle
-                  }}{{ row.dmSet ? ' · number set by you' : ' · rolled by the player' }}
+                  }}{{
+                    row.kind === 'creature'
+                      ? ' · summon or companion'
+                      : row.dmSet
+                        ? ' · number set by you'
+                        : ' · rolled by the player'
+                  }}
                   @if (row.departed) {
                     · <span class="warn">left the campaign</span>
                   }
                 }
               </span>
+              @if (row.creatureBar !== null) {
+                <span class="health"><app-enemy-bar [bar]="row.creatureBar" /></span>
+              }
               @if (row.health; as h) {
                 <span class="health">
                   <span class="numbers">{{ line(row) }}</span>
@@ -103,7 +119,7 @@ import { EnemyHealthForm } from './enemy-health-form';
               <button
                 type="button"
                 class="small"
-                [disabled]="last || !!store.busy()"
+                [disabled]="last || row.lastOfGroup === rows.at(-1)!.id || !!store.busy()"
                 (click)="store.move(row.id, i + 1)"
               >
                 Move down<span class="visually-hidden"> {{ row.name }}</span>
@@ -151,14 +167,16 @@ import { EnemyHealthForm } from './enemy-health-form';
                   Re-roll<span class="visually-hidden"> {{ row.name }}</span>
                 </button>
               }
-              <button
-                type="button"
-                class="small"
-                [attr.aria-expanded]="editing() === row.id"
-                (click)="toggleEdit(row)"
-              >
-                Edit<span class="visually-hidden"> {{ row.name }}</span>
-              </button>
+              @if (row.kind !== 'creature') {
+                <button
+                  type="button"
+                  class="small"
+                  [attr.aria-expanded]="editing() === row.id"
+                  (click)="toggleEdit(row)"
+                >
+                  Edit<span class="visually-hidden"> {{ row.name }}</span>
+                </button>
+              }
               <button
                 type="button"
                 class="small"
@@ -229,6 +247,7 @@ import { EnemyHealthForm } from './enemy-health-form';
 export class OrderPanel {
   protected readonly store = inject(EncounterStore);
   protected readonly dialogs = inject(EnemyDialogService);
+  protected readonly creatures = inject(CreatureStatsService);
   protected readonly min = INITIATIVE_MIN;
   protected readonly max = INITIATIVE_MAX;
 

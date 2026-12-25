@@ -2,7 +2,7 @@ import { TabDef } from '../parts/tab-list';
 import { FeatureView } from './derive';
 
 export type ActionTabId =
-  'powers' | 'shouts' | 'attacks' | 'exertions' | 'fortify' | 'afflictions';
+  'powers' | 'shouts' | 'attacks' | 'creatures' | 'exertions' | 'fortify' | 'afflictions';
 
 /**
  * The powers and toggles used most in a fight (bonus actions, reactions, anything with uses
@@ -26,6 +26,10 @@ export interface ActionTabsInput {
   features: readonly FeatureView[];
   /** Shouts the character knows. */
   shoutCount: number;
+  /** Summons and companions with the character. */
+  creatureCount: number;
+  /** Can keep companions (Green Pact Taming). */
+  canTame: boolean;
   /** Fortify effects on the play state, and active bound spells. */
   effectCount: number;
   /** Conditions on the character (automatic ones included). */
@@ -41,7 +45,8 @@ export interface ActionTabsInput {
 /**
  * The Actions block's tabs with their counts, so nothing active hides behind another tab.
  * Powers only shows when there is something to list, Shouts only once a shout is known (only
- * the Tongue and the Graybeard learn them).
+ * the Tongue and the Graybeard learn them), Creatures while there is a summon or a companion (a
+ * Beastmaster always has it: that is where beasts are tamed).
  */
 export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
   const quick = quickFeatures(input.features);
@@ -57,6 +62,16 @@ export function actionTabs(input: ActionTabsInput): TabDef<ActionTabId>[] {
   if (input.shoutCount) tabs.push({ id: 'shouts', label: 'Shouts' });
   tabs.push(
     { id: 'attacks', label: 'Attacks' },
+    ...(input.creatureCount || input.canTame
+      ? [
+          {
+            id: 'creatures' as const,
+            label: 'Creatures',
+            count: input.creatureCount,
+            countLabel: 'with you',
+          },
+        ]
+      : []),
     { id: 'exertions', label: 'Exertions' },
     {
       id: 'fortify',

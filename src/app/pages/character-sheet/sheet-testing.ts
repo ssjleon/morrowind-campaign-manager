@@ -22,6 +22,7 @@ import {
   CharacterDoc,
   InitiativeEntry,
   InventoryItem,
+  CreatureWrites,
   LogEntry,
   NewLogEntry,
   WithId,
@@ -240,6 +241,7 @@ export class FakeInitiative implements InitiativeTracker {
   /** When set, the next write fails with this error. */
   failWrite: unknown = null;
   readonly writes: { op: 'add' | 'leave'; id: string; value?: number }[] = [];
+  readonly creatureWrites: CreatureWrites[] = [];
 
   plan(characterId: string, value: number): PlayerAddPlan {
     return playerAddPlan(this.list(), characterId, value);
@@ -250,11 +252,30 @@ export class FakeInitiative implements InitiativeTracker {
     const plan = this.plan(character.id, value);
     if (plan.kind === 'dmSet') throw new Error(DM_SET_PROBLEM);
     const entry = ownEntry(character, value, plan.order);
+    const moved = new Map(
+      (plan.kind === 'replace' ? (plan.creatures ?? []) : []).map((c) => [c.id, c.order]),
+    );
     this.writes.push({ op: 'add', id: character.id, value });
     this.list.update((list) =>
       sortedEntries([
-        ...list.filter((e) => e.id !== character.id),
+        ...list
+          .filter((e) => e.id !== character.id)
+          .map((e) => (moved.has(e.id) ? { ...e, value, order: moved.get(e.id)! } : e)),
         { ...entry, id: character.id, kind: 'character', updatedAt: null },
+      ]),
+    );
+  }
+
+  async writeCreatures(writes: CreatureWrites): Promise<void> {
+    this.check();
+    this.creatureWrites.push(writes);
+    const bars = new Map(writes.bars.map((b) => [b.id, b.bar]));
+    this.list.update((list) =>
+      sortedEntries([
+        ...list
+          .filter((e) => !writes.remove.includes(e.id))
+          .map((e) => (e.kind === 'creature' && bars.has(e.id) ? { ...e, bar: bars.get(e.id)! } : e)),
+        ...writes.add.map((a) => ({ kind: 'creature' as const, updatedAt: null, ...a })),
       ]),
     );
   }
@@ -262,7 +283,9 @@ export class FakeInitiative implements InitiativeTracker {
   async leave(characterId: string): Promise<void> {
     this.check();
     this.writes.push({ op: 'leave', id: characterId });
-    this.list.update((list) => list.filter((e) => e.id !== characterId));
+    this.list.update((list) =>
+      list.filter((e) => e.kind === 'enemy' || e.characterId !== characterId),
+    );
   }
 
   close(): void {}

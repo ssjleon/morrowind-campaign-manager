@@ -115,6 +115,7 @@ export interface FeatureConditions {
   emptyOffHand: boolean;
   bladeDiscipline: boolean;
   conscious: boolean;
+  undeadSummon: boolean;
 }
 
 /** A modifier that applies now, with the feature it comes from. */
@@ -773,6 +774,7 @@ const SUPPORTED_MODIFIERS = new Set<FeatureModifier['type']>([
   'initiativeRegain',
   'songOfRest',
   'durationMultiplier',
+  'creature',
   'priceDiscount',
   'voiceEachTurn',
   'enchantCharge',
@@ -811,6 +813,8 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'techniques',
   'escalatingSave',
   'voiceStep',
+  'longSummon',
+  'companionStands',
   'voiceKept',
   'freeScroll',
   'bindFromScroll',

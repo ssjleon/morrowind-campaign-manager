@@ -50,6 +50,8 @@ export type FeatureWhen =
   | 'emptyOffHand'
   | 'bladeDiscipline'
   | 'conscious'
+  /** An undead summon is active (Bone Armor). */
+  | 'undeadSummon'
   | `toggle:${string}`;
 
 /** Which spells a modifier touches (all given fields must match). */
@@ -142,6 +144,24 @@ export type FeatureModifier = { when?: FeatureWhen[] } &
     /** Damage type multipliers (types: physical, fire, frost, shock, poison, magic, ...). */
     | { type: 'defense'; defense: 'immunity' | 'resistance' | 'weakness'; to: string }
     | { type: 'durationMultiplier'; value: number; spells: SpellFilter }
+    /**
+     * What a feature gives the character's summons or companions (rules/creatures.ts). `keep`:
+     * how many at once (the highest counts); `apex`: attacks twice, Silver-grade.
+     */
+    | {
+        type: 'creature';
+        of: 'summon' | 'companion';
+        /** Only undead ones. */
+        undead?: true;
+        keep?: number;
+        hit?: number | 'prof';
+        damage?: number | 'prof';
+        saves?: number | 'prof';
+        healthPerLevel?: number;
+        /** Temporary Health a new summon starts with, per character level. */
+        tempPerLevel?: number;
+        apex?: true;
+      }
     | { type: 'healingBonus'; attribute: AttributeId; spells: SpellFilter }
     | { type: 'healingMax'; spells: SpellFilter }
     | { type: 'conditionImmune'; conditions: ConditionId[] }
@@ -332,6 +352,10 @@ export type FeatureResult =
   /** Escalating save: DC `dc` + `step` per use since the last long rest; success sets Health 1. */
   | { type: 'escalatingSave'; attribute: AttributeId; dc: number; step: number }
   | { type: 'voiceStep' }
+  /** One active summon stays for this long (Master Conjurer). */
+  | { type: 'longSummon'; duration: string }
+  /** Offered when a companion drops to 0 Health: it has 1 instead (Apex Pack). */
+  | { type: 'companionStands' }
   /** Master of the Way: a three-word shout after which the Voice stays ready (picked when shouting). */
   | { type: 'voiceKept' }
   /** Scroll Hoard: a free scroll of a known spell up to `maxLevel`, fading at the long rest. */

@@ -173,6 +173,7 @@ describe('appliedModifiers', () => {
     emptyOffHand: true,
     bladeDiscipline: false,
     conscious: true,
+    undeadSummon: false,
   };
 
   it('applies a toggle only while it is on', () => {

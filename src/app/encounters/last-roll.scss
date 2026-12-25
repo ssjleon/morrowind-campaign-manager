@@ -1,0 +1,32 @@
+@use 'tokens' as *;
+@use 'sheet' as *;
+
+// The last roll stays in view at the bottom of the panel.
+:host {
+  display: block;
+  position: sticky;
+  bottom: calc(-1 * #{$space-6});
+  margin: $space-4 calc(-1 * #{$space-4}) calc(-1 * #{$space-6});
+  padding: $space-3 $space-4 $space-4;
+  background: $color-panel-raised;
+  border-top: 2px solid $color-brass;
+}
+
+p {
+  margin: 0 0 $space-1;
+}
+
+.small {
+  @include small-button;
+}
+
+.r-title,
+.r-detail {
+  @include muted-small;
+}
+
+.r-headline {
+  font-family: $font-heading;
+  font-size: $font-size-h2;
+  color: $color-heading;
+}

@@ -1,4 +1,5 @@
 import { curedBy } from '../../rules/diseases';
+import { summonsOf } from '../../rules/creatures';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { inject, Injectable } from '@angular/core';
 import { rollDie } from '../../rules/dice';
@@ -52,6 +53,9 @@ export class FeatureRunner {
     if (feature.results.some((r) => r.type === 'cureDisease')) {
       return this.useCure(feature, input);
     }
+    if (feature.results.some((r) => r.type === 'longSummon')) {
+      return this.useLongSummon(feature, input);
+    }
     const save = feature.results.find((r) => r.type === 'escalatingSave');
     return save ? this.useSave(feature, save.attribute, input) : this.useNow(feature, input);
   }
@@ -77,6 +81,24 @@ export class FeatureRunner {
     });
     if (!picked) return null;
     return this.useNow(feature, picked === 'other' ? input : { ...input, diseaseId: picked });
+  }
+
+  /** Master Conjurer: which summon stays, when there are more. */
+  private async useLongSummon(
+    feature: FeatureView,
+    input: Omit<FeatureInput, 'rolls'>,
+  ): Promise<RollOutcome | null> {
+    if (feature.problem) return refusal(feature.name, feature.problem);
+    const summons = summonsOf(this.store.state()?.effects ?? []);
+    const picked =
+      summons.length > 1
+        ? await this.confirm.choose({
+            title: 'Which creature stays for 1 hour?',
+            message: 'Once per long rest, one creature you summon stays for 1 hour.',
+            choices: summons.map((c) => ({ id: c.id, label: c.name })),
+          })
+        : summons[0]?.id;
+    return picked ? this.useNow(feature, { ...input, creatureId: picked }) : null;
   }
 
   /**

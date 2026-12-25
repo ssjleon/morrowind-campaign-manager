@@ -209,7 +209,40 @@ export interface DiseaseEffect {
   drain: Partial<Record<AttributeId, number>>;
 }
 
-export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect | RegenEffect | TwoHandsEffect;
+export type CreatureKind = 'summon' | 'companion';
+
+/**
+ * An active summon or tamed companion (rules/creatures.ts). Its numbers come from the Bestiary and
+ * the character's features; only what can't be worked out is saved. No Firestore rule of its own:
+ * it goes in the same write as the magicka or charge that brought it.
+ */
+export interface CreatureEffect {
+  id: string;
+  target: 'creature';
+  kind: CreatureKind;
+  /** Bestiary key: "creature:scamp". */
+  sourceKey: string;
+  /** Its Bestiary name and colour key, so it shows before creatures.json is loaded. */
+  name: string;
+  color: string | null;
+  /** What brought it: a spell, an item, "Green Pact Taming". */
+  source: string;
+  /** Health lost, so the maximum follows the character's level. */
+  lost: number;
+  /** Temporary Health left (Empowered Summons). */
+  temp: number;
+  /** e.g. "6 rounds". Never counted. */
+  duration: string | null;
+}
+
+export type PlayEffect =
+  | FortifyEffect
+  | CarryEffect
+  | BoundEffect
+  | DiseaseEffect
+  | RegenEffect
+  | TwoHandsEffect
+  | CreatureEffect;
 
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are

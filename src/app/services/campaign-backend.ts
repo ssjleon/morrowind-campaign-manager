@@ -13,6 +13,7 @@ import {
   deleteField,
   doc,
   DocumentData,
+  DocumentReference,
   DocumentSnapshot,
   FieldPath,
   getDoc,
@@ -404,8 +405,8 @@ export class CampaignBackend {
     }
     await cancelOffers(db, batch, campaign.id, playerId);
     await cancelTrades(db, batch, campaign.id, playerId, campaign.dmId);
-    // Their place in the initiative order goes too (a missing entry is fine for the DM).
-    batch.delete(doc(db, CAMPAIGNS, campaign.id, INITIATIVE, member.characterId));
+    // Their place in the initiative order goes too, and their creatures'.
+    for (const ref of await orderEntriesOf(db, campaign.id, member.characterId)) batch.delete(ref);
     if (campaign.status === 'active') {
       batch.set(doc(db, CODES, campaign.joinCode), previewOf(campaign.id, after));
       if (character && status === 'removed') {
@@ -434,13 +435,13 @@ export class CampaignBackend {
     const campaignId = character.campaignId;
     if (!campaignId) return;
     let campaign: WithId<Campaign> | null = null;
-    let inOrder = false;
+    let inOrder: DocumentReference[] = [];
     try {
       campaign = await this.get(campaignId);
-      // Their initiative entry goes in the same batch; the rules refuse deleting one that
+      // Their initiative entries go in the same batch; the rules refuse deleting one that
       // doesn't exist, so it is read first (still a member, so readable).
       if (campaign) {
-        inOrder = (await getDoc(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id))).exists();
+        inOrder = await orderEntriesOf(db, campaignId, character.id);
       }
     } catch {
       // Not readable: no longer a member.
@@ -472,7 +473,7 @@ export class CampaignBackend {
       }
       await cancelOffers(db, batch, campaignId, character.ownerId);
       await cancelTrades(db, batch, campaignId, character.ownerId, character.ownerId);
-      if (inOrder) batch.delete(doc(db, CAMPAIGNS, campaignId, INITIATIVE, character.id));
+      for (const ref of inOrder) batch.delete(ref);
     }
     if (log) addLog(db, batch, log);
     await batch.commit();
@@ -530,6 +531,21 @@ export class CampaignBackend {
     }
     await deleteDoc(doc(db, CAMPAIGNS, campaignId));
   }
+}
+
+/** The initiative entries of a character: its own and its creatures'. */
+async function orderEntriesOf(
+  db: Awaited<ReturnType<typeof firestore>>,
+  campaignId: string,
+  characterId: string,
+): Promise<DocumentReference[]> {
+  const own = await getDocs(
+    query(
+      collection(db, CAMPAIGNS, campaignId, INITIATIVE),
+      where('characterId', '==', characterId),
+    ),
+  );
+  return own.docs.map((d) => d.ref);
 }
 
 function addLog(

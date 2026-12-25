@@ -168,6 +168,13 @@ rules_version = '2';
 //                 enemy's enemyNo is above the encounter's lastEnemyNo
 //                 before the batch and at most the one after it, so numbers of removed
 //                 enemies are never given again
+//     creature  { kind, characterId, ownerId, creature (1-40), name, bar, color, value, order,
+//                 updatedAt }: a player's summon or companion (entryId "<characterId>~<id>"),
+//                 name always "<creature> (<the character's name>)", bar int 0-100. Written by
+//                 its player: created and changed (bar, value, order) only for their own member
+//                 character while an encounter runs, deleted any time. The DM changes only value
+//                 and order, or deletes it.
+//                 Limit: the bar comes from the player's client, like their initiative.
 //     value int -20..99, order a number (the list sorts by it). The DM writes any entry
 //     (characters only for members) while the campaign is active and, to add, while an
 //     encounter runs; and deletes any. A player writes only their own character's entry
@@ -1365,6 +1372,47 @@ service cloud.firestore {
                                    'archer'])));
     }
 
+    // A player's summon or companion: only for their own member character, named after it, and
+    // only while an encounter runs. Names may be longer here (creature 40 + character 60).
+    function isPlayerCreature(campaignId, entryId, d) {
+      let campaign = get(campaignPath(campaignId)).data;
+      return d.kind == 'creature'
+        && d.keys().hasOnly(['bar', 'characterId', 'color', 'creature', 'kind', 'name', 'order',
+                             'ownerId', 'updatedAt', 'value'])
+        && d.keys().size() == 10
+        && d.ownerId == request.auth.uid
+        && campaign.status == 'active'
+        && isId(d.characterId)
+        && campaign.members.get(request.auth.uid, {}).get('characterId', '') == d.characterId
+        && entryId.split('~').size() == 2
+        && entryId.split('~')[0] == d.characterId
+        && exists(encounterPath(campaignId))
+        && isShortString(d.creature, 40) && d.creature.size() >= 1
+        && d.name == d.creature + ' (' + get(characterPath(d.characterId)).data.name + ')'
+        && isIntBetween(d.bar, 0, 100)
+        && d.color in [null, 'beasts', 'undead', 'daedra', 'constructs']
+        && isIntBetween(d.value, -20, 99)
+        && d.order is number
+        && d.updatedAt == request.time;
+    }
+
+    // Its player changes the bar and the place; nothing else ever changes.
+    function isPlayerCreatureChange(campaignId, entryId, before, d) {
+      return before.kind == 'creature'
+        && d.diff(before).affectedKeys().hasOnly(['bar', 'order', 'updatedAt', 'value'])
+        && isPlayerCreature(campaignId, entryId, d);
+    }
+
+    // The DM only moves it.
+    function isDmCreatureMove(campaignId, before, d) {
+      return before.kind == 'creature'
+        && d.diff(before).affectedKeys().hasOnly(['order', 'updatedAt', 'value'])
+        && isIntBetween(d.value, -20, 99)
+        && d.order is number
+        && d.updatedAt == request.time
+        && isActiveCampaignDm(campaignId);
+    }
+
     // The public entry mirrors the DM-only details after the write: the bar is the Health
     // share rounded up (0 only at 0 Health), the state is the same, the conditions are the
     // details' while revealed. Entries and details from before part 5 have neither.
@@ -1451,7 +1499,8 @@ service cloud.firestore {
         && ((isDmEntry(campaignId, entryId, request.resource.data)
               && exists(encounterPath(campaignId))
               && isNewEnemyNo(campaignId, request.resource.data))
-            || isPlayerEntry(campaignId, entryId, request.resource.data));
+            || isPlayerEntry(campaignId, entryId, request.resource.data)
+            || isPlayerCreature(campaignId, entryId, request.resource.data));
 
       allow update: if isVerified()
         && ((isDmEntry(campaignId, entryId, request.resource.data)
@@ -1461,12 +1510,16 @@ service cloud.firestore {
                   || (resource.data.kind == 'character'
                     && request.resource.data.ownerId == resource.data.ownerId)))
             || (isPlayerReplacing(resource.data)
-                && isPlayerEntry(campaignId, entryId, request.resource.data)));
+                && isPlayerEntry(campaignId, entryId, request.resource.data))
+            || isPlayerCreatureChange(campaignId, entryId, resource.data, request.resource.data)
+            || isDmCreatureMove(campaignId, resource.data, request.resource.data));
 
       // The DM: anything. A player: their own entry unless the DM set it, which they may
       // only drop in the batch that takes them out of the campaign (leaving).
       allow delete: if isVerified()
         && (isCampaignDm(campaignId)
+            || (resource.data.kind == 'creature'
+                && resource.data.ownerId == request.auth.uid)
             || (resource.data.kind == 'character'
                 && resource.data.ownerId == request.auth.uid
                 && (resource.data.dmSet == false

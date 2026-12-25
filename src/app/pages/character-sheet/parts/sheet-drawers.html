@@ -82,11 +82,15 @@
           <li class="entry order" [class.mine]="row.mine">
             <span class="value">{{ row.value }}</span>
             <span class="text"
-              >&ngsp;<span [class]="row.enemy?.color ? 'enemy-name ' + row.enemy!.color : null">{{
-                row.label
-              }}</span>
+              >&ngsp;<span [class]="nameClass(row)">{{ row.label }}</span>
               @if (row.mine) {
                 &ngsp;<span class="you">(you{{ row.dmSet ? ', set by the DM' : '' }})</span>
+              }
+              @if (row.yours) {
+                &ngsp;<span class="you">(yours)</span>
+              }
+              @if (row.creature; as c) {
+                <app-enemy-bar class="bar" [bar]="c.bar" />
               }
               @if (row.enemy; as en) {
                 <app-enemy-bar class="bar" [bar]="en.bar" [state]="en.state" />

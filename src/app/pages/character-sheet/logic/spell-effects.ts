@@ -25,6 +25,7 @@ import {
   withCarry,
 } from '../../../rules/carry';
 import { CatalogEntry } from '../../../rules/catalog';
+import { creatureOfSpell, isCreature, SUMMONABLE } from '../../../rules/creatures';
 import { regenText, withRegen } from '../../../rules/fatigue';
 import {
   curedBy,
@@ -95,8 +96,23 @@ function regenGain(
     : [];
 }
 
+/** A summoned creature. The place, and the temporary Health, are settled before anything is paid. */
+export interface SummonGain {
+  kind: 'summon';
+  /** creatures.json id. */
+  creature: string;
+  source: string;
+  duration: string | null;
+  /** Temporary Health it starts with (Empowered Summons). */
+  temp: number;
+  /** The active summons it takes the place of (effect ids). */
+  replaces: readonly string[];
+}
+
 /** An effect to add; dice are rolled when it is. */
-export type EffectGain = CarryGain | BoundGain | ShieldGain | CureGain | RegenGain;
+export type EffectGain = CarryGain | BoundGain | ShieldGain | CureGain | RegenGain | SummonGain;
+
+export const isSummonGain = (gain: EffectGain): gain is SummonGain => gain.kind === 'summon';
 
 function cureGain(
   cures: readonly CureKind[],
@@ -126,12 +142,25 @@ export function boundIdsOf(gains: readonly EffectGain[]): BoundId[] {
   return gains.flatMap((g) => (g.kind === 'bound' ? [g.bound] : []));
 }
 
-/** What these spells give their caster. */
-export function gainsOfSpells(spells: readonly Spell[], source?: string, times = 1): EffectGain[] {
+/**
+ * What these spells give their caster. `times`: how many times as long they last; summons from
+ * scrolls and items have their own (`summonTimes`: Binder and Bound Commander count there too).
+ */
+export function gainsOfSpells(
+  spells: readonly Spell[],
+  source?: string,
+  times = 1,
+  summonTimes = times,
+): EffectGain[] {
   return spells.flatMap((s): EffectGain[] => {
     const from = source ?? s.name;
     const bound = boundOfSpell(s);
     if (bound) return [{ kind: 'bound', bound, source: from, duration: spellDuration(s, times) }];
+    const creature = creatureOfSpell(s);
+    if (creature) {
+      const duration = spellDuration(s, summonTimes);
+      return [{ kind: 'summon', creature, source: from, duration, temp: 0, replaces: [] }];
+    }
     const cure = cureGain(curesOfSpell(s), from, s.target === 'self' ? 'self' : 'anyone');
     if (cure.length) return cure;
     const carry = carryOfSpell(s, from, times);
@@ -140,7 +169,7 @@ export function gainsOfSpells(spells: readonly Spell[], source?: string, times =
 }
 
 /** What using this item's Used enchantment gives its wearer. */
-export function gainsOfUse(entry: CatalogEntry): EffectGain[] {
+export function gainsOfUse(entry: CatalogEntry, summonTimes = 1): EffectGain[] {
   const e = entry.enchantment;
   if (e?.kind !== 'used') return [];
   const carry: EffectGain[] = e.carry
@@ -172,7 +201,17 @@ export function gainsOfUse(entry: CatalogEntry): EffectGain[] {
     ...carry,
     ...bound,
     ...regenGain(e.fatigueRegen, entry.name),
-    ...gainsOfSpells(e.spells, entry.name),
+    ...(e.summons ?? []).map(
+      (s): SummonGain => ({
+        kind: 'summon',
+        creature: s.id,
+        source: entry.name,
+        duration: roundsText(s.rounds * summonTimes),
+        temp: 0,
+        replaces: [],
+      }),
+    ),
+    ...gainsOfSpells(e.spells, entry.name, 1, summonTimes),
   ];
 }
 
@@ -213,6 +252,32 @@ export function addGains(
       if (!cured.length) continue;
       next = next.filter((e) => !cured.some((d) => d.id === e.id));
       lines.push(`cured of ${nameList(cured.map((d) => d.source))}`);
+      continue;
+    }
+    if (gain.kind === 'summon') {
+      const { creature, source, duration, temp, replaces } = gain;
+      const gone = next.filter((e) => isCreature(e) && replaces.includes(e.id));
+      const { name, color } = SUMMONABLE[creature];
+      next = [
+        ...next.filter((e) => !gone.includes(e)),
+        {
+          id: tools.newId(),
+          target: 'creature',
+          kind: 'summon',
+          sourceKey: `creature:${creature}`,
+          name,
+          color,
+          source,
+          lost: 0,
+          temp,
+          duration,
+        },
+      ];
+      lines.push(
+        `${name} appears${duration ? `, ${duration}` : ''}` +
+          (temp ? `, ${temp} temporary Health` : '') +
+          (gone.length ? ` (${gone.filter(isCreature).map((e) => e.name).join(' and ')} dismissed)` : ''),
+      );
       continue;
     }
     if (gain.kind === 'regen') {
