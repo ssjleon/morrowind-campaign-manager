@@ -42,6 +42,9 @@ let nextId = 0;
         @if (row().quantity > 1) {
           <span class="muted">× {{ row().quantity }}</span>
         }
+        @if (row().shot; as n) {
+          <span class="tag">{{ row().quantity ? '' : 'None left · ' }}{{ n }} to pick up</span>
+        }
         @if (row().equipped) {
           <span class="tag">Equipped</span>
         }
@@ -291,20 +294,27 @@ let nextId = 0;
             Damage…<span class="visually-hidden"> {{ row().name }}'s durability</span>
           </button>
         }
-        <button
-          type="button"
-          class="small"
-          [class.blocked]="!!sellBlocked()"
-          [attr.aria-disabled]="sellBlocked() ? 'true' : null"
-          [attr.title]="sellBlocked()"
-          [disabled]="busy()"
-          (click)="sell()"
-        >
-          Sell<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
-        <button type="button" class="small" [disabled]="busy()" (click)="drop()">
-          Drop<span class="visually-hidden"> {{ row().name }}</span>
-        </button>
+        @if (row().shot) {
+          <button type="button" class="small" [disabled]="busy()" (click)="run(pickUp)">
+            Pick up…<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        }
+        @if (row().quantity) {
+          <button
+            type="button"
+            class="small"
+            [class.blocked]="!!sellBlocked()"
+            [attr.aria-disabled]="sellBlocked() ? 'true' : null"
+            [attr.title]="sellBlocked()"
+            [disabled]="busy()"
+            (click)="sell()"
+          >
+            Sell<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+          <button type="button" class="small" [disabled]="busy()" (click)="drop()">
+            Drop<span class="visually-hidden"> {{ row().name }}</span>
+          </button>
+        }
       </div>
     }
     @if (filling()) {
@@ -536,6 +546,7 @@ export class InventoryItemRow {
     const count = await this.howMany({ title: `Drink ${row.name}`, confirmLabel: 'Drink' });
     return count === null ? null : this.actions.drink(row, count);
   };
+  protected readonly pickUp = () => this.actions.pickUp(this.row());
   protected readonly eat = async () => {
     const row = this.row();
     const count = await this.howMany({ title: `Eat ${row.name}`, confirmLabel: 'Eat' });

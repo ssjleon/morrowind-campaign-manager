@@ -65,6 +65,7 @@ export function tradeProblem(
   if (bound) return `Set aside by ${bound}: end the spell and unequip it first`;
   if (context.poisons?.[item.id]) return 'Coated with poison: wipe it off first';
   if (item.equipped) return 'Equipped: unequip it first';
+  if (item.shot) return 'Pick up the ones you used first';
   if (item.fades) return 'A Scroll Hoard scroll fades at your next long rest';
   const other = context.offered?.get(item.id);
   return other ? `Already offered to ${other}` : null;

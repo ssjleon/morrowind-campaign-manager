@@ -90,6 +90,8 @@ rules_version = '2';
 //     the app deletes it at the next long rest),
 //     durability: int 0-10000 (optional: a damaged weapon, armor piece or shield; missing =
 //     full, 0 = broken and then never equipped),
+//     shot: int >= 1 (optional: arrows, bolts and thrown weapons used since the last pickup;
+//     missing = none. quantity is what is carried, 0 only while shot is there),
 //     custom: map (optional: the full copy of an item the DM made, catalogId 'custom-item';
 //     never changed), from: id (optional, only with custom: the item it was taken from) }
 //   A custom item is created only by accepting the DM's offer with the same id (same copy and
@@ -106,7 +108,7 @@ rules_version = '2';
 //   The owner of an active character creates items (unequipped, nothing spent, full
 //   charge, addedAt = server time; a soul only on a gem split off a stack to be filled; a
 //   custom name and enchantment only on a newly made item), changes only equipped, a lower
-//   quantity, usesSpent (also a repair tool's uses), charge, soul and durability (never the
+//   quantity (or pieces moved between it and shot: together they never rise), usesSpent (also a repair tool's uses), charge, soul and durability (never the
 //   enchantment or the brew; the name only of a brewed potion: Rename), and deletes
 //   them. Buying, enchanting, eating, brewing and coating a weapon are one batch each: the
 //   items, the play state on the character (gold, learned effects, weapon poisons) and the
@@ -849,7 +851,9 @@ service cloud.firestore {
         && (data.customEnchantment != null || data.soul != null)
         && data.quantity <= source.quantity
         && (!existsAfter(path)
-            || getAfter(path).data.quantity <= source.quantity - data.quantity);
+            // Used pieces count too, or picking them up would make more of them.
+            || getAfter(path).data.quantity + getAfter(path).data.get('shot', 0)
+                 <= source.quantity + source.get('shot', 0) - data.quantity);
     }
 
     // ...or half of a stack split for a trade: '<random>-1' and '<random>-2' replace the source
@@ -882,7 +886,7 @@ service cloud.firestore {
     function isValidInventoryUpdate(before, after) {
       let changed = after.diff(before).affectedKeys();
       return changed.hasOnly(['equipped', 'quantity', 'usesSpent', 'charge', 'soul', 'customName',
-                              'durability'])
+                              'durability', 'shot'])
         // Only a brewed potion may be renamed.
         && (!('customName' in changed)
             || (before.get('brew', null) != null && isCustomName(after.customName)))
@@ -891,7 +895,12 @@ service cloud.firestore {
         && (!('durability' in after)
             || (isIntBetween(after.durability, 0, 10000)
                 && (after.durability > 0 || !after.equipped)))
-        && after.quantity is int && after.quantity >= 1 && after.quantity <= before.quantity
+        // Arrows, bolts and thrown weapons: 'shot' is what was used and can be picked up again
+        // (missing = none). Carried and used together never rise, and never reach 0.
+        && (!('shot' in after) || (after.shot is int && after.shot >= 1))
+        && after.quantity is int && after.quantity >= 0
+        && after.quantity + after.get('shot', 0) >= 1
+        && after.quantity + after.get('shot', 0) <= before.quantity + before.get('shot', 0)
         && isIntBetween(after.usesSpent, 0, 1000)
         && (after.get('charge', null) == null || isIntBetween(after.charge, 0, 100000))
         && (after.soul == null || isIntBetween(after.soul, 1, 1000));
@@ -1705,6 +1714,7 @@ service cloud.firestore {
         && own.catalogId is string
         && own.equipped == false
         && !('fades' in own)
+        && !('shot' in own)
         && !(t.itemId in character.get('weaponPoisons', {}));
     }
 

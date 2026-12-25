@@ -190,7 +190,8 @@ export function takeFrom(
     if (left <= 0) break;
     const taken = Math.min(left, d.quantity);
     left -= taken;
-    if (taken === d.quantity) remove.push(d.id);
+    // Arrows still out to be picked up keep their document.
+    if (taken === d.quantity && !d.shot) remove.push(d.id);
     else update.push({ id: d.id, change: { quantity: d.quantity - taken } });
   }
   return { update, remove };

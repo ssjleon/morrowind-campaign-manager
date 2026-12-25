@@ -4,6 +4,7 @@ import { CatalogEntry, CatalogIndex, CATEGORY_LABEL } from '../../../rules/catal
 import { itemUses, ItemUses } from '../../../rules/enchantment';
 import { Durability, durabilityOf, toolUses } from '../../../rules/durability';
 import { canEquip, entryOf, usableProblem } from '../../../rules/equipment';
+import { shotCount } from '../../../rules/ammunition';
 import { Proficiencies } from '../../../rules/proficiencies';
 
 /** One line of the inventory: a single document, or a stack of identical ones. */
@@ -20,6 +21,8 @@ export interface InventoryRow {
   /** The documents in this row, largest quantity first (taken from in that order). */
   docs: WithId<InventoryItem>[];
   quantity: number;
+  /** Arrows, bolts and thrown weapons used since the last pickup (not in `quantity`). */
+  shot: number;
   /** Total weight with one decimal at most. */
   weight: string;
   equippable: boolean;
@@ -68,6 +71,23 @@ function groupKey(item: InventoryItem): string {
   return `group:${item.custom ? contentKey(item.custom) : item.catalogId}`;
 }
 
+/** Which stack a document belongs to; the same key for all of them, however many there are. */
+export function stackKey(item: WithId<InventoryItem>): string {
+  return isPlain(item) ? groupKey(item) : item.id;
+}
+
+/**
+ * What a thrown weapon in hand is thrown from: its own document first, then the unequipped
+ * pieces of the same kind.
+ */
+export function thrownDocs(
+  items: readonly WithId<InventoryItem>[],
+  held: WithId<InventoryItem>,
+): WithId<InventoryItem>[] {
+  const key = stackKey({ ...held, equipped: false });
+  return [held, ...items.filter((i) => i.id !== held.id && stackKey(i) === key)];
+}
+
 /** The item's display name; a clear placeholder when the catalog doesn't have it (yet). */
 export function entryName(entry: CatalogEntry | undefined): string {
   return entry?.name ?? 'Unknown item';
@@ -105,7 +125,7 @@ export function inventoryRows(
 ): InventoryRow[] {
   const groups = new Map<string, WithId<InventoryItem>[]>();
   for (const item of items) {
-    const key = isPlain(item) ? groupKey(item) : item.id;
+    const key = stackKey(item);
     groups.set(key, [...(groups.get(key) ?? []), item]);
   }
   return [...groups.entries()]
@@ -131,8 +151,9 @@ export function inventoryRows(
         custom: !!first.custom,
         docs: sorted,
         quantity,
+        shot: shotCount(sorted),
         weight: round1((entry?.weight ?? 0) * quantity),
-        equippable: canEquip(entry),
+        equippable: canEquip(entry) && (first.equipped || quantity > 0),
         equipped: first.equipped,
         unusable: entry && profs && canEquip(entry) ? usableProblem(entry, profs) : null,
         uses: itemUses(entry, first),

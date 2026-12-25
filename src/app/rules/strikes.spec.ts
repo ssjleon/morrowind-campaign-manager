@@ -3,7 +3,8 @@ import itemsJson from '../../../public/data/items.json';
 import weaponsJson from '../../../public/data/weapons.json';
 import { ArmorData, InventoryItem, ItemsData, WeaponsData } from '../models';
 import { buildCatalog, indexCatalog } from './catalog';
-import { ammoKind, isStrikeAmmo, spendStrike, strikeOf } from './strikes';
+import { ammoKind, isAmmo } from './ammunition';
+import { spendStrike, strikeOf } from './strikes';
 
 const weapons = weaponsJson as WeaponsData;
 const catalog = indexCatalog(
@@ -60,9 +61,9 @@ describe('ammunition', () => {
   });
 
   it('offers enchanted arrows for bows, not thrown stars', () => {
-    expect(isStrikeAmmo(get('arrow-of-wasting-flame'), 'Arrow')).toBe(true);
-    expect(isStrikeAmmo(get('arrow-of-wasting-flame'), 'Bolt')).toBe(false);
-    expect(isStrikeAmmo(get('firebite-star'), 'Arrow')).toBe(false);
+    expect(isAmmo(get('arrow-of-wasting-flame'), 'Arrow')).toBe(true);
+    expect(isAmmo(get('arrow-of-wasting-flame'), 'Bolt')).toBe(false);
+    expect(isAmmo(get('firebite-star'), 'Arrow')).toBe(false);
   });
 });
 

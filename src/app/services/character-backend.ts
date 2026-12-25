@@ -158,6 +158,7 @@ export function toInventoryItem(data: DocumentData): InventoryItem | null {
     addedAt: added instanceof Timestamp ? added.toDate() : null,
     ...(data['fades'] === true ? { fades: true as const } : {}),
     ...(typeof data['durability'] === 'number' ? { durability: data['durability'] } : {}),
+    ...(typeof data['shot'] === 'number' && data['shot'] > 0 ? { shot: data['shot'] } : {}),
     // Checked by the DM's form and never changed since, so it is taken as it is.
     ...(isCustomItem(data['custom']) ? { custom: data['custom'] } : {}),
     ...(typeof data['from'] === 'string' ? { from: data['from'] } : {}),
@@ -321,11 +322,12 @@ export class CharacterBackend {
       batch.set(doc(items), { ...item, addedAt: serverTimestamp() });
     }
     for (const { id, change: fields } of change.update ?? []) {
-      // Full durability isn't stored: the field goes.
-      batch.update(
-        doc(items, id),
-        fields.durability === null ? { ...fields, durability: deleteField() } : fields,
-      );
+      // Full durability and nothing to pick up aren't stored: the field goes.
+      batch.update(doc(items, id), {
+        ...fields,
+        ...(fields.durability === null ? { durability: deleteField() } : {}),
+        ...(fields.shot === null ? { shot: deleteField() } : {}),
+      });
     }
     for (const id of change.remove ?? []) batch.delete(doc(items, id));
     if (change.playState) {

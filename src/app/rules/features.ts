@@ -31,7 +31,7 @@ import {
 import { Defense } from './defenses';
 import { LevelState } from './levels';
 import { ModeSource } from './roll-mode';
-import { ammoKind } from './strikes';
+import { ammoKind } from './ammunition';
 
 /** 'item': a worn Constant item, for its modifiers only (rules/constant-items.ts). */
 export type FeatureOrigin = 'class' | 'subclass' | 'tale' | 'race' | 'birthsign' | 'item';

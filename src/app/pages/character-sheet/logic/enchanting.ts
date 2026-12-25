@@ -12,6 +12,7 @@ import {
   Spell,
   WithId,
 } from '../../../models';
+import { isPiece } from '../../../rules/ammunition';
 import { CatalogEntry } from '../../../rules/catalog';
 import {
   ammoPieces,
@@ -96,7 +97,8 @@ export function enchantPreview(input: EnchantInput): EnchantPreview {
     input.features.deepCharge,
   );
   const uses = cost === null ? null : enchantUses(input.kind, charge, cost);
-  const ammo = input.item.category === 'ammunition';
+  // One enchanting covers a bundle of arrows, bolts, darts, stars or knives (Armory).
+  const ammo = input.kind === 'strikes' && isPiece(input.item);
   const pieces = ammo && uses !== null ? ammoPieces(uses, total(sourceDocs(input))) : null;
   const preview: EnchantPreview = {
     charge,

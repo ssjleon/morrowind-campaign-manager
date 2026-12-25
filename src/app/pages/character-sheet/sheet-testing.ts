@@ -101,10 +101,15 @@ export class FakeSheetBackend {
         .map((i) => {
           const u = change.update?.find((x) => x.id === i.id);
           if (!u) return i;
-          // As in Firestore: durability null removes the field.
-          const { durability = i.durability, ...fields } = u.change;
-          const { durability: _old, ...rest } = i;
-          return { ...rest, ...fields, ...(durability == null ? {} : { durability }) };
+          // As in Firestore: durability or shot null removes the field.
+          const { durability = i.durability, shot = i.shot, ...fields } = u.change;
+          const { durability: _old, shot: _shot, ...rest } = i;
+          return {
+            ...rest,
+            ...fields,
+            ...(durability == null ? {} : { durability }),
+            ...(shot == null ? {} : { shot }),
+          };
         });
       items = [
         ...items,

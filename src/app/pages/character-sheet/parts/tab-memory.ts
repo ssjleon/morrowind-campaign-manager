@@ -11,6 +11,20 @@ export function tabMemoryKey(characterId: string, block: string): string {
   return `sheet-tab:${characterId}:${block}`;
 }
 
+/** The arrows or bolts last picked for a weapon: "sheet-ammo:abc123:<item id>". */
+export function ammoMemoryKey(characterId: string, weapon: string): string {
+  return `sheet-ammo:${characterId}:${weapon}`;
+}
+
+/** What is stored, or null (also when storage is blocked). */
+export function storedTab(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
 /** The stored tab if it is still one of `ids`, else `fallback`. */
 export function rememberedTab(key: string, ids: readonly string[], fallback: string): string {
   try {

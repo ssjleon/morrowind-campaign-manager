@@ -7,13 +7,17 @@ export interface QuantityRequest {
   title: string;
   /** How many the character owns. */
   max: number;
+  /** The smallest number allowed (1). */
+  min?: number;
+  /** The number it opens with (1). */
+  start?: number;
   confirmLabel: string;
   hint?: string;
   /** A line worked out from the number, e.g. the gold a sale brings; `problem` blocks it. */
   result?: (count: number) => { text: string; problem?: boolean };
 }
 
-/** Asks how many of a stack: a number from 1 to what is owned, with Max. */
+/** Asks how many of a stack: a number from 1 (or `min`) to what is owned, with Max. */
 @Component({
   selector: 'app-quantity-dialog',
   template: `
@@ -22,13 +26,13 @@ export interface QuantityRequest {
       @if (data.hint) {
         <p class="hint">{{ data.hint }}</p>
       }
-      <label for="quantity-input">How many (1-{{ data.max }})</label>
+      <label for="quantity-input">How many ({{ min }}-{{ data.max }})</label>
       <div class="row">
         <input
           id="quantity-input"
           type="number"
           inputmode="numeric"
-          min="1"
+          [min]="min"
           step="1"
           [max]="data.max"
           [value]="text()"
@@ -89,21 +93,24 @@ export interface QuantityRequest {
 export class QuantityDialog {
   protected readonly data = inject<QuantityRequest>(DIALOG_DATA);
   protected readonly ref = inject<DialogRef<number | null>>(DialogRef);
-  protected readonly text = signal('1');
+  protected readonly min = this.data.min ?? 1;
+  protected readonly text = signal(String(this.data.start ?? 1));
   private readonly count = computed(() => {
     const text = String(this.text()).trim();
     return text === '' ? NaN : Number(text);
   });
   protected readonly valid = computed(() => {
     const n = this.count();
-    return Number.isInteger(n) && n >= 1 && n <= this.data.max;
+    return Number.isInteger(n) && n >= this.min && n <= this.data.max;
   });
   private readonly result = computed(() =>
     this.valid() ? (this.data.result?.(this.count()) ?? null) : null,
   );
   protected readonly ok = computed(() => this.valid() && !this.result()?.problem);
   protected readonly status = computed(() =>
-    this.valid() ? (this.result()?.text ?? '') : `Enter a whole number from 1 to ${this.data.max}`,
+    this.valid()
+      ? (this.result()?.text ?? '')
+      : `Enter a whole number from ${this.min} to ${this.data.max}`,
   );
 
   protected confirm(): void {

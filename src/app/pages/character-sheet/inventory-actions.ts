@@ -47,6 +47,8 @@ import {
   usedOf,
 } from '../../rules/overcharge';
 import { AttackView } from './logic/derive';
+import { notNormalText, PickedAmmo, pickUp, pieceDocs, shoot } from './logic/ammo';
+import { QuantityDialogService } from './parts/quantity-dialog';
 import { DamageDialogService } from './parts/damage-dialog';
 import { RepairDialogService } from './parts/repair-dialog';
 import {
@@ -132,6 +134,7 @@ export class InventoryActions {
   private readonly confirm = inject(ConfirmService);
   private readonly damageDialog = inject(DamageDialogService);
   private readonly repairDialog = inject(RepairDialogService);
+  private readonly quantity = inject(QuantityDialogService);
 
   private characterName(): string {
     return this.store.character()?.name ?? 'Someone';
@@ -653,7 +656,7 @@ export class InventoryActions {
     if (view.actProblem) return refusal(title, view.actProblem);
 
     const rows = inventoryRows(this.store.items(), this.store.catalog()).filter(
-      (r) => r.entry && enchantableProblem(r.entry) === null,
+      (r) => r.entry && r.quantity > 0 && enchantableProblem(r.entry) === null,
     );
     if (!rows.length) {
       return refusal(
@@ -1216,14 +1219,53 @@ export class InventoryActions {
   // ---------------------------------------------------------------- a hit
 
   /**
+   * Uses one arrow, bolt or thrown weapon for an attack roll, hit or miss, with a power
+   * attack's fatigue in the same batch. Called after the roll's choice (cancelling uses
+   * nothing) and before the dice. Returns why it can't be, or null.
+   */
+  async shoot(
+    attack: AttackView,
+    ammo: PickedAmmo | null,
+    power: { state: SheetState; log: LogLine } | null = null,
+  ): Promise<string | null> {
+    const shot = shoot({
+      attack,
+      ammo,
+      items: this.store.items(),
+      characterName: this.characterName(),
+    });
+    if (!shot) return power && this.store.apply(power);
+    if ('problem' in shot || !power) return this.store.commitInventory(shot);
+    const detail = [power.log.detail, shot.commit.log.text].filter(Boolean).join('; ');
+    return this.store.commitInventory({
+      commit: { ...shot.commit, state: power.state, log: { ...power.log, detail } },
+    });
+  }
+
+  /** "Pick up": asks how many of the used pieces came back; the rest are lost. */
+  async pickUp(row: InventoryRow): Promise<string | null> {
+    const count = await this.quantity.pick({
+      title: `Pick up ${row.name}`,
+      min: 0,
+      max: row.shot,
+      start: row.shot,
+      confirmLabel: 'Pick up',
+      hint: `You used ${row.shot} since the last pickup. The ones you don't pick up are lost.`,
+      result: (n) => ({ text: n < row.shot ? `${row.shot - n} lost` : 'All of them' }),
+    });
+    if (count === null) return null;
+    return this.store.commitInventory(pickUp(row, count, this.characterName()));
+  }
+
+  /**
    * Rolls a weapon's damage after a hit: a Strikes enchantment (on the weapon, or on the
-   * enchanted ammunition fired, `ammoKey`) spends one use and rolls its dice with the
-   * weapon's, and a poison on the weapon is spent (the target's save in the note). Both are
+   * enchanted ammunition fired, `ammo`) spends one use and rolls its dice with the
+   * weapon's (an enchanted piece that hit is gone; ordinary ones aren't touched here), and a poison on the weapon is spent (the target's save in the note). Both are
    * written in one batch with the log line. Without a use left the weapon hits normally.
    */
   async weaponDamage(
     attack: AttackView,
-    ammoKey: string | null,
+    ammo: PickedAmmo | null,
     critical: boolean,
     extras: {
       powerAttack?: boolean;
@@ -1233,14 +1275,15 @@ export class InventoryActions {
     } = {},
   ): Promise<RollOutcome> {
     const name = attack.weapon.name;
+    const powerAttack = extras.powerAttack && !attack.fixedDamage;
     // A power attack (paid when it was made) adds one weapon damage die.
     const { dice, parts } = attack.damage;
     // An unarmed strike without a die (1 + mod) has no die to add: 1 more damage.
     const noDie = dice.count === 0;
     const extra = noDie ? { label: 'Power attack', value: critical ? 2 : 1 } : null;
     const weaponOption: DamageOption = {
-      label: extras.powerAttack ? `${name} (power attack, ${noDie ? '+1' : '+1 die'})` : name,
-      formula: !extras.powerAttack
+      label: powerAttack ? `${name} (power attack, ${noDie ? '+1' : '+1 die'})` : name,
+      formula: !powerAttack
         ? attack.damage
         : extra
           ? { ...attack.damage, parts: [...parts, extra] }
@@ -1265,7 +1308,7 @@ export class InventoryActions {
     // Damage options picked for this hit (Charged Steel, Holy Strike, Feint): uses and costs.
     const state = this.store.state();
     const view = this.store.view();
-    const keys = extras.optionKeys ?? [];
+    const keys = attack.fixedDamage ? [] : (extras.optionKeys ?? []);
     const picked =
       keys.length && state && view ? spendDamageOptions(state, view, attack, keys) : null;
     if (picked && 'problem' in picked) return refusal(`${name} damage`, picked.problem);
@@ -1286,17 +1329,23 @@ export class InventoryActions {
             ]
           : []),
       ]);
-    const damageNotes = [...effectNotes, ...(view?.featureNotes.damage ?? [])];
+    const special = notNormalText(attack, ammo?.entry ?? null);
+    const damageNotes = [
+      ...effectNotes,
+      ...(view?.featureNotes.damage ?? []),
+      ...(special ? [`${special}.`] : []),
+      ...(attack.fixedDamage ? [`${ammo!.entry.name} always deals 1 damage in all.`] : []),
+    ];
     const doc = this.store.items().find((i) => i.id === attack.itemId);
     const catalog = this.store.catalog();
     let source: Parameters<typeof hitSpend>[0]['strike'] = null;
-    if (ammoKey) {
-      const ammo = inventoryRows(this.store.items(), catalog).find((r) => r.key === ammoKey);
-      const strike = strikeOf(ammo?.entry);
-      if (ammo?.entry && strike) source = { entry: ammo.entry, docs: ammo.docs, strike };
-    } else if (doc && attack.strike) {
-      const entry = entryOf(doc, catalog);
-      if (entry) source = { entry, docs: [doc], strike: attack.strike };
+    const strike = attack.ammoKind ? strikeOf(ammo?.entry) : attack.strike;
+    const entry = attack.ammoKind ? ammo?.entry : doc && entryOf(doc, catalog);
+    if (strike && entry) {
+      const docs = strike.consumesPiece
+        ? pieceDocs(attack, ammo?.key ?? null, this.store.items())
+        : doc && [doc];
+      source = { entry, docs: docs ?? [], strike };
     }
     const poison = state?.weaponPoisons[attack.itemId] ?? null;
     if (!source && !poison) {

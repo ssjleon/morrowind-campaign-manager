@@ -495,12 +495,14 @@ describe('twice, at once, and too late', () => {
       fades: true,
     });
     for (const id of ['a', 'b', 'c', 'd', 'coated']) await put(alice, id);
+    // Some still out to be picked up.
+    await put(alice, 'shot', { catalogId: 'iron-arrow', quantity: 5, shot: 2 });
     signInAs(ALICE);
     await updateDoc(doc(await db(), 'characters', alice.id), {
       weaponPoisons: { coated: { name: 'P', effects: [], dc: 10 } },
       updatedAt: serverTimestamp(),
     });
-    for (const id of ['worn', 'fading', 'coated', 'missing'])
+    for (const id of ['worn', 'fading', 'coated', 'shot', 'missing'])
       await assertFails(offer(cid, alice, bob, whole(id)).catch(asDenied));
     await expect(offer(cid, alice, bob, whole('a', 'b', 'c', 'd'))).rejects.toThrow(/At most 3/);
     await assertFails(offer(cid, alice, bob, whole('a', 'a')));

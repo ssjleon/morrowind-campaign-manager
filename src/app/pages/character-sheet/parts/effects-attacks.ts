@@ -15,15 +15,26 @@ import { SheetUi } from '../sheet-ui';
 import { itemUses } from '../../../rules/enchantment';
 import { entryOf } from '../../../rules/equipment';
 import { POISON_DC_TEXT, POISON_ROUNDS } from '../../../rules/poisons';
-import { isStrikeAmmo } from '../../../rules/strikes';
+import { carried } from '../../../rules/ammunition';
+import { strikeOf } from '../../../rules/strikes';
 import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { InventoryActions } from '../inventory-actions';
-import { inventoryRows } from '../logic/items';
+import {
+  ammoRows,
+  notNormalText,
+  PickedAmmo,
+  pickedRow,
+  pieceDocs,
+  pieceProblem,
+  withAmmo,
+} from '../logic/ammo';
+import { InventoryRow, inventoryRows, stackKey } from '../logic/items';
 import { BoundEquipment } from './bound-equipment';
 import { DurabilityBar } from './durability-bar';
 import { DcTip } from './dc-tip';
 import { LaterDamage } from './later-damage';
 import { RollButton } from './roll-button';
+import { ammoMemoryKey, storeTab, storedTab } from './tab-memory';
 
 /** Active bound spells with End spell, then toggles and Fortify effects as removable badges. They stay until the player removes them. */
 @Component({
@@ -160,9 +171,10 @@ export class EffectsPanel {
 }
 
 /**
- * Equipped weapons: the hit roll (then "Roll damage") and a damage roll on its own. A
- * Strikes enchantment (on the weapon or the enchanted arrows or bolts picked) and a poison
- * on the blade are spent automatically when the damage is rolled.
+ * Equipped weapons: the hit roll (then "Roll damage") and a damage roll on its own. An attack
+ * roll with a bow, crossbow or thrown weapon uses one piece, hit or miss. A Strikes
+ * enchantment (on the weapon or the enchanted arrows or bolts picked) and a poison on the
+ * blade are spent automatically when the damage is rolled.
  */
 @Component({
   selector: 'app-attacks-panel',
@@ -176,7 +188,7 @@ export class EffectsPanel {
         @if (view().encumbrance.tier === 'Overloaded') {
           <li class="note">Overloaded: you carry too much for power attacks.</li>
         }
-        @for (a of view().attacks; track a.itemId) {
+        @for (a of attacks(); track a.itemId) {
           <li class="attack">
             <span class="name">
               {{ a.weapon.name }}
@@ -185,6 +197,12 @@ export class EffectsPanel {
               }
               @if (a.bound) {
                 <span class="note">Bound · not a normal weapon</span>
+              }
+              @if (piecesText(a); as t) {
+                <span class="note">{{ t }}</span>
+              }
+              @if (special(a); as t) {
+                <span class="note enchant">{{ t }}</span>
               }
               @if (a.offHand) {
                 <span class="note">off-hand (bonus action)</span>
@@ -207,7 +225,7 @@ export class EffectsPanel {
               <app-roll-button
                 [text]="bonus(a.hitBonus)"
                 [label]="a.weapon.name + ' attack'"
-                [blocked]="view().actProblem"
+                [blocked]="view().actProblem ?? noPiece(a)"
                 [run]="hit(a)"
               />
               <span class="note">Damage</span>
@@ -224,7 +242,7 @@ export class EffectsPanel {
                   a.weapon.name +
                   (a.damage.dice.count ? ' power attack: +1 damage die, ' : ' power attack: +1 damage, ') + a.powerAttack.cost + ' fatigue'
                 "
-                [blocked]="a.powerAttack.problem"
+                [blocked]="a.powerAttack.problem ?? noPiece(a)"
                 [run]="powerHit(a)"
               />
             </span>
@@ -290,16 +308,35 @@ export class EffectsPanel {
                 }
               </p>
             }
-            @if (a.ammoKind && ammoOptions(a.ammoKind).length && !store.readOnly()) {
-              <label class="ammo">
-                <span class="note">{{ a.ammoKind }}s</span>
-                <select [value]="ammoOf(a)" (change)="setAmmo(a, $any($event.target).value)">
-                  <option value="">Plain {{ a.ammoKind.toLowerCase() }}s</option>
-                  @for (o of ammoOptions(a.ammoKind); track o.key) {
-                    <option [value]="o.key">{{ o.label }}</option>
-                  }
-                </select>
-              </label>
+            @if (a.ammoKind && !store.readOnly()) {
+              @if (ammoOptions(a.ammoKind); as options) {
+                @if (options.length) {
+                  <label class="ammo">
+                    <span class="note">{{ a.ammoKind }}s</span>
+                    <select (change)="setAmmo(a, $any($event.target).value)">
+                      @if (!ammoOf(a)) {
+                        <option value="" selected>Pick {{ a.ammoKind.toLowerCase() }}s</option>
+                      }
+                      @for (o of options; track o.key) {
+                        <option [value]="o.key" [selected]="o.key === ammoOf(a)?.key">
+                          {{ o.label }}
+                        </option>
+                      }
+                    </select>
+                  </label>
+                } @else {
+                  <p class="options note">
+                    No {{ a.ammoKind.toLowerCase() }}s: buy or add some in the Armory.
+                  </p>
+                }
+              }
+            }
+            @if (!store.readOnly()) {
+              @for (r of usedRows(a); track r.key) {
+                <button type="button" class="small" (click)="pickUp(r)">
+                  Pick up {{ r.name }} ({{ r.shot }})
+                </button>
+              }
             }
             @if (canOverchargeStrike(a) && !store.readOnly()) {
               <label class="ammo">
@@ -435,22 +472,65 @@ export class AttacksPanel {
   protected readonly rounds = POISON_ROUNDS;
   protected readonly poisonTip = POISON_DC_TEXT;
   protected readonly problem = signal<string | null>(null);
-  /** The ammunition picked per bow or crossbow (inventory row key; '' = plain). */
+  /** The ammunition picked per bow or crossbow this visit (stackKey), by its storage key. */
   private readonly ammo = signal<Record<string, string>>({});
 
   private readonly rows = computed(() => inventoryRows(this.store.items(), this.store.catalog()));
 
-  /** Carried enchanted arrows or bolts with a Strikes enchantment. */
+  /** The attacks with the damage of the arrows or bolts picked. */
+  protected readonly attacks = computed(() =>
+    this.view().attacks.map((a) => withAmmo(a, this.ammoOf(a)?.entry ?? null)),
+  );
+
+  /** Every arrow or bolt the character has, ordinary and enchanted: "Iron Arrow, +1 (12)". */
   protected ammoOptions(kind: 'Arrow' | 'Bolt'): { key: string; label: string }[] {
-    return this.rows()
-      .filter((r) => isStrikeAmmo(r.entry, kind) && r.quantity > 0)
-      .map((r) => ({ key: r.key, label: `${r.name} (${r.quantity})` }));
+    return ammoRows(this.rows(), kind).map((r) => ({
+      key: stackKey(r.docs[0]),
+      label: `${r.name}, ${r.entry!.keyStat}${r.entry!.enchantment ? ', enchanted' : ''} (${r.quantity})`,
+    }));
   }
 
-  /** The picked ammunition, if it is still carried. */
-  protected ammoOf(a: AttackView): string {
-    const key = this.ammo()[a.itemId] ?? '';
-    return a.ammoKind && this.ammoOptions(a.ammoKind).some((o) => o.key === key) ? key : '';
+  /** Per character and weapon, in this browser; a bound bow is another item every time. */
+  private ammoMemory(a: AttackView): string {
+    return ammoMemoryKey(this.store.character()?.id ?? '', a.bound?.name ?? a.itemId);
+  }
+
+  /** The arrows or bolts picked for a bow or crossbow; null for other weapons, or with none. */
+  protected ammoOf(a: AttackView): PickedAmmo | null {
+    if (!a.ammoKind) return null;
+    const memory = this.ammoMemory(a);
+    const row = pickedRow(
+      ammoRows(this.rows(), a.ammoKind),
+      this.ammo()[memory] ?? storedTab(memory),
+    );
+    return row?.entry ? { key: stackKey(row.docs[0]), entry: row.entry } : null;
+  }
+
+  /** Why there is nothing to shoot or throw, or null. */
+  protected noPiece(a: AttackView): string | null {
+    return pieceProblem(a, this.ammoOf(a), this.store.items());
+  }
+
+  /** "5 left" for a thrown weapon. */
+  protected piecesText(a: AttackView): string | null {
+    const docs = a.ammoKind ? null : pieceDocs(a, null, this.store.items());
+    return docs && `${carried(docs)} left`;
+  }
+
+  /** Silver-grade or enchanted, the weapon or its ammunition. */
+  protected special(a: AttackView): string | null {
+    return a.bound ? null : notNormalText(a, this.ammoOf(a)?.entry ?? null);
+  }
+
+  /** What this weapon used and can be picked up again. */
+  protected usedRows(a: AttackView): InventoryRow[] {
+    if (a.ammoKind) return ammoRows(this.rows(), a.ammoKind).filter((r) => r.shot > 0);
+    const ids = pieceDocs(a, null, this.store.items())?.map((d) => d.id) ?? [];
+    return this.rows().filter((r) => r.shot > 0 && r.docs.some((d) => ids.includes(d.id)));
+  }
+
+  protected async pickUp(row: InventoryRow): Promise<void> {
+    this.problem.set(await this.actions.pickUp(row));
   }
 
   protected useTwoHands(a: AttackView, box: HTMLInputElement): void {
@@ -462,7 +542,9 @@ export class AttacksPanel {
   }
 
   protected setAmmo(a: AttackView, key: string): void {
-    this.ammo.update((m) => ({ ...m, [a.itemId]: key }));
+    const memory = this.ammoMemory(a);
+    storeTab(memory, key);
+    this.ammo.update((m) => ({ ...m, [memory]: key }));
   }
 
   /** "Charge 9/10 · 9 of 10 uses" for a weapon with a Strikes enchantment. */
@@ -471,7 +553,7 @@ export class AttacksPanel {
     const doc = this.store.items().find((i) => i.id === a.itemId);
     if (!doc) return null;
     const entry = entryOf(doc, this.store.catalog());
-    if (a.strike.consumesPiece) return `${doc.quantity} left`;
+    if (a.strike.consumesPiece) return null;
     const u = itemUses(entry, doc);
     if (!u) return null;
     return u.kind === 'charge'
@@ -499,7 +581,7 @@ export class AttacksPanel {
 
   /** Overcharge Item, and a Strikes enchantment on the weapon or the arrows or bolts picked. */
   protected canOverchargeStrike(a: AttackView): boolean {
-    return this.actions.canOvercharge() && (!!a.strike || !!this.ammoOf(a));
+    return this.actions.canOvercharge() && (!!a.strike || !!strikeOf(this.ammoOf(a)?.entry));
   }
 
   protected overchargeOf(a: AttackView): OverchargeChoice | '' {
@@ -512,70 +594,92 @@ export class AttacksPanel {
   }
 
   /** Rolls the damage with the ticked options and the overcharge, then clears them. */
-  private rollDamage(a: AttackView, critical: boolean, powerAttack = false) {
+  private rollDamage(
+    a: AttackView,
+    ammo: PickedAmmo | null,
+    critical: boolean,
+    powerAttack = false,
+  ) {
     const optionKeys = this.picked()[a.itemId] ?? [];
     const overcharge = this.overchargeOf(a) || null;
     this.picked.update((all) => ({ ...all, [a.itemId]: [] }));
     this.overcharges.update((all) => ({ ...all, [a.itemId]: '' }));
-    return this.actions.weaponDamage(a, this.ammoOf(a) || null, critical, {
+    return this.actions.weaponDamage(a, ammo, critical, {
       powerAttack,
       optionKeys,
       overcharge,
     });
   }
 
-  private option(a: AttackView, powerAttack = false): DamageOption {
+  private option(a: AttackView, ammo: PickedAmmo | null, powerAttack: boolean): DamageOption {
     return {
-      label: powerAttack
-        ? `${a.damageText} + 1 die`
-        : a.damageText,
+      label: powerAttack && !a.fixedDamage ? `${a.damageText} + 1 die` : a.damageText,
       formula: a.damage,
       onHit: true,
-      run: (critical) => this.rollDamage(a, critical, powerAttack),
+      run: (critical) => this.rollDamage(a, ammo, critical, powerAttack),
     };
   }
 
-  private hitRequest(a: AttackView, powerAttack: boolean, note: string | null = null): D20Request {
+  private hitRequest(
+    a: AttackView,
+    ammo: PickedAmmo | null,
+    powerAttack: boolean,
+    note: string | null = null,
+  ): D20Request {
     return {
       title: `${a.weapon.name} ${powerAttack ? 'power attack' : 'attack'}`,
       parts: a.hitParts,
       modes: a.modes,
       hit: true,
       critMin: a.critMin,
-      damage: [this.option(a, powerAttack)],
+      damage: [this.option(a, ammo, powerAttack)],
       note: [note, ...this.view().featureNotes.attack].filter(Boolean).join('. ') || null,
     };
   }
 
+  /** Asks how to roll, uses one arrow, bolt or thrown weapon, then rolls to hit. */
   protected hit(a: AttackView) {
-    return () => this.roller.askD20(this.hitRequest(a, false));
+    return async () => {
+      const ammo = this.ammoOf(a);
+      const request = this.hitRequest(a, ammo, false);
+      const choice = await this.roller.choose(request);
+      if (!choice) return null;
+      const problem = await this.actions.shoot(a, ammo);
+      return problem ? refusal(request.title, problem) : this.roller.rollD20(request, choice);
+    };
   }
 
-  /** A power attack: asks how to roll, pays its fatigue, then rolls to hit; the damage adds one weapon die. */
+  /**
+   * A power attack: asks how to roll, pays its fatigue (and the piece shot, in one write), then
+   * rolls to hit; the damage adds one weapon die.
+   */
   protected powerHit(a: AttackView) {
     return async () => {
-      const choice = await this.roller.choose(this.hitRequest(a, true));
+      const ammo = this.ammoOf(a);
+      const choice = await this.roller.choose(this.hitRequest(a, ammo, true));
       if (!choice) return null;
       const state = this.store.state();
       const view = this.store.view();
       const title = `${a.weapon.name} power attack`;
       if (!state || !view) return refusal(title, 'The sheet is still loading');
-      const current = view.attacks.find((x) => x.itemId === a.itemId) ?? a;
+      const found = view.attacks.find((x) => x.itemId === a.itemId);
+      const current = found ? withAmmo(found, ammo?.entry ?? null) : a;
       const result = spendExertion(
         state,
         view,
         current.powerAttack,
         `Power attack with ${a.weapon.name}`,
       );
-      const problem = this.store.apply(result);
-      if (problem || !('log' in result)) return refusal(title, problem ?? '');
+      if ('problem' in result) return refusal(title, result.problem);
+      const problem = await this.actions.shoot(current, ammo, result);
+      if (problem) return refusal(title, problem);
       // Rolled with the numbers from before the cost, like the choice showed them.
-      return this.roller.rollD20(this.hitRequest(current, true, result.log.text), choice);
+      return this.roller.rollD20(this.hitRequest(current, ammo, true, result.log.text), choice);
     };
   }
 
   protected damage(a: AttackView) {
-    return () => this.rollDamage(a, false);
+    return () => this.rollDamage(a, this.ammoOf(a), false);
   }
 
   protected async wipe(a: AttackView): Promise<void> {

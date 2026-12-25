@@ -148,7 +148,8 @@ import {
   shieldBashDice,
 } from '../../../rules/exertions';
 import { canBeCoated } from '../../../rules/poisons';
-import { ammoKind, Strike, strikeOf } from '../../../rules/strikes';
+import { ammoKind } from '../../../rules/ammunition';
+import { Strike, strikeOf } from '../../../rules/strikes';
 import {
   critMin,
   damageAttribute,
@@ -394,7 +395,7 @@ export interface AttackView {
   strike: Strike | null;
   /** The save its enchantment calls for: the item's own DC. */
   enchantmentDC: { value: number; text: string } | null;
-  /** Bows shoot Arrows, crossbows Bolts (enchanted ones can be picked); null otherwise. */
+  /** Bows shoot Arrows, crossbows Bolts (the player picks which); null otherwise. */
   ammoKind: 'Arrow' | 'Bolt' | null;
   /** Melee weapons can be coated with a poison. */
   coatable: boolean;
@@ -414,6 +415,8 @@ export interface AttackView {
   /** Extra damage dice from features (Berserk +1d6), rolled with the weapon. */
   extraDamage: { label: string; formula: DamageFormula }[];
   damageText: string;
+  /** Corkbulb ammunition: this much damage in all, nothing adds to it (logic/ammo.ts). */
+  fixedDamage?: true;
   critMin: number;
   /** Brutal Critical: a critical hit rolls one extra weapon die (the feature's name). */
   critExtraDie: string | null;
@@ -1393,7 +1396,7 @@ export function deriveSheet(
           poison: state.weaponPoisons[item.id] ?? null,
           durability: durabilityOf(entry, item),
         },
-        entry.category !== 'ammunition',
+        true,
       ),
     ];
   });

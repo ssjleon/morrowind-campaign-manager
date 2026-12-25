@@ -66,6 +66,11 @@ export interface InventoryItem {
    */
   durability?: number;
   /**
+   * Arrows, bolts and thrown weapons: pieces used since the last pickup (absent = none). They
+   * aren't part of `quantity`, which may be 0 only while some are out (rules/ammunition.ts).
+   */
+  shot?: number;
+  /**
    * An item the DM made (catalogId CUSTOM_ITEM_ID): the full copy from the accepted offer,
    * never changed. Absent on every other item. When the player enchants it, `customName` and
    * `customEnchantment` come on top.
@@ -117,4 +122,6 @@ export type InventoryItemChange = Partial<
 > & {
   /** null = full again: the field is removed. */
   durability?: number | null;
+  /** null = nothing left to pick up: the field is removed. */
+  shot?: number | null;
 };

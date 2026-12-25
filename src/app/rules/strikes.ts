@@ -3,7 +3,8 @@
  * on the target. With no uses left the weapon hits as a normal weapon. Enchanted
  * ammunition holds one use per piece: the piece is used up. Pure.
  */
-import { InventoryItem, InventoryItemChange, StrikeDamage, Weapon, WithId } from '../models';
+import { InventoryItem, InventoryItemChange, StrikeDamage, WithId } from '../models';
+import { isPiece, spendPieces } from './ammunition';
 import { CatalogEntry } from './catalog';
 import { DamageFormula, parseDice } from './dice-expression';
 import { chargeChange, itemUses } from './enchantment';
@@ -43,25 +44,8 @@ export function strikeOf(entry: CatalogEntry | undefined): Strike | null {
       const roll = strikeRoll(d);
       return roll ? [roll] : [];
     }),
-    consumesPiece: entry.category === 'ammunition',
+    consumesPiece: isPiece(entry),
   };
-}
-
-/** The ammunition a weapon shoots: bows Arrows, crossbows Bolts; null for anything else. */
-export function ammoKind(weapon: Weapon): 'Arrow' | 'Bolt' | null {
-  if (!weapon.properties.includes('Ammunition')) return null;
-  return weapon.type === 'Crossbow' ? 'Bolt' : 'Arrow';
-}
-
-/** Arrows or bolts of that kind with a Strikes enchantment (not thrown pieces). */
-export function isStrikeAmmo(entry: CatalogEntry | undefined, kind: 'Arrow' | 'Bolt'): boolean {
-  return (
-    !!entry &&
-    entry.category === 'ammunition' &&
-    !entry.weapon &&
-    entry.slot === kind &&
-    !!strikeOf(entry)
-  );
 }
 
 /** What spending one strike does to the item. */
@@ -78,9 +62,9 @@ export type StrikeSpend =
 
 /**
  * Spends one strike (`count` 2 when it is overcharged: one extra use): a charged weapon
- * loses one cost per use each, a counted one a use each; ammunition loses one piece each
- * (and a custom bundle also one use of charge per piece, so its uses keep up with its
- * pieces). Refused when not enough is left.
+ * loses one cost per use each, a counted one a use each; ammunition and thrown pieces lose
+ * the piece that hit, already used by the attack roll (spendPieces). Refused when not enough
+ * is left.
  */
 export function spendStrike(
   entry: CatalogEntry,
@@ -89,27 +73,11 @@ export function spendStrike(
 ): StrikeSpend {
   const doc = docs[0];
   if (!doc) return { ok: false, reason: 'no pieces left' };
-  if (entry.category === 'ammunition') {
-    const pieces = docs.reduce((sum, d) => sum + d.quantity, 0);
-    if (pieces < count) return { ok: false, reason: `only ${pieces} left` };
-    const update: { id: string; change: InventoryItemChange }[] = [];
-    const remove: string[] = [];
-    let owed = count;
-    for (const d of docs) {
-      if (owed === 0) break;
-      const take = Math.min(owed, d.quantity);
-      owed -= take;
-      if (take >= d.quantity) {
-        remove.push(d.id);
-        continue;
-      }
-      const change: InventoryItemChange = { quantity: d.quantity - take };
-      const uses = itemUses(entry, d);
-      if (uses?.kind === 'charge')
-        Object.assign(change, chargeChange(Math.max(0, uses.charge - uses.cost * take), uses.full));
-      update.push({ id: d.id, change });
-    }
-    return { ok: true, update, remove, leftText: `${pieces - count} left` };
+  if (isPiece(entry)) {
+    const spent = spendPieces(docs, count);
+    if (!spent.ok) return spent;
+    const { update, remove, left } = spent;
+    return { ok: true, update, remove, leftText: `${left} left` };
   }
   const uses = itemUses(entry, doc);
   if (!uses) return { ok: false, reason: 'no uses to count' };

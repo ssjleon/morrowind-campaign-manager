@@ -447,6 +447,36 @@ describe('players and custom items', () => {
     expect(items[0]).toMatchObject({ customName: 'Ring of Mending', custom: ring });
   });
 
+  it('a custom arrow can’t be doubled by calling the enchanted one used', async () => {
+    const arrow = {
+      ...fromCatalogEntry(entry('iron-arrow'), spellsById)!,
+      name: 'Clan Arrow',
+    } as CustomItem;
+    const got = await received(arrow, 5);
+    const spell = spellsById.get('firebite')!;
+    const made = {
+      ...(await customDoc(arrow)),
+      from: got.id,
+      customName: 'Burning Arrow',
+      customEnchantment: {
+        kind: 'strikes',
+        spells: [fullChoice(spell, 'strikes')],
+        fullCharge: 100,
+        costPerUse: 5,
+        saveDC: 11,
+        spellAttack: 3,
+      },
+    };
+    const split = async (left: Record<string, unknown>) => {
+      const batch = writeBatch(await db());
+      batch.update(await itemRef(got.alice.id, got.id), left);
+      batch.set(await itemRef(got.alice.id, 'made'), { ...made, quantity: 1 });
+      return batch.commit();
+    };
+    await assertFails(split({ quantity: 4, shot: 1 }));
+    await assertSucceeds(split({ quantity: 3, shot: 1 }));
+  });
+
   it('one gem of a custom stack can be filled; items can be dropped in part', async () => {
     const gem = {
       ...fromCatalogEntry(entry('grand-soul-gem'), spellsById)!,

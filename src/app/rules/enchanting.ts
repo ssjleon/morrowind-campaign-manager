@@ -17,6 +17,7 @@
 import { CustomEnchantment, CustomEnchantmentKind, EnchantedSpell } from '../models';
 import { BrewedPotion, Spell, SpellDamage, SpellLevel, StrikeDamage, UsedDice } from '../models';
 import { potionEffectsText } from './alchemy';
+import { isThrownWeapon } from './ammunition';
 import { blankEntry, CatalogEntry } from './catalog';
 import { constantSpellEffects } from './constant-items';
 import { SPELL_DEFENSES } from './defenses';
@@ -599,8 +600,11 @@ export function customEntry(
     };
   }
   const counted = enchantment.kind !== 'constant';
+  // Each star, knife or dart holds one Strikes use, like an arrow, and is ammunition then.
+  const thrown = enchantment.kind === 'strikes' && isThrownWeapon(base.weapon);
   return {
     ...common,
+    ...(thrown ? { category: 'ammunition' as const } : {}),
     weapon: base.weapon ? { ...base.weapon, name } : null,
     enchantment: {
       kind: enchantment.kind,
