@@ -506,3 +506,31 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - The first test signed in found things the unit tests had missed, like the DM having to reload the page after accepting a player.
 - Claude Code compared all 257 class, specialty and tale texts with my Classes book. 14 of them left out a rule.
 - The test account passwords are in a local file that git ignores, so they never end up in the repo.
+
+## 2026-12-25: Trading and diseases
+
+**Worked on**
+- Players in the same campaign can trade items. One player offers up to 3 items, and the other can decline, accept them as a gift, or add items in return. Then the first player confirms.
+- Diseases from my Bestiary work on the sheet: common diseases, blights, Corprus and Sanies Lupinus. Symptoms start after the next long rest, and the drain shows which disease it comes from.
+- The spells and potions that cure diseases now really cure them.
+- Fixed an old bug: selling the same item from two tabs could pay twice.
+- Argonians and Khajiit can't wear boots, shoes or closed helmets anymore. The rule was in my book, but the app only showed it as text.
+- Block shows in the Reactions tab for anyone who can use the shield they have equipped.
+
+**Decisions**
+- Nothing moves in a trade until the last player agrees. Then everything moves in one write, or nothing does.
+- Players only see the items that are offered, never each other's whole inventory. The DM can read the details in both Journals, and the party Journal only says that a trade happened.
+- No gold in trades, the same as with the DM's offers.
+- My Bestiary doesn't say which attributes each blight drains, so the player picks them.
+- Corprus can't be cured with spells or potions, only marked as cured after a quest.
+- I used UESP to decide which helmets are open. The three that don't exist in Morrowind count as open.
+- Fence's Eye said thieves always know an item's true price, but everyone sees prices in the app. Now they can tell when an item is fake, stolen or overpriced.
+
+**AI**
+- It got wrong: Claude Code's plan for trading would have stopped players from splitting a stack they had received in a trade. Claude found it when it checked the plan, before anything was built.
+- It got wrong: the plan for diseases let a drain take an attribute down to 0, but my Basic Rules say scores go from 1 to 30. It also needed a reminder that the racial bonuses are only for common diseases.
+- Claude Code tested trading on the live site by cutting the connection during the last step. Every item still existed exactly once.
+
+**Stuck**
+- Firestore rules can only read 20 documents per write, and a trade has to check every item on both sides. That's why there's a limit of 3 items per player.
+- These were the last new features. What's left is updating the books, the README and a demo campaign.
