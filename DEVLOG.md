@@ -563,4 +563,4 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - I had Claude work out three NPCs separately from Claude Code before approving the plan. Both got the same numbers.
 
 **Stuck**
-- In some of the live tests, the DM's screen took a while to show that an encounter had ended (26 seconds in one case). It corrected itself. It could be the internet connection, because a big download was running at the time, but I haven't confirmed that.
+- In some of the live tests, the DM's screen took a while to show that an encounter had ended (26 seconds in one case). It corrected itself. It could be the internet connection, because a big download was running at the time.
