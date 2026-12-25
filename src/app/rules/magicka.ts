@@ -2,11 +2,9 @@ import { Modifier } from '../models';
 import { attributeModifier } from './attribute-modifier';
 
 /**
- * What one level adds to the base pool, minimum 1 (our balance change to Basic Rules,
- * Magicka): level 1 gives the Intelligence score + Intelligence mod; every later level gives
- * half the Intelligence score (rounded down) + Intelligence mod. The book gives "minimum 1"
- * only for later levels; it is used for level 1 too, so a very low Intelligence never gives a
- * negative pool. Int 16 (+3): level 1 = 19, each later level = 8 + 3 = 11.
+ * What one level adds to the base pool, minimum 1 (Basic Rules, Magicka): level 1 gives the
+ * Intelligence score + Intelligence mod; every later level gives half the Intelligence score
+ * (rounded down) + Intelligence mod. Int 16 (+3): level 1 = 19, each later level = 8 + 3 = 11.
  */
 export function levelMagicka(intelligence: number, level = 1): number {
   const score = level === 1 ? intelligence : Math.floor(intelligence / 2);

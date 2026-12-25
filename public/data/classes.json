@@ -271,7 +271,7 @@
           "id": "armor-training",
           "level": 10,
           "name": "Armor Training",
-          "text": "+1 AC while you wear armor. With an armorer's hammer, you can repair gear during a short rest without the hammer losing a use, and your Armorer checks to repair never fail (a check of 9 or less still restores durability).",
+          "text": "+1 AC while you wear armor. With an armorer's hammer or repair prongs, you can repair gear during a short rest without the tool losing a use, and your Armorer checks to repair never fail (a check of 9 or less still restores durability).",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -2545,7 +2545,7 @@
               "id": "stronghold-smith",
               "level": 9,
               "name": "Stronghold Smith",
-              "text": "You gain expertise in Armorer. Repairing your own weapon or armor takes you a bonus action, and while you are conscious your armor can't break: it stops at 1 durability instead of 0.",
+              "text": "You gain expertise in Armorer. Repairing your own weapon or armor takes you a bonus action, and while you are conscious your armor can't break: it stops at 1 durability instead of 0. This does not protect shields.",
               "effect": {
                 "kind": "passive",
                 "modifiers": [

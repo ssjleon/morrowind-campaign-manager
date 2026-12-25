@@ -81,7 +81,7 @@
       "resistances": [],
       "weaknesses": [],
       "restrictions": [
-        "Cannot wear boots, shoes or closed helmets."
+        "Cannot wear boots, shoes or closed helmets. The Armory lists the open helmets they can wear."
       ],
       "beast": true,
       "traits": [
@@ -249,7 +249,7 @@
       "magickaPercent": 50,
       "immunities": [],
       "resistances": [
-        "magicka (non-elemental)"
+        "magicka (not fire, frost, shock or poison)"
       ],
       "weaknesses": [],
       "restrictions": [],
@@ -280,7 +280,7 @@
           "id": "magicka-resistance",
           "name": "Magicka Resistance",
           "kind": "ability",
-          "text": "Advantage on saving throws against non-elemental (not fire, frost, shock or poison) magical effects, and resists their effects. +50% to the total magicka pool.",
+          "text": "Advantage on saving throws against magical effects that aren't fire, frost, shock or poison, and resists their effects. +50% to the total magicka pool.",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -288,7 +288,7 @@
                 "type": "rollMode",
                 "on": "save",
                 "mode": "advantage",
-                "situation": "against non-elemental magic"
+                "situation": "against magical effects that aren't fire, frost, shock or poison"
               }
             ],
             "handledBy": "raceModifiers"
@@ -478,7 +478,7 @@
         "fire",
         "frost",
         "shock",
-        "magicka (non-elemental)"
+        "magicka (not fire, frost, shock or poison)"
       ],
       "restrictions": [],
       "traits": [
@@ -735,7 +735,7 @@
       "resistances": [],
       "weaknesses": [],
       "restrictions": [
-        "Cannot wear boots, shoes or closed helmets."
+        "Cannot wear boots, shoes or closed helmets. The Armory lists the open helmets they can wear."
       ],
       "beast": true,
       "traits": [

@@ -26,7 +26,7 @@ function itemLine(text: string, detail: string | null = null): LogLine {
   return { kind: 'item', text, detail, flag: null };
 }
 
-/** Stronghold Smith protects armor pieces, not weapons or shields (decided). */
+/** Stronghold Smith protects armor pieces, not weapons or shields (Classes). */
 export function floorFor(
   entry: CatalogEntry | undefined,
   repair: RepairView,

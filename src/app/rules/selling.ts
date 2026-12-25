@@ -1,9 +1,8 @@
 /**
- * Selling items. The books only price brewed potions (Armory, "Selling what you brew"): a
- * brew is worth the bought potion of its quality, merchants pay half, and half again (a
- * quarter) for poisons and potions with harmful side effects. Decided with the player: every
- * other item sells for half its list price the same way, and Trader's Eye ("sell for 10%
- * more") adds its percentage. The total is rounded down. Pure.
+ * Selling items (Basic Rules, Mercantile): merchants pay half an item's price, or a quarter for
+ * poisons and potions with harmful effects, and the total is rounded down. A brew is worth the
+ * bought potion of its quality, a homemade enchanted item its base item (Armory). Trader's Eye
+ * ("sell for 10% more") adds its percentage. Pure.
  */
 import { InventoryItem, PotionQuality } from '../models';
 import { CatalogEntry, CatalogIndex } from './catalog';

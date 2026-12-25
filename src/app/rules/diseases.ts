@@ -88,7 +88,7 @@ export function nameList(names: readonly string[]): string {
 
 // ---------------------------------------------------------------- catching
 
-/** Sanies Lupinus counts as a common disease for saves, immunity and cures (decided). */
+/** Sanies Lupinus counts as a common disease for saves (Bestiary), immunity and cures (decided). */
 function countsAs(kind: DiseaseKind): 'common' | 'blight' | 'corprus' {
   return kind === 'lycanthropy' ? 'common' : kind;
 }
@@ -139,7 +139,7 @@ export function diseaseSaveModes(modes: readonly ModeSource[], kind: DiseaseKind
 
 /**
  * The Endurance save, with the races' proficiency bonus against common diseases. It is added on
- * top of a class's proficiency in Endurance saves (decided).
+ * top of a class's proficiency in Endurance saves (Bestiary).
  */
 export function diseaseSaveParts(
   save: readonly RollPart[],

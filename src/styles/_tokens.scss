@@ -194,7 +194,7 @@ $color-class-bard: #8c6d00;
 $color-class-assassin: #7a1010;
 $color-class-monk: #2e7d5b;
 $color-class-archer: #556b2f;
-$color-class-dragon-shouts: #3f6e8c;
+$color-class-dragon-shouts: #2a7da6;
 $color-class-warrior-text: #5d86af; // 4.9:1
 $color-class-mage-text: #4a81db; // 4.9:1
 // Lighter than needed on purpose: never to be taken for $color-text-disabled.
@@ -205,7 +205,7 @@ $color-class-bard-text: #a07d00; // 4.9:1
 $color-class-assassin-text: #e74949; // 4.9:1
 $color-class-monk-text: #36926a; // 4.9:1
 $color-class-archer-text: #6f8b3d; // 4.9:1
-$color-class-dragon-shouts-text: #4e88ad; // 4.9:1
+$color-class-dragon-shouts-text: #bfe6f5; // 14.2:1, light on purpose
 // Class id → on-screen colour, for the `.class-<id>` classes (the class-color mixin).
 $class-colors: (
   warrior: $color-class-warrior-text,

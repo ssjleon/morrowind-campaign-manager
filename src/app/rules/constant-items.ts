@@ -139,7 +139,8 @@ export function ownHitParts(worn: readonly WornItem[], itemId: string): RollPart
 }
 
 /** Advantage on saves against any spell, or against magic itself; not one element's spells. */
-const AGAINST_SPELLS = /^against (?:non-elemental magic|(?:.*(?:,| and) )?spells)$/;
+const AGAINST_SPELLS =
+  /^against (?:magical effects that aren't fire, frost, shock or poison|(?:.*(?:,| and) )?spells)$/;
 
 /**
  * Boots of Blinding Speed: what cancels the blindness (advantage on saves against spells, or

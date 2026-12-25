@@ -5,9 +5,9 @@
  * choice."). Pure.
  *
  * "Rolled twice" is read like a critical hit (Basic Rules: "roll all of the attack's damage
- * dice twice and add them together (modifiers are added once)"): the dice count doubles. The
- * books don't say what happens when both apply; we let them stack (each doubles), so an
- * overcharged 1d8 is 2d8 and 4d8 on a critical hit.
+ * dice twice and add them together (modifiers are added once)"): the dice count doubles. When
+ * both apply they stack (each doubles, as the book says): an overcharged 1d8 is 2d8, and 4d8
+ * on a critical hit.
  */
 import { RollPart, UsedDice } from '../models';
 import { CatalogEntry } from './catalog';

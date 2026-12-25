@@ -6,7 +6,7 @@
  * - Damaged (above 0): works normally. Broken (0): unequipped and unusable until repaired.
  * - An owned item stores its current durability only while it is below full (missing = full).
  * - Thrown weapons and ammunition have none, and neither do artifacts without a base item
- *   (the book lists no number for them: decided that they can't be damaged).
+ *   (the Armory: they can't be damaged).
  */
 import { InventoryItem, InventoryItemChange, WithId } from '../models';
 import type { CatalogEntry } from './catalog';

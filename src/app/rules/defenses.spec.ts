@@ -58,7 +58,7 @@ describe('netDefense', () => {
   it('only counts defenses against the type', () => {
     expect(netDefense('frost', [DARK_ELF, WEAK]).multiplier).toBe(1);
     expect(defenseDamageType('common disease')).toBeNull();
-    expect(defenseDamageType('magicka (non-elemental)')).toBe('magic');
+    expect(defenseDamageType('magicka (not fire, frost, shock or poison)')).toBe('magic');
   });
 });
 
@@ -120,9 +120,14 @@ describe('defenses in the data', () => {
     expect([...elf.resistances, ...elf.immunities]).toEqual([]);
   });
 
-  it('no rules text says "non-elemental or poison" (non-elemental excludes poison)', () => {
-    for (const json of [racesJson, birthsignsJson, spellsJson, itemsJson]) {
-      expect(JSON.stringify(json)).not.toMatch(/non-elemental or poison|poison spells/i);
+  it('the texts name fire, frost, shock and poison, not "non-elemental" (but Thick Skin)', () => {
+    // The Basic Rules still say "a non-elemental spell" for the Orc's Thick Skin.
+    const races = racesJson.races.map((r) => ({
+      ...r,
+      traits: r.traits.filter((t) => t.id !== 'thick-skin'),
+    }));
+    for (const json of [races, birthsignsJson, spellsJson, itemsJson]) {
+      expect(JSON.stringify(json)).not.toMatch(/non-?elemental|poison spells/i);
     }
   });
 

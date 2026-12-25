@@ -252,7 +252,7 @@
         },
         {
           "type": "weakness",
-          "to": "magicka (non-elemental)"
+          "to": "magicka (not fire, frost, shock or poison)"
         }
       ]
     },

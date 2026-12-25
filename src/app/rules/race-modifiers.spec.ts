@@ -29,7 +29,7 @@ const highElf: Race = {
   magickaPercent: 150,
   immunities: [],
   resistances: [],
-  weaknesses: ['fire', 'frost', 'shock', 'magicka (non-elemental)'],
+  weaknesses: ['fire', 'frost', 'shock', 'magicka (not fire, frost, shock or poison)'],
   restrictions: [],
   traits: [],
 };
@@ -47,7 +47,7 @@ const breton: Race = {
   ...emptyRace,
   id: 'breton',
   name: 'Breton',
-  resistances: ['magicka (non-elemental)'],
+  resistances: ['magicka (not fire, frost, shock or poison)'],
 };
 
 const noMagickaRace: Race = { ...highElf, id: 'test', skillBonuses: [], magickaPercent: 0 };
@@ -72,7 +72,7 @@ describe('raceModifiers', () => {
       { type: 'weakness', to: 'fire' },
       { type: 'weakness', to: 'frost' },
       { type: 'weakness', to: 'shock' },
-      { type: 'weakness', to: 'magicka (non-elemental)' },
+      { type: 'weakness', to: 'magicka (not fire, frost, shock or poison)' },
     ]);
   });
 
@@ -80,8 +80,8 @@ describe('raceModifiers', () => {
     expect(defenses(argonian)).toEqual([{ type: 'immunity', to: 'poison' }]);
   });
 
-  it('gives a Breton resistance to magicka (non-elemental)', () => {
-    expect(defenses(breton)).toEqual([{ type: 'resistance', to: 'magicka (non-elemental)' }]);
+  it('gives a Breton resistance to magicka (not fire, frost, shock or poison)', () => {
+    expect(defenses(breton)).toEqual([{ type: 'resistance', to: 'magicka (not fire, frost, shock or poison)' }]);
   });
 
   it('gives a High Elf weakness to fire, frost, shock and magicka, not poison', () => {
@@ -89,7 +89,7 @@ describe('raceModifiers', () => {
       { type: 'weakness', to: 'fire' },
       { type: 'weakness', to: 'frost' },
       { type: 'weakness', to: 'shock' },
-      { type: 'weakness', to: 'magicka (non-elemental)' },
+      { type: 'weakness', to: 'magicka (not fire, frost, shock or poison)' },
     ]);
   });
 

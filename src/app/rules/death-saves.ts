@@ -33,7 +33,7 @@ function atMost(n: number): number {
 
 /**
  * Damage at 0 Health: one failure, two on a critical hit. A stable character is dying again:
- * the successes go (our reading, the book doesn't say).
+ * the successes go (Basic Rules, "Stabilizing").
  */
 export function failDeathSave(saves: DeathSaves, critical = false): DeathSaves {
   return {

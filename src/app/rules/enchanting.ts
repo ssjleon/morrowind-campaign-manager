@@ -1,7 +1,6 @@
 /**
  * Making enchanted items and scrolls (Armory, Enchanting, "Making an enchanted item" and
- * "The Enchant check"), plus the table's own rule: an effect may be scaled DOWN from the
- * spell, never above it. Pure.
+ * "The Enchant check"). An effect may be scaled DOWN from the spell, never above it. Pure.
  *
  * - Charge = the soul's value (+ one use's worth with the Bard's Master Enchanter).
  * - Cost per use = ceil(magicka × 3 × strength share × duration share), minimum 1, where a
