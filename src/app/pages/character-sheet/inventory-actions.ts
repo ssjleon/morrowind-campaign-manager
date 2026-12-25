@@ -51,6 +51,9 @@ import { notNormalText, PickedAmmo, pickUp, pieceDocs, shoot } from './logic/amm
 import { QuantityDialogService } from './parts/quantity-dialog';
 import { DamageDialogService } from './parts/damage-dialog';
 import { RepairDialogService } from './parts/repair-dialog';
+import { ThiefDialogService } from './parts/thief-dialog';
+import { LIGHT_FINGERS, thiefJob, ThiefOutcome, thiefOutcome } from '../../rules/thieves-tools';
+import { thiefResult } from './logic/thief-actions';
 import {
   damageItem,
   floorFor,
@@ -63,7 +66,7 @@ import { BrewDialogService } from './parts/brew-dialog';
 import { CoatDialogService } from './parts/coat-dialog';
 import { DamageOption, FollowUp } from './roller';
 import { chargeAfterRecharge, isSpent, RECHARGE_DC, usesFromCharge } from '../../rules/enchantment';
-import { aSave, dcSentence } from '../../rules/roll-parts';
+import { aSave, dcSentence, formatBonus } from '../../rules/roll-parts';
 import {
   add,
   InventoryResult,
@@ -134,6 +137,7 @@ export class InventoryActions {
   private readonly confirm = inject(ConfirmService);
   private readonly damageDialog = inject(DamageDialogService);
   private readonly repairDialog = inject(RepairDialogService);
+  private readonly thiefDialog = inject(ThiefDialogService);
   private readonly quantity = inject(QuantityDialogService);
 
   private characterName(): string {
@@ -1105,7 +1109,7 @@ export class InventoryActions {
     const rows = inventoryRows(this.store.items(), this.store.catalog());
     return {
       items: rows.filter((r) => repairProblem(r.entry, r.docs[0]) === null),
-      tools: rows.filter((r) => r.toolUses),
+      tools: rows.filter((r) => r.entry?.repairTool && r.toolUses),
     };
   }
 
@@ -1176,6 +1180,95 @@ export class InventoryActions {
         ? { text: `Success – ${result.restored} durability restored`, tone: 'success' }
         : { text: 'Failure – nothing is restored', tone: 'failure' },
       detail: `Armorer check: ${check.detail}`,
+      note: `${result.commit.log.text}.`,
+      followUps: [],
+    };
+  }
+
+  /**
+   * "Pick a lock" and "Disarm a trap" with this row's tool: the optional DC, the Security check
+   * (+ the tool's bonus), then a use off the tool. Without a DC, Light Fingers asks whether it
+   * worked. The Skeleton Key opens the lock with no roll. Null when cancelled (nothing spent).
+   */
+  async useThiefTool(row: InventoryRow): Promise<RollOutcome | null> {
+    const entry = row.entry;
+    const job = thiefJob(entry);
+    const title = job === 'trap' ? 'Disarm a trap' : 'Pick a lock';
+    const view = this.store.view();
+    const security = view?.skills.find((s) => s.skill.id === 'security');
+    if (!entry?.pick || !job || !view || !security || !row.toolUses)
+      return refusal(title, 'The sheet is still loading');
+    if (view.actProblem) return refusal(title, view.actProblem);
+    const uses = `${row.toolUses.left} of ${row.toolUses.max} uses left`;
+    const write = async (outcome: ThiefOutcome, total: number | null, dc: number | null) => {
+      const result = thiefResult({
+        entry,
+        doc: row.docs[0],
+        job,
+        outcome,
+        total,
+        dc,
+        keepsUse: light && outcome.success === true && !entry.pick!.always,
+        characterName: this.characterName(),
+      });
+      return { result, problem: await this.store.commitInventory({ commit: result.commit }) };
+    };
+    const light = view.features.some((f) => f.key === LIGHT_FINGERS);
+
+    if (entry.pick.always) {
+      const ok = await this.confirm.ask({
+        title: `Open the lock with ${row.name}?`,
+        message: `It always succeeds, with no roll, and spends one use (${uses}). It doesn't work on a lock that can't be picked at all: ask the DM first.`,
+        confirmLabel: 'Open the lock',
+      });
+      if (!ok) return null;
+      const { result, problem } = await write({ success: true, goesOff: false }, null, null);
+      if (problem) return refusal(title, problem);
+      return {
+        title,
+        total: null,
+        detail: `${result.commit.log.text}.`,
+        critical: false,
+        autoMiss: false,
+        note: null,
+        followUps: [],
+        headline: result.headline,
+      };
+    }
+
+    const choice = await this.thiefDialog.ask({
+      job,
+      tool: `${row.name}, ${formatBonus(entry.pick.bonus)}, ${uses}`,
+      action: light ? 'A bonus action (Light Fingers)' : 'An action',
+      keepsUse: light,
+    });
+    if (!choice) return null;
+    const check = await this.roller.askD20({
+      title: `${title}: Security check`,
+      parts: [...security.parts, { label: row.name, value: entry.pick.bonus }],
+      modes: security.modes,
+      floor: security.floor,
+    });
+    if (!check) return null;
+    const total = check.total ?? 0;
+    let outcome = thiefOutcome(job, total, choice.dc);
+    if (outcome.success === null && light) {
+      // Only a failure spends a use, and only the DM knows.
+      const answer = await this.confirm.choose({
+        title: `You rolled ${total}. Did it work?`,
+        message: 'Tell the DM your roll. A success spends no use of the tool (Light Fingers).',
+        cancelLabel: 'It failed',
+        choices: [{ id: 'worked', label: 'It worked', style: 'primary' }],
+      });
+      outcome = { success: answer === 'worked', goesOff: false };
+    }
+    const { result, problem } = await write(outcome, total, choice.dc);
+    if (problem) return refusal(title, problem);
+    return {
+      ...check,
+      title,
+      headline: result.headline,
+      detail: `Security check: ${check.detail}`,
       note: `${result.commit.log.text}.`,
       followUps: [],
     };

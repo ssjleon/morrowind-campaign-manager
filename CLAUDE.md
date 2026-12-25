@@ -440,7 +440,7 @@ Bestiary). They are the single source of truth for every number.
       - "Rolls only" is `ROLL_KINDS` ('roll', 'initiative') and needs the `log` index (kind,
         createdAt). **Whatever rolls a check must log its outcome with `checkLine()`
         (`models/log.model.ts`, kind 'roll')**, not as 'item' or 'power', or the DM misses it:
-        enchanting, recharging, brewing, repairing, scrolls and Relentless Fury do. Older entries
+        enchanting, recharging, brewing, repairing, locks and traps, scrolls and Relentless Fury do. Older entries
         keep their kind. Dice inside a power's own line and rests show only under Everything.
   - **Trades between players** (`models/trade.model.ts`, `services/trade-backend.ts` `TradeBackend`,
     pure logic in `campaigns/trades.ts`, `pages/character-sheet/character-trades.ts`
@@ -760,6 +760,16 @@ Bestiary). They are the single source of truth for every number.
     when the weapon or its ammunition is silver-grade or enchanted.
   - Thrown weapons are used from the equipped document first, then the unequipped ones of the same kind.
     Ones the player enchants with Strikes count as ammunition: a bundle, one use per piece.
+- **Lockpicks and probes** (`rules/thieves-tools.ts`, `logic/thief-actions.ts`, `parts/thief-dialog.ts`;
+  Armory, "Thieves' Tools"): "Pick a lock…" / "Disarm a trap…" on the inventory row
+  (`InventoryActions.useThiefTool`): the Security check parts + the tool's bonus, then one use
+  (`usesSpent`, `toolUses` / `spendToolUse`, shared with repair tools; the last use breaks it).
+  - Optional DC: typed, from the lock's level (5 + level ÷ 5, rounded down) or the trap's spell level
+    (10 to 18). Without one the DM says. Failing a trap by 5 or more sets it off.
+  - Light Fingers (found by its feature key): a bonus action, a use lost only on a failure; without a DC
+    the player is asked "Did it work?".
+  - The Skeleton Key (`alwaysOpens` in items.json, `CatalogEntry.pick.always`): no roll, always a use,
+    Light Fingers or not. A DM's copy keeps it (`stats.always`).
 - **Constant items** (`rules/constant-items.ts`): the 43 Constant enchantments in items.json have
   `effects: ItemEffect[]` (attribute, setAttribute, pool, capacity, ac, hit (`with`: 'this' | 'all' |
   a weapon skill), skill, saveAdvantage, blinded, oneHanded, and `text` for what the sheet can't do:

@@ -20821,6 +20821,20 @@
       "description": "Adds its bonus to Security checks to pick locks."
     },
     {
+      "id": "skeleton-key",
+      "name": "Skeleton Key",
+      "category": "tool",
+      "toolType": "lockpick",
+      "weight": null,
+      "rarity": "artifact",
+      "bonus": null,
+      "uses": 50,
+      "alwaysOpens": true,
+      "price": 1000,
+      "description": "Artifact lockpick of Nocturnal. Picking a lock with it always succeeds, with no roll, unless the lock can't be picked at all (quest doors that need their own key). Each lock opened uses 1 of its 50 uses.",
+      "where": "Gentleman Jim Stacey, Thieves Guild, Vivec, at the end of the Thieves Guild quests (or from his body)."
+    },
+    {
       "id": "bent-probe",
       "name": "Bent Probe",
       "category": "tool",

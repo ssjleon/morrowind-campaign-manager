@@ -202,8 +202,11 @@ export interface CatalogEntry {
   durability: number | null;
   /** Alchemy apparatus: what it is and its grade. */
   apparatus: Apparatus | null;
-  /** Lockpicks and probes: the bonus and the uses of a new one. */
-  pick: { bonus: number; uses: number } | null;
+  /**
+   * Lockpicks and probes: the bonus and the uses of a new one; `always` needs no roll (the
+   * Skeleton Key).
+   */
+  pick: { bonus: number; uses: number; always?: true } | null;
   /** Repair tools: what an Armorer check is multiplied by, and the uses of a new one. */
   repairTool: { multiplier: number; uses: number } | null;
   /** Armor and shields: the material rating R (an enchanted one: its base item's). */
@@ -589,7 +592,9 @@ function itemEntry(
             : ` ${item.bonus}`;
       return {
         ...common,
-        keyStat: gem ? soulText(capacity!) : `${item.toolType}${bonus}`,
+        keyStat: gem
+          ? soulText(capacity!)
+          : `${item.toolType}${item.alwaysOpens ? ', always succeeds' : bonus}`,
         description: item.description,
         slot: item.toolType,
         quality: item.grade ?? null,
@@ -602,7 +607,11 @@ function itemEntry(
             : null,
         pick:
           (item.toolType === 'lockpick' || item.toolType === 'probe') && item.uses
-            ? { bonus: Number(item.bonus ?? 0), uses: item.uses }
+            ? {
+                bonus: Number(item.bonus ?? 0),
+                uses: item.uses,
+                ...(item.alwaysOpens ? { always: true as const } : {}),
+              }
             : null,
         repairTool:
           item.toolType === 'repair tool' && item.multiplier && item.uses

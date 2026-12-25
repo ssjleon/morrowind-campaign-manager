@@ -98,7 +98,8 @@ export interface CustomScrollStats {
 
 export type CustomToolStats =
   | { tool: 'apparatus'; apparatus: ApparatusKind; grade: string }
-  | { tool: 'lockpick' | 'probe'; bonus: number; uses: number }
+  /** `always`: picks any lock with no roll (only a copy of the Skeleton Key). */
+  | { tool: 'lockpick' | 'probe'; bonus: number; uses: number; always?: true }
   | { tool: 'repair tool'; multiplier: number; uses: number }
   /** `holdsUpTo` null: no limit written (Azura's Star). `reusable`: emptied, not used up. */
   | { tool: 'soul gem'; holdsUpTo: number | null; reusable: boolean };

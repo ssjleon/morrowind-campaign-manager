@@ -33,7 +33,7 @@ export interface InventoryRow {
   uses: ItemUses | null;
   /** Weapons, armor and shields; null for everything else. */
   durability: Durability | null;
-  /** A repair tool's uses (of the one in use, on a stack). */
+  /** A repair tool's, lockpick's or probe's uses (of the one in use, on a stack). */
   toolUses: { left: number; max: number } | null;
   /** A filled soul gem's soul. */
   soul: number | null;

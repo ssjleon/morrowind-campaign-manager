@@ -1609,7 +1609,7 @@
           "text": "Picking a pocket, picking a lock or disarming a trap takes you a bonus action instead of an action. Your lockpicks and probes only lose a use when you fail.",
           "effect": {
             "kind": "inPlay",
-            "reason": "Pockets, locks and traps are resolved at the table; lockpick uses aren’t tracked"
+            "reason": "Pick a lock and Disarm a trap (on the tool in your inventory) use it by themselves; picking pockets is resolved at the table"
           }
         },
         {

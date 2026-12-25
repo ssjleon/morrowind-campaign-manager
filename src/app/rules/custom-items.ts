@@ -285,9 +285,15 @@ function toolFields(stats: CustomToolStats): Partial<CatalogEntry> {
     case 'lockpick':
     case 'probe':
       return {
-        keyStat: `${stats.tool} ${stats.bonus >= 0 ? '+' : ''}${stats.bonus}`,
+        keyStat: stats.always
+          ? `${stats.tool}, always succeeds`
+          : `${stats.tool} ${stats.bonus >= 0 ? '+' : ''}${stats.bonus}`,
         slot: stats.tool,
-        pick: { bonus: stats.bonus, uses: stats.uses },
+        pick: {
+          bonus: stats.bonus,
+          uses: stats.uses,
+          ...(stats.always ? { always: true as const } : {}),
+        },
       };
     case 'repair tool':
       return {

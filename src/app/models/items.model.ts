@@ -270,6 +270,10 @@ export interface ToolItem extends ItemBase {
   /** "+1" for apparatus, a number for lockpicks and probes. */
   bonus?: string | number | null;
   uses?: number | null;
+  /** The Skeleton Key: picks any lock that can be picked, with no roll. */
+  alwaysOpens?: true;
+  /** Where an artifact is found. */
+  where?: string;
   multiplier?: number | null;
   /** Soul gems: the largest soul value it holds (null for Azura's Star: as a Grand gem). */
   holdsUpTo?: number | null;

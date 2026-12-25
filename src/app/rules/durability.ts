@@ -74,17 +74,17 @@ export function smithCost(price: number, current: number, full: number): number 
   return Math.ceil((price * (full - current)) / (4 * full));
 }
 
-/** A repair tool's uses; on a stack, those of the one in use. Null for anything else. */
+/** A repair tool's, lockpick's or probe's uses; on a stack, those of the one in use. Else null. */
 export function toolUses(
   entry: CatalogEntry | undefined,
   item: Pick<InventoryItem, 'usesSpent'>,
 ): { left: number; max: number } | null {
-  const max = entry?.repairTool?.uses;
+  const max = entry?.repairTool?.uses ?? entry?.pick?.uses;
   return max ? { left: Math.max(1, max - item.usesSpent), max } : null;
 }
 
 /**
- * One use of a repair tool. At its last use the tool breaks: one goes off the stack (the
+ * One use of a repair tool, lockpick or probe. At its last use the tool breaks: one goes off the stack (the
  * next one is unused), or the document is removed.
  */
 export function spendToolUse(

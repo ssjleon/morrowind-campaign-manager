@@ -292,7 +292,10 @@ export function sheetProviders() {
     return initiative;
   };
   backend.log = log;
-  const confirm = { ask: vi.fn(async () => true) };
+  const confirm = {
+    ask: vi.fn(async () => true),
+    choose: vi.fn(async (): Promise<string | null> => null),
+  };
   const rollMode = new FakeRollMode();
   const campaigns = new FakeCampaignBackend();
   const offers = new FakeOfferBackend();

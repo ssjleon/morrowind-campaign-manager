@@ -8,6 +8,8 @@ import { InfoTip } from '../../../shared/info-tip/info-tip';
 import { InventoryActions } from '../inventory-actions';
 import { magickaToFill } from '../logic/armory-actions';
 import { InventoryRow } from '../logic/items';
+import { RollOutcome } from '../roller';
+import { thiefJob } from '../../../rules/thieves-tools';
 import { SheetStore } from '../sheet-store';
 import { DurabilityBar } from './durability-bar';
 import { IngredientEffects } from './ingredient-effects';
@@ -260,7 +262,18 @@ let nextId = 0;
             />
           }
         }
-        @if (damaged() || row().toolUses) {
+        @if (thiefText(); as text) {
+          <button
+            #thiefButton
+            type="button"
+            class="small"
+            [disabled]="busy()"
+            (click)="useThiefTool(thiefButton)"
+          >
+            {{ text }}<span class="visually-hidden"> with {{ row().name }}</span>
+          </button>
+        }
+        @if (damaged() || row().entry?.repairTool) {
           <button
             #repairButton
             type="button"
@@ -626,20 +639,37 @@ export class InventoryItemRow {
     return this.run(() => this.actions.paySmith(this.row()));
   }
 
+  /** "Pick a lock…" on lockpicks, "Disarm a trap…" on probes. */
+  protected readonly thiefText = computed(() => {
+    const job = thiefJob(this.row().entry);
+    return job && (job === 'lock' ? 'Pick a lock…' : 'Disarm a trap…');
+  });
+
+  protected useThiefTool(button: HTMLElement): Promise<void> {
+    return this.showResult(button, () => this.actions.useThiefTool(this.row()));
+  }
+
+  protected async repair(button: HTMLElement): Promise<void> {
+    const blocked = this.repairBlocked();
+    if (blocked && !this.busy()) return this.refuse(`Can't repair: ${blocked}`);
+    return this.showResult(button, () => this.actions.repair(this.row()));
+  }
+
   /**
    * The result shows in a dialog over the inventory, like a scroll's: the button is gone
    * once the item is whole or the tool used up.
    */
-  protected async repair(button: HTMLElement): Promise<void> {
+  private async showResult(
+    button: HTMLElement,
+    action: () => Promise<RollOutcome | null>,
+  ): Promise<void> {
     if (this.busy()) return;
-    const blocked = this.repairBlocked();
-    if (blocked) return this.refuse(`Can't repair: ${blocked}`);
     const inventory = button.closest<HTMLElement>('app-inventory-tab');
     this.busy.set(true);
     this.refuse(null);
     let outcome;
     try {
-      outcome = await this.actions.repair(this.row());
+      outcome = await action();
     } finally {
       this.busy.set(false);
     }
