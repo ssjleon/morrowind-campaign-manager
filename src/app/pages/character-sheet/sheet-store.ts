@@ -10,6 +10,7 @@ import {
   journalWrite,
   LOG_DETAIL_MAX,
   LOG_TEXT_MAX,
+  PlayEffect,
   WithId,
 } from '../../models';
 import { KnownEffect, knownEffects, potionTable } from '../../rules/alchemy';
@@ -17,6 +18,7 @@ import { withoutPoison } from '../../rules/poisons';
 import { buildCatalog, CatalogEntry } from '../../rules/catalog';
 import { equipProblemWithBound } from '../../rules/bound';
 import { entryOf } from '../../rules/equipment';
+import { settleTwoHands, switchedText } from '../../rules/two-hands';
 import { ArmoryCatalogService } from '../../services/armory-catalog.service';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { CharacterBackend } from '../../services/character-backend';
@@ -413,6 +415,11 @@ export class SheetStore {
 
     let next = result.state;
     let line = result.log;
+    if (!unknown) {
+      const grip = this.settleGrip(next.effects, items);
+      next = { ...next, effects: grip.effects };
+      line = { ...line, text: line.text + switchedText(grip.switched) };
+    }
     // With equipment still unknown the maximums may be too low: leave the current values.
     if (!unknown) {
       const derive = (s: SheetState) => deriveSheet(character, s, items, data, this.catalog());
@@ -479,13 +486,27 @@ export class SheetStore {
     );
   }
 
+  /** Versatile weapons go back to one hand when they are unequipped or the hand is needed. */
+  private settleGrip(effects: PlayEffect[], items: readonly WithId<InventoryItem>[]) {
+    return settleTwoHands(effects, items, this.catalog(), this.view()?.proficiencies);
+  }
+
   /**
    * The action with the current values settled, when it changes what is in use: a Constant
    * item put on never heals, one taken off lowers them to the new maximum. The same batch
    * writes both. Actions that don't touch the equipment come back as they are.
    */
-  private gearCommit(state: SheetState, commit: InventoryCommit): InventoryResult {
+  private gearCommit(state: SheetState, action: InventoryCommit): InventoryResult {
     const character = this.character()!;
+    let commit = action;
+    const effects = { ...state, ...inventoryPatch(action) }.effects;
+    if (!this.equipmentProblem()) {
+      const grip = this.settleGrip(effects, itemsAfter(this.items(), action));
+      if (grip.effects !== effects) {
+        const text = action.log.text + switchedText(grip.switched);
+        commit = { ...action, effects: grip.effects, log: { ...action.log, text } };
+      }
+    }
     const next = { ...state, ...inventoryPatch(commit) };
     const before = { items: this.items(), effects: state.effects };
     const after = { items: itemsAfter(this.items(), commit), effects: next.effects };

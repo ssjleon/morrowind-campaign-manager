@@ -734,6 +734,14 @@ Bestiary). They are the single source of truth for every number.
   - Fiend and Devil weapons and the Fiend Helm also add +1 AC (a Fortify effect) and a resistance
     (`addedDefenses`), "2 rounds". The Demon weapons hold 30 charge at 6 per use (the note in the
     book's table, not its 55/11).
+- **Versatile weapons** (`rules/two-hands.ts`; the 9 longswords, enchanted ones, Bound Longsword, custom
+  weapons with a `versatileDie`): "Use two hands" on the attack, off by default and never switched on by
+  the app. The choice is one `{ target: 'twoHands', itemId }` in `effects` (so no inventory field and no
+  Firestore rule). `settleTwoHands` runs in `SheetStore.apply` and `gearCommit`: unequipping, a shield, a
+  second weapon or a bound shield switches it back in the same write, and it stays off.
+  - Only the die changes. The weapon stays one-handed for everything else (Armory: "Two-handed: Needs
+    both hands" is another property): the power attack costs 2, the Two-Handed style doesn't reroll,
+    Duelist, Blade Discipline and Rogue Parry still count (no shield, no off-hand weapon).
 - **Constant items** (`rules/constant-items.ts`): the 43 Constant enchantments in items.json have
   `effects: ItemEffect[]` (attribute, setAttribute, pool, capacity, ac, hit (`with`: 'this' | 'all' |
   a weapon skill), skill, saveAdvantage, blinded, oneHanded, and `text` for what the sheet can't do:

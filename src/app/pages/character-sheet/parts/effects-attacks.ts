@@ -4,7 +4,8 @@ import { FortifyEffect, RegenEffect } from '../../../models';
 import { regenEffects, regenText } from '../../../rules/fatigue';
 import { fortifyEffects } from '../../../rules/resources';
 import { formatBonus } from '../../../rules/roll-parts';
-import { removeEffect, targetLabel } from '../logic/actions';
+import { removeEffect, setTwoHands, targetLabel } from '../logic/actions';
+import { newEffectId } from '../logic/spell-effects';
 import { AttackView, FeatureView } from '../logic/derive';
 import { FeatureRunner } from '../feature-runner';
 import { D20Request, DamageOption, refusal, SheetRoller } from '../roller';
@@ -228,6 +229,25 @@ export class EffectsPanel {
               />
             </span>
 
+            @if (a.versatile; as v) {
+              @if (store.readOnly()) {
+                <p class="options">In {{ v.on ? 'two hands' : 'one hand' }}</p>
+              } @else {
+                <label class="options">
+                  <input
+                    type="checkbox"
+                    [checked]="v.on"
+                    [disabled]="!!v.problem"
+                    (change)="useTwoHands(a, $any($event.target))"
+                  />
+                  Use two hands ({{ v.die }})
+                  <span class="visually-hidden">: {{ a.weapon.name }}</span>
+                  @if (v.problem) {
+                    <span class="note">({{ v.problem }})</span>
+                  }
+                </label>
+              }
+            }
             @if (a.damageOptions.length && !store.readOnly()) {
               <fieldset class="options">
                 <legend class="note">On a hit, add</legend>
@@ -431,6 +451,14 @@ export class AttacksPanel {
   protected ammoOf(a: AttackView): string {
     const key = this.ammo()[a.itemId] ?? '';
     return a.ammoKind && this.ammoOptions(a.ammoKind).some((o) => o.key === key) ? key : '';
+  }
+
+  protected useTwoHands(a: AttackView, box: HTMLInputElement): void {
+    const { state, view } = this.store;
+    this.problem.set(
+      this.store.apply(setTwoHands(state()!, view()!, a.itemId, box.checked, newEffectId())),
+    );
+    box.checked = !!view()!.attacks.find((x) => x.itemId === a.itemId)?.versatile?.on;
   }
 
   protected setAmmo(a: AttackView, key: string): void {

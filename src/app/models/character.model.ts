@@ -137,6 +137,16 @@ export interface RegenEffect {
   duration: string | null;
 }
 
+/** A Versatile weapon held in two hands (rules/two-hands.ts): the player's choice, off without it. */
+export interface TwoHandsEffect {
+  id: string;
+  /** The weapon's name. */
+  source: string;
+  target: 'twoHands';
+  /** The inventory document, or a bound weapon's own id ("bound:longsword:..."). */
+  itemId: string;
+}
+
 /** The 8 bound spells ("bound-<id>"), and the single pieces some helms summon. */
 export type BoundId =
   | 'armor'
@@ -199,7 +209,7 @@ export interface DiseaseEffect {
   drain: Partial<Record<AttributeId, number>>;
 }
 
-export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect | RegenEffect;
+export type PlayEffect = FortifyEffect | CarryEffect | BoundEffect | DiseaseEffect | RegenEffect | TwoHandsEffect;
 
 /**
  * A condition the player has added, with where it comes from and how long it lasts. Both are

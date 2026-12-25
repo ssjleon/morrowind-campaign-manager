@@ -58,6 +58,7 @@ import {
   noDeathSaves,
   rollDeathSave,
 } from '../../../rules/death-saves';
+import { isTwoHands, withTwoHands } from '../../../rules/two-hands';
 import { isRegen, regenText } from '../../../rules/fatigue';
 import { formatParts } from '../../../rules/roll-parts';
 import { OVERCHARGE_TEXT, SpellOvercharge } from '../../../rules/spell-overcharge';
@@ -456,6 +457,7 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
     };
   }
   if (isDisease(effect)) return { problem: `${effect.source} has to be cured` };
+  if (isTwoHands(effect)) return setTwoHands(state, view, effect.itemId, false, id);
   const what = isCarry(effect)
     ? carryText(effect)
     : isRegen(effect)
@@ -464,6 +466,28 @@ export function removeEffect(state: SheetState, view: SheetView, id: string): Ac
   return {
     state: { ...state, effects: state.effects.filter((e) => e.id !== id) },
     log: line('fortify', `${what} ended (${effect.source})`),
+  };
+}
+
+/** "Use two hands" on a Versatile weapon's attack, on or off. */
+export function setTwoHands(
+  state: SheetState,
+  view: SheetView,
+  itemId: string,
+  on: boolean,
+  id: string,
+): ActionResult {
+  const attack = view.attacks.find((a) => a.itemId === itemId);
+  if (!attack?.versatile) return { problem: "This weapon can't be used in two hands" };
+  const { versatile, weapon } = attack;
+  if (on && versatile.problem) return { problem: versatile.problem };
+  if (on && !versatile.on && state.effects.length >= MAX_EFFECTS) {
+    return { problem: TOO_MANY_EFFECTS };
+  }
+  const added = on ? ({ id, source: weapon.name, target: 'twoHands', itemId } as const) : null;
+  return {
+    state: { ...state, effects: withTwoHands(state.effects, itemId, added) },
+    log: line('item', `${weapon.name}: now in ${on ? `two hands (${versatile.die})` : 'one hand'}`),
   };
 }
 

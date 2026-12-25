@@ -125,6 +125,7 @@ import {
   netDefense,
   Trollkin,
 } from '../../../rules/defenses';
+import { inTwoHands, isTwoHands, isVersatile, otherHandTaken } from '../../../rules/two-hands';
 import { isUnarmed, unarmedStrikes } from '../../../rules/unarmed';
 import {
   oncePerLongRest,
@@ -399,6 +400,8 @@ export interface AttackView {
   coatable: boolean;
   /** The poison on it, spent on the next hit. */
   poison: WeaponPoison | null;
+  /** A Versatile weapon: in two hands now, and why it can't be; null for the others. */
+  versatile: { on: boolean; die: string; problem: string | null } | null;
   /** null for thrown weapons, artifacts and unarmed strikes. */
   durability: Durability | null;
   /** A bound weapon: its effect's id (to end the spell) and name. */
@@ -1294,13 +1297,22 @@ export function deriveSheet(
   const offHandMod = hasModifier(applied, 'offHandMod');
   // Enchanted weapons attack with their base weapon's stats (the catalog fills them in).
   const mainWeapons = equipped.filter(({ entry }) => entry.weapon);
+  const handTaken = otherHandTaken(equipped);
   const attackRow = (
     itemId: string,
     weapon: Weapon,
     offHand: boolean,
     gear: Pick<
       AttackView,
-      'enchantment' | 'enchantmentDC' | 'strike' | 'ammoKind' | 'coatable' | 'poison' | 'durability' | 'bound'
+      | 'enchantment'
+      | 'enchantmentDC'
+      | 'strike'
+      | 'ammoKind'
+      | 'coatable'
+      | 'poison'
+      | 'versatile'
+      | 'durability'
+      | 'bound'
     >,
     withOptions: boolean,
   ): AttackView => {
@@ -1352,8 +1364,16 @@ export function deriveSheet(
       };
   };
   const weaponAttacks = mainWeapons.flatMap(({ item, entry, bound }): AttackView[] => {
-    const weapon = entry.weapon;
-    if (!weapon) return [];
+    if (!entry.weapon) return [];
+    // Versatile: the bigger die in two hands, otherwise the same one-handed weapon.
+    const versatile = isVersatile(entry.weapon)
+      ? {
+          on: !handTaken && state.effects.some((e) => isTwoHands(e) && e.itemId === item.id),
+          die: entry.weapon.versatileDie!,
+          problem: handTaken,
+        }
+      : null;
+    const weapon = versatile?.on ? inTwoHands(entry.weapon) : entry.weapon;
     // The second of two dual-wielded weapons is the off-hand attack (a bonus action).
     const offHand = dualWielding && heldWeapons[1]?.item.id === item.id;
     return [
@@ -1369,6 +1389,7 @@ export function deriveSheet(
           // A bound weapon is gone with its spell: poison isn't put on it.
           coatable: !bound && canBeCoated(weapon, entry.category),
           bound: bound ? { id: bound.id, name: BOUND[bound.bound].name } : null,
+          versatile,
           poison: state.weaponPoisons[item.id] ?? null,
           durability: durabilityOf(entry, item),
         },
@@ -1394,6 +1415,7 @@ export function deriveSheet(
         ammoKind: null,
         coatable: false,
         poison: null,
+        versatile: null,
         durability: null,
         bound: null,
       },
