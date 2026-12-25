@@ -516,6 +516,8 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 - Fixed an old bug: selling the same item from two tabs could pay twice.
 - Argonians and Khajiit can't wear boots, shoes or closed helmets anymore. The rule was in my book, but the app only showed it as text.
 - Block shows in the Reactions tab for anyone who can use the shield they have equipped.
+- Updated all five rulebooks with the rulings I made while building the app, and put the new PDFs on the site.
+- Dragon Shouts are ice blue now. The old color was almost the same as the Warrior's.
 
 **Decisions**
 - Nothing moves in a trade until the last player agrees. Then everything moves in one write, or nothing does.
