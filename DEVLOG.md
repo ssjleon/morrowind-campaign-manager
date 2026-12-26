@@ -564,3 +564,20 @@ My Classes book and Basic Rules disagree on using weapons you aren't proficient 
 
 **Stuck**
 - In some of the live tests, the DM's screen took a while to show that an encounter had ended (26 seconds in one case). It corrected itself. It could be the internet connection, because a big download was running at the time.
+
+## 2026-12-26: Magicka balance
+
+**Worked on**
+- Halved the magicka percentages from races and birthsigns: Breton and The Mage from 50% to 25%, High Elf and The Apprentice from 150% to 75%, and The Atronach from 200% to 100%.
+- Updated the Basic Rules and the Bestiary with the new numbers and put the new PDFs in the app.
+- Replaced Angular's default README with a real one.
+
+**Decisions**
+- My level 20 Breton Necromancer with The Atronach had 1120 magicka, and with the spell cost reductions he could basically never run out. Now he has 720.
+- I kept the magicka per level the same. Lowering it would also have made casters without any bonuses weaker, and they weren't the problem.
+- NPCs with a race use the same percentages as the players.
+- I changed this one day before the deadline because it was only a few numbers and the tests cover all of them.
+
+**AI**
+- Claude compared a few ways to lower the magicka and suggested halving the percentages. It also noticed that the Bestiary has the same percentages as the Basic Rules, so both books had to change.
+- Claude Code found that characters made before the change could still save their old magicka, which was now above their maximum. The sheet now lowers it when it opens.
