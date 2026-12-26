@@ -26,7 +26,7 @@ const highElf: Race = {
       { attribute: 'endurance', value: -1 },
     ],
   },
-  magickaPercent: 150,
+  magickaPercent: 75,
   immunities: [],
   resistances: [],
   weaknesses: ['fire', 'frost', 'shock', 'magicka (not fire, frost, shock or poison)'],
@@ -57,7 +57,7 @@ const defenses = (race: Race) =>
   raceModifiers(race, 'male').filter((m) => defenseTypes.includes(m.type));
 
 describe('raceModifiers', () => {
-  it('converts a male High Elf: Int +1, Str -1, Spd -1, skills, magicka +150%, weaknesses', () => {
+  it('converts a male High Elf: Int +1, Str -1, Spd -1, skills, magicka +75%, weaknesses', () => {
     expect(raceModifiers(highElf, 'male')).toEqual([
       { type: 'attribute', attribute: 'intelligence', value: 1 },
       { type: 'attribute', attribute: 'strength', value: -1 },
@@ -68,7 +68,7 @@ describe('raceModifiers', () => {
       { type: 'skill', skill: 'Alteration', value: 1 },
       { type: 'skill', skill: 'Conjuration', value: 1 },
       { type: 'skill', skill: 'Illusion', value: 1 },
-      { type: 'magickaPercent', value: 150 },
+      { type: 'magickaPercent', value: 75 },
       { type: 'weakness', to: 'fire' },
       { type: 'weakness', to: 'frost' },
       { type: 'weakness', to: 'shock' },

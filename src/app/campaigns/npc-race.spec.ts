@@ -270,7 +270,7 @@ describe('worked out by hand', () => {
   it('a female High Elf Mage (level 7)', () => {
     const b = book.block('npc:mage:1:high-elf:female')!;
     expect(scores(b)).toBe('7/18/16/11/11/9/12/10');
-    expect([b.health, b.magicka, b.fatigue, b.speed, b.ac]).toEqual([29, '385', 8, '30 ft', 10]);
+    expect([b.health, b.magicka, b.fatigue, b.speed, b.ac]).toEqual([29, '269', 8, '30 ft', 10]);
     expect(b.saves).toBe('Intelligence +7, Willpower +6');
     expect(b.skills).toBe('Enchant +9, Alchemy +9, Lore +7, Investigation +7');
     expect(text(b.actions, 'Steel Dagger')).toContain('+3 to hit');

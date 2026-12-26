@@ -1,7 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { CharacterDoc, WithId } from '../../models';
 import { RETRY_BASE_MS, SAVE_DEBOUNCE_MS } from './autosave';
-import { damagePool } from './logic/actions';
+import { castSpell, damagePool, takeLongRest, takeShortRest } from './logic/actions';
+import { buy } from './logic/armory-actions';
 import { item, testCharacter, testWarrior } from './logic/testing';
 import { levelDownResult, levelUpResult } from './logic/level-wizard';
 import { SheetStore } from './sheet-store';
@@ -69,6 +70,78 @@ describe('SheetStore', () => {
       backend.failGet = new Error('offline');
       await store.load('char-1');
       expect(store.status()).toBe('error');
+    });
+  });
+
+  /**
+   * The race and birthsign percentages were halved: the High Elf Mage with The Mage saved 48
+   * magicka at his old maximum (16 x 3), and the new one is 32 (16 x 2).
+   */
+  describe('saved magicka above the maximum', () => {
+    const OLD = { health: 5, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
+    const LOWERED = { ...OLD, magicka: 32 };
+    const magicka = () => {
+      const { current, max } = store.view()!.pools.magicka;
+      return [current, max];
+    };
+    const page = {
+      health: { method: 'average' as const, value: 5 },
+      asi: null,
+      subclassId: null,
+      tale: null,
+      choices: {},
+    };
+
+    beforeEach(async () => {
+      vi.useFakeTimers();
+      backend.docs.set('char-1', testCharacter({}, { resources: OLD, gold: 50 }));
+      await store.load('char-1');
+    });
+
+    it('shows the maximum, and loading writes nothing', async () => {
+      expect(magicka()).toEqual([32, 32]);
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS * 2);
+      expect(backend.writes()).toEqual([]);
+      expect(store.hasUnsavedChanges()).toBe(false);
+    });
+
+    it('saves the lowered number with the next save, even only a note', async () => {
+      store.setNotes('Met Caius.');
+      await vi.advanceTimersByTimeAsync(SAVE_DEBOUNCE_MS);
+      expect(backend.savePlayState.mock.calls[0][1]).toMatchObject({
+        notes: 'Met Caius.',
+        resources: LOWERED,
+      });
+    });
+
+    it('saves it with an inventory action too', async () => {
+      const dagger = store.catalog().get('iron-dagger')!;
+      const { gold } = store.state()!;
+      expect(await store.commitInventory(buy(dagger, 1, gold, 'Nerevar'))).toBeNull();
+      expect(backend.commitInventory.mock.calls[0][1].playState!.resources).toEqual(LOWERED);
+    });
+
+    it('casts from the maximum, and rests', () => {
+      const firebite = store.view()!.spells.find((s) => s.spell.id === 'firebite')!;
+      expect(store.apply(castSpell(store.state()!, store.view()!, firebite))).toBeNull();
+      expect(magicka()).toEqual([27, 32]); // Firebite costs him 5
+      expect(store.apply(takeShortRest(store.state()!, store.view()!, []))).toBeNull();
+      expect(magicka()).toEqual([27, 32]);
+      expect(store.apply(takeLongRest(store.state()!, store.view()!))).toBeNull();
+      expect(magicka()).toEqual([32, 32]);
+    });
+
+    it('levels up and down', async () => {
+      // Level 2, Int 14: 7 + 2 more in the base pool, (16 + 9) x 2 = 50.
+      const up = levelUpResult(store.levelInput()!, [page]);
+      if ('problem' in up) throw new Error(up.problem);
+      expect(await store.changeLevel(up)).toBeNull();
+      expect(magicka()).toEqual([50, 50]);
+      const down = levelDownResult(store.levelInput()!, 1);
+      if ('problem' in down) throw new Error(down.problem);
+      expect(await store.changeLevel(down)).toBeNull();
+      expect(magicka()).toEqual([32, 32]);
+      expect(backend.saveLevel.mock.calls[1][1].playState.resources).toMatchObject({ magicka: 32 });
     });
   });
 

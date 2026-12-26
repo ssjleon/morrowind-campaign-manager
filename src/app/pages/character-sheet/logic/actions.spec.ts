@@ -27,7 +27,7 @@ import { inventoryWrite } from './inventory-write';
 import { levelWrite } from './level-write';
 import { historyTo, sheetData, stateOf, testCharacter, testWarrior } from './testing';
 
-// Mage fixture maximums: Health 9, Magicka 48, Fatigue 11 (see derive.spec.ts).
+// Mage fixture maximums: Health 9, Magicka 32, Fatigue 11 (see derive.spec.ts).
 const mage = testCharacter();
 const fresh = stateOf(mage);
 const viewOf = (state: SheetState, character = mage) =>
@@ -41,7 +41,7 @@ function ok(result: ActionResult) {
 describe('health, magicka and fatigue', () => {
   it('takes damage, never below 0', () => {
     const hit = ok(damagePool(fresh, viewOf(fresh), 'health', 4));
-    expect(hit.state.resources).toEqual({ health: 5, magicka: 48, fatigue: 11, hitDiceSpent: 0 });
+    expect(hit.state.resources).toEqual({ health: 5, magicka: 32, fatigue: 11, hitDiceSpent: 0 });
     expect(hit.log).toEqual({
       kind: 'damage',
       text: 'Took 4 damage: Health 9 → 5',
@@ -77,7 +77,7 @@ describe('health, magicka and fatigue', () => {
 describe('death saves', () => {
   const down = (successes = 0, failures = 0, extra: Partial<SheetState> = {}): SheetState => ({
     ...fresh,
-    resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+    resources: { health: 0, magicka: 32, fatigue: 11, hitDiceSpent: 0 },
     deathSaves: { successes, failures, massive: false },
     ...extra,
   });
@@ -138,7 +138,7 @@ describe('death saves', () => {
 
   it('rolls: a natural 20 is back with 1 Health, a natural 1 two failures', () => {
     const up = ok(deathSaveRoll(down(2, 2), viewOf(down()), 20));
-    expect(up.state.resources).toMatchObject({ health: 1, magicka: 48 });
+    expect(up.state.resources).toMatchObject({ health: 1, magicka: 32 });
     expect(up.state.deathSaves).toEqual(noDeathSaves());
     const one = ok(deathSaveRoll(down(), viewOf(down()), 1));
     expect(one.log).toMatchObject({
@@ -285,10 +285,10 @@ describe('castSpell', () => {
     const firebite = view.spells.find((s) => s.spell.id === 'firebite')!;
     // Firebite 6 - Efficient Casting 1 (Mage, Novice spells) = 5.
     const cast = ok(castSpell(fresh, view, firebite));
-    expect(cast.state.resources!.magicka).toBe(43);
+    expect(cast.state.resources!.magicka).toBe(27);
     expect(cast.log).toMatchObject({
       kind: 'cast',
-      text: 'Cast Firebite (5 magicka): Magicka 48 → 43',
+      text: 'Cast Firebite (5 magicka): Magicka 32 → 27',
       detail: 'Magicka 6 + Efficient Casting -1',
     });
   });
@@ -407,7 +407,7 @@ describe('conditions', () => {
     const blinded = { ...state, conditions: [BLINDED] };
     const blindView = deriveSheet(mage, blinded, [], sheetData);
     expect(addCondition(blinded, blindView, 'blinded')).toEqual({ problem: 'Already Blinded' });
-    const resources = { health: 9, magicka: 48, fatigue: 0, hitDiceSpent: 0 };
+    const resources = { health: 9, magicka: 32, fatigue: 0, hitDiceSpent: 0 };
     const collapsed = { ...state, resources };
     expect(addCondition(collapsed, deriveSheet(mage, collapsed, [], sheetData), 'prone')).toEqual({
       problem: 'Prone already applies',

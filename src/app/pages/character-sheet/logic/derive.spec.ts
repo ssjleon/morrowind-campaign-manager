@@ -36,10 +36,10 @@ describe('deriveSheet', () => {
     });
 
     it('works out the maximums from the rules', () => {
-      // Health: d8 max 8 + End 1 + Str 0. Magicka: (Int 14 + 2) × (100 + 150 + 50)%.
+      // Health: d8 max 8 + End 1 + Str 0. Magicka: (Int 14 + 2) × (100 + 75 + 25)%.
       // Fatigue: 8 + Str 0 + End 1 + Agi 1 + Wil 1.
       expect(view.pools.health).toMatchObject({ current: 9, max: 9 });
-      expect(view.pools.magicka).toMatchObject({ current: 48, max: 48 });
+      expect(view.pools.magicka).toMatchObject({ current: 32, max: 32 });
       expect(view.pools.fatigue).toMatchObject({ current: 11, max: 11 });
     });
 
@@ -208,7 +208,7 @@ describe('deriveSheet', () => {
       const mage = testCharacter();
       const effects = [effect('magicka', 10), effect('strength', 5)];
       const view = deriveSheet(mage, { ...stateOf(mage), effects }, [], sheetData);
-      expect(view.pools.magicka).toMatchObject({ baseMax: 48, max: 58, fortify: 10 });
+      expect(view.pools.magicka).toMatchObject({ baseMax: 32, max: 42, fortify: 10 });
       expect(view.attributes.find((a) => a.id === 'strength')).toMatchObject({
         normal: 11,
         fortify: 5,
@@ -241,7 +241,7 @@ describe('deriveSheet', () => {
 
     it('blocks acting and casting while collapsed, but not saves', () => {
       const mage = testCharacter();
-      const resources = { health: 9, magicka: 48, fatigue: 0, hitDiceSpent: 0 };
+      const resources = { health: 9, magicka: 32, fatigue: 0, hitDiceSpent: 0 };
       const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
       expect(view.actProblem).toBe("Collapsed: you can't act");
       expect(view.spells[0].castProblem).toBe("Collapsed: you can't cast");
@@ -335,7 +335,7 @@ describe('deriveSheet: proficiencies, passives and conditions', () => {
 
   it('adds Unconscious, Paralyzed and Prone at Health 0, and gives attacks disadvantage', () => {
     const mage = testCharacter();
-    const resources = { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
+    const resources = { health: 0, magicka: 32, fatigue: 11, hitDiceSpent: 0 };
     const view = deriveSheet(mage, { ...stateOf(mage), resources }, [], sheetData);
     expect(view.conditions.map((c) => [c.id, c.source])).toEqual([
       ['paralyzed', 'health'],

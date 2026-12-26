@@ -39,7 +39,7 @@
           "id": "fay",
           "name": "Fay",
           "kind": "ability",
-          "text": "Fortifies your maximum magicka by 50%.",
+          "text": "Fortifies your maximum magicka by 25%.",
           "effect": {
             "kind": "passive",
             "handledBy": "birthsignModifiers"
@@ -49,7 +49,7 @@
       "modifiers": [
         {
           "type": "magickaPercent",
-          "value": 50
+          "value": 25
         }
       ]
     },
@@ -238,7 +238,7 @@
           "id": "elfborn",
           "name": "Elfborn",
           "kind": "ability",
-          "text": "Fortifies your maximum magicka by 150%, but you gain a weakness to magicka effects that aren't fire, frost, shock or poison (a critical weakness if you already had a weakness to magicka).",
+          "text": "Fortifies your maximum magicka by 75%, but you gain a weakness to magicka effects that aren't fire, frost, shock or poison (a critical weakness if you already had a weakness to magicka).",
           "effect": {
             "kind": "passive",
             "handledBy": "birthsignModifiers"
@@ -248,7 +248,7 @@
       "modifiers": [
         {
           "type": "magickaPercent",
-          "value": 150
+          "value": 75
         },
         {
           "type": "weakness",
@@ -267,7 +267,7 @@
           "id": "wombburn",
           "name": "Wombburn",
           "kind": "ability",
-          "text": "Your magicka is fortified by 200%, but you cannot regenerate magicka from resting, only through potions or spell absorption. When an enemy spell hits you, roll a d20: below 11 you take the spell's effects; 11 or higher you absorb it and turn its damage or effect points into magicka.",
+          "text": "Your magicka is fortified by 100%, but you cannot regenerate magicka from resting, only through potions or spell absorption. When an enemy spell hits you, roll a d20: below 11 you take the spell's effects; 11 or higher you absorb it and turn its damage or effect points into magicka.",
           "effect": {
             "kind": "reaction",
             "action": "free",
@@ -291,7 +291,7 @@
       "modifiers": [
         {
           "type": "magickaPercent",
-          "value": 200
+          "value": 100
         },
         {
           "type": "noRestMagickaRecovery"

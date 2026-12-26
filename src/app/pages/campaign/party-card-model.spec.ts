@@ -43,6 +43,14 @@ describe('partyCard', () => {
     expect(card.passives).toEqual(view.passives.map((p) => ({ name: p.name, total: p.total })));
   });
 
+  it('shows the maximum when the saved magicka is above it', () => {
+    // Saved at the old maximum of a High Elf with The Mage (48); it is 32 now.
+    const { card } = cardOf({
+      resources: { health: 9, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+    });
+    expect(card.pools).toContainEqual({ pool: 'magicka', current: 32, max: 32 });
+  });
+
   it('at 0 Health: the death saves and their status, and the automatic conditions', () => {
     const { card } = cardOf({
       resources: { health: 0, magicka: null, fatigue: null },

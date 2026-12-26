@@ -246,7 +246,7 @@
           }
         ]
       },
-      "magickaPercent": 50,
+      "magickaPercent": 25,
       "immunities": [],
       "resistances": [
         "magicka (not fire, frost, shock or poison)"
@@ -280,7 +280,7 @@
           "id": "magicka-resistance",
           "name": "Magicka Resistance",
           "kind": "ability",
-          "text": "Advantage on saving throws against magical effects that aren't fire, frost, shock or poison, and resists their effects. +50% to the total magicka pool.",
+          "text": "Advantage on saving throws against magical effects that aren't fire, frost, shock or poison, and resists their effects. +25% to the total magicka pool.",
           "effect": {
             "kind": "passive",
             "modifiers": [
@@ -471,7 +471,7 @@
           }
         ]
       },
-      "magickaPercent": 150,
+      "magickaPercent": 75,
       "immunities": [],
       "resistances": [],
       "weaknesses": [
@@ -486,7 +486,7 @@
           "id": "highborn",
           "name": "Highborn",
           "kind": "ability",
-          "text": "+150% to the total magicka pool. Advantage on saving throws against common diseases, and adds proficiency bonus to those saves.",
+          "text": "+75% to the total magicka pool. Advantage on saving throws against common diseases, and adds proficiency bonus to those saves.",
           "effect": {
             "kind": "passive",
             "modifiers": [

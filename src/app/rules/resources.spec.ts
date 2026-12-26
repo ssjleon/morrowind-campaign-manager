@@ -74,13 +74,13 @@ describe('fortify', () => {
     expect(removed.current.health).toBe(5);
   });
 
-  it('adds Fortify Magicka after the percentages (High Elf + Mage: 20 → 60, then +10)', () => {
+  it('adds Fortify Magicka after the percentages (High Elf + Mage: 20 → 40, then +10)', () => {
     const highElfMage = [
-      { type: 'magickaPercent' as const, value: 150 },
-      { type: 'magickaPercent' as const, value: 50 },
+      { type: 'magickaPercent' as const, value: 75 },
+      { type: 'magickaPercent' as const, value: 25 },
     ];
     const max = fortifiedMax(maxMagicka(20, highElfMage), [effect('p', 'magicka', 10)], 'magicka');
-    expect(max).toBe(70);
+    expect(max).toBe(50);
   });
 
   it('leaves the pools alone for attribute effects', () => {

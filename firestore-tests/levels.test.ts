@@ -13,6 +13,14 @@ import {
   levelDownResult,
   levelUpResult,
 } from '../src/app/pages/character-sheet/logic/level-wizard';
+import {
+  ActionResult,
+  castSpell,
+  settle,
+  takeLongRest,
+} from '../src/app/pages/character-sheet/logic/actions';
+import { buy } from '../src/app/pages/character-sheet/logic/armory-actions';
+import { deriveSheet } from '../src/app/pages/character-sheet/logic/derive';
 import { levelWrite } from '../src/app/pages/character-sheet/logic/level-write';
 import { sheetData, stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { CharacterBackend } from '../src/app/services/character-backend';
@@ -27,6 +35,7 @@ import {
 } from './fixtures';
 import { testData } from '../src/app/pages/character-creation/logic/testing';
 import { fillDrafts } from './level-drafts';
+import { commit, entry } from './sheet';
 import { createCampaign, join } from './campaign-fixtures';
 
 vi.mock('../src/app/core/firebase', async () => (await import('./emulator')).emulatorFirebase);
@@ -334,5 +343,58 @@ describe('the rules refuse a bad level change', () => {
     const change = changeOf(levelUpResult(inputOf(character), fillDrafts(inputOf(character), 2)));
     signInAs(ALICE, false);
     await assertFails(saveLevel(character, change));
+  });
+});
+
+/**
+ * The race and birthsign percentages were halved, so documents may hold more magicka than the
+ * maximum: a High Elf with The Mage saved 48 at level 1 (16 x 3), and the maximum is now 32.
+ */
+describe('saved magicka above the maximum', () => {
+  const OLD = { health: 5, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
+  const viewOf = (c: WithId<Character>) => deriveSheet(c, stateOf(c), [], sheetData);
+
+  async function old(): Promise<WithId<Character>> {
+    const c = await createActiveCharacter(backend);
+    await backend.savePlayState(c.id, { ...stateOf(c), resources: OLD, gold: 50 });
+    const saved = await readCharacter(backend, c.id);
+    expect(saved.resources).toEqual(OLD);
+    return saved;
+  }
+
+  async function apply(c: WithId<Character>, result: ActionResult): Promise<WithId<Character>> {
+    if ('problem' in result) throw new Error(result.problem);
+    await assertSucceeds(backend.savePlayState(c.id, result.state));
+    return readCharacter(backend, c.id);
+  }
+
+  it('saves the lowered number, casts and rests', async () => {
+    let c = await old();
+    // What SheetStore does on loading, saved with a note.
+    const notes = 'Met Caius.';
+    await assertSucceeds(backend.savePlayState(c.id, { ...settle(stateOf(c), viewOf(c)), notes }));
+    c = await readCharacter(backend, c.id);
+    expect(c.resources).toEqual({ ...OLD, magicka: 32 });
+
+    c = await old();
+    const firebite = viewOf(c).spells.find((s) => s.spell.id === 'firebite')!;
+    c = await apply(c, castSpell(stateOf(c), viewOf(c), firebite));
+    expect(c.resources!.magicka).toBe(27);
+    c = await apply(c, takeLongRest(stateOf(c), viewOf(c)));
+    expect(c.resources!.magicka).toBe(32);
+  });
+
+  it('buys an item', async () => {
+    const c = await old();
+    const lowered = { ...c, ...settle(stateOf(c), viewOf(c)) };
+    const after = await commit(backend, lowered, buy(entry('iron-dagger'), 1, c.gold, c.name));
+    expect(after.resources).toEqual({ ...OLD, magicka: 32 });
+  });
+
+  it('levels 1 -> 20 -> 1 in one write each', async () => {
+    let c = await levelUp(await old(), 20);
+    expect(c.resources!.magicka).toBe(viewOf(c).pools.magicka.max);
+    c = await levelDown(c, 1);
+    expect(c.resources!.magicka).toBe(32);
   });
 });

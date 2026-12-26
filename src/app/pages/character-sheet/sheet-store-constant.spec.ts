@@ -55,6 +55,22 @@ describe('SheetStore, Constant items', () => {
   }
 
   describe('maximums', () => {
+    it('a saved value above the maximum is lowered only once the worn items are known', async () => {
+      await open([belt(false)]);
+      const max = health().max;
+      const saved = { health: max + 50, magicka: 1, fatigue: 1, hitDiceSpent: 0 };
+      backend.docs.set('char-1', { ...testWarrior({ resources: saved }), id: 'char-1' });
+      backend.items = [belt(true)];
+      await store.load('char-1');
+      store.catalogEntries.set(buildCatalog(sheetData.weapons, sheetData.armor, null));
+      expect(store.equipmentState()).toBe('loading');
+      expect(store.state()!.resources!.health).toBe(max + 50);
+      deliver(entries);
+      await vi.waitFor(() => expect(store.equipmentState()).toBe('ready'));
+      // Mara's Skirt: +3.
+      expect(store.state()!.resources).toEqual({ ...saved, health: max + 3 });
+    });
+
     it('putting it on raises the maximum in one batch, without healing; taking it off undoes it', async () => {
       await loaded([belt(false)]);
       const max = health().max;

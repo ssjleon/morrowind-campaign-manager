@@ -42,7 +42,7 @@ export function magickaPercent(modifiers: Modifier[]): number {
 
 /**
  * Max magicka: the percentages are added together and applied once to the base pool,
- * base × (1 + sum / 100), rounded down. High Elf (+150%) with The Mage (+50%): 20 → 60.
+ * base × (1 + sum / 100), rounded down. High Elf (+75%) with The Mage (+25%): 20 → 40.
  */
 export function maxMagicka(base: number, modifiers: Modifier[]): number {
   return Math.floor((base * (100 + magickaPercent(modifiers))) / 100);

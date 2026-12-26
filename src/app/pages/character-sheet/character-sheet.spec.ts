@@ -112,7 +112,7 @@ describe('CharacterSheetPage', () => {
       TestBed.overrideProvider(DICE_RANDOM, { useValue: () => random });
       backend.docs.set('char-1', {
         ...testCharacter({ name: 'Nerevar' }),
-        resources: { health: 0, magicka: 48, fatigue: 11, hitDiceSpent: 0 },
+        resources: { health: 0, magicka: 32, fatigue: 11, hitDiceSpent: 0 },
         deathSaves: { successes, failures, massive: false },
       });
       const { fixture, el } = await render();

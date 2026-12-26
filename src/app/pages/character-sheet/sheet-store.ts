@@ -166,6 +166,8 @@ export class SheetStore {
   readonly saveError = this.autosaver.error;
   /** The open listeners (inventory; in DM mode also the character and the campaign). */
   private stops: (() => void)[] = [];
+  /** Whether settleLoaded() has run for the loaded character. */
+  private loadedSettled = false;
 
   /** Every number on the sheet; null until loaded, or if the rules data doesn't match. */
   readonly view = computed<SheetView | null>(() => {
@@ -240,6 +242,7 @@ export class SheetStore {
     this.catalogEntries.set(buildCatalog(data.weapons, data.armor, null));
     this.character.set(character);
     this.state.set(playStateOf(character));
+    this.loadedSettled = false;
     if (!this.view()) return this.status.set('error');
 
     const channels = this.channelsFactory.open(character);
@@ -258,6 +261,7 @@ export class SheetStore {
         (items) => {
           this.items.set(items);
           this.inventoryState.set('ready');
+          this.settleLoaded();
           // An item from items.json (enchanted, clothing, potions...) needs the full catalog.
           if (needsFullCatalog(items, this.catalog())) void this.loadFullCatalog();
         },
@@ -267,6 +271,20 @@ export class SheetStore {
         },
       ),
     );
+  }
+
+  /**
+   * A saved current value above its maximum (the rules changed since the last save) is lowered
+   * here, once per load and as soon as the equipment is known. Only in memory: the next save of
+   * any kind (notes and inventory batches too) writes the lowered number.
+   */
+  private settleLoaded(): void {
+    if (this.loadedSettled || this.readOnly() || this.equipmentState() !== 'ready') return;
+    const state = this.state();
+    const view = this.view();
+    if (!state || !view) return;
+    this.loadedSettled = true;
+    this.state.set(settle(state, view));
   }
 
   /** Tries what failed again: the inventory, items.json. */
@@ -379,6 +397,7 @@ export class SheetStore {
       this.catalogEntries.set(entries);
       this.itemsData.set(items);
       this.catalogState.set('full');
+      this.settleLoaded();
     } catch (error) {
       console.error('[armory] Loading items.json failed', error);
       const status = (error as { status?: number }).status;

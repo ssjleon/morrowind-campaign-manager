@@ -67,6 +67,16 @@ describe('SheetStore, DM read-only mode', () => {
     expect(store.items()).toHaveLength(0);
   });
 
+  it('shows the maximum when the saved magicka is above it', async () => {
+    const doc = backend.docs.get('char-1')!;
+    // Saved at the old maximum of a High Elf with The Mage (48); it is 32 now.
+    const resources = { health: 9, magicka: 48, fatigue: 11, hitDiceSpent: 0 };
+    backend.docs.set('char-1', { ...doc, resources } as never);
+    await store.load('char-1', 'camp-1');
+    expect(store.view()!.pools.magicka).toMatchObject({ current: 32, max: 32 });
+    expect(backend.writes()).toEqual([]);
+  });
+
   it('refuses every write and writes nothing', async () => {
     vi.useFakeTimers();
     try {

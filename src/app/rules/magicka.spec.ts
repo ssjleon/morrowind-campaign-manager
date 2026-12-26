@@ -26,20 +26,26 @@ describe('baseMagicka', () => {
 });
 
 describe('maxMagicka', () => {
-  it('High Elf + The Mage: base 20 becomes 60 (Basic Rules example)', () => {
+  it('High Elf + The Mage: base 20 becomes 40 (Basic Rules example)', () => {
     const modifiers = [...race('high-elf'), ...sign('the-mage')];
-    expect(magickaPercent(modifiers)).toBe(200);
-    expect(maxMagicka(20, modifiers)).toBe(60);
+    expect(magickaPercent(modifiers)).toBe(100);
+    expect(maxMagicka(20, modifiers)).toBe(40);
   });
 
   it('applies the percentages once, not one after another: Breton + The Atronach', () => {
-    // +50% + 200% = ×3.5, not ×1.5 then ×3.
-    expect(maxMagicka(20, [...race('breton'), ...sign('the-atronach')])).toBe(70);
+    // +25% + 100% = ×2.25, not ×1.25 then ×2 (×2.5).
+    const modifiers = [...race('breton'), ...sign('the-atronach')];
+    expect(maxMagicka(20, modifiers)).toBe(45);
+    expect(maxMagicka(320, modifiers)).toBe(720);
   });
 
   it('leaves the base alone without bonuses, and rounds down', () => {
     expect(maxMagicka(13, race('nord'))).toBe(13);
-    expect(maxMagicka(13, race('breton'))).toBe(19); // 19.5
+    expect(maxMagicka(13, race('breton'))).toBe(16); // 16.25
+  });
+
+  it('The Apprentice is +75%: base 20 becomes 35', () => {
+    expect(maxMagicka(20, sign('the-apprentice'))).toBe(35);
   });
 });
 
@@ -57,9 +63,9 @@ describe('baseMagicka per level', () => {
     expect(baseMagicka(Array(10).fill(16))).toBe(118);
   });
 
-  it('High Elf + The Mage (x3), Int 16: level 10 = 354', () => {
+  it('High Elf + The Mage (x2), Int 16: level 10 = 236', () => {
     const modifiers = [...race('high-elf'), ...sign('the-mage')];
-    expect(maxMagicka(baseMagicka(Array(10).fill(16)), modifiers)).toBe(354);
+    expect(maxMagicka(baseMagicka(Array(10).fill(16)), modifiers)).toBe(236);
   });
 
   it('lists what each level adds', () => {
@@ -81,10 +87,10 @@ describe('baseMagicka per level', () => {
   });
 
   it('Arcane Devotion: 2 × level more in the base pool, so percentages apply to it', () => {
-    // Int 16 at level 3: 19 + 11 + 11 + 2 × 3 = 47; High Elf + The Mage (+200%) → 141.
+    // Int 16 at level 3: 19 + 11 + 11 + 2 × 3 = 47; High Elf + The Mage (+100%) → 94.
     expect(baseMagicka([16, 16, 16], 2)).toBe(47);
     expect(
       maxMagicka(baseMagicka([16, 16, 16], 2), [...race('high-elf'), ...sign('the-mage')]),
-    ).toBe(141);
+    ).toBe(94);
   });
 });

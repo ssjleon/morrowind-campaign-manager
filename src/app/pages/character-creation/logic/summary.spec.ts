@@ -30,8 +30,8 @@ describe('summarize', () => {
     expect(row('speed')).toMatchObject({ race: -1, final: 11, mod: 0 });
 
     expect(s.health).toBe(8 + 1 + 0); // d8 max + End mod (12 → +1) + Str mod (11 → 0)
-    // Base 14 + 2 = 16; High Elf +150% and The Mage +50% → ×3.
-    expect(s.magicka).toBe(48);
+    // Base 14 + 2 = 16; High Elf +75% and The Mage +25% → ×2.
+    expect(s.magicka).toBe(32);
     // 8 + Str 0 (11) + End 1 (12) + Agi 1 (12) + Wil 1 (12 + 1 favored = 13).
     expect(s.fatigue).toBe(11);
     expect(s.unarmoredAc).toBe(10 + 0);
