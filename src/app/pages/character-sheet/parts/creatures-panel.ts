@@ -5,14 +5,17 @@ import { StatBlockDialogService } from '../../../encounters/stat-block-dialog';
 import { bestiaryColorClass } from '../../../shared/bestiary-color';
 import { CreatureActions } from '../creature-actions';
 import { overLimitText } from '../logic/creature-results';
+import { CREATURE_LABEL } from '../../../rules/creatures';
+import { CreatureView } from '../../../campaigns/creatures';
 import { SheetStore } from '../sheet-store';
 import { CreatureDialogService } from './creature-dialog';
 import { CreatureHealth } from './creature-health';
 
 /**
- * Creatures: the character's summons and companions (Bestiary, "Summoned creatures"; Classes,
- * Green Pact Taming), each with its Health, Damage / Heal, its stat block and Dismiss or
- * Release; for a Beastmaster also "Tame a beast". Durations are text, nothing is counted.
+ * Creatures: the character's summons, companions and controlled creatures (Bestiary, "Summoned
+ * creatures"; Classes, Green Pact Taming), each with its Health, Damage / Heal, its stat block and
+ * Dismiss, Release or End control; for a Beastmaster also "Tame a beast". Durations are text,
+ * nothing is counted.
  */
 @Component({
   selector: 'app-creatures-panel',
@@ -27,7 +30,7 @@ import { CreatureHealth } from './creature-health';
           <li>
             <h3 [class]="'creature-name ' + color(c.effect.color)">{{ c.name }}</h3>
             <p class="note">
-              {{ c.effect.kind === 'summon' ? 'Summon' : 'Companion' }} · {{ c.effect.source
+              {{ label[c.effect.kind] }} · {{ c.effect.source
               }}{{ c.effect.duration ? ' · lasts ' + c.effect.duration : '' }}
             </p>
             @if (c.stats; as s) {
@@ -61,8 +64,7 @@ import { CreatureHealth } from './creature-health';
                   </button>
                 }
                 <button type="button" class="small" (click)="actions.end(c.effect.id)">
-                  {{ c.effect.kind === 'summon' ? 'Dismiss' : 'Release'
-                  }}<span class="visually-hidden"> {{ c.name }}</span>
+                  {{ end[c.effect.kind] }}<span class="visually-hidden"> {{ endOf(c) }}</span>
                 </button>
               </div>
             }
@@ -170,6 +172,13 @@ export class CreaturesPanel {
   protected readonly dialogs = inject(CreatureDialogService);
   private readonly blocks = inject(StatBlockDialogService);
 
+  protected readonly label = CREATURE_LABEL;
+  protected readonly end = {
+    summon: 'Dismiss',
+    companion: 'Release',
+    controlled: 'End control',
+  };
+
   protected readonly picked = signal<string | null>(null);
   protected readonly canTame = computed(() => !!this.store.view()?.creatureOwner.limits.companion);
   protected readonly beast = computed(() => {
@@ -180,6 +189,10 @@ export class CreaturesPanel {
     const [state, view] = [this.store.state(), this.store.view()];
     return state && view ? overLimitText(state, view) : null;
   });
+
+  protected endOf(c: CreatureView): string {
+    return c.effect.kind === 'controlled' ? `of ${c.name}` : c.name;
+  }
 
   protected color(key: string | null): string {
     return bestiaryColorClass(key as BestiaryColor | null);

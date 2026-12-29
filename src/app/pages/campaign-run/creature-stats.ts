@@ -3,11 +3,12 @@ import { Component, computed, inject, Injectable, Injector } from '@angular/core
 import { BestiaryService } from '../../encounters/bestiary.service';
 import { StatBlockView } from '../../encounters/stat-block';
 import { sidePanelConfig } from '../../encounters/stat-block-dialog';
+import { CREATURE_LABEL } from '../../rules/creatures';
 import { EnemyBar } from '../../shared/enemy-bar';
 import { PartyWatch } from '../campaign/party-watch';
 
 /**
- * A player's summon or companion on the DM screen, live and read only: its real Health and the
+ * A player's summon, companion or controlled creature on the DM screen, live and read only: its real Health and the
  * stat block with its owner's numbers, worked out from the player's character. Only the player
  * changes its Health and rolls for it.
  */
@@ -32,7 +33,7 @@ import { PartyWatch } from '../campaign/party-watch';
               <app-enemy-bar [bar]="s.bar" />
             </p>
             <p>
-              {{ c.effect.kind === 'summon' ? 'Summon' : 'Companion' }} · {{ c.effect.source
+              {{ label[c.effect.kind] }} · {{ c.effect.source
               }}{{ c.effect.duration ? ' · lasts ' + c.effect.duration : '' }}
             </p>
             <p>Its player keeps its Health and rolls for it.</p>
@@ -59,6 +60,7 @@ import { PartyWatch } from '../campaign/party-watch';
 export class CreatureStats {
   protected readonly ref = inject(DialogRef);
   protected readonly bestiary = inject(BestiaryService);
+  protected readonly label = CREATURE_LABEL;
   private readonly id = inject<string>(DIALOG_DATA);
   private readonly party = inject(PartyWatch);
   protected readonly creature = computed(() => this.party.creature(this.id));

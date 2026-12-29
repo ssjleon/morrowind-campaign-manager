@@ -6,6 +6,7 @@
  * its kind needs. The sheet automates a feature only when it supports every part of its data
  * (`automated()` in rules/features.ts); the others show as text until their batch is built.
  */
+import { ControlId } from './character.model';
 import { AttributeId, SpellLevel, SpellSchool } from './common';
 import { ConditionId } from './rules.model';
 import { WeaponSkill } from './weapons.model';
@@ -354,6 +355,8 @@ export type FeatureResult =
   | { type: 'voiceStep' }
   /** One active summon stays for this long (Master Conjurer). */
   | { type: 'longSummon'; duration: string }
+  /** Takes over a creature (rules/controlled.ts); a save is asked about when a `dc` is there. */
+  | { type: 'control'; control: ControlId; duration: string }
   /** Offered when a companion drops to 0 Health: it has 1 instead (Apex Pack). */
   | { type: 'companionStands' }
   /** Master of the Way: a three-word shout after which the Voice stays ready (picked when shouting). */

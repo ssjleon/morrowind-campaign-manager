@@ -14,7 +14,11 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import creaturesJson from '../public/data/creatures.json';
-import { bestiaryEntries } from '../src/app/campaigns/bestiary';
+import classesJson from '../public/data/classes.json';
+import racesJson from '../public/data/races.json';
+import skillsJson from '../public/data/skills.json';
+import { BESTIARY_COLORS } from '../src/app/campaigns/bestiary';
+import { bestiaryBook, NpcRaceData } from '../src/app/campaigns/npc-race';
 import { CreatureView } from '../src/app/campaigns/creatures';
 import { dmCharacterEntry, moveChanges, ownEntry } from '../src/app/campaigns/encounter-actions';
 import {
@@ -23,8 +27,11 @@ import {
   sortedEntries,
 } from '../src/app/campaigns/initiative-order';
 import { Character, CreaturesData, InitiativeEntry, WithId } from '../src/app/models';
+import { takeControl } from '../src/app/pages/character-sheet/logic/control-results';
 import { creatureEntries } from '../src/app/pages/character-sheet/logic/creature-order';
-import { creatureName, SUMMONABLE } from '../src/app/rules/creatures';
+import { endCreature } from '../src/app/pages/character-sheet/logic/creature-results';
+import { stateOf } from '../src/app/pages/character-sheet/logic/testing';
+import { creatureName } from '../src/app/rules/creatures';
 import { CharacterBackend } from '../src/app/services/character-backend';
 import { InitiativeBackend } from '../src/app/services/initiative-backend';
 import { BOB, campaigns, createCampaign, DM, join } from './campaign-fixtures';
@@ -36,14 +43,24 @@ vi.mock('../src/app/core/firebase', async () => (await import('./emulator')).emu
 const characters = new CharacterBackend();
 const initiative = new InitiativeBackend();
 const db = () => emulatorFirebase.firestore();
-const beasts = bestiaryEntries(creaturesJson as unknown as CreaturesData).filter(
-  (e) => e.kind === 'creature' && e.group === 'beasts',
+const bestiary = bestiaryBook(
+  creaturesJson as unknown as CreaturesData,
+  {
+    races: racesJson,
+    classes: classesJson,
+    skills: skillsJson,
+  } as unknown as NpcRaceData,
 );
-/** The longest name a creature of the player's can have. */
-const LONGEST = [
-  ...beasts.map((b) => b.name),
-  ...Object.values(SUMMONABLE).map((s) => s.name),
-].sort((a, b) => b.length - a.length)[0];
+/** The longest name a creature of the player's can have: an NPC with a race. */
+const LONGEST = bestiary.entries
+  .flatMap((e) => [
+    e,
+    ...(e.kind === 'npc'
+      ? bestiary.races.map((r) => bestiary.entry(`${e.key}:${r.id}:male`)!)
+      : []),
+  ])
+  .map((e) => e.name)
+  .sort((a, b) => b.length - a.length)[0];
 
 beforeEach(resetDatabase);
 afterAll(closeAll);
@@ -118,14 +135,51 @@ describe("a player's creatures in the order", () => {
   it('the longest creature with a 60 character name is written in full', async () => {
     const name = 'N'.repeat(60);
     const { campaign, alice } = await party(name);
-    expect(LONGEST.length).toBeLessThanOrEqual(40);
-    await addCreature(campaign.id, alice, view(alice, 'x', LONGEST, 'beasts'));
-    const long = 'C'.repeat(40);
-    await addCreature(campaign.id, alice, view(alice, 'y', long, 'beasts'));
+    expect(LONGEST.length).toBe(43);
+    await addCreature(campaign.id, alice, view(alice, 'x', LONGEST, 'warrior'));
+    const long = 'C'.repeat(56);
+    const id = await addCreature(campaign.id, alice, view(alice, 'y', long, 'archer'));
+    await assertSucceeds(
+      initiative.writeCreatures(campaign.id, { add: [], bars: [{ id, bar: 1 }], remove: [] }),
+    );
     const names = (await entriesOf(campaign.id)).map((e) => e.name);
     expect(names).toContain(`${LONGEST} (${name})`);
     expect(names).toContain(`${long} (${name})`);
-    await assertFails(addCreature(campaign.id, alice, view(alice, 'z', 'C'.repeat(41), 'beasts')));
+    await assertFails(addCreature(campaign.id, alice, view(alice, 'z', 'C'.repeat(57), 'beasts')));
+  });
+
+  it('takes every Bestiary colour, and none', async () => {
+    const { campaign, alice } = await party();
+    for (const [i, color] of [...BESTIARY_COLORS, null].entries()) {
+      await assertSucceeds(
+        addCreature(campaign.id, alice, view(alice, `c${i}`, 'Orc Guard', color as string)),
+      );
+    }
+    expect(await ids(campaign.id)).toHaveLength(2 + BESTIARY_COLORS.length + 1);
+  });
+
+  it('a creature taken over is saved with the use that took it, and changed later', async () => {
+    const { alice } = await party();
+    const wolf = bestiary.entry('creature:wolf')!;
+    const request = {
+      control: 'beast-tongue' as const,
+      source: 'Beast Tongue',
+      dc: null,
+      duration: '10 minutes',
+      maxLevel: null,
+    };
+    const saved = await readCharacter(characters, alice.id);
+    const state = { ...stateOf(saved), powerUses: { 'race:Beast Tongue': 1 } };
+    const taken = takeControl(state, { request, entry: wolf, health: 20, replaces: [] }, 1, 'w');
+    if ('problem' in taken) throw new Error(taken.problem);
+    await assertSucceeds(characters.savePlayState(alice.id, taken.state));
+    const after = await readCharacter(characters, alice.id);
+    expect(after.powerUses).toEqual({ 'race:Beast Tongue': 1 });
+    expect(after.effects).toMatchObject([{ kind: 'controlled', name: 'Wolf', lost: 7, max: 27 }]);
+    const ended = endCreature(stateOf(after), 'w');
+    if ('problem' in ended) throw new Error(ended.problem);
+    await assertSucceeds(characters.savePlayState(alice.id, ended.state));
+    expect((await readCharacter(characters, alice.id)).effects).toEqual([]);
   });
 
   it('the bar changes, it moves with a new roll, and it goes when dismissed', async () => {
@@ -165,7 +219,8 @@ describe("a player's creatures in the order", () => {
       });
     await assertFails(write({ name: 'Scamp (Vivec)' }));
     await assertFails(write({ name: 'Boss', creature: 'Scamp' }));
-    await assertFails(write({ color: 'divine' }));
+    await assertFails(write({ color: 'purple' }));
+    await assertFails(write({ color: 7 }));
     await assertFails(write({ value: 200 }));
     await assertFails(write({ bar: 101 }));
     await assertFails(write({ bar: 12.5 }));

@@ -209,10 +209,17 @@ export interface DiseaseEffect {
   drain: Partial<Record<AttributeId, number>>;
 }
 
-export type CreatureKind = 'summon' | 'companion';
+export type CreatureKind = 'summon' | 'companion' | 'controlled';
+
+/** How a controlled creature was taken over: 'command' is the two spells and the two items. */
+export type ControlBy = 'beast-tongue' | 'command' | 'command-the-dead';
+
+/** The ways to take over a creature (rules/controlled.ts); 'command-any' is the two items. */
+export type ControlId =
+  'beast-tongue' | 'command-creature' | 'command-humanoid' | 'command-any' | 'command-the-dead';
 
 /**
- * An active summon or tamed companion (rules/creatures.ts). Its numbers come from the Bestiary and
+ * An active summon, tamed companion or creature taken over (rules/creatures.ts, rules/controlled.ts). Its numbers come from the Bestiary and
  * the character's features; only what can't be worked out is saved. No Firestore rule of its own:
  * it goes in the same write as the magicka or charge that brought it.
  */
@@ -233,6 +240,13 @@ export interface CreatureEffect {
   temp: number;
   /** e.g. "6 rounds". Never counted. */
   duration: string | null;
+  /** Controlled only: how it was taken over. */
+  by?: ControlBy;
+  /**
+   * Controlled only: its Bestiary Health when it was taken over (like an enemy's `maxHealth`), so
+   * "23 / 40" can be logged when it ends without creatures.json.
+   */
+  max?: number;
 }
 
 export type PlayEffect =

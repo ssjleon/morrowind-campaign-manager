@@ -1,4 +1,13 @@
-import { Component, computed, input, linkedSignal, output } from '@angular/core';
+import {
+  Component,
+  computed,
+  ElementRef,
+  input,
+  linkedSignal,
+  output,
+  viewChild,
+} from '@angular/core';
+import type { SaveQuestion } from '../control-actions';
 import { FollowUp, RollOutcome } from '../roller';
 
 /**
@@ -34,6 +43,25 @@ export class RollResults {
       .flatMap((o) => o.followUps)
       .filter((f) => !used.has(f));
   });
+
+  /** Save questions of these results not answered yet (closing the result keeps them open). */
+  protected readonly questions = computed(() =>
+    this.outcomes()
+      .flatMap((o) => o.questions ?? [])
+      .filter((q) => q.isOpen()),
+  );
+  private readonly closeButton = viewChild.required<ElementRef<HTMLButtonElement>>('close');
+
+  protected async yes(question: SaveQuestion): Promise<void> {
+    await question.yes();
+    // Answered: its focused button goes.
+    if (!question.isOpen()) this.closeButton().nativeElement.focus();
+  }
+
+  protected no(question: SaveQuestion): void {
+    question.no();
+    this.closeButton().nativeElement.focus();
+  }
 
   /** One follow-up at a time, so a second press can't pay for it twice. */
   private busy = false;

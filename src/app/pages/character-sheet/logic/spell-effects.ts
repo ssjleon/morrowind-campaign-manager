@@ -7,6 +7,7 @@ import {
   AddedDefense,
   BoundEffect,
   BoundId,
+  CreatureEffect,
   FortifyEffect,
   PlayEffect,
   PotionEffect,
@@ -25,6 +26,7 @@ import {
   withCarry,
 } from '../../../rules/carry';
 import { CatalogEntry } from '../../../rules/catalog';
+import { controlEndedText, takesSummonPlace } from '../../../rules/controlled';
 import { creatureOfSpell, isCreature, SUMMONABLE } from '../../../rules/creatures';
 import { regenText, withRegen } from '../../../rules/fatigue';
 import {
@@ -105,7 +107,7 @@ export interface SummonGain {
   duration: string | null;
   /** Temporary Health it starts with (Empowered Summons). */
   temp: number;
-  /** The active summons it takes the place of (effect ids). */
+  /** The creatures in the summon places it replaces (effect ids; commanded ones too). */
   replaces: readonly string[];
 }
 
@@ -256,10 +258,10 @@ export function addGains(
     }
     if (gain.kind === 'summon') {
       const { creature, source, duration, temp, replaces } = gain;
-      const gone = next.filter((e) => isCreature(e) && replaces.includes(e.id));
+      const gone = next.filter(isCreature).filter((e) => replaces.includes(e.id) && takesSummonPlace(e));
       const { name, color } = SUMMONABLE[creature];
       next = [
-        ...next.filter((e) => !gone.includes(e)),
+        ...next.filter((e) => !gone.some((g) => g.id === e.id)),
         {
           id: tools.newId(),
           target: 'creature',
@@ -276,7 +278,7 @@ export function addGains(
       lines.push(
         `${name} appears${duration ? `, ${duration}` : ''}` +
           (temp ? `, ${temp} temporary Health` : '') +
-          (gone.length ? ` (${gone.filter(isCreature).map((e) => e.name).join(' and ')} dismissed)` : ''),
+          replacedText(gone),
       );
       continue;
     }
@@ -343,6 +345,15 @@ export function addGains(
   }
   if (next.length > MAX_EFFECTS) return { problem: TOO_MANY_EFFECTS };
   return { effects: next, addedDefenses: defenses, text: lines.join('; ') };
+}
+
+/** " (Scamp dismissed); Control of Wolf ended (23 / 40 Health)", or '' when none is replaced. */
+export function replacedText(gone: readonly CreatureEffect[]): string {
+  const summons = gone.filter((e) => e.kind === 'summon').map((e) => e.name);
+  return [
+    summons.length ? ` (${summons.join(' and ')} dismissed)` : '',
+    ...gone.filter((e) => e.kind === 'controlled').map((e) => `; ${controlEndedText(e)}`),
+  ].join('');
 }
 
 /** A cast, with what the spell puts on its caster. */

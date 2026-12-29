@@ -3,8 +3,10 @@ import { spellDuration } from '../../rules/carry';
 import { aSave, formatParts, sumParts } from '../../rules/roll-parts';
 import { OVERCHARGE_DC, OVERCHARGE_LABEL, SpellOvercharge } from '../../rules/spell-overcharge';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
+import { ControlActions } from './control-actions';
 import { InventoryActions } from './inventory-actions';
 import { ActionResult, castFree, castSpell } from './logic/actions';
+import { controlsOfSpells } from './logic/control-results';
 import { SpellView } from './logic/derive';
 import { gainsOfSpells, withCastGains } from './logic/spell-effects';
 import { refusal, RollOutcome, SheetRoller } from './roller';
@@ -23,6 +25,7 @@ export class SpellCaster {
   private readonly roller = inject(SheetRoller);
   private readonly inventory = inject(InventoryActions);
   private readonly confirm = inject(ConfirmService);
+  private readonly control = inject(ControlActions);
 
   /** For its magicka; `overcharged` pays half again (Wizard). */
   cast(spellId: string, overcharged = false): Promise<RollOutcome | null> {
@@ -119,6 +122,8 @@ export class SpellCaster {
     ];
     const dc = dcParts && `${sumParts(dcParts)} (${formatParts(dcParts)})`;
     const lasts = spellDuration(spell.spell, times);
+    const saveDC = dcParts ? sumParts(dcParts) : null;
+    const questions = this.control.askSaves(controlsOfSpells([spell.spell], saveDC, { times }));
     const notes = [
       dc && spell.spell.save ? `Targets make ${aSave(spell.spell.save)} against DC ${dc}.` : null,
       dc && !spell.spell.save ? `The lock level is ${dc}.` : null,
@@ -135,6 +140,7 @@ export class SpellCaster {
       autoMiss: false,
       note: notes.length ? notes.join(' ') : null,
       followUps,
+      questions,
     };
   }
 }

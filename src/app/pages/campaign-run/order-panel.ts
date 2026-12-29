@@ -77,7 +77,7 @@ import { EnemyHealthForm } from './enemy-health-form';
                   {{ row.subtitle
                   }}{{
                     row.kind === 'creature'
-                      ? ' · summon or companion'
+                      ? ' · a player’s creature'
                       : row.dmSet
                         ? ' · number set by you'
                         : ' · rolled by the player'

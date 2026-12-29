@@ -90,11 +90,17 @@ h3 {
   color: $color-text-muted;
 }
 
+.question,
 .actions {
   display: flex;
   flex-wrap: wrap;
   gap: $space-2;
   margin-top: $space-3;
+}
+
+.question p {
+  flex-basis: 100%;
+  margin: 0;
 }
 
 .action {

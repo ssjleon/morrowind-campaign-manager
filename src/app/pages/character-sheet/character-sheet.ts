@@ -14,6 +14,7 @@ import { Location } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { CampaignMembership } from './campaign-membership';
 import { CharacterOffers } from './character-offers';
+import { ControlActions } from './control-actions';
 import { CreatureActions, CreatureRoller } from './creature-actions';
 import { CharacterTrades } from './character-trades';
 import { CanLeave } from '../../core/unsaved-changes.guard';
@@ -25,6 +26,8 @@ import { ResourceBar } from '../../shared/resource-bar/resource-bar';
 import { POOL_LABEL } from './logic/actions';
 import { AttributesPanel } from './parts/attributes-panel';
 import { AfflictionStrip } from './parts/affliction-strip';
+import { ControlDialogService } from './parts/control-dialog';
+import { ControlQuestions } from './parts/control-questions';
 import { CreatureDialogService } from './parts/creature-dialog';
 import { DeathSavesPanel } from './parts/death-saves-panel';
 import { DiceRoller } from './parts/dice-roller-dialog';
@@ -46,6 +49,7 @@ import { SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { SheetUi } from './sheet-ui';
 import { SpellCaster } from './spell-caster';
+import { SummonPlaces } from './summon-places';
 import { DrawerState } from './drawer-state';
 
 export type SheetLayout = 'phone' | 'tablet' | 'desktop';
@@ -98,6 +102,7 @@ const PHONE_TABS: TabDef[] = [
     ResourcesPanel,
     ActionsBlock,
     AfflictionStrip,
+    ControlQuestions,
     DeathSavesPanel,
     SpellsTab,
     InventoryTab,
@@ -121,6 +126,9 @@ const PHONE_TABS: TabDef[] = [
     CreatureActions,
     CreatureRoller,
     CreatureDialogService,
+    SummonPlaces,
+    ControlActions,
+    ControlDialogService,
   ],
   templateUrl: './character-sheet.html',
   styleUrl: './character-sheet.scss',

@@ -412,6 +412,74 @@ describe('CampaignRunPage (the DM screen)', () => {
     expect(rows(el)).toEqual(['5 Almalexia']);
   });
 
+  it('a creature a player took over: plain stat block, its Health, moved and removed', async () => {
+    initiative.encounter = { startedAt: null, updatedAt: null, lastEnemyNo: 0 };
+    const fakes = TestBed.inject(CharacterBackend) as unknown as FakeSheetBackend;
+    fakes.docs.set('char-bob', {
+      ...fakes.docs.get('char-bob')!,
+      effects: [
+        {
+          id: 'x',
+          target: 'creature',
+          kind: 'controlled',
+          by: 'command',
+          sourceKey: 'npc:guard:1:orc:female',
+          name: 'Orc Guard',
+          color: 'warrior',
+          source: 'Command Humanoid',
+          lost: 4,
+          max: 40,
+          temp: 0,
+          duration: '6 rounds',
+        },
+      ],
+    } as never);
+    initiative.entries.set('char-bob', {
+      id: 'char-bob',
+      kind: 'character',
+      characterId: 'char-bob',
+      ownerId: 'bob',
+      name: 'Vivec',
+      value: 12,
+      order: 1,
+      dmSet: false,
+      updatedAt: null,
+    });
+    initiative.entries.set('char-bob~x', {
+      id: 'char-bob~x',
+      kind: 'creature',
+      characterId: 'char-bob',
+      ownerId: 'bob',
+      creature: 'Orc Guard',
+      name: 'Orc Guard (Vivec)',
+      bar: 90,
+      color: 'warrior',
+      value: 12,
+      order: 2,
+      updatedAt: null,
+    });
+    const { el, settle } = await render();
+    const row = () =>
+      [...el.querySelectorAll('app-order-panel li.row')].find((r) =>
+        r.querySelector('.name')!.textContent!.includes('Orc Guard'),
+      )!;
+    row().querySelector<HTMLButtonElement>('.name-button')!.click();
+    await settle();
+    const dialog = document.querySelector('app-creature-stats')!;
+    expect(dialog.textContent).toContain('Health 36 / 40');
+    expect(dialog.textContent).toContain('Controlled · Command Humanoid');
+    expect(dialog.querySelector('app-stat-block')!.textContent).toContain('Orc Guard (Vivec)');
+    expect(dialog.querySelector('app-stat-block button')).toBeNull();
+    button(dialog, 'Close').click();
+    await settle();
+    button(row(), 'Move up').click();
+    await settle();
+    expect(rows(el)).toEqual(['12 Orc Guard (Vivec)', '12 Vivec']);
+    button(row(), 'Remove').click();
+    await settle();
+    expect(rows(el)).toEqual(['12 Vivec']);
+  });
+
   it('writes positions as ordinals', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 101].map(ordinal)).toEqual([
       '1st',

@@ -1,0 +1,66 @@
+@use 'tokens' as *;
+@use 'mixins' as *;
+@use 'sheet' as *;
+
+// Full screen on phones, a wide panel from tablets up.
+.dialog {
+  @include bevel-border;
+  @include panel-surface;
+  box-sizing: border-box;
+  width: 100vw;
+  height: 100dvh;
+  position: relative;
+  overflow-y: auto;
+  padding: $space-4;
+
+  @media (min-width: $breakpoint-tablet) {
+    width: min(44rem, calc(100vw - #{$space-8}));
+    height: auto;
+    max-height: calc(100dvh - #{$space-8});
+    padding: $space-6;
+  }
+}
+
+h2 {
+  margin: 0 0 $space-2;
+  overflow-wrap: anywhere;
+}
+
+h3 {
+  margin: $space-3 0 $space-2;
+  font-size: $font-size-base;
+  overflow-wrap: anywhere;
+}
+
+.muted {
+  @include muted-small;
+}
+
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: $space-2 $space-3;
+
+  label {
+    display: flex;
+    flex-direction: column;
+    font-size: $font-size-small;
+  }
+
+  input {
+    width: 6rem;
+  }
+}
+
+.of {
+  padding-bottom: $space-2;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: $space-2;
+  margin-top: $space-4;
+}

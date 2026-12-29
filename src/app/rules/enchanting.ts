@@ -629,6 +629,7 @@ export function customEntry(
       fatigueRegen: null,
       bound: null,
       summons: [],
+      control: null,
       spells: spells.map(({ spell, choice }) => scaledSpell(spell, choice)),
     },
   };

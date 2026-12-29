@@ -168,8 +168,9 @@ rules_version = '2';
 //                 enemy's enemyNo is above the encounter's lastEnemyNo
 //                 before the batch and at most the one after it, so numbers of removed
 //                 enemies are never given again
-//     creature  { kind, characterId, ownerId, creature (1-40), name, bar, color, value, order,
-//                 updatedAt }: a player's summon or companion (entryId "<characterId>~<id>"),
+//     creature  { kind, characterId, ownerId, creature (1-56), name, bar, color, value, order,
+//                 updatedAt }: a player's summon, companion or controlled creature (entryId
+//                 "<characterId>~<id>"),
 //                 name always "<creature> (<the character's name>)", bar int 0-100. Written by
 //                 its player: created and changed (bar, value, order) only for their own member
 //                 character while an encounter runs, deleted any time. The DM changes only value
@@ -1372,8 +1373,9 @@ service cloud.firestore {
                                    'archer'])));
     }
 
-    // A player's summon or companion: only for their own member character, named after it, and
-    // only while an encounter runs. Names may be longer here (creature 40 + character 60).
+    // A player's summon, companion or controlled creature: only for their own member character,
+    // named after it, and only while an encounter runs. Names may be longer here (creature 56 +
+    // character 60).
     function isPlayerCreature(campaignId, entryId, d) {
       let campaign = get(campaignPath(campaignId)).data;
       return d.kind == 'creature'
@@ -1387,10 +1389,10 @@ service cloud.firestore {
         && entryId.split('~').size() == 2
         && entryId.split('~')[0] == d.characterId
         && exists(encounterPath(campaignId))
-        && isShortString(d.creature, 40) && d.creature.size() >= 1
+        && isShortString(d.creature, 56) && d.creature.size() >= 1
         && d.name == d.creature + ' (' + get(characterPath(d.characterId)).data.name + ')'
         && isIntBetween(d.bar, 0, 100)
-        && d.color in [null, 'beasts', 'undead', 'daedra', 'constructs']
+        && (d.color == null || isBestiaryColor(d.color))
         && isIntBetween(d.value, -20, 99)
         && d.order is number
         && d.updatedAt == request.time;

@@ -1,6 +1,6 @@
 /**
- * What the player does with their summons and companions, pure: each returns the new play state
- * and one Journal line, or why not. Health is stored as what was lost (CreatureEffect), so the
+ * What the player does with their summons, companions and controlled creatures, pure: each
+ * returns the new play state and one Journal line, or why not. Health is stored as what was lost (CreatureEffect), so the
  * maximum follows the player's level; the numbers come from the stat block (campaigns/creatures).
  */
 import { BestiaryEntry } from '../../../campaigns/bestiary';
@@ -14,6 +14,7 @@ import {
   healCreature,
   withCreature,
 } from '../../../rules/creatures';
+import { controlEndedText } from '../../../rules/controlled';
 import { ActionResult } from './actions';
 import { FeatureView, SheetState, SheetView } from './derive';
 
@@ -42,7 +43,8 @@ export function companionStands(view: SheetView): FeatureView | null {
 }
 
 /**
- * Damage after its defenses, temporary Health first. At 0 a summon disappears; a companion needs
+ * Damage after its defenses, temporary Health first. At 0 a summon disappears, a controlled one
+ * dies; a companion needs
  * the player's answer (`zero`): it dies, or it stands with 1 Health (Apex Pack's use).
  */
 export function damageCreatureResult(
@@ -68,10 +70,11 @@ export function damageCreatureResult(
       log: line('damage', took(d.after), detail),
     };
   }
-  if (effect.kind === 'summon') {
+  if (effect.kind !== 'companion') {
+    const gone = effect.kind === 'summon' ? 'disappears' : 'dies';
     return {
       state: without(state, effect.id),
-      log: line('damage', `${took(0)} and disappears`, detail),
+      log: line('damage', `${took(0)} and ${gone}`, detail),
     };
   }
   if (zero === 'stands') {
@@ -109,10 +112,13 @@ export function healCreatureResult(
   };
 }
 
-/** "Dismiss" a summon, "Release" a companion. */
+/** "Dismiss" a summon, "Release" a companion, "End control" (with its Health, for the DM). */
 export function endCreature(state: SheetState, id: string): ActionResult {
   const effect = state.effects.find((e): e is CreatureEffect => e.id === id && 'sourceKey' in e);
   if (!effect) return { problem: GONE };
+  if (effect.kind === 'controlled') {
+    return { state: without(state, id), log: line('power', controlEndedText(effect)) };
+  }
   const verb = effect.kind === 'summon' ? 'Dismissed' : 'Released';
   return { state: without(state, id), log: line('power', `${verb} ${effect.name}`) };
 }

@@ -191,6 +191,7 @@ import {
   effectiveEquipment,
   GearInUse,
 } from '../../../rules/bound';
+import { controlsUndead } from '../../../rules/controlled';
 import { CreatureOwner, creatureOwner, summonsOf } from '../../../rules/creatures';
 import { carriedWeight, entryOf, piecesOf, usableProblem, wornPieces } from '../../../rules/equipment';
 import {
@@ -1041,7 +1042,7 @@ export function deriveSheet(
       !!blade &&
       (blade.skill === 'Long Blade' || blade.skill === 'Short Blade'),
     conscious: !unblinded.includes('unconscious'),
-    undeadSummon: summonsOf(state.effects).some((c) => c.color === 'undead'),
+    undeadSummon: controlsUndead(state.effects),
   });
   // Heavy armor still on after its proficiency is lost (levelled down) counts for nothing else.
   const heavyOn = paysHeavyArmorFatigue(

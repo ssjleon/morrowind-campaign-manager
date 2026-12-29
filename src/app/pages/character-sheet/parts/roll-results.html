@@ -40,11 +40,18 @@
     </section>
   }
 </div>
+@for (q of questions(); track q.id) {
+  <div class="question" role="group" [attr.aria-label]="q.text">
+    <p>{{ q.text }}</p>
+    <button type="button" class="action" aria-haspopup="dialog" (click)="yes(q)">Yes</button>
+    <button type="button" class="action" (click)="no(q)">No</button>
+  </div>
+}
 <div class="actions">
   @for (followUp of followUps(); track followUp) {
     <button type="button" class="action" (click)="follow(followUp)">
       {{ followUp.label }}
     </button>
   }
-  <button type="button" class="action" (click)="closed.emit()">Close</button>
+  <button type="button" class="action" #close (click)="closed.emit()">Close</button>
 </div>

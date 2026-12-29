@@ -14418,7 +14418,11 @@
         "uses": 5,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "control": {
+          "rounds": 5,
+          "maxLevel": 10
+        }
       },
       "price": 1000,
       "where": "Crassius Curio's reward for Erroneous Documents (House Hlaalu).",
@@ -14901,7 +14905,11 @@
         "uses": 1,
         "saveDC": 15,
         "spellAttack": 7,
-        "usedDice": []
+        "usedDice": [],
+        "control": {
+          "rounds": 20,
+          "maxLevel": 15
+        }
       },
       "price": 233,
       "where": "Master Aryon, Tel Vos, for Mages Guild Monopoly (House Telvanni).",

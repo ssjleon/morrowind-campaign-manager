@@ -3314,6 +3314,11 @@
                 "action": "action",
                 "result": [
                   {
+                    "type": "control",
+                    "control": "command-the-dead",
+                    "duration": "1 minute"
+                  },
+                  {
                     "type": "dc",
                     "dc": {
                       "label": "Willpower save (undead within 30 ft)",

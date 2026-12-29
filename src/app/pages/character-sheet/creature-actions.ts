@@ -106,7 +106,7 @@ export class CreatureActions {
     return this.said(healCreatureResult(this.store.state()!, this.find(id), amount));
   }
 
-  /** Dismiss (a summon) or Release (a companion: asks, because it is gone for good). */
+  /** Dismiss (a summon), End control, or Release (a companion: asks, because it is gone for good). */
   async end(id: string): Promise<void> {
     const creature = this.find(id);
     if (!creature) return;

@@ -814,6 +814,7 @@ const SUPPORTED_RESULTS = new Set<FeatureResult['type']>([
   'escalatingSave',
   'voiceStep',
   'longSummon',
+  'control',
   'companionStands',
   'voiceKept',
   'freeScroll',

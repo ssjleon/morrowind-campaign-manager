@@ -1,5 +1,5 @@
 /**
- * A character's summons and companions as stat blocks, pure: the Bestiary's block with the numbers
+ * A character's summons, companions and controlled creatures as stat blocks, pure: the Bestiary's block with the numbers
  * the owner's features change (rules/creatures.ts). Everything is changed in the block itself,
  * its texts too, so what is shown and what is rolled always agree. The player's sheet and the
  * DM screen both use it.
@@ -37,7 +37,7 @@ const ATTRIBUTE_NAMES: Record<AttributeId, string> = {
 /** The Bestiary block with the owner's name and numbers. */
 export function creatureBlock(
   block: EnemyBlock,
-  creature: Pick<CreatureEffect, 'kind' | 'color' | 'name'>,
+  creature: Pick<CreatureEffect, 'kind' | 'color' | 'name' | 'max'>,
   owner: CreatureOwner,
 ): EnemyBlock {
   const companion = creature.kind === 'companion';
@@ -107,7 +107,7 @@ export function creatureBlock(
       ? [{ name: 'Your features', text: changes.join(' ') }, ...block.traits]
       : block.traits,
     // "Summoned creatures drop no loot and have no soul to trap." (Bestiary, p. 6)
-    loot: companion ? block.loot : [],
+    loot: creature.kind === 'summon' ? [] : block.loot,
   };
 }
 

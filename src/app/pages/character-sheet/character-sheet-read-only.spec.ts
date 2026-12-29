@@ -56,6 +56,20 @@ describe('CharacterSheetPage, DM read-only view', () => {
           temp: 0,
           duration: '10 rounds',
         },
+        {
+          id: 'w1',
+          target: 'creature',
+          kind: 'controlled',
+          by: 'command',
+          sourceKey: 'creature:wolf',
+          name: 'Wolf',
+          color: 'beasts',
+          source: 'Command Creature',
+          lost: 4,
+          max: 27,
+          temp: 0,
+          duration: '6 rounds',
+        },
       ],
       conditions: [{ id: 'blinded', source: 'Ash', duration: '1 minute' }],
       addedDefenses: [
@@ -217,7 +231,11 @@ describe('CharacterSheetPage, DM read-only view', () => {
     expect(creatures.textContent).toContain('Scamp (Nerevar)');
     expect(creatures.textContent).toMatch(/Health \d+ \/ \d+/);
     expect(creatures.querySelector('app-stat-block')).not.toBeNull();
+    // A controlled one the same, without End control, and no save question.
+    expect(creatures.textContent).toContain('Wolf (Nerevar)');
+    expect(creatures.textContent).toContain('Health 23 / 27');
     expect(creatures.querySelectorAll('button, input, select')).toHaveLength(0);
+    expect(el.querySelector('app-control-questions')!.children).toHaveLength(0);
     const { problems: found, tabs } = await walk(fixture, el);
     expect(tabs).toBeGreaterThanOrEqual(10);
     expect(found).toEqual([]);

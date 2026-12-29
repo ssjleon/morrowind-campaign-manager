@@ -26,7 +26,7 @@ import {
   poisonHitText,
 } from '../../rules/poisons';
 import { ModeSource } from '../../rules/roll-mode';
-import { mustReplace, SUMMONABLE, summonsOf } from '../../rules/creatures';
+import { SUMMONABLE } from '../../rules/creatures';
 import { listPrice, sellTotal } from '../../rules/selling';
 import { strikeOf } from '../../rules/strikes';
 import {
@@ -84,7 +84,10 @@ import {
   useCharge,
   useItem,
 } from './logic/armory-actions';
-import { CreatureEffect, RollPart, Spell } from '../../models';
+import { RollPart, Spell } from '../../models';
+import { ControlActions, SaveQuestion } from './control-actions';
+import { controlsOfItem, controlsOfSpells } from './logic/control-results';
+import { SummonPlaces } from './summon-places';
 import {
   ARTIFICER_BONUS,
   enchantableProblem,
@@ -136,6 +139,8 @@ export class InventoryActions {
   private readonly enchantDialog = inject(EnchantDialogService);
   private readonly brewDialog = inject(BrewDialogService);
   private readonly coatDialog = inject(CoatDialogService);
+  private readonly places = inject(SummonPlaces);
+  private readonly control = inject(ControlActions);
   private readonly confirm = inject(ConfirmService);
   private readonly damageDialog = inject(DamageDialogService);
   private readonly repairDialog = inject(RepairDialogService);
@@ -305,8 +310,10 @@ export class InventoryActions {
             }),
           ]
         : [];
+    const dc = overchargedDC(row.entry.enchantment?.saveDC ?? null, overcharge);
+    const questions = this.control.askSaves(controlsOfItem(row.entry, dc));
     if (now.length) {
-      return this.roller.rollDamageGroup(
+      const rolled = this.roller.rollDamageGroup(
         title,
         now.map((r) => ({ label: r.label, formula: r.formula, onHit: false })),
         false,
@@ -314,6 +321,7 @@ export class InventoryActions {
         followUps,
         'effect',
       );
+      return { ...rolled, questions };
     }
     return {
       title,
@@ -323,6 +331,7 @@ export class InventoryActions {
       autoMiss: false,
       note: notes.join(' '),
       followUps,
+      questions,
     };
   }
 
@@ -361,60 +370,21 @@ export class InventoryActions {
   }
 
   /**
-   * The questions gains need before anything is paid: cures (askCure), and which active summon a
-   * new one replaces when there is no room. Null when the player cancels.
+   * The questions gains need before anything is paid: cures (askCure), and which creature in
+   * the summon places a new one replaces when there is no room. Null when the player cancels.
    */
   async askGains(gains: readonly EffectGain[]): Promise<EffectGain[] | null> {
     const cured = await this.askCure(gains);
     const owner = this.store.view()?.creatureOwner;
     const wanted = cured?.filter(isSummonGain) ?? [];
     if (!cured || !wanted.length || !owner) return cured;
-    const active = summonsOf(this.store.state()?.effects ?? []);
-    const names = nameList(wanted.map((g) => SUMMONABLE[g.creature].name));
-    const replaces = await this.pickReplaced(
-      active,
-      mustReplace(active.length, wanted.length, owner.limits.summon),
-      names,
-    );
+    const replaces = await this.places.ask(wanted.map((g) => SUMMONABLE[g.creature].name));
     if (!replaces) return null;
     return cured.map((g) =>
       isSummonGain(g)
         ? { ...g, temp: owner.summonTemp, replaces: g === wanted[0] ? replaces : [] }
         : g,
     );
-  }
-
-  /** Asks which `count` of the active summons go; their ids, or null when cancelled. */
-  private async pickReplaced(
-    active: readonly CreatureEffect[],
-    count: number,
-    names: string,
-  ): Promise<string[] | null> {
-    if (count >= active.length) {
-      if (!count) return [];
-      const old = nameList(active.map((c) => c.name));
-      const ok = await this.confirm.ask({
-        title: `Replace ${old}?`,
-        message: `There is no room for another summon: ${old} ${active.length > 1 ? 'disappear' : 'disappears'} when ${names} ${names.includes(' and ') ? 'appear' : 'appears'}.`,
-        confirmLabel: 'Replace',
-      });
-      return ok ? active.map((c) => c.id) : null;
-    }
-    const gone: string[] = [];
-    while (gone.length < count) {
-      const left = active.filter((c) => !gone.includes(c.id));
-      const picked = await this.confirm.choose({
-        title: `Which summon does ${names} replace?`,
-        message: 'There is no room for another one.',
-        choices: left.map((c) => ({
-          id: c.id,
-          label: `${c.name}${c.duration ? ` (${c.duration})` : ''}`,
-        })),
-      });
-      if (!picked) return null;
-      gone.push(picked);
-    }
-    return gone;
   }
 
   /**
@@ -622,6 +592,9 @@ export class InventoryActions {
         : '';
     });
     // What the spell does, at the scroll's strength (a homemade scroll's bound dice).
+    const questions = this.control.askSaves(
+      cast.flatMap((s) => controlsOfSpells([s], scrollCast(s, scroll).saveDC)),
+    );
     const effects = (scrollDetails(entry, spellsById)?.spells ?? []).map(
       (s) => ` ${s.name}: ${s.facts.join(' · ')}. ${s.description}`,
     );
@@ -639,6 +612,7 @@ export class InventoryActions {
         `${names} ${cast.length > 1 ? 'are' : 'is'} cast (no magicka spent).` +
         notes.join('') +
         effects.join(''),
+      questions,
       followUps: cast.flatMap((s) => {
         const numbers = scrollCast(s, scroll);
         const healing = spellHealing(s);
@@ -1547,6 +1521,7 @@ export class InventoryActions {
     ];
     const notes: string[] = [...damageNotes];
     const followUps: FollowUp[] = [];
+    let questions: SaveQuestion[] = [];
     if (problem) {
       notes.push(`Couldn't spend the enchantment or poison (${problem}): the weapon hits alone.`);
     } else {
@@ -1562,6 +1537,8 @@ export class InventoryActions {
           })),
         );
         notes.push(`Strike (${source.entry.name}): ${source.strike.text}`);
+        const saveDC = overchargedDC(source.entry.enchantment?.saveDC ?? null, spend.overcharged);
+        questions = this.control.askSaves(controlsOfItem(source.entry, saveDC));
         if (spend.overcharged) {
           const dc = strikeDC(source.entry);
           notes.push(
@@ -1589,6 +1566,9 @@ export class InventoryActions {
         }
       }
     }
-    return this.roller.rollDamageGroup(name, options, critical, notes, followUps);
+    return {
+      ...this.roller.rollDamageGroup(name, options, critical, notes, followUps),
+      questions,
+    };
   }
 }

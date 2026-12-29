@@ -1,5 +1,5 @@
 /**
- * Summons and companions, pure: the CreatureEffects in the character's `effects` list, how many
+ * Summons, companions and creatures taken over (rules/controlled.ts), pure: the CreatureEffects in the character's `effects` list, how many
  * the character may keep, and their Health. What the stat block shows is campaigns/creatures.ts.
  *
  * Bestiary (p. 6), "Summoned creatures": "you have complete control of a summon ... It acts right
@@ -8,6 +8,7 @@
  * A Beastmaster's companion (Classes, Green Pact Taming) is the player's until released or dead.
  */
 import { CreatureEffect, CreatureKind, PlayEffect, Spell } from '../models';
+import { controlEndedText } from './controlled';
 import { AppliedModifier } from './features';
 import { EnemyDefenses, damageEnemy, defensesAgainst, healEnemy, healthBar } from './enemy-health';
 import { DamageType } from './defenses';
@@ -55,6 +56,13 @@ export function creatureOfSpell(spell: Pick<Spell, 'id' | 'group'>): string | nu
   return id in SUMMONABLE ? id : null;
 }
 
+/** What it is to the player, on the sheet and the DM's view of it. */
+export const CREATURE_LABEL: Record<CreatureKind, string> = {
+  summon: 'Summon',
+  companion: 'Companion',
+  controlled: 'Controlled',
+};
+
 /** "Scamp (Manami)": what everyone sees, on the stat block and in the initiative order. */
 export function creatureName(creature: string, character: string): string {
   return `${creature} (${character})`;
@@ -80,7 +88,7 @@ export interface CreatureOwner {
   level: number;
   proficiencyBonus: number;
   /** How many of each kind it may keep (companions: 0 without Green Pact Taming). */
-  limits: Record<CreatureKind, number>;
+  limits: Record<'summon' | 'companion', number>;
   /** Binder, Bound Commander: summons last this many times as long. */
   summonTimes: number;
   /** Empowered Summons: temporary Health a new summon starts with. */
@@ -129,7 +137,7 @@ export function creatureOwner(
   return owner;
 }
 
-/** The bonuses this creature gets. */
+/** The bonuses this creature gets; one taken over gets none. */
 export function bonusesFor(
   owner: CreatureOwner,
   creature: Pick<CreatureEffect, 'kind' | 'color'>,
@@ -141,13 +149,15 @@ export function bonusesFor(
 
 /**
  * Its maximum Health. A companion (Green Pact Taming): "(its level + your level) × 5, or its own
- * Health if that is higher"; a summon its own, plus Deathly Strength's.
+ * Health if that is higher"; a summon its own, plus Deathly Strength's; one taken over the
+ * Bestiary's when it was.
  */
 export function creatureMaxHealth(
-  creature: Pick<CreatureEffect, 'kind' | 'color'>,
+  creature: Pick<CreatureEffect, 'kind' | 'color' | 'max'>,
   bestiary: { level: number; health: number },
   owner: CreatureOwner,
 ): number {
+  if (creature.kind === 'controlled') return creature.max ?? bestiary.health;
   const own =
     creature.kind === 'companion'
       ? Math.max(bestiary.health, (bestiary.level + owner.level) * 5)
@@ -232,16 +242,21 @@ export function mustReplace(active: number, count: number, limit: number): numbe
 /**
  * What a rest does (Green Pact Taming: "It regains Health and fatigue on rests as you do"):
  * a long rest heals companions fully and ends the summons; after a short rest companions heal
- * what the player's hit dice healed.
+ * what the player's hit dice healed. Both end control: it never lasts longer than 10 minutes.
  */
 export function creaturesAfterRest(
   effects: readonly PlayEffect[],
   rest: { long: true } | { healed: number },
-): { effects: PlayEffect[]; ended: string[]; healed: string[] } {
+): { effects: PlayEffect[]; ended: string[]; healed: string[]; released: string[] } {
+  const released: string[] = [];
   const ended: string[] = [];
   const healed: string[] = [];
   const next = effects.flatMap((e): PlayEffect[] => {
     if (!isCreature(e)) return [e];
+    if (e.kind === 'controlled') {
+      released.push(controlEndedText(e));
+      return [];
+    }
     if (e.kind === 'summon') {
       if (!('long' in rest)) return [e];
       ended.push(e.name);
@@ -252,5 +267,5 @@ export function creaturesAfterRest(
     healed.push(`${e.name} healed ${e.lost - lost}`);
     return [{ ...e, lost }];
   });
-  return { effects: next, ended, healed };
+  return { effects: next, ended, healed, released };
 }

@@ -24,6 +24,8 @@ import {
 import { refusal, RollOutcome, SheetRoller } from './roller';
 import { SheetStore } from './sheet-store';
 import { InventoryActions } from './inventory-actions';
+import { ControlActions } from './control-actions';
+import { ControlRequest } from '../../rules/controlled';
 import { SpellCaster } from './spell-caster';
 
 /**
@@ -38,6 +40,7 @@ export class FeatureRunner {
   private readonly inventory = inject(InventoryActions);
   private readonly caster = inject(SpellCaster);
   private readonly confirm = inject(ConfirmService);
+  private readonly control = inject(ControlActions);
 
   /** Uses a power or reaction, or turns a toggle on. */
   use(
@@ -56,8 +59,40 @@ export class FeatureRunner {
     if (feature.results.some((r) => r.type === 'longSummon')) {
       return this.useLongSummon(feature, input);
     }
+    const request = this.controlOf(feature);
+    if (request && request.dc === null) return this.useAndControl(feature, request, input);
     const save = feature.results.find((r) => r.type === 'escalatingSave');
     return save ? this.useSave(feature, save.attribute, input) : this.useNow(feature, input);
+  }
+
+  /** What a use takes over (Beast Tongue, Command the Dead), with the save's DC when it has one. */
+  private controlOf(feature: FeatureView): ControlRequest | null {
+    const r = feature.results.find((x) => x.type === 'control');
+    if (!r) return null;
+    const dc = feature.dcs[0]?.value ?? null;
+    const { control, duration } = r;
+    return { control, source: feature.name, dc, duration, maxLevel: null };
+  }
+
+  /** Beast Tongue: no save. The creature is picked first; the use and it are one write. */
+  private async useAndControl(
+    feature: FeatureView,
+    request: ControlRequest,
+    input: Omit<FeatureInput, 'rolls'>,
+  ): Promise<RollOutcome | null> {
+    if (feature.problem) return refusal(feature.name, feature.problem);
+    const pick = await this.control.pick(request);
+    if (!pick) return null;
+    const [state, view] = [this.store.state(), this.store.view()];
+    if (!state || !view) return refusal(feature.name, 'The sheet is still loading');
+    const used = useFeature(state, view, feature.key, input);
+    if ('problem' in used) return refusal(feature.name, used.problem);
+    const taken = this.control.result(used.state, pick);
+    if ('problem' in taken) return refusal(feature.name, taken.problem);
+    const log = { ...used.log, text: `${used.log.text}; ${taken.log.text}` };
+    const problem = this.store.apply({ state: taken.state, log });
+    if (problem) return refusal(feature.name, problem);
+    return this.outcome(feature, { log, summary: [`${taken.log.text}`] });
   }
 
   /** Cleansing Touch: which of your diseases it ends, or none (someone else, a poison). */
@@ -149,7 +184,9 @@ export class FeatureRunner {
     }
     const problem = this.store.apply(asAction(result));
     if (problem) return refusal(title, problem);
-    return outcome;
+    // Command the Dead: the use is spent, now the save.
+    const request = this.controlOf(feature);
+    return request ? { ...outcome, questions: this.control.askSaves([request]) } : outcome;
   }
 
   private outcome(

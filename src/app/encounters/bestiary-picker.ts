@@ -47,7 +47,7 @@ const SHOWN = 25;
             Kind
             <select [value]="f().kind" (change)="setKind($any($event.target).value)">
               <option value="">All</option>
-              @for (k of kinds; track k.id) {
+              @for (k of kinds(); track k.id) {
                 <option [value]="k.id">{{ k.label }}</option>
               }
             </select>
@@ -168,20 +168,28 @@ const SHOWN = 25;
 export class BestiaryPicker implements OnInit {
   protected readonly bestiary = inject(BestiaryService);
   private readonly blocks = inject(StatBlockDialogService);
-  protected readonly kinds = BESTIARY_KINDS;
   protected readonly bonus = formatBonus;
 
   /** The picked entry's key (a pressed button); leave undefined when a pick is an action. */
   readonly selected = input<string | null | undefined>(undefined);
   /** For action picks: the screen-reader label's verb ("Add" → "Add Cliff Racer"). */
   readonly actionLabel = input<string | null>(null);
+  /** Only these entries are offered (a character taking over a creature); null: all of them. */
+  readonly allowed = input<((entry: BestiaryEntry) => boolean) | null>(null);
   readonly picked = output<BestiaryEntry>();
+
+  private readonly entries = computed(() => {
+    const allowed = this.allowed();
+    const all = this.bestiary.entries() ?? [];
+    return allowed ? all.filter(allowed) : all;
+  });
+  protected readonly kinds = computed(() =>
+    BESTIARY_KINDS.filter((k) => this.entries().some((e) => e.kind === k.id)),
+  );
 
   protected readonly f = signal<BestiaryFilters>(NO_FILTERS);
 
-  protected readonly options = computed(() =>
-    bestiaryOptions(this.bestiary.entries() ?? [], this.f()),
-  );
+  protected readonly options = computed(() => bestiaryOptions(this.entries(), this.f()));
 
   protected readonly filtered = computed(() => {
     const { text, ...rest } = this.f();
@@ -189,7 +197,7 @@ export class BestiaryPicker implements OnInit {
   });
 
   protected readonly results = computed(() => {
-    const all = filterBestiary(this.bestiary.entries() ?? [], this.f());
+    const all = filterBestiary(this.entries(), this.f());
     return { total: all.length, shown: all.slice(0, SHOWN) };
   });
 
@@ -211,9 +219,9 @@ export class BestiaryPicker implements OnInit {
   }
 
   private keepValid(f: BestiaryFilters): BestiaryFilters {
-    const o = bestiaryOptions(this.bestiary.entries() ?? [], f);
+    const o = bestiaryOptions(this.entries(), f);
     const group = o.groups.some((g) => g.id === f.group) ? f.group : '';
-    const types = bestiaryOptions(this.bestiary.entries() ?? [], { ...f, group }).types;
+    const types = bestiaryOptions(this.entries(), { ...f, group }).types;
     const type = [...types.creature, ...types.people].includes(f.type) ? f.type : '';
     return { ...f, group, type };
   }

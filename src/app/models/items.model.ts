@@ -105,6 +105,8 @@ interface EnchantmentBase {
   bound?: ItemBound;
   /** Used only: the Bestiary creatures using it summons, each for `rounds` rounds. */
   summons?: { id: string; rounds: number }[];
+  /** Used only: takes over a creature of at most `maxLevel` that fails its save. */
+  control?: { rounds: number; maxLevel: number };
   /** Uses when fully charged (charge ÷ cost per use); null when it never runs out. */
   uses: number | null;
   saveDC: number | null;

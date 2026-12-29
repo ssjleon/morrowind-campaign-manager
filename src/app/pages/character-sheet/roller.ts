@@ -1,3 +1,4 @@
+import type { SaveQuestion } from './control-actions';
 import { SpellDamageView } from './logic/derive';
 import { damageLabel } from './logic/spell-text';
 import { reportWriteError } from '../../core/firestore-errors';
@@ -60,6 +61,8 @@ export interface RollOutcome {
   /** Extra line, e.g. where the initiative went or a spell's save DC. */
   note: string | null;
   followUps: FollowUp[];
+  /** "Did it fail its save?" (taking over a creature); also shown under the header. */
+  questions?: readonly SaveQuestion[];
   /** A clear verdict above the numbers: "Success – you cast Firebite" (success colour). */
   headline?: { text: string; tone: 'success' | 'failure' };
   /** Set when two d20 were rolled. */

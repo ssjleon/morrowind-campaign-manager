@@ -135,6 +135,8 @@ export interface CatalogEnchantment {
   bound: ItemBound | null;
   /** Used: the Bestiary creatures it summons (Scamp Slinker Belt). */
   summons: { id: string; rounds: number }[];
+  /** Used: takes over a creature of at most this level (Amulet of Domination). */
+  control: { rounds: number; maxLevel: number } | null;
   /** Homemade and the DM's: the bound spells at the strength and duration chosen. */
   spells: Spell[];
 }
@@ -310,6 +312,7 @@ function enchantmentOf(item: Item): CatalogEnchantment | null {
     fatigueRegen: e.fatigueRegen ?? null,
     bound: e.bound ?? null,
     summons: e.summons ?? [],
+    control: e.control ?? null,
     spells: [],
   };
 }

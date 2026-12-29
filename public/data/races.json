@@ -1352,14 +1352,21 @@
           "name": "Beast Tongue",
           "kind": "power",
           "uses": "1 per long rest",
-          "text": "Choose a creature you can see (not a humanoid). It must follow your orders and becomes a second playable character for you for 10 minutes.",
+          "text": "Choose a beast you can see. It must follow your orders and becomes a second playable character for you for 10 minutes. Works only on creatures of the beast type.",
           "effect": {
             "kind": "power",
             "uses": {
               "count": 1,
               "reset": "long"
             },
-            "action": "action"
+            "action": "action",
+            "result": [
+              {
+                "type": "control",
+                "control": "beast-tongue",
+                "duration": "10 minutes"
+              }
+            ]
           }
         }
       ]
