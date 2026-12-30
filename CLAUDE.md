@@ -1301,6 +1301,31 @@ Done so far:
   - Journal rules (part 6): `campaigns/{id}/journal/{entryId}` (`isJournalAuthor`,
     `isJournalEdit`, `isJournalEvent`); `firestore-tests/journal.test.ts`.
   - Draft rules are deliberately looser than the app (e.g. a draft may hold a typed score, or a manual Warwyrd of `null` or 5, that the app still flags; the active rule keeps 1-4): a draft rule stricter than the UI would make autosave fail forever. Lists can only be size-checked in rules. Before deploying rules: `npm run test:rules` (also the predeploy hook), and `firebase deploy --only firestore:rules --dry-run` to compile them against the real project. Rules for characters and campaigns must also require `request.auth.token.email_verified == true` (see Data). The database location is `eur3`.
+  - **Known limit: the live connection can go silent right after a page loads** (measured 2026-12-30
+    on the real project; left as it is on purpose: rare, clears by itself, nothing wrong is saved).
+    For about 25 seconds (22-28 s until the screen was right) no listener on that page gets anything.
+    Why isn't known; it looks like Firestore's side. The DM's page and a player's sheet are hit
+    separately.
+    - What it looks like: the DM screen stays on "Encounter running" after End (5 of 40 tries), an
+      enemy's row keeps its old Health after Damage or Heal although the form shows the new number
+      (3 of 30), or a player's sheet shows an old order (1 of 15). The server is already right, and
+      the rules still refuse players adding themselves after End.
+    - Why transactions show late: `runTransaction` doesn't touch the local cache, so the screen waits
+      for the listener. Batches and single writes show at once, also during the silence. Tested: End,
+      damage, healing. Probably the same, not tested: conditions, reveal, removing an enemy, recent
+      rolls, offers, trades.
+    - The fix, if it is ever needed (not built or tested; no rules change expected):
+      - End as one `writeBatch` (delete the encounter + the `encounterEnded` event). If it is refused,
+        read the encounter in a transaction (a normal read may be answered from the silent listener):
+        gone = another tab ended it, only do the cleanup; still there = show the error. Prove in the
+        rules tests that two tabs ending at once post one event. Offline, the batch waits and is sent
+        later instead of failing.
+      - Never add a `deleteDoc` after the transaction instead: it could delete a new encounter that
+        another tab has just started.
+      - Enemy changes stay transactions (quick clicks and two tabs must add up); `EncounterStore` shows
+        the returned result until the listener delivers a newer version of that enemy.
+      - Neither helps a page whose own connection is silent with someone else's changes (players, a
+        second DM tab). Firestore's long-polling setting is the one idea, untested.
 - **Hosting.** `firebase.json` serves the build output with a rewrite to `index.html` for client-side routing, except `.js`/`.css`/`.mjs`/`.map`/`.pdf` paths, so a missing chunk or rulebook is a real 404 instead of HTML. Caching: `.js`/`.css` (all hashed in production) get `max-age=31536000, immutable`; everything else (index.html, data, fonts, icons, backgrounds) `no-cache` (revalidated each time).
   - Stale tabs after a deploy: `core/stale-chunk.ts` (`isChunkLoadError`, `StaleChunkRecovery`). A failed lazy chunk (router: `withNavigationErrorHandler` in `app.config.ts`; anything else, e.g. the dynamic Firestore import: `AppErrorHandler`) reloads the page once (at the target URL for navigations); a second failure within 60 s (`CHUNK_RELOAD_KEY` in sessionStorage), or no sessionStorage, shows the shell's "A new version of the app is available" banner with Reload instead, so it never loops.
 
