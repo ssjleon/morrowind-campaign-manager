@@ -207,6 +207,7 @@ describe('DashboardPage', () => {
     const { el } = await render();
     expect(backend.listMine).not.toHaveBeenCalled();
     expect(el.textContent).toContain('Verify your email');
+    expect(el.querySelector('a[href="/armory"]')).toBeNull();
   });
 
   describe('campaigns', () => {
@@ -222,6 +223,21 @@ describe('DashboardPage', () => {
       expect(row.querySelector('a')?.getAttribute('href')).toBe('/campaigns/camp-1');
       expect(row.textContent).toContain('The Red Year');
       expect(row.textContent).toContain('1 / 4 players');
+    });
+
+    it('links to the library, the custom items and the Armory', async () => {
+      const { el } = await render();
+      expect(
+        [...el.querySelectorAll('.campaign-links a')].map((a) => [
+          a.textContent,
+          a.getAttribute('href'),
+        ]),
+      ).toEqual([
+        ['Create a campaign', '/campaigns/new'],
+        ['Encounter library', '/encounters'],
+        ['Custom items', '/items'],
+        ['Armory', '/armory'],
+      ]);
     });
 
     it('says so when the user runs none', async () => {

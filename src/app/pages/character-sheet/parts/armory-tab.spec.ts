@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
+import itemsJson from '../../../../../public/data/items.json';
 import { DICE_RANDOM } from '../../../shared/dice-random';
 import { CharacterSheetPage } from '../character-sheet';
 import { item, testCharacter } from '../logic/testing';
@@ -78,6 +79,25 @@ describe('Armory and inventory', () => {
     await search(fixture, el, 'bargain restore health');
     expect(armory.querySelector('.count')!.textContent!.trim()).toBe('1 result');
     expect(armory.querySelector('.results')!.textContent).toContain('Bargain Restore Health');
+  });
+
+  it("keeps effects the character doesn't know hidden, also from the effect search", async () => {
+    setup();
+    const { fixture, el } = await openTab('Armory');
+    const armory = el.querySelector('app-armory-tab')!;
+    const entry = itemsJson.items.find(
+      (i) => i.category === 'ingredient' && i.name === 'Hackle-Lo Leaf',
+    ) as unknown as { effects: string[] };
+    await search(fixture, el, 'hackle-lo leaf');
+    armory.querySelector<HTMLButtonElement>('.results .row')!.click();
+    await fixture.whenStable();
+    const shown = armory.querySelector('.results')!.textContent!;
+    expect(shown).toContain(entry.effects[0]);
+    expect(shown).toContain('???');
+    for (const hidden of entry.effects.slice(2)) expect(shown).not.toContain(hidden);
+    type(armory.querySelector<HTMLInputElement>('app-effect-search input')!, entry.effects[2]);
+    await fixture.whenStable();
+    expect(armory.querySelector('.count')!.textContent!.trim()).toBe('0 results');
   });
 
   it('clears the filters', async () => {

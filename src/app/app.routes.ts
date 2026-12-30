@@ -97,6 +97,14 @@ export const routes: Routes = [
     loadComponent: () =>
       import('./pages/encounter-library/encounter-library').then((m) => m.EncounterLibraryPage),
   },
+  // Every Armory item, view only, for a DM's planning. The DM screen shows the same in a dialog.
+  {
+    path: 'armory',
+    title: `Armory · ${APP_NAME}`,
+    canActivate: [authGuard, verifiedGuard],
+    data: background,
+    loadComponent: () => import('./pages/armory/armory').then((m) => m.ArmoryPage),
+  },
   // The DM's custom items, usable in every campaign they run.
   {
     path: 'items',

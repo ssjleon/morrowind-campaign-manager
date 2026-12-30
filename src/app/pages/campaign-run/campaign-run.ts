@@ -1,6 +1,7 @@
 import { Component, computed, effect, inject, input, OnInit, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PreparedList } from '../../encounters/prepared-list';
+import { ArmoryDialogService } from '../../items/armory-dialog';
 import { GiveDialogService } from '../../items/give-dialog';
 import { OffersPanel } from '../../items/offers-panel';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
@@ -52,6 +53,7 @@ export class CampaignRunPage implements OnInit {
   protected readonly store = inject(EncounterStore);
   private readonly partyWatch = inject(PartyWatch);
   private readonly confirm = inject(ConfirmService);
+  protected readonly armory = inject(ArmoryDialogService);
   private readonly giveDialog = inject(GiveDialogService);
   private readonly prepared = inject(PreparedList);
 

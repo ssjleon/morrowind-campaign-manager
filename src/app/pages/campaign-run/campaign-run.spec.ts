@@ -29,6 +29,7 @@ describe('CampaignRunPage (the DM screen)', () => {
   let confirm: { ask: ReturnType<typeof vi.fn>; choose: ReturnType<typeof vi.fn> };
   let prepared: FakePreparedBackend;
   let pick: ReturnType<typeof vi.fn>;
+  let loaded: string[];
 
   beforeEach(() => {
     localStorage.clear();
@@ -46,6 +47,7 @@ describe('CampaignRunPage (the DM screen)', () => {
       ...testCharacter({ name: 'Almalexia' }, { ownerId: 'cy', campaignId: 'camp-1' }),
       id: 'char-cy',
     });
+    loaded = [];
     const files = { ...fakes.files, creatures: creaturesJson };
     TestBed.configureTestingModule({
       imports: [CampaignRunPage],
@@ -59,7 +61,12 @@ describe('CampaignRunPage (the DM screen)', () => {
         { provide: PickDialogService, useValue: { pick } },
         {
           provide: RulesDataService,
-          useValue: { load: (f: string) => of(files[f as keyof typeof files]) },
+          useValue: {
+            load: (f: string) => {
+              loaded.push(f);
+              return of(files[f as keyof typeof files]);
+            },
+          },
         },
         // Every d20 shows 14.
         { provide: DICE_RANDOM, useValue: () => 0.65 },
@@ -124,6 +131,34 @@ describe('CampaignRunPage (the DM screen)', () => {
     expect(notRolled.textContent).toContain('Almalexia');
     expect(notRolled.textContent).toContain('Vivec');
     expect(notRolled.textContent).toContain('not rolled yet');
+  });
+
+  it('opens the Armory over a running encounter, and Close returns to it', async () => {
+    const { fixture, el, settle } = await render();
+    document.body.append(el);
+    button(el, 'Start encounter').click();
+    await settle();
+    const calls = [...initiative.calls];
+    expect(loaded).not.toContain('items');
+
+    const open = button(el, 'Armory');
+    open.focus();
+    open.click();
+    await new Promise((done) => setTimeout(done));
+    await settle();
+    const dialog = document.querySelector('app-armory-dialog')!;
+    expect(loaded).toContain('items');
+    expect(dialog.querySelectorAll('.results .row').length).toBe(50);
+    expect(el.querySelector('app-order-panel')).not.toBeNull();
+    expect(el.textContent).toContain('Encounter running');
+
+    button(dialog, 'Close').click();
+    await new Promise((done) => setTimeout(done));
+    await settle();
+    expect(document.querySelector('app-armory-dialog')).toBeNull();
+    expect(document.activeElement).toBe(open);
+    expect(initiative.calls).toEqual(calls);
+    fixture.destroy();
   });
 
   it("types a player's number: set by the DM, out of Not rolled yet", async () => {

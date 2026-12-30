@@ -64,6 +64,7 @@ describe('CampaignPage', () => {
     ).toEqual([
       ['Run session', '/campaigns/camp-1/run'],
       ['Party Journal', '/campaigns/camp-1/journal'],
+      ['Armory', '/armory'],
     ]);
   });
 
