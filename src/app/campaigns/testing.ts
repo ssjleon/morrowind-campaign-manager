@@ -245,6 +245,10 @@ export class FakeInitiativeBackend {
   calls: string[] = [];
   /** Set to make the next write fail. */
   failNext: Error | null = null;
+  /** The server's messages don't arrive: End isn't reported, only this app's own batches are. */
+  silent = false;
+  /** What watchEncounter last reported (a silent listener keeps it). */
+  private reported: Encounter | null = null;
   private nextId = 1;
   private listeners = new Set<Listener>();
 
@@ -276,7 +280,19 @@ export class FakeInitiativeBackend {
   }
 
   watchEncounter(_c: string, next: (e: Encounter | null) => void): () => void {
-    return this.live(() => next(this.encounter));
+    this.reported = this.encounter;
+    let last: Encounter | null | undefined;
+    // Like onSnapshot: called only when the document it knows has changed.
+    return this.live(() => {
+      if (this.reported !== last) next((last = this.reported));
+    });
+  }
+
+  /** The silence is over: the listeners get the server's current state. */
+  catchUp(): void {
+    this.silent = false;
+    this.reported = this.encounter;
+    this.changed();
   }
 
   watchEntries(_c: string, next: (e: WithId<InitiativeEntry>[]) => void): () => void {
@@ -297,12 +313,15 @@ export class FakeInitiativeBackend {
     this.details.clear();
     this.loaded = null;
     this.encounter = { startedAt: new Date(), updatedAt: new Date(), lastEnemyNo: 0 };
+    // A batch: shown at once, also during a silence.
+    this.reported = this.encounter;
     this.changed();
   }
 
   async endEncounter(): Promise<void> {
     this.write('endEncounter');
     this.encounter = null;
+    if (!this.silent) this.reported = null;
     this.loaded = null;
     this.entries.clear();
     this.details.clear();
@@ -317,7 +336,7 @@ export class FakeInitiativeBackend {
     loaded: LoadedEncounter[] | null = null,
   ): Promise<void> {
     this.write(`addEnemies(${enemies.length})`);
-    if (this.encounter) this.encounter = { ...this.encounter, lastEnemyNo };
+    if (this.encounter) this.reported = this.encounter = { ...this.encounter, lastEnemyNo };
     if (loaded) this.loaded = { loaded, rolls: this.loaded?.rolls ?? [], updatedAt: null };
     for (const e of enemies) {
       this.entries.set(e.id, { id: e.id, kind: 'enemy', ...e.entry, updatedAt: null });

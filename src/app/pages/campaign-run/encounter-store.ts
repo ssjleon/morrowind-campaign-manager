@@ -286,9 +286,16 @@ export class EncounterStore {
     });
   }
 
+  /**
+   * Ending is a transaction, which the listener only reports once the server answers it (rarely
+   * after many seconds), so the screen changes here. Only for the encounter that was ended: one
+   * another tab started meanwhile, already reported by the listener, stays.
+   */
   end(): Promise<boolean> {
     return this.run('end', 'Ending the encounter', async () => {
+      const ended = this.encounter();
       await this.backend.endEncounter(this.id);
+      if (this.encounter() === ended) this.encounter.set(null);
       this.status.set('Encounter ended. The order was cleared.');
     });
   }

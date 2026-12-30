@@ -347,6 +347,132 @@ describe('CampaignRunPage (the DM screen)', () => {
     expect(el.textContent).toContain('No encounter');
   });
 
+  describe('End while the live connection is silent', () => {
+    const running = () => ({ startedAt: new Date(1), updatedAt: new Date(1), lastEnemyNo: 4 });
+    const ambush = {
+      id: 'prep-a',
+      name: 'Ambush',
+      notes: '',
+      enemies: [
+        {
+          sourceKey: 'creature:cliff-racer',
+          baseName: 'Cliff Racer',
+          color: null,
+          name: null,
+          shown: false,
+        },
+      ],
+      createdAt: null,
+      updatedAt: null,
+    };
+
+    /** The DM screen with an encounter running, its listener silent from now on. */
+    async function silent() {
+      initiative.encounter = running();
+      prepared.put({ campaignId: 'camp-1' }, ambush);
+      const page = await render();
+      initiative.silent = true;
+      expect(page.el.textContent).toContain('Encounter running');
+      return page;
+    }
+
+    const expectEnded = (el: HTMLElement) => {
+      expect(el.querySelector('.encounter')!.textContent).toContain('No encounter');
+      expect(button(el, 'Start encounter').disabled).toBe(false);
+      expect(button(el, 'End encounter')).toBeUndefined();
+      expect(el.querySelector('app-order-panel')).toBeNull();
+      expect(el.querySelector('app-add-enemies')).toBeNull();
+    };
+    const expectRunning = (el: HTMLElement) => {
+      expect(el.querySelector('.encounter')!.textContent).toContain('Encounter running');
+      expect(el.querySelector('app-order-panel')).not.toBeNull();
+    };
+
+    it('changes the header, buttons and panels at once; a late "deleted" changes nothing', async () => {
+      const { el, settle } = await silent();
+      button(el, 'End encounter').click();
+      await settle();
+      expectEnded(el);
+      expect(el.querySelector('.status')!.textContent).toContain('Encounter ended');
+
+      initiative.catchUp();
+      await settle();
+      expectEnded(el);
+      expect(el.querySelector('.status')!.textContent).toContain('Encounter ended');
+    });
+
+    it('keeps the encounter on the screen when End fails', async () => {
+      const { el, settle } = await silent();
+      initiative.failNext = new Error('refused');
+      button(el, 'End encounter').click();
+      await settle();
+      expectRunning(el);
+      expect(button(el, 'End encounter').disabled).toBe(false);
+      expect(el.querySelector('.error')!.textContent).toContain("Ending the encounter didn't work");
+    });
+
+    it('Start right after End works, and stays when the listener catches up', async () => {
+      const { el, settle } = await silent();
+      button(el, 'End encounter').click();
+      await settle();
+      button(el, 'Start encounter').click();
+      await settle();
+      expect(initiative.calls).toEqual(['endEncounter', 'startEncounter']);
+      expectRunning(el);
+      initiative.catchUp();
+      await settle();
+      expectRunning(el);
+    });
+
+    it('Load right after End starts afresh without asking', async () => {
+      const { el, settle } = await silent();
+      button(el, 'End encounter').click();
+      await settle();
+      button(el.querySelector('app-prepared-panel')!, 'Load').click();
+      await settle();
+      expect(confirm.choose).not.toHaveBeenCalled();
+      expect(initiative.calls).toEqual(['endEncounter', 'startEncounter', 'addEnemies(1)']);
+      expect([...initiative.entries.values()]).toMatchObject([{ kind: 'enemy', enemyNo: 1 }]);
+      expectRunning(el);
+      expect(rows(el).length).toBe(1);
+    });
+
+    it('Replace with a prepared encounter works', async () => {
+      const { el, settle } = await silent();
+      confirm.choose.mockResolvedValueOnce('replace');
+      button(el.querySelector('app-prepared-panel')!, 'Load').click();
+      await settle();
+      expect(initiative.calls).toEqual(['endEncounter', 'startEncounter', 'addEnemies(1)']);
+      expect([...initiative.entries.values()]).toMatchObject([{ kind: 'enemy', enemyNo: 1 }]);
+      expectRunning(el);
+      initiative.catchUp();
+      await settle();
+      expectRunning(el);
+      expect(rows(el).length).toBe(1);
+    });
+
+    it('a new encounter from another tab appears, after End or while End is still clearing', async () => {
+      const { el, settle } = await silent();
+      button(el, 'End encounter').click();
+      await settle();
+      initiative.encounter = running();
+      initiative.catchUp();
+      await settle();
+      expectRunning(el);
+
+      const end = initiative.endEncounter.bind(initiative);
+      vi.spyOn(initiative, 'endEncounter').mockImplementationOnce(async () => {
+        await end();
+        initiative.encounter = running();
+        initiative.catchUp();
+      });
+      button(el, 'End encounter').click();
+      await settle();
+      expect(el.querySelector('.status')!.textContent).toContain('Encounter ended');
+      expectRunning(el);
+    });
+  });
+
   it('shows why an action failed', async () => {
     const { el, settle } = await render();
     initiative.failNext = Object.assign(new Error('denied'), { code: 'permission-denied' });
