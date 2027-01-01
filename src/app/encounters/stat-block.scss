@@ -164,8 +164,16 @@ h3 {
   @include muted-small;
 }
 
+.paid {
+  color: $color-heading;
+}
+
 .small {
   @include small-button;
+}
+
+[aria-disabled='true'] {
+  color: $color-text-disabled;
 }
 
 .lines .small {

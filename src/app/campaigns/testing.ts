@@ -247,6 +247,8 @@ export class FakeInitiativeBackend {
   failNext: Error | null = null;
   /** The server's messages don't arrive: End isn't reported, only this app's own batches are. */
   silent = false;
+  /** Set to keep changeEnemy's answer back until it settles. */
+  slow: Promise<void> | null = null;
   /** What watchEncounter last reported (a silent listener keeps it). */
   private reported: Encounter | null = null;
   private nextId = 1;
@@ -288,6 +290,14 @@ export class FakeInitiativeBackend {
     });
   }
 
+  /** A transaction's result isn't reported during the silence (`hold` while it is announced). */
+  private hold = false;
+  private orderLive(call: () => void): () => void {
+    return this.live(() => {
+      if (!this.hold) call();
+    });
+  }
+
   /** The silence is over: the listeners get the server's current state. */
   catchUp(): void {
     this.silent = false;
@@ -296,11 +306,11 @@ export class FakeInitiativeBackend {
   }
 
   watchEntries(_c: string, next: (e: WithId<InitiativeEntry>[]) => void): () => void {
-    return this.live(() => next([...this.entries.values()]));
+    return this.orderLive(() => next([...this.entries.values()]));
   }
 
   watchEnemies(_c: string, next: (e: WithId<EnemyDetails>[]) => void): () => void {
-    return this.live(() => next([...this.details.values()]));
+    return this.orderLive(() => next([...this.details.values()]));
   }
 
   watchLoaded(_c: string, next: (l: LoadedEncounters | null) => void): () => void {
@@ -367,9 +377,9 @@ export class FakeInitiativeBackend {
     for (const { id, ...a } of writes.add) {
       this.entries.set(id, { id, kind: 'creature', ...a, updatedAt: null });
     }
-    for (const { id, bar } of writes.bars) {
+    for (const { id, ...change } of writes.bars) {
       const e = this.entries.get(id);
-      if (e?.kind === 'creature') this.entries.set(id, { ...e, bar });
+      if (e?.kind === 'creature') this.entries.set(id, { ...e, ...change });
     }
     for (const id of writes.remove) this.entries.delete(id);
     this.changed();
@@ -402,10 +412,14 @@ export class FakeInitiativeBackend {
       this.entries.delete(id);
       this.details.delete(id);
     } else {
-      this.details.set(id, { ...details, ...result.details });
+      const at = new Date((details.updatedAt?.getTime() ?? 0) + 1);
+      this.details.set(id, { ...details, ...result.details, updatedAt: at });
       this.entries.set(id, { ...entry, ...result.entry } as WithId<InitiativeEntry>);
     }
+    this.hold = this.silent;
     this.changed();
+    this.hold = false;
+    await this.slow;
     return result;
   }
 

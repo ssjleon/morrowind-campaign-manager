@@ -4,12 +4,25 @@
  * number. The DM may move or remove one: what the DM removed isn't put back by itself.
  */
 import { CreatureView } from '../../../campaigns/creatures';
-import { creaturesInOrder, groupOf, ordersBetween, sortedEntries } from '../../../campaigns/initiative-order';
+import {
+  creaturesInOrder,
+  groupOf,
+  ordersBetween,
+  sortedEntries,
+} from '../../../campaigns/initiative-order';
 import { CreatureEntryWrite, CreatureWrites, InitiativeEntry, WithId } from '../../../models';
 
 /** "<characterId>~<the effect's id>". */
 export const creatureEntryId = (characterId: string, effectId: string) =>
   `${characterId}~${effectId}`;
+
+/** What everyone sees of a creature besides its name. */
+interface Shown {
+  bar: number;
+  collapsed: boolean;
+}
+
+const same = (a: Shown | undefined, b: Shown) => a?.bar === b.bar && a.collapsed === b.collapsed;
 
 /** What this sheet has done so far for the order it is watching. */
 export interface OrderMemory {
@@ -17,8 +30,8 @@ export interface OrderMemory {
   handled: ReadonlySet<string>;
   /** Every creature this sheet has had: only those (and orphans at the start) are removed. */
   known: ReadonlySet<string>;
-  /** The bar last seen or sent, so two open sheets don't keep overwriting each other. */
-  bars: ReadonlyMap<string, number>;
+  /** The bar and mark last seen or sent, so two open sheets don't keep overwriting each other. */
+  bars: ReadonlyMap<string, Shown>;
 }
 
 export interface OrderOwner {
@@ -50,6 +63,7 @@ export function creatureEntries(
     name,
     bar: stats?.bar ?? 100,
     color: effect.color,
+    ...(stats?.pools.collapsed && { collapsed: true }),
     value: mine.value,
     order: orders[i],
   }));
@@ -88,10 +102,13 @@ export function planCreatures(
   for (const { effect, stats } of creatures) {
     if (!stats) continue;
     const entry = entries.find((e) => effectOf(e.id) === effect.id);
-    if (entry && bars.get(effect.id) !== stats.bar && entry.bar !== stats.bar) {
-      changed.push({ id: entry.id, bar: stats.bar });
+    const now: Shown = { bar: stats.bar, collapsed: stats.pools.collapsed };
+    const shown = entry && { bar: entry.bar, collapsed: entry.collapsed ?? false };
+    if (shown && !same(bars.get(effect.id), now) && !same(shown, now)) {
+      const mark = shown.collapsed !== now.collapsed && { collapsed: now.collapsed };
+      changed.push({ id: entry.id, bar: now.bar, ...mark });
     }
-    if (entry || fresh.some((c) => c.effect.id === effect.id)) bars.set(effect.id, stats.bar);
+    if (entry || fresh.some((c) => c.effect.id === effect.id)) bars.set(effect.id, now);
   }
   return {
     writes: { add: creatureEntries(list, owner, fresh), bars: changed, remove },

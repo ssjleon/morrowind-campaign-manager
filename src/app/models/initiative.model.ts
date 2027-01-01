@@ -77,6 +77,11 @@ export interface EnemyInitiativeEntry {
   conditions?: EnemyCondition[];
   /** The Bestiary colour key (campaigns/bestiary.ts), only while revealed (null while hidden). */
   color?: string | null;
+  /**
+   * At 0 fatigue, also while hidden (missing = no): all players learn about its fatigue. Dead and
+   * Unconscious are shown instead of it. Written only by a magicka or fatigue change.
+   */
+  collapsed?: boolean;
   updatedAt: Date | null;
 }
 
@@ -97,6 +102,8 @@ export interface CreatureInitiativeEntry {
   bar: number;
   /** The Bestiary colour key. */
   color: string | null;
+  /** At 0 fatigue (missing = no). */
+  collapsed?: boolean;
   /** The owner's number. */
   value: number;
   order: number;
@@ -114,7 +121,8 @@ export type CreatureEntryWrite = Omit<CreatureInitiativeEntry, 'kind' | 'updated
 /** What a player's app changes about its creatures in the order. */
 export interface CreatureWrites {
   add: CreatureEntryWrite[];
-  bars: { id: string; bar: number }[];
+  /** A new bar and, when it changed, the Collapsed mark. */
+  bars: { id: string; bar: number; collapsed?: boolean }[];
   remove: string[];
 }
 
@@ -137,6 +145,9 @@ export interface EnemyDetails {
   /** 'alive' exactly when health > 0. */
   state?: EnemyState;
   conditions?: EnemyCondition[];
+  /** Spent since it was full (missing = none). The maximums are the stat block's. */
+  magickaSpent?: number;
+  fatigueSpent?: number;
   updatedAt: Date | null;
 }
 

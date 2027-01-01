@@ -1,11 +1,21 @@
-import { computed, effect, inject, Injectable, PendingTasks, signal, untracked } from '@angular/core';
+import {
+  computed,
+  effect,
+  inject,
+  Injectable,
+  PendingTasks,
+  signal,
+  untracked,
+} from '@angular/core';
 import { BestiaryEntry } from '../../campaigns/bestiary';
 import { CreatureView, creatureViews, tameable } from '../../campaigns/creatures';
 import { reportWriteError } from '../../core/firestore-errors';
 import { BestiaryService } from '../../encounters/bestiary.service';
 import { HealthChange, HealthResult } from '../../encounters/health-form';
+import { PoolNote } from '../../encounters/pools-form';
 import { KeptRoll, StatRoller } from '../../encounters/stat-roller';
 import { CreatureWrites } from '../../models';
+import { PoolChange } from '../../rules/creature-pools';
 import { companionsOf, creatureEffects, damageCreature } from '../../rules/creatures';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { ActionResult } from './logic/actions';
@@ -18,7 +28,13 @@ import {
   NO_STATS,
   tameResult,
 } from './logic/creature-results';
-import { creatureEntries, creatureEntryId, OrderMemory, planCreatures } from './logic/creature-order';
+import { creaturePoolResult } from './logic/creature-pool-results';
+import {
+  creatureEntries,
+  creatureEntryId,
+  OrderMemory,
+  planCreatures,
+} from './logic/creature-order';
 import { newEffectId } from './logic/spell-effects';
 import { SheetStore } from './sheet-store';
 
@@ -38,6 +54,8 @@ export class CreatureActions {
   readonly bestiaryState = this.bestiary.state;
   /** Why the last action was refused. */
   readonly problem = signal<string | null>(null);
+  /** What came of the last magicka or fatigue change, for the creature `id`. */
+  readonly poolResult = signal<(PoolNote & { id: string }) | null>(null);
 
   readonly creatures = computed<CreatureView[]>(() => {
     const view = this.store.view();
@@ -104,6 +122,14 @@ export class CreatureActions {
 
   async heal(id: string, amount: number): Promise<HealthResult> {
     return this.said(healCreatureResult(this.store.state()!, this.find(id), amount));
+  }
+
+  /** Spend, Restore, Regain or a cost button: saved with the sheet, shown at once. */
+  changePools(id: string, change: PoolChange, key: string): void {
+    const rules = this.store.data()?.rules.conditions ?? [];
+    const { result, text } = creaturePoolResult(this.store.state()!, this.find(id), change, rules);
+    const problem = this.store.apply(result);
+    this.poolResult.set({ id, key, ok: !problem, text: problem ?? `${text}.` });
   }
 
   /** Dismiss (a summon), End control, or Release (a companion: asks, because it is gone for good). */

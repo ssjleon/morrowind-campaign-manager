@@ -74,6 +74,13 @@ export function exertionCost(
   return { cost, parts };
 }
 
+/** Why no exertion can be taken in this band (Basic Rules, Weary limit), or null. */
+export function exhaustedProblem(band: FatigueBandName): string | null {
+  return band === 'Weary' || band === 'Collapsed'
+    ? `${band}: power attacks, sprints, leaps, shield bashes and blocks are unavailable`
+    : null;
+}
+
 /** Why an exertion can't be taken now (Weary, Collapsed, the load, not enough fatigue), or null. */
 export function exertionProblem(
   id: ExertionId,
@@ -82,9 +89,8 @@ export function exertionProblem(
   band: FatigueBandName,
   tier: EncumbranceTierName,
 ): string | null {
-  if (band === 'Weary' || band === 'Collapsed') {
-    return `${band}: power attacks, sprints, leaps, shield bashes and blocks are unavailable`;
-  }
+  const exhausted = exhaustedProblem(band);
+  if (exhausted) return exhausted;
   if (tier === 'Overloaded') {
     return 'Overloaded: you carry too much for power attacks, sprints, leaps, shield bashes and blocks';
   }

@@ -350,11 +350,33 @@ Bestiary). They are the single source of truth for every number.
       - Bite and Claws are attacks that roll. Racial save advantages are hints on the saves only.
       - Names: "Orc Guard 1"; male and female share one numbering (`numberingKey`). Custom names win.
         More than 20 of the same race and sex over several rows is refused.
-    - Rules headroom (measured 2026-12-20 with a padded copy of the rules against the emulator;
-      one padding comparison ≈ 6.5 expressions; a near-empty rule takes 148): enemy details update
-      (a Damage transaction with 12 conditions) 88 extra comparisons left, its entry update 96;
-      adding 20 enemies at once: entry create 88, details create 108; the level 1 -> 20 write in
-      a campaign 12 (unchanged by part 5). `firestore-tests/enemies.test.ts`.
+    - **Magicka and fatigue** (`rules/creature-pools.ts`, `rules/stat-block-costs.ts`,
+      `encounters/pools-form.ts`; Bestiary p. 6): every enemy, NPC and player's creature. Only what was
+      spent is stored, `magickaSpent?` / `fatigueSpent?` on `enemies/{eid}` (or on the `CreatureEffect`);
+      missing = full, no migration, and the maximum is always the stat block's (race included). No
+      magicka = fatigue only; "unlimited" (Vivec, Dagoth Ur) is shown, never tracked.
+      - Spend / Restore, "Regain N" (1 + Endurance mod, minimum 1, by hand) and a button at every printed
+        cost (`costsOf`: "Spend 7 magicka"). **Rolling never pays.** More than is left is refused and
+        nothing changes. Cost buttons are also refused when it can't act; Block while Weary too. Block
+        with Conditioned is "Free (Conditioned)", no button. No button for discounts or changed costs of
+        general actions ("Sprinting costs you 1 fatigue"). `stat-block-costs.spec.ts` pins every cost
+        and every other sentence about magicka or fatigue, so a new text needs a line there.
+      - **The printed bonuses don't include the fatigue band**: `d20Plan` adds it as its own part to hits,
+        checks, saves and skills (not damage, DCs, Passive Perception or initiative).
+      - 0 fatigue = Collapsed (and prone): worked out (`withCollapsed`), never in the conditions list.
+        **Players learn only that**: `collapsed?: boolean` on the public entry, also while hidden, never a
+        number or a band. Dead and Unconscious win. Only magicka and fatigue changes write it. Known
+        limit: the rules only check that some fatigue was spent, not that it is exactly 0.
+      - `EncounterStore.changePools` (the same transaction as damage) shows the **transaction's own
+        result** at once, next to the controls and in the row (`poolResult`, `savedPools`), until the
+        listener has a newer version: a silent connection (Known limit, below) would make the DM pay
+        twice. The enemy's buttons stay disabled until the write has really finished, also after the 15 s
+        message.
+    - Rules headroom (measured 2027-01-01 with a padded copy of the rules against the emulator, every
+      field changed at once; before -> after magicka and fatigue): enemy update with 12 conditions,
+      revealed: details 61 -> **54 (the lowest)**, entry 65 -> 62; hidden 62 -> 55 and 72 -> 70; adding 20
+      enemies at once: entry 61 -> 59, details 73 -> 67. Character levels unchanged.
+      `firestore-tests/enemies.test.ts`.
   - **Part 6, half A: items from the DM** (`models/offer.model.ts`, `models/custom-item.model.ts`,
     `services/offer-backend.ts` `OfferBackend`, `services/custom-item-backend.ts`
     `CustomItemBackend`, pure logic in `campaigns/offers.ts`, `campaigns/loot.ts`,
@@ -825,6 +847,10 @@ Bestiary). They are the single source of truth for every number.
     (`encounters/stat-roller.ts`), with the shared `<app-health-form>` and `<app-last-roll>`. The player's
     go to their Journal as kind 'roll'. creatures.json loads only once a creature is there or the taming
     list opens.
+  - Magicka and fatigue (Campaigns, part 5) are `magickaSpent?` / `fatigueSpent?` on the effect, changed in
+    the Creatures tab and the stat block (`creaturePoolResult`, one Journal line each); the DM sees them
+    read only, everyone else only `collapsed?` on the entry. A short rest restores fatigue (summons too),
+    a long rest also magicka.
   - Initiative: `campaigns/{id}/initiative/{characterId}~{effectId}`, `{ kind: 'creature', characterId,
     ownerId, creature, name: "Scamp (Manami)", bar, color, value, order, updatedAt }`. **The owner's app
     writes it** (`planCreatures`): right after the owner, with their number, when both are there. What
@@ -835,7 +861,7 @@ Bestiary). They are the single source of truth for every number.
   - Rules: `isPlayerCreature` (own member character, the name is exactly "creature (character's name)":
     up to 56 + 60 characters, never cut; any Bestiary colour or null), `isPlayerCreatureChange`, `isDmCreatureMove`. Leaving, being
     removed and deleting the character delete every entry of the character. Headroom (measured
-    2026-12-29): create 72, bar change 73; character level writes unchanged.
+    2027-01-01): create 71, bar change 72; character level writes unchanged.
   - **Controlled creatures** (`rules/controlled.ts`, `logic/control-results.ts`, `control-actions.ts`
     `ControlActions`, `parts/control-dialog.ts`): the third `kind`, 'controlled', with `by`
     ('beast-tongue' | 'command' | 'command-the-dead') and `max` (a copy of the Bestiary Health, so rests can
@@ -853,7 +879,9 @@ Bestiary). They are the single source of truth for every number.
     - **Places**: `takesSummonPlace()` (summons and `by: 'command'`) is what counts, for limits,
       `SummonPlaces.ask` and `mustReplace`; `summonsOf()` is only for features about summoned creatures.
       Beast Tongue and Command the Dead take none, one of each at a time. Bone Armor: `controlsUndead()`.
-    - Both rests end them; at 0 Health they die without a question; "End control" logs the Health.
+    - Both rests end them; at 0 Health they die without a question. When control ends the Journal line has
+      the Health and what is left of any magicka or fatigue that was spent, from copied maximums
+      (`maxMagicka?`, `maxFatigue?`, like `max`; older ones have none, so it leaves them out).
   - Known limits: the bar comes from the player's own app; creatures of an owner the DM adds while that
     player's sheet is closed need "Add to initiative".
 - **Constant items** (`rules/constant-items.ts`): the 43 Constant enchantments in items.json have
@@ -951,7 +979,7 @@ Bestiary). They are the single source of truth for every number.
 ## Current state
 
 Angular 22, Firebase JS SDK 13. Accounts (with the password policy checklist and account deletion), the home page, the dashboard (with the user's characters, which can be deleted), the look (with random background screenshots and the disclaimer footer) and character creation (with Firestore drafts) are done; the public Spellbook page (learning spells for a character) is done; campaigns part 1 is done (creating a campaign, join codes and invite links, join requests from the sheet or `/join/<code>` with Accept / Decline, the party with Remove, leaving, settings, deleting; see Data, Campaigns); the character sheet is playable (rolls, resources, effects, rests, spells, inventory, the Armory (buy and add items, scrolls, enchantment charge and uses, soul gems), enchanting your own items and scrolls, alchemy (known ingredient effects, eating, brewing), weapon poisons, automatic Strikes, an Inventory with category tabs, search, filters and paging, scroll descriptions, armor points next to the AC, a searchable paged Spells tab, a Proficiencies block, journal, levelling up and down with
-every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the Bestiary in play is done (part 5: the book's colours, a detailed search, full stat blocks, enemy Health with a players' bar, damage through the same defenses as characters in transactions, conditions, DM-only rolls); items from the DM are done (part 6, half A: offers the player accepts on the sheet, the DM's custom items at `/items`, Give item and Give loot); the party Journal is done (part 6, half B: written entries, the DM's "Only me" entries, automatic events, quiet offers); trades between players are done (from the campaign button on the sheet). Every planned campaign part is built. Diseases are done (catching, symptoms, cures; see Data). Summons and companions are done (on the sheet, in the initiative order and on the DM screen; see Data). Controlled creatures are done (Beast Tongue, the Command spells and items, Command the Dead; see Data). NPC races are done (see Data, Campaigns, part 5).
+every class and specialty choice, durability (damaging, breaking and repairing gear), and class features through the feature engine (all 5 batches: the engine, Features & Powers, toggles, temporary Health, damage types, the Mage family, races and birthsigns; the Warrior family, fighting styles, damage options, power attacks, dual wielding, exertions, save follow-ups; the Thief and Assassin families: Opportunist, Sneak Attack, Uncanny Dodge, roll floors, Parry; the Barbarian and Monk families, unarmed strikes, shouts with the Voice, initiative triggers; the casters, the Enchanter's enchanting features, the Bard and its tales, the Archer family)); the app always talks to the real Firebase project (the Firestore emulator is used only by the automated rules tests, `npm run test:rules`); campaigns part 2 is done (live party cards on the campaign page and the DM's read-only copy of each party member's sheet); campaigns part 3 is done (the DM screen `/campaigns/:id/run`: encounters, the live initiative order with Bestiary enemies hidden from players, the party's cards, players adding themselves from the sheet); prepared encounters are done (part 4: per-campaign lists and the DM's library at `/encounters`, loaded fresh or as reinforcements); the Bestiary in play is done (part 5: the book's colours, a detailed search, full stat blocks, enemy Health with a players' bar, damage through the same defenses as characters in transactions, conditions, DM-only rolls); items from the DM are done (part 6, half A: offers the player accepts on the sheet, the DM's custom items at `/items`, Give item and Give loot); the party Journal is done (part 6, half B: written entries, the DM's "Only me" entries, automatic events, quiet offers); trades between players are done (from the campaign button on the sheet). Every planned campaign part is built. Diseases are done (catching, symptoms, cures; see Data). Summons and companions are done (on the sheet, in the initiative order and on the DM screen; see Data). Controlled creatures are done (Beast Tongue, the Command spells and items, Command the Dead; see Data). NPC races are done (see Data, Campaigns, part 5). Magicka and fatigue of enemies and players' creatures are done (see Data, Campaigns, part 5).
 
 Done so far:
 - `src/app/models/`: one types file per data file, plus `character.model.ts` (the saved character, choices only), `inventory.model.ts` (`InventoryItem { catalogId, quantity, equipped, acquiredBy: 'bought' | 'added', pricePaid, usesSpent, charge, soul, customName, customEnchantment, addedAt, fades?, durability?, shot?, custom?, from? }`: every stat comes from the catalog; `fades: true` only on a Scroll Hoard scroll; `soul` is set only on a filled soul gem; `charge` / `customName` / `customEnchantment` see Data; `CustomEnchantment`, `EnchantedSpell`), `items.model.ts` (`items.json`: a union on `category`, generic enchantments with `charge`/`costPerUse`, unique ones with `usesText` like "5 (300/60)"; `models/items-data.spec.ts` checks `baseItem` and `spellId` resolve), `user.model.ts` (`UserProfile` for users/{uid}, `AppUser` for the signed-in user) and `modifier.model.ts` (the shared `Modifier` union). Import from the `models` barrel (`index.ts`). The types match the JSON exactly, so when the data's shape changes, update the types too.
@@ -1263,7 +1291,7 @@ Done so far:
     temporary Health, damage through temporary Health, Meditation's short rest + item use in one
     batch), death saves (`death-saves.test.ts`: damage, ticks, rolls, the healing, inventory and
     level writes that clear them, 1 -> 20 from an older document without the newer fields),
-    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), summons and companions (`creatures.test.ts`: a player's own entries only, long names, every colour, controlled creatures, the DM's moves, leaving, removing, deleting), ammunition (`ammunition.test.ts`: shooting, enchanted hits, picking up, selling meanwhile, nothing out of nothing), diseases (`diseases.test.ts`: caught, a long rest, cured by a potion, a spell and by hand, the 50 effects limit, `trade~` markers untouched), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access; the DM's log lists for Player rolls, filtered or not), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), enemies in play (`enemies.test.ts`: Health, damage and two damage writes in a row, 0-Health states, conditions hidden / revealed, older enemies, refusals, recent rolls), the party Journal (`journal.test.ts`: written entries, "Only me" unreadable alone and in lists, every event through the app's backends, false events, quiet and older offers, outsiders, deleting the campaign), trades (`trades.test.ts`: every kind of item both ways, 3 + 3, splits, two tabs, both at once, changes meanwhile, stale writes, leaving and deleting, the last step with parts left out or changed), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
+    durability (`durability.test.ts`: damage, breaking, repairing, the last tool use, a smith), summons and companions (`creatures.test.ts`: a player's own entries only, long names, every colour, controlled creatures, the Collapsed mark, spent magicka and fatigue, the DM's moves, leaving, removing, deleting), ammunition (`ammunition.test.ts`: shooting, enchanted hits, picking up, selling meanwhile, nothing out of nothing), diseases (`diseases.test.ts`: caught, a long rest, cured by a potion, a spell and by hand, the 50 effects limit, `trade~` markers untouched), campaigns (`campaigns.test.ts` with `campaign-fixtures.ts`: creating, settings, new codes, requests and every refusal, accepting, declining, removing, leaving, deleting, what the DM and others may read), party sheets (`party.test.ts`: the DM reads the character, inventory and log and writes none of them; other users, an unverified DM, another member and a DM of another campaign read nothing; a removed or departed member's former DM loses access; the DM's log lists for Player rolls, filtered or not), initiative (`initiative.test.ts`, through `InitiativeBackend` with the app's builders: starting and ending, who reads the order, hidden enemy details DM-only, the DM's adds, reveals, renames, re-rolls, moves, sorts, removes, a player's own entry only and only during an encounter, `dmSet` blocking the player, leaving, removing, deleting a character and the campaign), enemies in play (`enemies.test.ts`: Health, damage and two damage writes in a row, 0-Health states, conditions hidden / revealed, older enemies, refusals, recent rolls, magicka and fatigue: payments that add up, only the Collapsed mark public), the party Journal (`journal.test.ts`: written entries, "Only me" unreadable alone and in lists, every event through the app's backends, false events, quiet and older offers, outsiders, deleting the campaign), trades (`trades.test.ts`: every kind of item both ways, 3 + 3, splits, two tabs, both at once, changes meanwhile, stale writes, leaving and deleting, the last step with parts left out or changed), prepared encounters (`prepared.test.ts`, through `PreparedBackend` and `runLoad`: the DM's campaign lists and the owner's library, nobody else reading or writing them, shapes and sizes, a 'deleting' campaign, copies, deleting the campaign and the library, loading fresh / Replace / Add through the initiative writes, what players see), plus refusals (other users, unverified email, bad shapes, 21 toggles, temporary
     Health outside 0-1000), a damage option's use in a Strikes batch, a power attack's fatigue.
   - `firestore-tests/level-drafts.ts` fills level pages like a player (`fillDrafts`).
 - Run a single spec file: `ng test --include src/app/app.spec.ts`
@@ -1312,8 +1340,8 @@ Done so far:
       the rules still refuse players adding themselves after End.
     - Why transactions show late: `runTransaction` doesn't touch the local cache, so the screen waits
       for the listener. Batches and single writes show at once, also during the silence. Tested: damage,
-      healing. Probably the same, not tested: conditions, reveal, removing an enemy, recent rolls,
-      offers, trades.
+      healing. Magicka and fatigue show their own result at once (part 5). Probably late too, not tested:
+      conditions, reveal, removing an enemy, recent rolls, offers, trades.
     - **End is fixed on the DM's own screen** (it stayed on "Encounter running" in 5 of 40 tries):
       `EncounterStore.end()` sets `encounter` to null once `endEncounter` (still a transaction) has
       succeeded, only if the signal still holds the encounter that was ended, so one another tab

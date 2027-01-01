@@ -226,7 +226,9 @@ export function healCreature(creature: Pick<CreatureEffect, 'lost'>, max: number
 export function withCreature(
   effects: readonly PlayEffect[],
   id: string,
-  change: Partial<Pick<CreatureEffect, 'lost' | 'temp' | 'duration'>>,
+  change: Partial<
+    Pick<CreatureEffect, 'lost' | 'temp' | 'duration' | 'magickaSpent' | 'fatigueSpent'>
+  >,
 ): PlayEffect[] {
   return effects.map((e) => (isCreature(e) && e.id === id ? { ...e, ...change } : e));
 }
@@ -239,10 +241,34 @@ export function mustReplace(active: number, count: number, limit: number): numbe
   return count > 1 ? active : Math.max(0, active + count - Math.max(1, limit));
 }
 
+/** One creature that stays after a rest, and what it got back. */
+function afterRest(
+  e: CreatureEffect,
+  rest: { long: true } | { healed: number },
+): { effect: CreatureEffect; text: string | null } {
+  const long = 'long' in rest;
+  // A summon regains fatigue, but only a companion heals with its owner.
+  const lost = e.kind === 'summon' ? e.lost : long ? 0 : Math.max(0, e.lost - rest.healed);
+  const { magickaSpent = 0, fatigueSpent = 0, ...rested } = e;
+  const keepsMagicka = !long && magickaSpent > 0;
+  const back = [fatigueSpent ? 'fatigue' : '', long && magickaSpent ? 'magicka' : ''].filter(
+    Boolean,
+  );
+  const parts = [
+    lost === e.lost ? '' : `healed ${e.lost - lost}`,
+    back.length ? `regained all its ${back.join(' and ')}` : '',
+  ].filter(Boolean);
+  return {
+    effect: { ...rested, lost, ...(keepsMagicka && { magickaSpent }) },
+    text: parts.length ? `${e.name} ${parts.join(' and ')}` : null,
+  };
+}
+
 /**
  * What a rest does (Green Pact Taming: "It regains Health and fatigue on rests as you do"):
  * a long rest heals companions fully and ends the summons; after a short rest companions heal
  * what the player's hit dice healed. Both end control: it never lasts longer than 10 minutes.
+ * Fatigue comes back with any rest, magicka with a long one (Basic Rules, Fatigue and Magicka).
  */
 export function creaturesAfterRest(
   effects: readonly PlayEffect[],
@@ -257,15 +283,14 @@ export function creaturesAfterRest(
       released.push(controlEndedText(e));
       return [];
     }
-    if (e.kind === 'summon') {
-      if (!('long' in rest)) return [e];
+    if (e.kind === 'summon' && 'long' in rest) {
       ended.push(e.name);
       return [];
     }
-    const lost = 'long' in rest ? 0 : Math.max(0, e.lost - rest.healed);
-    if (lost === e.lost) return [e];
-    healed.push(`${e.name} healed ${e.lost - lost}`);
-    return [{ ...e, lost }];
+    const { effect, text } = afterRest(e, rest);
+    if (!text) return [e];
+    healed.push(text);
+    return [effect];
   });
   return { effects: next, ended, healed, released };
 }

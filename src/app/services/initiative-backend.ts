@@ -302,8 +302,8 @@ export class InitiativeBackend {
       ...writes.add.map(({ id, ...entry }) =>
         setDoc(ref(id), { kind: 'creature', ...entry, updatedAt: serverTimestamp() }),
       ),
-      ...writes.bars.map(({ id, bar }) =>
-        updateDoc(ref(id), { bar, updatedAt: serverTimestamp() }),
+      ...writes.bars.map(({ id, ...change }) =>
+        updateDoc(ref(id), { ...change, updatedAt: serverTimestamp() }),
       ),
       ...writes.remove.map((id) => deleteDoc(ref(id))),
     ]);
@@ -351,7 +351,7 @@ export class InitiativeBackend {
   }
 
   /**
-   * DM: changes one enemy's Health, state or conditions (or its reveal) in a transaction:
+   * DM: changes one enemy's Health, state, conditions, magicka or fatigue (or its reveal) in a transaction:
    * reads the details and the entry as they are now, lets `compute` (a builder from
    * campaigns/enemy-actions.ts) work out the result from them, and writes both documents.
    * Firestore runs it again if either changed meanwhile, so two quick clicks or two DM tabs
@@ -402,7 +402,13 @@ export class InitiativeBackend {
     const id = defeatedEventId(entry.id);
     const posted = await tx.get(doc(db, CAMPAIGNS, campaignId, JOURNAL, id));
     if (posted.exists()) return;
-    postEvent(tx, db, campaignId, defeatedEvent(entry.id, entry.data() as EnemyInitiativeEntry), id);
+    postEvent(
+      tx,
+      db,
+      campaignId,
+      defeatedEvent(entry.id, entry.data() as EnemyInitiativeEntry),
+      id,
+    );
   }
 
   /**

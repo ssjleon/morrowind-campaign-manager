@@ -503,6 +503,7 @@ describe('CampaignRunPage (the DM screen)', () => {
           name: 'Scamp',
           color: 'daedra',
           source: 'Summon Scamp',
+          magickaSpent: 5,
           lost: 4,
           temp: 0,
           duration: '10 rounds',
@@ -531,6 +532,7 @@ describe('CampaignRunPage (the DM screen)', () => {
       creature: 'Scamp',
       name: 'Scamp (Vivec)',
       bar: 80,
+      collapsed: true,
       color: 'daedra',
       value: 12,
       order: 2,
@@ -543,7 +545,7 @@ describe('CampaignRunPage (the DM screen)', () => {
         r.querySelector('.name')!.textContent!.includes(name),
       )!;
     const scamp = row('Scamp');
-    expect(scamp.querySelector('app-enemy-bar')).not.toBeNull();
+    expect(scamp.querySelector('app-enemy-bar .mark')!.textContent).toBe('Collapsed');
     for (const text of ['Edit', 'Damage', 'Conditions', 'Give loot', 'Re-roll']) {
       expect(button(scamp, text), text).toBeUndefined();
     }
@@ -553,6 +555,9 @@ describe('CampaignRunPage (the DM screen)', () => {
     const dialog = document.querySelector('app-creature-stats')!;
     const max = creaturesJson.creatures.find((c) => c.id === 'scamp')!.health;
     expect(dialog.textContent).toContain(`Health ${max - 4} / ${max}`);
+    expect(dialog.textContent).toContain('Magicka 15 / 20');
+    expect(dialog.textContent).toContain('Fatigue 12 / 12 · Fresh');
+    expect(dialog.querySelectorAll('app-pools-form button, app-pools-form input')).toHaveLength(0);
     expect(dialog.querySelector('app-stat-block')!.textContent).toContain('Scamp (Vivec)');
     expect(dialog.querySelector('app-stat-block button')).toBeNull();
     button(dialog, 'Close').click();
@@ -1058,6 +1063,190 @@ describe('CampaignRunPage (the DM screen)', () => {
       expect(el.querySelector('app-recent-rolls')!.textContent).toContain('Kagouti');
       button(panel, 'Close').click();
       await settle();
+    });
+
+    describe('magicka and fatigue', () => {
+      const scamp = () => kagouti(28, 'e1', 'creature:scamp', 'Scamp'); // 20 magicka, 12 fatigue
+      async function openPanel() {
+        const r = await render();
+        await r.settle();
+        const row = () => r.el.querySelector('app-order-panel li.row')!;
+        r.el.querySelector<HTMLButtonElement>('app-order-panel .name-button')!.click();
+        await r.settle();
+        const panel = document.querySelector('app-enemy-dialog')!;
+        const form = () => panel.querySelector('app-pools-form')!;
+        const spend = async (pool: string, amount: string, label = 'Spend') => {
+          type(form().querySelector(`input[id$="-${pool}"]`)!, amount);
+          [...form().querySelectorAll('button')]
+            .find((b) => b.textContent!.trim().startsWith(label) && b.textContent!.includes(pool))!
+            .click();
+          await r.settle();
+        };
+        const result = () => form().querySelector('.result')!.textContent!.trim();
+        return { ...r, row, panel, form, spend, result };
+      }
+      afterEach(() => document.querySelector('.cdk-overlay-container')?.remove());
+
+      it('spends, refuses, restores and regains; the row has one line and no form', async () => {
+        scamp();
+        const { row, form, spend, result, settle } = await openPanel();
+        expect(row().textContent).toContain('Magicka 20 / 20 · Fatigue 12 / 12 · Fresh');
+        expect(row().querySelector('app-pools-form')).toBeNull();
+        await spend('fatigue', '10');
+        expect(details().fatigueSpent).toBe(10);
+        expect(result()).toBe('10 fatigue spent (12 → 2).');
+        expect(form().textContent).toContain('Fatigue 2 / 12 · Weary');
+        expect(form().textContent).toContain('Fatigue -2 on d20 rolls');
+        expect(form().textContent).toContain('blocks are unavailable');
+        await spend('fatigue', '4');
+        expect(result()).toBe('Only 2 fatigue left: nothing was spent');
+        expect(details().fatigueSpent).toBe(10);
+        await spend('fatigue', '', 'Restore');
+        expect(result()).toBe('Enter a whole number from 1 to 10000.');
+        button(form(), 'Regain 1').click();
+        await settle();
+        expect(details().fatigueSpent).toBe(9);
+      });
+
+      it('collapses a hidden enemy: the mark is public, the numbers are not; rolls are refused', async () => {
+        scamp();
+        const { row, panel, spend, settle } = await openPanel();
+        await spend('fatigue', '12');
+        expect(row().querySelector('.mark')!.textContent).toBe('Collapsed');
+        expect(entry()).toMatchObject({ collapsed: true, name: null, color: null, conditions: [] });
+        for (const key of ['magickaSpent', 'fatigueSpent', 'band']) {
+          expect(entry()).not.toHaveProperty(key);
+        }
+        button(panel, 'Roll to hit').click();
+        await settle();
+        expect(panel.querySelector('.r-headline')!.textContent).toBe("Collapsed: it can't act");
+        await spend('fatigue', '1', 'Restore');
+        expect(entry()['collapsed']).toBe(false);
+        expect(row().querySelector('.mark')).toBeNull();
+      });
+
+      it('a cost button pays once per press and rolling never does', async () => {
+        scamp();
+        const { panel, result, settle } = await openPanel();
+        const cost = () => button(panel.querySelector('app-stat-block')!, 'Spend 7 magicka');
+        button(panel, 'Roll to hit').click();
+        await settle();
+        expect(details().magickaSpent).toBeUndefined();
+        cost().click();
+        await settle();
+        expect(result()).toBe('Fireball: 7 magicka paid (20 → 13).');
+        expect(panel.querySelector('app-stat-block .paid')!.textContent).toBe(result());
+        cost().click();
+        await settle();
+        expect(details().magickaSpent).toBe(14);
+        // 6 left: refused, and the button says why.
+        expect(cost().getAttribute('aria-disabled')).toBe('true');
+        expect(cost().textContent).toContain('Not enough magicka for Fireball (needs 7, 6 left)');
+        cost().click();
+        await settle();
+        expect(details().magickaSpent).toBe(14);
+        expect(result()).toContain('Nothing was paid');
+      });
+
+      it('a silent listener: the result and the new values show at once, and the next press pays from them', async () => {
+        scamp();
+        const { row, panel, form, spend, result, settle } = await openPanel();
+        await spend('fatigue', '5');
+        initiative.silent = true;
+        const cost = () => button(panel.querySelector('app-stat-block')!, 'Spend 7 magicka');
+        cost().click();
+        await settle();
+        expect(result()).toBe('Fireball: 7 magicka paid (20 → 13).');
+        expect(form().textContent).toContain('Magicka 13 / 20');
+        // The fatigue spent before stays spent.
+        expect(form().textContent).toContain('Fatigue 7 / 12 · Steady');
+        expect(row().textContent).toContain('Magicka 13 / 20');
+        cost().click();
+        await settle();
+        expect(result()).toBe('Fireball: 7 magicka paid (13 → 6).');
+        expect(form().textContent).toContain('Magicka 6 / 20');
+        expect(cost().getAttribute('aria-disabled')).toBe('true');
+
+        // Another tab restores everything; the listener wakes up and is in charge again.
+        const at = new Date(details().updatedAt!.getTime() + 1);
+        initiative.details.set('e1', { ...details(), magickaSpent: 0, updatedAt: at });
+        initiative.catchUp();
+        await settle();
+        expect(form().textContent).toContain('Magicka 20 / 20');
+      });
+
+      it('two quick presses write once; a slow write keeps the buttons disabled past 15 s', async () => {
+        scamp();
+        const { fixture, panel, form, result, settle } = await openPanel();
+        initiative.silent = true;
+        let answer!: () => void;
+        initiative.slow = new Promise<void>((resolve) => (answer = resolve));
+        const cost = () => button(panel.querySelector('app-stat-block')!, 'Spend 7 magicka');
+        const settleSlow = async () => {
+          for (let i = 0; i < 6; i++) await Promise.resolve();
+          fixture.detectChanges();
+          TestBed.tick();
+        };
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+          cost().click();
+          cost().click();
+          await settleSlow();
+          expect(cost().disabled).toBe(true);
+          expect(button(form(), 'Spend').disabled).toBe(true);
+          await vi.advanceTimersByTimeAsync(16_000);
+          await settleSlow();
+          expect(result()).toContain('Still saving');
+          expect(cost().disabled).toBe(true);
+          expect(button(form(), 'Regain').disabled).toBe(true);
+          cost().click();
+        } finally {
+          vi.useRealTimers();
+        }
+        answer();
+        await settleSlow();
+        await settle();
+        expect(initiative.calls.filter((c) => c.startsWith('changeEnemy'))).toHaveLength(1);
+        expect(result()).toBe('Fireball: 7 magicka paid (20 → 13).');
+        expect(cost().disabled).toBe(false);
+      });
+
+      it('says when the write failed, and the buttons are back', async () => {
+        scamp();
+        const { form, spend, result } = await openPanel();
+        vi.spyOn(console, 'error').mockImplementation(() => undefined);
+        initiative.failNext = new Error('refused');
+        await spend('magicka', '5');
+        expect(result()).toContain('Nothing was changed:');
+        expect(details().magickaSpent).toBeUndefined();
+        expect(button(form(), 'Spend').disabled).toBe(false);
+      });
+
+      it('a guard with a race: Block for 1 fatigue, refused while Weary', async () => {
+        kagouti(48, 'e1', 'npc:guard:0:orc:female', 'Orc Guard');
+        const { panel, spend, form, result, settle } = await openPanel();
+        const block = () =>
+          [...panel.querySelectorAll('app-stat-block .entry')].find((e) =>
+            e.textContent!.trim().startsWith('Block.'),
+          )!;
+        button(block(), 'Spend 1 fatigue').click();
+        await settle();
+        expect(details().fatigueSpent).toBe(1);
+        const max = Number(/Fatigue \d+ \/ (\d+)/.exec(form().textContent!)![1]);
+        await spend('fatigue', String(max - 3));
+        button(block(), 'Spend 1 fatigue').click();
+        await settle();
+        expect(result()).toContain('Weary: power attacks');
+        expect(details().fatigueSpent).toBe(max - 2);
+      });
+
+      it('Conditioned: Block is free, without a button', async () => {
+        kagouti(88, 'e1', 'npc:guard:1', 'Guard');
+        const { panel } = await openPanel();
+        const text = panel.querySelector('app-stat-block')!.textContent!;
+        expect(text).toContain('Free (Conditioned)');
+        expect(button(panel.querySelector('app-stat-block')!, 'Spend 1 fatigue')).toBeUndefined();
+      });
     });
   });
 });

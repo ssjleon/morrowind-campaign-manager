@@ -8,6 +8,7 @@
 import {
   AddedCondition,
   ConditionId,
+  ConditionRule,
   EnemyDetails,
   EnemyHealth,
   EnemyInitiativeEntry,
@@ -22,6 +23,16 @@ import {
   healthBar,
   healthWords,
 } from '../rules/enemy-health';
+import { actProblem } from '../rules/conditions';
+import {
+  changePool,
+  CreaturePools,
+  PoolBlock,
+  PoolChange,
+  poolsOf,
+  SpentPools,
+  withCollapsed,
+} from '../rules/creature-pools';
 import { DamageType } from '../rules/defenses';
 
 /** Most conditions on one enemy (also checked by the rules). */
@@ -77,8 +88,8 @@ export interface EnemyNow {
 export type EnemyUpdate =
   | {
       kind: 'update';
-      details: EnemyHealth;
-      entry: EnemyPublic & { name?: string | null };
+      details: EnemyHealth & SpentPools;
+      entry: EnemyPublic & { name?: string | null; collapsed?: boolean };
       /** For the status line: "Kagouti 2: 30 → 24 (Fire ×½ ...)". */
       summary: string;
     }
@@ -249,6 +260,47 @@ export function removeConditionUpdate(
     { ...h, conditions: h.conditions.filter((_, i) => i !== at) },
     `${now.details.name} is no longer ${conditionName.toLowerCase()}.`,
   );
+}
+
+/** Why an enemy can't act (pay a cost), or null: at 0 Health, a condition, or Collapsed. */
+export function enemyCantAct(
+  h: EnemyHealth,
+  pools: Pick<CreaturePools, 'collapsed'>,
+  rules: readonly ConditionRule[],
+): string | null {
+  if (h.state === 'dead') return "Dead: it can't act";
+  const ids = withCollapsed(
+    h.conditions.map((c) => c.id),
+    pools.collapsed,
+  );
+  if (h.state === 'unconscious') ids.push('unconscious');
+  return actProblem(ids, rules)?.replace("you can't act", "it can't act") ?? null;
+}
+
+/**
+ * Magicka or fatigue spent, restored, regained or paid. Players learn only whether it is
+ * Collapsed (also while hidden), never a number or a band.
+ */
+export function poolUpdate(
+  now: EnemyNow,
+  ctx: EnemyContext,
+  block: PoolBlock,
+  change: PoolChange,
+  rules: readonly ConditionRule[],
+): EnemyUpdate | EnemyRefusal {
+  const h = healthOf(now, ctx);
+  if ('kind' in h) return h;
+  const cantAct = enemyCantAct(h, poolsOf(block, now.details), rules);
+  const result = changePool(block, now.details, change, cantAct);
+  if ('problem' in result) return { kind: 'problem', problem: result.problem };
+  const u = update(now, ctx, h, result.text);
+  return u.kind === 'update'
+    ? {
+        ...u,
+        details: { ...u.details, ...result.spent },
+        entry: { ...u.entry, collapsed: result.pools.collapsed },
+      }
+    : u;
 }
 
 /** Reveal (the real name, the conditions and the colour become public) or hide. */

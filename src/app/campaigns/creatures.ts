@@ -14,6 +14,7 @@ import {
   creatureName,
   CreatureOwner,
 } from '../rules/creatures';
+import { CreaturePools, poolsOf } from '../rules/creature-pools';
 import { formatBonus } from '../rules/roll-parts';
 import { listedSaves } from '../rules/stat-block-rolls';
 import { addDamage, changeHit, isAttackText } from '../rules/stat-block-text';
@@ -117,7 +118,13 @@ export interface CreatureView {
   /** "Scamp (Manami)". */
   name: string;
   /** Null until the Bestiary is loaded (or its entry is gone). */
-  stats: { block: EnemyBlock; health: number; max: number; bar: number } | null;
+  stats: {
+    block: EnemyBlock;
+    health: number;
+    max: number;
+    bar: number;
+    pools: CreaturePools;
+  } | null;
 }
 
 export function creatureViews(
@@ -136,6 +143,7 @@ export function creatureViews(
         health: creatureHealth(effect, block.health),
         max: block.health,
         bar: creatureBar(effect, block.health),
+        pools: poolsOf(block, effect),
       },
     };
   });

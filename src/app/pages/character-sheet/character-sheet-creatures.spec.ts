@@ -204,6 +204,91 @@ describe('CharacterSheetPage, creatures', () => {
     expect(texts()[0]).toMatch(/^Scamp \(Manami\): .*damage: \d+/);
   });
 
+  describe('magicka and fatigue', () => {
+    const stored = (store: SheetStore) => creatureEffects(store.state()!.effects)[0];
+    const pool = async (
+      r: Awaited<ReturnType<typeof render>>,
+      root: ParentNode,
+      name: string,
+      amount: string,
+      label = 'Spend',
+    ) => {
+      const input = root.querySelector<HTMLInputElement>(`app-pools-form input[id$="-${name}"]`)!;
+      input.value = amount;
+      input.dispatchEvent(new Event('input'));
+      await r.press(input.closest('form')!, label);
+    };
+    const note = (root: ParentNode) =>
+      root.querySelector('app-pools-form .result')!.textContent!.trim();
+
+    it('spends and collapses: one Journal line each, and the order gets only the mark', async () => {
+      const r = await render(undefined, true);
+      await r.cast('Summon Scamp');
+      expect(r.panel().textContent).toContain('Magicka 20 / 20');
+      await pool(r, r.panel(), 'fatigue', '4');
+      expect(stored(r.store).fatigueSpent).toBe(4);
+      expect(texts()[0]).toBe('Scamp: 4 fatigue spent (12 → 8)');
+      expect(note(r.panel())).toBe('4 fatigue spent (12 → 8).');
+      await pool(r, r.panel(), 'fatigue', '8');
+      const entry = fakes.initiative.list().find((e) => e.kind === 'creature')!;
+      expect(entry).toMatchObject({ collapsed: true, bar: 100 });
+      expect(entry).not.toHaveProperty('fatigueSpent');
+      expect(r.panel().querySelector('.mark')!.textContent).toBe('Collapsed');
+      await r.press(r.panel(), 'Regain 1');
+      expect(texts()[0]).toBe('Scamp: 1 fatigue regained (0 → 1): no longer collapsed');
+      expect(fakes.initiative.list().find((e) => e.kind === 'creature')).toMatchObject({
+        collapsed: false,
+      });
+    });
+
+    it('a cost button in its stat block pays; refused when there isn’t enough', async () => {
+      const r = await render();
+      await r.cast('Summon Scamp');
+      await r.press(r.panel(), 'Stat block and rolls');
+      const dialog = document.querySelector('app-creature-dialog')!;
+      const block = dialog.querySelector('app-stat-block')!;
+      await r.press(block, 'Spend 7 magicka');
+      await r.press(block, 'Spend 7 magicka');
+      expect(stored(r.store).magickaSpent).toBe(14);
+      expect(texts()[0]).toBe('Scamp: Fireball: 7 magicka paid (13 → 6)');
+      const lines = texts().length;
+      await r.press(block, 'Spend 7 magicka');
+      expect(note(dialog)).toContain('Not enough magicka for Fireball (needs 7, 6 left)');
+      expect(stored(r.store).magickaSpent).toBe(14);
+      expect(texts()).toHaveLength(lines);
+      // Its d20 rolls have the band.
+      await r.press(block, 'Roll to hit');
+      expect(dialog.querySelector('app-last-roll')!.textContent).toContain('Fatigue');
+    });
+
+    it('a short rest restores fatigue, a long rest magicka too', async () => {
+      const spent = { magickaSpent: 3, fatigueSpent: 5 };
+      const r = await render(beastmaster(5, [beast(spent)]));
+      await r.press(r.el, 'Short rest');
+      expect(stored(r.store).fatigueSpent ?? 0).toBe(0);
+      expect(stored(r.store).magickaSpent).toBe(3);
+      expect(texts().join()).toContain('Cliff Racer regained all its fatigue');
+      await r.press(r.el, 'Long rest');
+      expect(stored(r.store).magickaSpent ?? 0).toBe(0);
+    });
+
+    it('ending control says what is left, from the copied maximums', async () => {
+      const wolf = creature({
+        kind: 'controlled',
+        by: 'command',
+        sourceKey: 'creature:wolf',
+        name: 'Wolf',
+        max: 27,
+        lost: 4,
+        maxFatigue: 11,
+      });
+      const r = await render(testOf('sorcerer', 'breton', 10, {}, { effects: [wolf] }));
+      await pool(r, r.panel(), 'fatigue', '5');
+      await r.press(r.panel(), 'End control');
+      expect(texts()[0]).toBe('Control of Wolf ended (23 / 27 Health, 6 / 11 fatigue)');
+    });
+  });
+
   const beastmaster = (level: number, effects: CreatureEffect[] = []) =>
     testOf('archer', 'wood-elf', level, { 3: { subclassId: 'beastmaster' } }, { effects });
   const beast = (o: Partial<CreatureEffect> = {}) =>

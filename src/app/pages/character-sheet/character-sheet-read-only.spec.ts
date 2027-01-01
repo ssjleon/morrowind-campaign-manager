@@ -67,6 +67,7 @@ describe('CharacterSheetPage, DM read-only view', () => {
           source: 'Command Creature',
           lost: 4,
           max: 27,
+          fatigueSpent: 5,
           temp: 0,
           duration: '6 rounds',
         },
@@ -234,6 +235,8 @@ describe('CharacterSheetPage, DM read-only view', () => {
     // A controlled one the same, without End control, and no save question.
     expect(creatures.textContent).toContain('Wolf (Nerevar)');
     expect(creatures.textContent).toContain('Health 23 / 27');
+    expect(creatures.textContent).toContain('Magicka 20 / 20');
+    expect(creatures.textContent).toContain('Fatigue 6 / 11');
     expect(creatures.querySelectorAll('button, input, select')).toHaveLength(0);
     expect(el.querySelector('app-control-questions')!.children).toHaveLength(0);
     const { problems: found, tabs } = await walk(fixture, el);

@@ -3,6 +3,7 @@ import { Component, inject, signal } from '@angular/core';
 import { initiativeProblem } from '../../campaigns/encounter-actions';
 import { healthLine } from '../../campaigns/enemy-actions';
 import { INITIATIVE_MAX, INITIATIVE_MIN } from '../../models';
+import { CreaturePools, poolsLine } from '../../rules/creature-pools';
 import { healthBar } from '../../rules/enemy-health';
 import { bestiaryColorClass } from '../../shared/bestiary-color';
 import { EnemyBar } from '../../shared/enemy-bar';
@@ -17,7 +18,8 @@ import { EnemyHealthForm } from './enemy-health-form';
  * a round (CLAUDE.md). Drag a row by its handle, or use Move up / Move down; "Sort by
  * initiative" sorts by number (ties keep their order). Each row: Edit (number, name),
  * Re-roll (enemies), the Reveal switch (enemies) and Remove. Enemies also show their exact
- * Health with the bar players see, the Dead / Unconscious mark and their conditions; the name
+ * Health with the bar players see, their magicka and fatigue (one line; changed in the stat
+ * block), the Dead / Unconscious / Collapsed mark and their conditions; the name
  * opens the live stat block, and Damage / Heal and Conditions open inline forms. A player's
  * summon or companion moves with its owner while it is right behind them; the DM can move or
  * remove it and read its stat block, but its Health is the player's.
@@ -88,13 +90,22 @@ import { EnemyHealthForm } from './enemy-health-form';
                 }
               </span>
               @if (row.creatureBar !== null) {
-                <span class="health"><app-enemy-bar [bar]="row.creatureBar" /></span>
+                <span class="health"
+                  ><app-enemy-bar [bar]="row.creatureBar" [collapsed]="row.collapsed"
+                /></span>
               }
               @if (row.health; as h) {
                 <span class="health">
                   <span class="numbers">{{ line(row) }}</span>
-                  <app-enemy-bar [bar]="bar(row)" [state]="h.state" />
+                  <app-enemy-bar [bar]="bar(row)" [state]="h.state" [collapsed]="row.collapsed" />
                 </span>
+                @if (row.pools; as p) {
+                  <span class="health numbers">
+                    @for (part of pools(p); track $index) {
+                      <span class="part">{{ part }}</span>&ngsp;
+                    }
+                  </span>
+                }
                 @if (h.conditions.length) {
                   <span class="conds">
                     @for (c of h.conditions; track $index) {
@@ -257,6 +268,9 @@ export class OrderPanel {
   protected readonly editProblem = signal<string | null>(null);
   /** The open inline enemy form: 'health:<id>' or 'conditions:<id>'. */
   protected readonly open = signal<string | null>(null);
+
+  /** The line in parts that never break inside ("Fatigue 9 / 12 ·"). */
+  protected readonly pools = (p: CreaturePools) => poolsLine(p).split(/(?<= ·) /);
 
   protected colorOf(row: OrderRow): string {
     return bestiaryColorClass(row.color);

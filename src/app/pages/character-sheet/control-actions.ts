@@ -1,5 +1,7 @@
 import { computed, effect, inject, Injectable, signal, untracked } from '@angular/core';
 import { CONTROLS, ControlRequest } from '../../rules/controlled';
+import { BestiaryService } from '../../encounters/bestiary.service';
+import { maxMagickaOf } from '../../rules/creature-pools';
 import { ControlPick, saveQuestion, takeControl } from './logic/control-results';
 import { ActionResult } from './logic/actions';
 import { SheetState } from './logic/derive';
@@ -30,6 +32,7 @@ export interface SaveQuestion {
 export class ControlActions {
   private readonly store = inject(SheetStore);
   private readonly places = inject(SummonPlaces);
+  private readonly bestiary = inject(BestiaryService);
   private readonly dialog = inject(ControlDialogService);
 
   private readonly open = signal<readonly SaveQuestion[]>([]);
@@ -76,7 +79,9 @@ export class ControlActions {
     if (!picked) return null;
     const replaces =
       CONTROLS[request.control].by === 'command' ? await this.places.ask([picked.entry.name]) : [];
-    return replaces && { request, ...picked, replaces };
+    const block = this.bestiary.block(picked.entry.key);
+    const maximums = block && { magicka: maxMagickaOf(block), fatigue: block.fatigue };
+    return replaces && { request, ...picked, replaces, maximums };
   }
 
   /** The creature joins `state` (as it is now, or after a use paid in the same write). */

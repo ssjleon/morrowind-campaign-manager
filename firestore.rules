@@ -164,18 +164,20 @@ rules_version = '2';
 //                 none: older entries); bar int 0-100 = ceil(health × 100 / maxHealth) of
 //                 the details after the write, state the same as the details', conditions
 //                 the details' while revealed and [] while hidden, color null while hidden
-//                 (else null or a Bestiary colour key); never the real Health; a new
-//                 enemy's enemyNo is above the encounter's lastEnemyNo
-//                 before the batch and at most the one after it, so numbers of removed
-//                 enemies are never given again
+//                 (else null or a Bestiary colour key); never the real Health; optional
+//                 collapsed (bool: fatigue 0, also while hidden; true only when the details
+//                 have fatigueSpent > 0), never its magicka, fatigue or band; a new
+//                 enemy's enemyNo is above the encounter's lastEnemyNo before the batch and at
+//                 most the one after it, so numbers of removed enemies are never given again
 //     creature  { kind, characterId, ownerId, creature (1-56), name, bar, color, value, order,
 //                 updatedAt }: a player's summon, companion or controlled creature (entryId
 //                 "<characterId>~<id>"),
-//                 name always "<creature> (<the character's name>)", bar int 0-100. Written by
-//                 its player: created and changed (bar, value, order) only for their own member
-//                 character while an encounter runs, deleted any time. The DM changes only value
-//                 and order, or deletes it.
-//                 Limit: the bar comes from the player's client, like their initiative.
+//                 name always "<creature> (<the character's name>)", bar int 0-100, optional
+//                 collapsed (bool). Written by its player: created and changed (bar, collapsed,
+//                 value, order) only for their own member character while an encounter runs,
+//                 deleted any time. The DM changes only value and order, or deletes it.
+//                 Limit: the bar and collapsed come from the player's client, like their
+//                 initiative.
 //     value int -20..99, order a number (the list sorts by it). The DM writes any entry
 //     (characters only for members) while the campaign is active and, to add, while an
 //     encounter runs; and deletes any. A player writes only their own character's entry
@@ -185,13 +187,16 @@ rules_version = '2';
 //     Limit: a player's own value and order come from their client (the roll is in their
 //     journal, the DM sees the order and can drag or edit it).
 //   campaigns/{id}/enemies/{entryId} { name, baseName, sourceKey, initiativeMod, advantage,
-//     health, maxHealth, state, conditions, updatedAt }: DM only (read and write), so a
-//     hidden enemy's name, creature, real Health and conditions never reach players.
+//     health, maxHealth, state, conditions, magickaSpent?, fatigueSpent?, updatedAt }:
+//     DM only (read and write), so a hidden enemy's name, creature, real Health and
+//     conditions, and any enemy's magicka and fatigue, never reach players.
 //     Part 5 (all four or none: older documents): maxHealth int 1-10000 (the Bestiary's,
 //     never changed once set), health int 0..maxHealth, state 'alive' | 'unconscious' |
 //     'dead' ('alive' exactly when health > 0), conditions <= 12 { id, source, duration }
-//     (the first one's shape checked). Written with the entry in one batch (adding) or
-//     transaction (Damage, Heal, conditions, reveal), and the entry must mirror it.
+//     (the first one's shape checked). magickaSpent int 0-10000 and fatigueSpent int 0-1000 are
+//     optional (missing = full), only next to those four. Written with the entry in one
+//     batch (adding) or transaction (Damage, Heal, conditions, reveal, magicka, fatigue), and
+//     the entry must mirror it.
 //
 // Prepared encounters (prepared-encounter.model.ts): DM only, never read by players.
 //   { name (1-60), notes (<= 5000), enemies: [{ sourceKey, baseName, color (optional: null or
@@ -1350,18 +1355,20 @@ service cloud.firestore {
               && validDisplayName(d.name)
               && d.dmSet is bool)
             || (d.kind == 'enemy'
-              && d.keys().hasOnly(['bar', 'color', 'conditions', 'enemyNo', 'kind', 'name',
-                                   'order', 'state', 'updatedAt', 'value'])
-              && (d.keys().size() == 6 || (d.keys().size() == 10 && isEnemyPublic(d)))
+              && d.keys().hasOnly(['bar', 'collapsed', 'color', 'conditions', 'enemyNo', 'kind',
+                                   'name', 'order', 'state', 'updatedAt', 'value'])
+              && (d.keys().size() == 6 || (d.keys().size() >= 10 && isEnemyPublic(d)))
               && (d.name == null || validDisplayName(d.name))
               && isIntBetween(d.enemyNo, 1, 999)));
     }
 
     // Part 5: what players see of an enemy's Health (all four, or none on older entries): a
     // whole-percent bar, the state, and only while revealed the conditions and the colour.
-    // Never the real numbers (no other keys are allowed).
+    // Never the real numbers (no other keys are allowed). `collapsed` (optional) is all they
+    // learn about its fatigue.
     function isEnemyPublic(d) {
       return isIntBetween(d.bar, 0, 100)
+        && d.get('collapsed', false) is bool
         && d.state in ['alive', 'unconscious', 'dead']
         && isListUpTo(d.conditions, 12)
         && ((d.name == null && d.color == null && d.conditions.size() == 0)
@@ -1379,9 +1386,10 @@ service cloud.firestore {
     function isPlayerCreature(campaignId, entryId, d) {
       let campaign = get(campaignPath(campaignId)).data;
       return d.kind == 'creature'
-        && d.keys().hasOnly(['bar', 'characterId', 'color', 'creature', 'kind', 'name', 'order',
-                             'ownerId', 'updatedAt', 'value'])
-        && d.keys().size() == 10
+        && d.keys().hasOnly(['bar', 'characterId', 'collapsed', 'color', 'creature', 'kind',
+                             'name', 'order', 'ownerId', 'updatedAt', 'value'])
+        && d.keys().size() >= 10
+        && d.get('collapsed', false) is bool
         && d.ownerId == request.auth.uid
         && campaign.status == 'active'
         && isId(d.characterId)
@@ -1398,10 +1406,10 @@ service cloud.firestore {
         && d.updatedAt == request.time;
     }
 
-    // Its player changes the bar and the place; nothing else ever changes.
+    // Its player changes the bar, the Collapsed mark and the place; nothing else ever changes.
     function isPlayerCreatureChange(campaignId, entryId, before, d) {
       return before.kind == 'creature'
-        && d.diff(before).affectedKeys().hasOnly(['bar', 'order', 'updatedAt', 'value'])
+        && d.diff(before).affectedKeys().hasOnly(['bar', 'collapsed', 'order', 'updatedAt', 'value'])
         && isPlayerCreature(campaignId, entryId, d);
     }
 
@@ -1417,13 +1425,15 @@ service cloud.firestore {
 
     // The public entry mirrors the DM-only details after the write: the bar is the Health
     // share rounded up (0 only at 0 Health), the state is the same, the conditions are the
-    // details' while revealed. Entries and details from before part 5 have neither.
+    // details' while revealed. Entries and details from before part 5 have neither. Collapsed
+    // needs spent fatigue (the maximum isn't stored, so "exactly 0 left" can't be checked).
     function enemyMirrors(e, det) {
       return ('bar' in e) == ('health' in det)
         && (!('bar' in e)
             || (e.bar == math.ceil(det.health * 100.0 / det.maxHealth)
                 && e.state == det.state
-                && (e.name == null || e.conditions == det.conditions)));
+                && (e.name == null || e.conditions == det.conditions)
+                && (e.get('collapsed', false) == false || det.get('fatigueSpent', 0) > 0)));
     }
 
     // The DM writes an entry: characters only for the campaign's members; a revealed
@@ -1529,9 +1539,10 @@ service cloud.firestore {
     }
 
     function isEnemyDetails(d) {
-      return d.keys().hasOnly(['advantage', 'baseName', 'conditions', 'health', 'initiativeMod',
-                               'maxHealth', 'name', 'sourceKey', 'state', 'updatedAt'])
-        && (d.keys().size() == 6 || (d.keys().size() == 10 && isEnemyHealth(d)))
+      return d.keys().hasOnly(['advantage', 'baseName', 'conditions', 'fatigueSpent', 'health',
+                               'initiativeMod', 'magickaSpent', 'maxHealth', 'name', 'sourceKey',
+                               'state', 'updatedAt'])
+        && (d.keys().size() == 6 || (d.keys().size() >= 10 && isEnemyHealth(d)))
         && validDisplayName(d.name)
         && validDisplayName(d.baseName)
         && isShortString(d.sourceKey, 120) && d.sourceKey.size() >= 1
@@ -1542,9 +1553,12 @@ service cloud.firestore {
 
     // Part 5: the real Health (0..max; max 1-10000, the Bestiary's, never changed), alive
     // exactly above 0 Health, and up to 12 conditions { id, source, duration } (labels only).
+    // Optional: the magicka and fatigue spent (missing = full; the maximum is the Bestiary's).
     function isEnemyHealth(d) {
       return isIntBetween(d.maxHealth, 1, 10000)
         && isIntBetween(d.health, 0, d.maxHealth)
+        && isIntBetween(d.get('magickaSpent', 0), 0, 10000)
+        && isIntBetween(d.get('fatigueSpent', 0), 0, 1000)
         && d.state in ['alive', 'unconscious', 'dead']
         && (d.health == 0) == (d.state != 'alive')
         && isListUpTo(d.conditions, 12)

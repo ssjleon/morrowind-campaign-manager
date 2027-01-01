@@ -187,6 +187,39 @@ describe('CharacterSheetPage: the initiative order', () => {
     expect(drawer.textContent).not.toMatch(/\d+ \/ \d+/);
   });
 
+  it('marks Collapsed, also for hidden enemies and creatures; Dead wins', async () => {
+    const { fixture, el } = await render();
+    initiative.list.set([
+      { ...enemy('e1', 18, 1024, 1), bar: 100, state: 'alive', conditions: [], collapsed: true },
+      { ...enemy('e2', 9, 2048, 2, 'Rat'), bar: 0, state: 'dead', conditions: [], collapsed: true },
+      {
+        id: 'x~c',
+        kind: 'creature',
+        characterId: 'x',
+        ownerId: 'x',
+        creature: 'Scamp',
+        name: 'Scamp (Ann)',
+        bar: 50,
+        collapsed: true,
+        color: 'daedra',
+        value: 3,
+        order: 3072,
+        updatedAt: null,
+      },
+    ]);
+    buttonIn(el.querySelector('app-sheet-header .session')!, 'Initiative')!.click();
+    await fixture.whenStable();
+    const rows = [...el.querySelectorAll('#drawer-initiative li')];
+    expect(rows.map((r) => r.querySelector('.mark')!.textContent)).toEqual([
+      'Collapsed',
+      'Dead',
+      'Collapsed',
+    ]);
+    const label = (r: Element) => r.querySelector('[role="img"]')!.getAttribute('aria-label');
+    expect(label(rows[0])).toBe('Health: Unhurt, collapsed');
+    expect(label(rows[1])).toBe('Health: Dead');
+  });
+
   it('hides Leave once the DM has set the number', async () => {
     const { fixture, el } = await render();
     initiative.list.set([mine(14, 1024, true)]);

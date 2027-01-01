@@ -90,10 +90,10 @@
                 &ngsp;<span class="you">(yours)</span>
               }
               @if (row.creature; as c) {
-                <app-enemy-bar class="bar" [bar]="c.bar" />
+                <app-enemy-bar class="bar" [bar]="c.bar" [collapsed]="c.collapsed" />
               }
               @if (row.enemy; as en) {
-                <app-enemy-bar class="bar" [bar]="en.bar" [state]="en.state" />
+                <app-enemy-bar class="bar" [bar]="en.bar" [state]="en.state" [collapsed]="en.collapsed" />
                 @if (en.conditions.length) {
                   <span class="conds">{{ en.conditions.join(', ') }}</span>
                 }

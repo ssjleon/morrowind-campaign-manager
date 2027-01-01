@@ -269,12 +269,12 @@ export class FakeInitiative implements InitiativeTracker {
   async writeCreatures(writes: CreatureWrites): Promise<void> {
     this.check();
     this.creatureWrites.push(writes);
-    const bars = new Map(writes.bars.map((b) => [b.id, b.bar]));
+    const bars = new Map(writes.bars.map(({ id, ...change }) => [id, change]));
     this.list.update((list) =>
       sortedEntries([
         ...list
           .filter((e) => !writes.remove.includes(e.id))
-          .map((e) => (e.kind === 'creature' && bars.has(e.id) ? { ...e, bar: bars.get(e.id)! } : e)),
+          .map((e) => (e.kind === 'creature' && bars.has(e.id) ? { ...e, ...bars.get(e.id)! } : e)),
         ...writes.add.map((a) => ({ kind: 'creature' as const, updatedAt: null, ...a })),
       ]),
     );

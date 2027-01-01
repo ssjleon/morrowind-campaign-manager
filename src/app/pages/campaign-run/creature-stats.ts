@@ -1,6 +1,7 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, Injectable, Injector } from '@angular/core';
 import { BestiaryService } from '../../encounters/bestiary.service';
+import { PoolsForm } from '../../encounters/pools-form';
 import { StatBlockView } from '../../encounters/stat-block';
 import { sidePanelConfig } from '../../encounters/stat-block-dialog';
 import { CREATURE_LABEL } from '../../rules/creatures';
@@ -10,11 +11,11 @@ import { PartyWatch } from '../campaign/party-watch';
 /**
  * A player's summon, companion or controlled creature on the DM screen, live and read only: its real Health and the
  * stat block with its owner's numbers, worked out from the player's character. Only the player
- * changes its Health and rolls for it.
+ * changes its Health, magicka and fatigue, and rolls for it.
  */
 @Component({
   selector: 'app-creature-stats',
-  imports: [EnemyBar, StatBlockView],
+  imports: [EnemyBar, PoolsForm, StatBlockView],
   template: `
     <div class="panel">
       <div class="bar">
@@ -24,19 +25,20 @@ import { PartyWatch } from '../campaign/party-watch';
       </div>
       @if (creature(); as c) {
         @if (c.stats; as s) {
-          <section class="live" aria-label="Health">
+          <section class="live" aria-label="Health, magicka and fatigue">
             <p class="health">
               <span
                 >Health {{ s.health }} / {{ s.max
                 }}{{ c.effect.temp ? ' (+' + c.effect.temp + ' temporary)' : '' }}</span
               >
-              <app-enemy-bar [bar]="s.bar" />
+              <app-enemy-bar [bar]="s.bar" [collapsed]="s.pools.collapsed" />
             </p>
+            <app-pools-form [name]="c.name" [pools]="s.pools" [readOnly]="true" />
             <p>
               {{ label[c.effect.kind] }} · {{ c.effect.source
               }}{{ c.effect.duration ? ' · lasts ' + c.effect.duration : '' }}
             </p>
-            <p>Its player keeps its Health and rolls for it.</p>
+            <p>Its player keeps its Health, magicka and fatigue, and rolls for it.</p>
           </section>
           <app-stat-block [block]="s.block" headingId="stat-block-title" />
         } @else {

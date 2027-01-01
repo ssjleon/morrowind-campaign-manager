@@ -23,7 +23,14 @@ const person = (id: string, value: number, order: number): Entry => ({
   dmSet: false,
   updatedAt: null,
 });
-const pet = (id: string, value: number, order: number, bar = 100): Entry => ({
+const pet = (
+  id: string,
+  value: number,
+  order: number,
+  bar = 100,
+  mark: { collapsed?: boolean } = {},
+): Entry => ({
+  ...mark,
   id: `a~${id}`,
   kind: 'creature',
   characterId: 'a',
@@ -36,11 +43,11 @@ const pet = (id: string, value: number, order: number, bar = 100): Entry => ({
   order,
   updatedAt: null,
 });
-const view = (id: string, bar = 100): CreatureView =>
+const view = (id: string, bar = 100, collapsed = false): CreatureView =>
   ({
     effect: { id, name: 'Scamp', color: 'daedra' },
     name: 'Scamp (Manami)',
-    stats: { bar },
+    stats: { bar, pools: { collapsed } },
   }) as unknown as CreatureView;
 const apply = (list: Entry[], orders: Record<string, number>) =>
   sortedEntries(list.map((e) => (e.id in orders ? { ...e, order: orders[e.id] } : e))).map(
@@ -114,6 +121,29 @@ describe('planCreatures', () => {
     // The other tab still thinks 100, and sees the new bar arrive.
     const other = [person('a', 12, 2), pet('x', 12, 2.5, 40)];
     expect(planCreatures(other, owner, [view('x')], memory).writes).toEqual(NONE);
+  });
+
+  it('writes the Collapsed mark when it changes, and only then', () => {
+    const list = [person('a', 12, 2), pet('x', 12, 2.5)];
+    const { memory } = planCreatures(list, owner, [view('x')], null);
+    const down = planCreatures(list, owner, [view('x', 100, true)], memory);
+    expect(down.writes.bars).toEqual([{ id: 'a~x', bar: 100, collapsed: true }]);
+    // Sent once, also before the order shows it.
+    expect(planCreatures(list, owner, [view('x', 100, true)], down.memory).writes).toEqual(NONE);
+    const marked = [person('a', 12, 2), pet('x', 12, 2.5, 100, { collapsed: true })];
+    // Hurt while Collapsed: the mark isn't written again.
+    const hurt = planCreatures(marked, owner, [view('x', 40, true)], down.memory);
+    expect(hurt.writes.bars).toEqual([{ id: 'a~x', bar: 40 }]);
+    const up = planCreatures(marked, owner, [view('x')], down.memory);
+    expect(up.writes.bars).toEqual([{ id: 'a~x', bar: 100, collapsed: false }]);
+    // A second sheet that hasn't heard of it doesn't write it back.
+    expect(planCreatures(marked, owner, [view('x')], memory).writes).toEqual(NONE);
+  });
+
+  it('a creature that joins while Collapsed comes with the mark', () => {
+    const { memory } = planCreatures([person('a', 12, 2)], owner, [], null);
+    const { writes } = planCreatures([person('a', 12, 2)], owner, [view('x', 100, true)], memory);
+    expect(writes.add).toMatchObject([{ id: 'a~x', collapsed: true }]);
   });
 
   it('removes what this sheet dismissed and orphans, never another tab’s new creature', () => {

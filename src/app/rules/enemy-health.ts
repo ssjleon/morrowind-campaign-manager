@@ -181,7 +181,7 @@ export function conditionProblem(
   name: string,
   conditionName: string,
 ): string | null {
-  if (id === 'collapsed') return "Collapsed comes from fatigue 0: enemies' fatigue isn't tracked.";
+  if (id === 'collapsed') return 'Collapsed comes from fatigue 0: spend its fatigue instead.';
   if (!defenses.conditionImmunities.includes(id)) return null;
   const word = Object.entries(CONDITION_WORDS).find(([, c]) => c === id)![0];
   return `${name} is immune to ${word} (Bestiary): it can't be ${conditionName.toLowerCase()}.`;

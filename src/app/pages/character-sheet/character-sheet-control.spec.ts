@@ -341,6 +341,8 @@ describe('CharacterSheetPage, controlled creatures', () => {
     await s.take('Wolf', '20');
     expect(s.names()).toEqual(['Wolf']);
     expect(texts()[0]).toContain('(Scamp dismissed)');
+    expect(s.creatures()[0]).toMatchObject({ maxFatigue: 11 });
+    expect(s.creatures()[0]).not.toHaveProperty('maxMagicka');
     await s.cast('Summon Scamp');
     expect(s.names()).toEqual(['Scamp']);
     expect(texts()[0]).toContain('; Control of Wolf ended (20 / 27 Health)');

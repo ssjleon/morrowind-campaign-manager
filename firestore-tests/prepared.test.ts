@@ -411,6 +411,12 @@ describe('loading a prepared encounter', () => {
     );
     expect((await encounterOf(campaign.id)).get('lastEnemyNo')).toBe(4);
     expect(await loadedOf(campaign.id)).toEqual([{ preparedId: item.id, name: item.name }]);
+    // Full magicka and fatigue: nothing stored, nothing on the public entries.
+    for (const d of details) {
+      expect(d).not.toHaveProperty('magickaSpent');
+      expect(d).not.toHaveProperty('fatigueSpent');
+    }
+    for (const e of await entriesOf(campaign.id)) expect(e).not.toHaveProperty('collapsed');
 
     // Alice sees the order: the Matriarch by name (shown), the others as "Enemy N".
     signInAs(ALICE);

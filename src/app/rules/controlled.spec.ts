@@ -189,6 +189,20 @@ describe('a controlled creature', () => {
       effect({ id: 's', kind: 'summon', name: 'Scamp', by: undefined, max: undefined }),
     ];
     expect(controlEndedText(effect())).toBe('Control of Wolf ended (23 / 27 Health)');
+    const tired = { magickaSpent: 7, maxMagicka: 20, fatigueSpent: 5, maxFatigue: 11 };
+    expect(controlEndedText(effect(tired))).toBe(
+      'Control of Wolf ended (23 / 27 Health, 13 / 20 magicka, 6 / 11 fatigue)',
+    );
+    // Only what was spent, and only with the copied maximum (older ones have none).
+    expect(controlEndedText(effect({ ...tired, magickaSpent: 0 }))).toBe(
+      'Control of Wolf ended (23 / 27 Health, 6 / 11 fatigue)',
+    );
+    expect(controlEndedText(effect({ magickaSpent: 7, fatigueSpent: 5 }))).toBe(
+      'Control of Wolf ended (23 / 27 Health)',
+    );
+    expect(creaturesAfterRest([effect(tired)], { healed: 0 }).released).toEqual([
+      'Control of Wolf ended (23 / 27 Health, 13 / 20 magicka, 6 / 11 fatigue)',
+    ]);
     const short = creaturesAfterRest(effects, { healed: 0 });
     expect(short.released).toEqual(['Control of Wolf ended (23 / 27 Health)']);
     expect(short.effects).toMatchObject([{ id: 's' }]);

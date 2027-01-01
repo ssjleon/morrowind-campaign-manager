@@ -110,8 +110,23 @@ export function controlsUndead(effects: readonly PlayEffect[]): boolean {
   );
 }
 
-/** "Control of Wolf ended (23 / 40 Health)": the DM adds the enemy back with that Health. */
-export function controlEndedText(creature: Pick<CreatureEffect, 'name' | 'lost' | 'max'>): string {
+/**
+ * "Control of Wolf ended (23 / 40 Health, 6 / 11 fatigue)": the DM adds the enemy back with that.
+ * Magicka and fatigue only when some was spent and the maximum is known.
+ */
+export function controlEndedText(
+  creature: Pick<
+    CreatureEffect,
+    'name' | 'lost' | 'max' | 'maxMagicka' | 'maxFatigue' | 'magickaSpent' | 'fatigueSpent'
+  >,
+): string {
   const { name, lost, max } = creature;
-  return `Control of ${name} ended${max ? ` (${Math.max(1, max - lost)} / ${max} Health)` : ''}`;
+  const left = (most: number | undefined, spent: number | undefined, label: string) =>
+    most && spent ? [`${Math.max(0, most - spent)} / ${most} ${label}`] : [];
+  const parts = [
+    ...(max ? [`${Math.max(1, max - lost)} / ${max} Health`] : []),
+    ...left(creature.maxMagicka, creature.magickaSpent, 'magicka'),
+    ...left(creature.maxFatigue, creature.fatigueSpent, 'fatigue'),
+  ];
+  return `Control of ${name} ended${parts.length ? ` (${parts.join(', ')})` : ''}`;
 }

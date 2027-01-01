@@ -7,6 +7,7 @@ import { assertFails, assertSucceeds } from '@firebase/rules-unit-testing';
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDocs,
   serverTimestamp,
@@ -19,7 +20,7 @@ import racesJson from '../public/data/races.json';
 import skillsJson from '../public/data/skills.json';
 import { BESTIARY_COLORS } from '../src/app/campaigns/bestiary';
 import { bestiaryBook, NpcRaceData } from '../src/app/campaigns/npc-race';
-import { CreatureView } from '../src/app/campaigns/creatures';
+import { CreatureView, creatureViews } from '../src/app/campaigns/creatures';
 import { dmCharacterEntry, moveChanges, ownEntry } from '../src/app/campaigns/encounter-actions';
 import {
   creaturesInOrder,
@@ -29,6 +30,8 @@ import {
 import { Character, CreaturesData, InitiativeEntry, WithId } from '../src/app/models';
 import { takeControl } from '../src/app/pages/character-sheet/logic/control-results';
 import { creatureEntries } from '../src/app/pages/character-sheet/logic/creature-order';
+import { creaturePoolResult } from '../src/app/pages/character-sheet/logic/creature-pool-results';
+import { SheetState } from '../src/app/pages/character-sheet/logic/derive';
 import { endCreature } from '../src/app/pages/character-sheet/logic/creature-results';
 import { stateOf } from '../src/app/pages/character-sheet/logic/testing';
 import { creatureName } from '../src/app/rules/creatures';
@@ -77,7 +80,7 @@ const view = (character: { name: string }, id: string, name = 'Scamp', color = '
   ({
     effect: { id, name, color },
     name: creatureName(name, character.name),
-    stats: { bar: 100 },
+    stats: { bar: 100, pools: { collapsed: false } },
   }) as unknown as CreatureView;
 
 /** Alice and Bob in the DM's running encounter, both in the order. */
@@ -195,6 +198,75 @@ describe("a player's creatures in the order", () => {
       initiative.writeCreatures(campaign.id, { add: [], bars: [], remove: [id] }),
     );
     expect(await ids(campaign.id)).toEqual([bob.id, alice.id]);
+  });
+
+  it('the Collapsed mark goes on and off; it can also join with it', async () => {
+    const { campaign, alice } = await party();
+    const id = await addCreature(campaign.id, alice, view(alice, 'x'));
+    const mark = (collapsed: boolean) =>
+      initiative.writeCreatures(campaign.id, {
+        add: [],
+        bars: [{ id, bar: 100, collapsed }],
+        remove: [],
+      });
+    await assertSucceeds(mark(true));
+    signInAs(BOB);
+    expect((await entriesOf(campaign.id))[1]).toMatchObject({ bar: 100, collapsed: true });
+    await assertFails(mark(false));
+    signInAs(DM);
+    await assertFails(mark(false));
+    signInAs(ALICE);
+    await assertSucceeds(mark(false));
+    const down = view(alice, 'y');
+    down.stats!.pools.collapsed = true;
+    await assertSucceeds(addCreature(campaign.id, alice, down));
+    const ref = await entryRef(campaign.id, id);
+    const now = { updatedAt: serverTimestamp() };
+    await assertFails(updateDoc(ref, { collapsed: 'yes', ...now }));
+    await assertFails(updateDoc(ref, { fatigueSpent: 3, ...now }));
+    await assertFails(updateDoc(ref, { bar: deleteField(), collapsed: true, ...now }));
+  });
+
+  it('a creature’s spent magicka and fatigue are saved with the sheet', async () => {
+    const { alice } = await party();
+    const saved = await readCharacter(characters, alice.id);
+    const effect = {
+      id: 's',
+      target: 'creature' as const,
+      kind: 'summon' as const,
+      sourceKey: 'creature:scamp',
+      name: 'Scamp',
+      color: 'daedra',
+      source: 'Summon Scamp',
+      lost: 0,
+      temp: 0,
+      duration: null,
+    };
+    const creature = (state: SheetState) =>
+      creatureViews(
+        state.effects,
+        {
+          name: alice.name,
+          level: 5,
+          proficiencyBonus: 3,
+          limits: { summon: 1, companion: 0 },
+          summonTimes: 1,
+          summonTemp: 0,
+          bonuses: [],
+        },
+        (key) => bestiary.block(key),
+      )[0];
+    let state: SheetState = { ...stateOf(saved), effects: [effect] };
+    for (const pool of ['magicka', 'fatigue'] as const) {
+      const change = { kind: 'spend' as const, pool, amount: 12 };
+      const { result } = creaturePoolResult(state, creature(state), change, []);
+      if ('problem' in result) throw new Error(result.problem);
+      state = result.state;
+    }
+    await assertSucceeds(characters.savePlayState(alice.id, state));
+    const after = await readCharacter(characters, alice.id);
+    expect(after.effects).toMatchObject([{ magickaSpent: 12, fatigueSpent: 12 }]);
+    expect(creature(stateOf(after)).stats!.pools.collapsed).toBe(true);
   });
 
   it('leaving the order takes them along', async () => {

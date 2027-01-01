@@ -93,7 +93,12 @@
 }
 
 .numbers {
+  column-gap: $space-1;
   font-variant-numeric: tabular-nums;
+}
+
+.part {
+  white-space: nowrap;
 }
 
 .cond {

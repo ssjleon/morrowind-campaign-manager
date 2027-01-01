@@ -11,6 +11,7 @@ import {
   EnemyRefusal,
   EnemyUpdate,
   healUpdate,
+  poolUpdate,
   removeConditionUpdate,
   revealUpdate,
   ZeroChoice,
@@ -37,7 +38,7 @@ import {
   resolveEnemies,
   shownCount,
 } from '../../campaigns/prepared-encounters';
-import { reportWriteError, withTimeout } from '../../core/firestore-errors';
+import { reportWriteError, WriteTimeoutError, withTimeout } from '../../core/firestore-errors';
 import {
   Campaign,
   ConditionId,
@@ -54,12 +55,14 @@ import {
   WithId,
 } from '../../models';
 import { rollCreatureInitiative } from '../../rules/creature-initiative';
+import { CreaturePools, PoolChange, poolsOf, SpentPools } from '../../rules/creature-pools';
 import { conditionProblem } from '../../rules/enemy-health';
 import { CampaignBackend } from '../../services/campaign-backend';
 import { EnemyRefusedError, InitiativeBackend } from '../../services/initiative-backend';
 import { RulesDataService } from '../../services/rules-data.service';
 import { BestiaryService } from '../../encounters/bestiary.service';
 import { HealthChange } from '../../encounters/health-form';
+import { PoolNote } from '../../encounters/pools-form';
 import { ConfirmService } from '../../shared/confirm-dialog/confirm-dialog';
 import { DICE_RANDOM } from '../../shared/dice-random';
 
@@ -88,10 +91,27 @@ export interface OrderRow {
   sourceKey: string | null;
   /** Enemies: Health, state and conditions (null for characters, or while unknown). */
   health: EnemyHealth | null;
+  /** Enemies: magicka and fatigue (null for the others, or while the stat block is unknown). */
+  pools: CreaturePools | null;
+  /** Enemies and creatures: at 0 fatigue. */
+  collapsed: boolean;
   /** A player's summon or companion: the bar everyone sees (its Health is the player's). */
   creatureBar: number | null;
   /** The last row of what moves with it: a character's creatures directly behind it. */
   lastOfGroup: string;
+}
+
+/** What this tab's last magicka or fatigue change of an enemy left it with. */
+interface SavedPools {
+  /** The change started from this version of the details; only a newer one replaces it. */
+  from: number;
+  spent: SpentPools;
+}
+
+/** When the details were last written: a Date (the listener) or a Timestamp (a transaction). */
+function versionOf(details: EnemyDetails): number {
+  const at = details.updatedAt as Date | { toMillis(): number } | null;
+  return !at ? -1 : at instanceof Date ? at.getTime() : at.toMillis();
 }
 
 export type LoadState = 'loading' | 'ready' | 'error';
@@ -137,6 +157,12 @@ export class EncounterStore {
   /** Short confirmations, read out by screen readers. */
   readonly status = signal<string | null>(null);
 
+  /** Enemies whose magicka or fatigue change hasn't finished (also after the 15 s message). */
+  readonly poolsSaving = signal<ReadonlySet<string>>(new Set());
+  /** The last change's own result, shown next to the control that was pressed. */
+  readonly poolResult = signal<(PoolNote & { id: string }) | null>(null);
+  private readonly savedPools = signal<ReadonlyMap<string, SavedPools>>(new Map());
+
   readonly running = computed(() => !!this.encounter());
 
   readonly rows = computed<OrderRow[]>(() => {
@@ -160,6 +186,8 @@ export class EncounterStore {
           color: null,
           sourceKey: null,
           health: null,
+          pools: null,
+          collapsed: false,
           creatureBar: null,
           lastOfGroup: groupOf(list, e.id).at(-1)!,
         };
@@ -179,12 +207,15 @@ export class EncounterStore {
           color: e.color as BestiaryColor | null,
           sourceKey: null,
           health: null,
+          pools: null,
+          collapsed: e.collapsed ?? false,
           creatureBar: e.bar,
           lastOfGroup: e.id,
         };
       }
       const d = details.get(e.id);
       const source = d ? this.bestiaryService.entry(d.sourceKey) : null;
+      const pools = d ? this.poolsNow(d) : null;
       return {
         id: e.id,
         kind: e.kind,
@@ -199,6 +230,8 @@ export class EncounterStore {
         color: source?.color ?? null,
         sourceKey: d?.sourceKey ?? null,
         health: d ? enemyHealthOf(d, source?.health ?? null) : null,
+        pools,
+        collapsed: pools?.collapsed ?? e.collapsed ?? false,
         creatureBar: null,
         lastOfGroup: e.id,
       };
@@ -496,6 +529,69 @@ export class EncounterStore {
     return this.changeEnemy(`condition:${id}`, 'Removing a condition', row, (now, ctx) =>
       removeConditionUpdate(now, ctx, index, condition, this.conditionName(condition)),
     );
+  }
+
+  /**
+   * Spends, restores, regains or pays magicka or fatigue: a transaction on the enemy as it is
+   * then. Its own result shows at once (`poolResult`, and the row), because the listener can be
+   * silent for many seconds after the page loads and the DM would pay twice. The enemy's magicka
+   * and fatigue stay locked until the write has really finished: it may still land after the
+   * 15 s message.
+   */
+  async changePools(id: string, change: PoolChange, key: string): Promise<void> {
+    const row = this.rowOf(id);
+    const block = row ? this.blockOf(row) : null;
+    if (!row || !block || this.busy() || this.poolsSaving().has(id)) return;
+    const [campaignId, ctx, rules] = [this.id, this.contextOf(row), this.conditionRules()];
+    const say = (ok: boolean, text: string) => this.poolResult.set({ id, key, ok, text });
+    this.busy.set(`pools:${id}`);
+    this.error.set(null);
+    this.status.set(null);
+    this.poolResult.set(null);
+    this.poolsSaving.update((s) => new Set(s).add(id));
+
+    // What the transaction read, its last attempt: the other pool is unchanged by this one.
+    let read: EnemyDetails | null = null;
+    const write = this.backend
+      .changeEnemy(campaignId, id, (now) => {
+        read = now.details;
+        return poolUpdate(now, ctx, block, change, rules);
+      })
+      .then(
+        (result) => {
+          if (result.kind === 'update' && read) {
+            const { magickaSpent, fatigueSpent } = { ...read, ...result.details };
+            const saved = { from: versionOf(read), spent: { magickaSpent, fatigueSpent } };
+            this.savedPools.update((m) => new Map(m).set(id, saved));
+          }
+          say(true, `${result.summary}.`);
+        },
+        (error: unknown) =>
+          say(
+            false,
+            error instanceof EnemyRefusedError
+              ? error.message
+              : `Nothing was changed: ${reportWriteError('Changing magicka or fatigue', error)}`,
+          ),
+      )
+      .finally(() =>
+        this.poolsSaving.update((s) => new Set([...s].filter((other) => other !== id))),
+      );
+    try {
+      await withTimeout(write);
+    } catch (error) {
+      if (!(error instanceof WriteTimeoutError)) throw error;
+      say(false, 'Still saving… Its buttons are back once the database has answered.');
+    } finally {
+      this.busy.set(null);
+    }
+  }
+
+  /** What an enemy has left: this tab's own last change until the listener has a newer version. */
+  private poolsNow(d: WithId<EnemyDetails>): CreaturePools | null {
+    const block = this.bestiaryService.block(d.sourceKey);
+    const saved = this.savedPools().get(d.id);
+    return block && poolsOf(block, saved && versionOf(d) <= saved.from ? saved.spent : d);
   }
 
   /** Puts one of the DM's rolls at the top of the encounter's recent rolls (DM only). */

@@ -8,6 +8,7 @@ import { AttributeId, ConditionId, ConditionRule, DmRoll, RollPart } from '../mo
 import { actProblem, saveAutoFail } from '../rules/conditions';
 import { D20Roll } from '../rules/d20';
 import { DamageRoll, parseDice, rollDamage } from '../rules/dice-expression';
+import { CreaturePools, withCollapsed } from '../rules/creature-pools';
 import { RandomSource } from '../rules/dice';
 import { conditionAttackModes, conditionCheckModes, ModeSource } from '../rules/roll-mode';
 import {
@@ -36,6 +37,8 @@ export interface RollingEnemy {
   name: string;
   block: EnemyBlock;
   conditions: readonly ConditionId[];
+  /** Its fatigue: the band goes on every d20 roll; at 0 it can't act. */
+  pools: Pick<CreaturePools, 'modifier' | 'collapsed'>;
 }
 
 /** A d20 roll to make: its parts and what may give it advantage or disadvantage. */
@@ -78,7 +81,11 @@ export function d20Plan(
   enemy: RollingEnemy,
   rules: readonly ConditionRule[],
 ): D20Plan | { refused: string } | { autoFail: string; title: string } | null {
-  const { block, conditions } = enemy;
+  const { block, pools } = enemy;
+  const conditions = withCollapsed(enemy.conditions, pools.collapsed);
+  // As for characters: nothing to add while Steady, and Collapsed saves roll without it.
+  const withFatigue = (parts: RollPart[]): RollPart[] =>
+    pools.modifier ? [...parts, { label: 'Fatigue', value: pools.modifier }] : parts;
   const hints = traitHints(block);
   const title = (what: string) => `${enemy.name}: ${what}`;
   if (request.kind === 'hit' || request.kind === 'check' || request.kind === 'skill') {
@@ -89,7 +96,7 @@ export function d20Plan(
     case 'hit':
       return {
         title: title(`${request.title} (${request.hit.label.toLowerCase()})`),
-        parts: enemyHitParts(request.hit),
+        parts: withFatigue(enemyHitParts(request.hit)),
         hit: true,
         sources: [...conditionAttackModes(conditions), ...hints],
         notes: request.save ? [saveText(request.save)] : [],
@@ -97,7 +104,7 @@ export function d20Plan(
     case 'check':
       return {
         title: title(`${request.label} check`),
-        parts: enemyCheckParts(request.attribute, request.score),
+        parts: withFatigue(enemyCheckParts(request.attribute, request.score)),
         hit: false,
         sources: [...conditionCheckModes(conditions), ...hints],
         notes: [],
@@ -105,7 +112,7 @@ export function d20Plan(
     case 'skill':
       return {
         title: title(`${request.skill.name} check`),
-        parts: enemySkillParts(request.skill),
+        parts: withFatigue(enemySkillParts(request.skill)),
         hit: false,
         sources: [...conditionCheckModes(conditions), ...hints],
         notes: [],
@@ -115,7 +122,7 @@ export function d20Plan(
       if (fail) return { autoFail: fail, title: title(`${request.label} save`) };
       return {
         title: title(`${request.label} save`),
-        parts: enemySaveParts(request.attribute, request.score, block.saves),
+        parts: withFatigue(enemySaveParts(request.attribute, request.score, block.saves)),
         hit: false,
         sources: [...hints, ...(block.race?.saveHints ?? [])],
         notes: block.race?.saveNotes[request.attribute] ?? [],

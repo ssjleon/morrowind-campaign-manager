@@ -12,6 +12,7 @@ const kagouti = (conditions: RollingEnemy['conditions'] = []): RollingEnemy => (
   name: 'Kagouti 2',
   block,
   conditions,
+  pools: { modifier: 0, collapsed: false },
 });
 // "Melee attack: +6 to hit, reach 5 ft. Hit: 9 (1d10 + 4) physical damage." (Bestiary, Kagouti)
 const tusks = parseRollText(block.actions[0].text);
@@ -22,6 +23,39 @@ const attack: StatRoll = {
   damage: tusks.damage,
   save: tusks.save,
 };
+
+describe('fatigue on an enemy’s rolls', () => {
+  const at = (modifier: number | null): RollingEnemy => ({
+    ...kagouti(),
+    pools: { modifier, collapsed: modifier === null },
+  });
+  const requests: StatRoll[] = [
+    attack,
+    { kind: 'check', attribute: 'strength', label: 'Strength', score: 18 },
+    { kind: 'save', attribute: 'endurance', label: 'Endurance', score: 14 },
+    { kind: 'skill', skill: { name: 'Perception', bonus: 2 } },
+  ];
+  const parts = (r: StatRoll, m: number | null) => {
+    const plan = d20Plan(r, at(m), rules);
+    return plan && 'parts' in plan ? plan.parts : null;
+  };
+
+  it('is its own part on hits, checks, saves and skills', () => {
+    for (const r of requests) {
+      const plain = parts(r, 0)!;
+      for (const m of [1, -1, -2]) {
+        expect(parts(r, m)).toEqual([...plain, { label: 'Fatigue', value: m }]);
+      }
+    }
+  });
+
+  it('Collapsed: refused to act, and its saves roll without it', () => {
+    for (const r of requests.filter((x) => x.kind !== 'save')) {
+      expect(d20Plan(r, at(null), rules)).toEqual({ refused: "Collapsed: it can't act" });
+    }
+    expect(parts(requests[2], null)).toEqual(parts(requests[2], 0));
+  });
+});
 
 describe('enemy rolls from a stat block', () => {
   it("rolls an attack with the book's to-hit bonus", () => {

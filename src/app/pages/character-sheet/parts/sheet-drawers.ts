@@ -41,7 +41,7 @@ export class SheetDrawers {
   /**
    * The order as players see it: hidden enemies are "Enemy" / "Enemy 2", with no colour and
    * no conditions (the public entry holds none while hidden). Every enemy has its Health bar
-   * (never numbers) and its Dead / Unconscious mark. Players' summons and companions show their
+   * (never numbers) and its Dead / Unconscious / Collapsed mark. Players' summons and companions show their
    * name and bar.
    */
   protected readonly rows = computed(() => {
@@ -59,13 +59,18 @@ export class SheetDrawers {
         yours: e.kind === 'creature' && e.characterId === id,
         creature:
           e.kind === 'creature'
-            ? { bar: e.bar, color: bestiaryColorClass(e.color as BestiaryColor | null) }
+            ? {
+                bar: e.bar,
+                collapsed: e.collapsed ?? false,
+                color: bestiaryColorClass(e.color as BestiaryColor | null),
+              }
             : null,
         dmSet: e.kind === 'character' && e.dmSet,
         enemy: enemy
           ? {
               bar: enemy.bar ?? 100,
               state: (enemy.state ?? 'alive') as EnemyState,
+              collapsed: enemy.collapsed ?? false,
               color:
                 enemy.name !== null ? bestiaryColorClass(enemy.color as BestiaryColor | null) : '',
               conditions:

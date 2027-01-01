@@ -1,11 +1,12 @@
 import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, forwardRef, inject, Injectable, Injector } from '@angular/core';
 import { StatRoll } from '../../campaigns/enemy-rolls';
-import { healthLine } from '../../campaigns/enemy-actions';
+import { enemyCantAct, healthLine } from '../../campaigns/enemy-actions';
 import { lootText } from '../../campaigns/loot';
 import { LootDialogService } from '../../items/loot-dialog';
 import { LastRoll } from '../../encounters/last-roll';
-import { StatBlockView } from '../../encounters/stat-block';
+import { PoolsForm } from '../../encounters/pools-form';
+import { CostControls, StatBlockView } from '../../encounters/stat-block';
 import { sidePanelConfig } from '../../encounters/stat-block-dialog';
 import { healthBar } from '../../rules/enemy-health';
 import { EnemyBar } from '../../shared/enemy-bar';
@@ -17,13 +18,14 @@ import { EnemyRoller } from './enemy-roller';
 
 /**
  * An enemy's full stat block on the DM screen, live: its Health (exact, with the bar players
- * see), Damage / Heal, its conditions, and every attack, spell, check, save and skill as a
+ * see), Damage / Heal, its magicka and fatigue (Spend, Restore, Regain, and a button at every
+ * printed cost), its conditions, and every attack, spell, check, save and skill as a
  * roll button; the last result stays at the bottom. Full screen on phones, a panel on the
  * right from tablets up. It follows the order live and says so when the enemy is gone.
  */
 @Component({
   selector: 'app-enemy-dialog',
-  imports: [EnemyBar, EnemyConditions, EnemyHealthForm, LastRoll, StatBlockView],
+  imports: [EnemyBar, EnemyConditions, EnemyHealthForm, LastRoll, PoolsForm, StatBlockView],
   template: `
     <div class="panel">
       <div class="bar">
@@ -36,17 +38,27 @@ import { EnemyRoller } from './enemy-roller';
         <h2 id="stat-block-title">Not in the order</h2>
         <p>This enemy is no longer in the order.</p>
       } @else if (block(); as b) {
-        <section class="live" aria-label="Health and conditions">
+        <section class="live" aria-label="Health, magicka, fatigue and conditions">
           <p class="who">
             {{ row.name }}{{ row.revealed ? '' : ' (hidden from players: ' + row.publicName + ')' }}
           </p>
           @if (row.health; as h) {
             <p class="health">
               <span>Health {{ line() }}</span>
-              <app-enemy-bar [bar]="bar()" [state]="h.state" />
+              <app-enemy-bar [bar]="bar()" [state]="h.state" [collapsed]="row.collapsed" />
             </p>
           }
           <app-enemy-health-form [rowId]="row.id" idPrefix="dialog-health" />
+          @if (row.pools; as p) {
+            <app-pools-form
+              idPrefix="dialog-pools"
+              [name]="row.name"
+              [pools]="p"
+              [busy]="poolsBusy()"
+              [result]="poolResult()"
+              (changed)="store.changePools(row.id, $event.change, $event.key)"
+            />
+          }
           <details class="conditions">
             <summary>
               Conditions{{
@@ -61,7 +73,9 @@ import { EnemyRoller } from './enemy-roller';
           [block]="b"
           [rollable]="true"
           headingId="stat-block-title"
+          [costs]="costs()"
           (rolled)="roll($event)"
+          (paid)="store.changePools(row.id, { kind: 'pay', cost: $event.cost }, $event.key)"
         />
         @if (roller.last(); as r) {
           <app-last-roll [roll]="r" />
@@ -97,14 +111,30 @@ export class EnemyDialog {
     return h ? healthBar(h.health, h.maxHealth) : 100;
   });
 
+  protected readonly poolsBusy = computed(
+    () => !!this.store.busy() || this.store.poolsSaving().has(this.id),
+  );
+  protected readonly poolResult = computed(() => {
+    const r = this.store.poolResult();
+    return r?.id === this.id ? r : null;
+  });
+  protected readonly costs = computed<CostControls | null>(() => {
+    const row = this.row();
+    if (!row?.pools || !row.health) return null;
+    return {
+      pools: row.pools,
+      cantAct: enemyCantAct(row.health, row.pools, this.store.conditionRules()),
+      busy: this.poolsBusy(),
+      result: this.poolResult(),
+    };
+  });
+
   protected roll(request: StatRoll): void {
     const row = this.row();
     const block = this.block();
-    if (!row || !block) return;
-    void this.roller.roll(
-      { name: row.name, block, conditions: (row.health?.conditions ?? []).map((c) => c.id) },
-      request,
-    );
+    if (!row?.pools || !block) return;
+    const conditions = (row.health?.conditions ?? []).map((c) => c.id);
+    void this.roller.roll({ name: row.name, block, conditions, pools: row.pools }, request);
   }
 }
 

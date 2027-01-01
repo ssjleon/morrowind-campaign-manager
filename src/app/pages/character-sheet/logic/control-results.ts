@@ -70,12 +70,14 @@ export interface ControlPick {
   health: number;
   /** The creatures in the summon places it replaces (effect ids). */
   replaces: readonly string[];
+  /** Its magicka and fatigue, for the line when control ends; null while its block isn't loaded. */
+  maximums?: { magicka: number | null; fatigue: number } | null;
 }
 
 /** The creature joins, right away; its numbers stay the Bestiary's. */
 export function takeControl(
   state: SheetState,
-  { request, entry, health, replaces }: ControlPick,
+  { request, entry, health, replaces, maximums }: ControlPick,
   summonLimit: number,
   id: string,
 ): { state: SheetState; log: LogLine } | { problem: string } {
@@ -114,6 +116,8 @@ export function takeControl(
           source: request.source,
           lost: entry.health - health,
           max: entry.health,
+          ...(maximums && { maxFatigue: maximums.fatigue }),
+          ...(maximums?.magicka && { maxMagicka: maximums.magicka }),
           temp: 0,
           duration: request.duration,
         },

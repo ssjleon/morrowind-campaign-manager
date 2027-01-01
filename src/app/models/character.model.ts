@@ -247,6 +247,12 @@ export interface CreatureEffect {
    * "23 / 40" can be logged when it ends without creatures.json.
    */
   max?: number;
+  /** Controlled only, for the same line: its maximums when taken over (missing on older ones). */
+  maxMagicka?: number;
+  maxFatigue?: number;
+  /** Magicka and fatigue spent, like `lost` (missing = full; rules/creature-pools.ts). */
+  magickaSpent?: number;
+  fatigueSpent?: number;
 }
 
 export type PlayEffect =

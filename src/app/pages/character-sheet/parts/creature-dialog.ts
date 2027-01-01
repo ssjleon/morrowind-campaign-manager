@@ -2,13 +2,16 @@ import { Dialog, DIALOG_DATA, DialogRef } from '@angular/cdk/dialog';
 import { Component, computed, inject, Injectable, Injector } from '@angular/core';
 import { StatRoll } from '../../../campaigns/enemy-rolls';
 import { LastRoll } from '../../../encounters/last-roll';
-import { StatBlockView } from '../../../encounters/stat-block';
+import { CostControls, StatBlockView } from '../../../encounters/stat-block';
 import { sidePanelConfig } from '../../../encounters/stat-block-dialog';
 import { CreatureActions, CreatureRoller } from '../creature-actions';
+import { SheetStore } from '../sheet-store';
+import { creatureCantAct } from '../logic/creature-pool-results';
 import { CreatureHealth } from './creature-health';
 
 /**
- * A summon's or companion's full stat block, live: its Health, and every attack, check, save and
+ * A summon's or companion's full stat block, live: its Health, magicka and fatigue, a button at
+ * every printed cost, and every attack, check, save and
  * skill as a roll button; the last result stays at the bottom. The same block, colours and rolls
  * as the DM's (encounters/). Full screen on phones, a panel on the right from tablets up.
  */
@@ -29,7 +32,11 @@ import { CreatureHealth } from './creature-health';
             [block]="s.block"
             [rollable]="true"
             headingId="stat-block-title"
+            [costs]="costs()"
             (rolled)="roll($event)"
+            (paid)="
+              actions.changePools(c.effect.id, { kind: 'pay', cost: $event.cost }, $event.key)
+            "
           />
           @if (roller.last(); as r) {
             <app-last-roll [roll]="r" />
@@ -49,14 +56,30 @@ import { CreatureHealth } from './creature-health';
 export class CreatureDialog {
   protected readonly ref = inject(DialogRef);
   private readonly id = inject<string>(DIALOG_DATA);
-  private readonly actions = inject(CreatureActions);
+  private readonly store = inject(SheetStore);
+  protected readonly actions = inject(CreatureActions);
   protected readonly roller = inject(CreatureRoller);
   protected readonly creature = computed(() => this.actions.find(this.id));
+
+  protected readonly costs = computed<CostControls | null>(() => {
+    const pools = this.creature()?.stats?.pools;
+    if (!pools) return null;
+    const result = this.actions.poolResult();
+    return {
+      pools,
+      cantAct: creatureCantAct(pools, this.store.data()?.rules.conditions ?? []),
+      busy: false,
+      result: result?.id === this.id ? result : null,
+    };
+  });
 
   protected roll(request: StatRoll): void {
     const c = this.creature();
     if (!c?.stats) return;
-    void this.roller.roll({ name: c.name, block: c.stats.block, conditions: [] }, request);
+    void this.roller.roll(
+      { name: c.name, block: c.stats.block, conditions: [], pools: c.stats.pools },
+      request,
+    );
   }
 }
 

@@ -354,6 +354,7 @@ describe('racial traits', () => {
       name: 'High Elf Mage',
       block: book.block('npc:mage:1:high-elf:male')!,
       conditions: [],
+      pools: { modifier: 0, collapsed: false },
     };
     const plan = (kind: 'save' | 'check') =>
       d20Plan({ kind, attribute: 'endurance', label: 'Endurance', score: 10 }, enemy, rules);

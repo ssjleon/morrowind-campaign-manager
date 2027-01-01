@@ -5,7 +5,8 @@ import { healthWords } from '../rules/enemy-health';
 /**
  * An enemy's Health bar, red (#EE0000), never with numbers: players see it for every enemy
  * in the order, hidden or not, and screen readers get a rough wording ("Badly hurt"), not a
- * number. Dead and unconscious enemies show the mark and an empty bar.
+ * number. Dead and unconscious enemies show the mark and an empty bar; at 0 fatigue the mark is
+ * "Collapsed" (all that players learn of an enemy's fatigue), unless one of those two applies.
  */
 @Component({
   selector: 'app-enemy-bar',
@@ -13,7 +14,7 @@ import { healthWords } from '../rules/enemy-health';
     <span class="track" role="img" [attr.aria-label]="label()">
       <span class="fill" [style.width.%]="bar()"></span>
     </span>
-    @if (state() !== 'alive') {
+    @if (mark()) {
       <span class="mark" [class.dead]="state() === 'dead'" aria-hidden="true">{{ mark() }}</span>
     }
   `,
@@ -59,7 +60,17 @@ export class EnemyBar {
   /** 0-100, a whole percent (the public entry's `bar`). */
   readonly bar = input.required<number>();
   readonly state = input<EnemyState>('alive');
+  readonly collapsed = input(false);
 
-  protected readonly label = computed(() => `Health: ${healthWords(this.bar(), this.state())}`);
-  protected readonly mark = computed(() => (this.state() === 'dead' ? 'Dead' : 'Unconscious'));
+  protected readonly label = computed(
+    () =>
+      `Health: ${healthWords(this.bar(), this.state())}` +
+      (this.mark() === 'Collapsed' ? ', collapsed' : ''),
+  );
+  protected readonly mark = computed(() => {
+    const state = this.state();
+    if (state === 'dead') return 'Dead';
+    if (state === 'unconscious') return 'Unconscious';
+    return this.collapsed() ? 'Collapsed' : null;
+  });
 }

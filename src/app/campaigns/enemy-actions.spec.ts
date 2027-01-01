@@ -1,4 +1,6 @@
-import { EnemyDetails, EnemyInitiativeEntry } from '../models';
+import rulesJson from '../../../public/data/rules.json';
+import { ConditionRule, EnemyDetails, EnemyInitiativeEntry } from '../models';
+import { PoolBlock, PoolChange } from '../rules/creature-pools';
 import { enemyDefenses } from '../rules/enemy-health';
 import {
   addConditionUpdate,
@@ -7,6 +9,8 @@ import {
   EnemyUpdate,
   enemyHealthOf,
   healUpdate,
+  enemyCantAct,
+  poolUpdate,
   publicOf,
   removeConditionUpdate,
   revealUpdate,
@@ -183,5 +187,106 @@ describe('what players see of an enemy', () => {
       asUpdate(removeConditionUpdate(now(c), ctx, 0, 'prone', 'Prone')).details.conditions,
     ).toEqual([]);
     expect(removeConditionUpdate(now(), ctx, 0, 'prone', 'Prone').kind).toBe('problem');
+  });
+});
+
+describe('enemy magicka and fatigue', () => {
+  const rules = (rulesJson as unknown as { conditions: ConditionRule[] }).conditions;
+  const block: PoolBlock = {
+    magicka: '20',
+    fatigue: 12,
+    attributes: [{ id: 'endurance', mod: 1 }],
+  };
+  const change = (n: EnemyNow, c: PoolChange) => poolUpdate(n, ctx, block, c, rules);
+  const fireball: PoolChange = {
+    kind: 'pay',
+    cost: { label: 'Fireball', pool: 'magicka', amount: 7, block: false, free: null },
+  };
+
+  it('stores what was spent for the DM; players only get the mark', () => {
+    const u = asUpdate(change(now(), fireball));
+    expect(u.details).toMatchObject({ magickaSpent: 7, health: 18 });
+    expect(u.details).not.toHaveProperty('fatigueSpent');
+    expect(Object.keys(u.entry).sort()).toEqual([
+      'bar',
+      'collapsed',
+      'color',
+      'conditions',
+      'state',
+    ]);
+    expect(u.entry.collapsed).toBe(false);
+    expect(u.summary).toBe('Fireball: 7 magicka paid (20 → 13)');
+  });
+
+  it('a hidden enemy that collapses gives away nothing else', () => {
+    const conditions = [{ id: 'silenced' as const, source: null, duration: null }];
+    const spend: PoolChange = { kind: 'spend', pool: 'fatigue', amount: 12 };
+    const u = asUpdate(change(now({ conditions }), spend));
+    expect(u.entry).toEqual({
+      bar: 100,
+      state: 'alive',
+      conditions: [],
+      color: null,
+      collapsed: true,
+    });
+    const up = asUpdate(change(now({ fatigueSpent: 12 }), { kind: 'regain' }));
+    expect(up.details.fatigueSpent).toBe(10);
+    expect(up.entry.collapsed).toBe(false);
+  });
+
+  it('works from the values in the transaction, so presses add up and never overspend', () => {
+    expect(asUpdate(change(now({ magickaSpent: 7 }), fireball)).details.magickaSpent).toBe(14);
+    expect(change(now({ magickaSpent: 14 }), fireball)).toMatchObject({
+      kind: 'problem',
+      problem: 'Not enough magicka for Fireball (needs 7, 6 left). Nothing was paid.',
+    });
+  });
+
+  it('an older enemy gets its Health filled in by the same write', () => {
+    const old = now({
+      health: undefined,
+      maxHealth: undefined,
+      state: undefined,
+      conditions: undefined,
+    });
+    expect(asUpdate(change(old, fireball)).details).toMatchObject({
+      health: 18,
+      maxHealth: 18,
+      state: 'alive',
+      conditions: [],
+      magickaSpent: 7,
+    });
+  });
+
+  it('pays nothing while it can’t act, but the DM can still type', () => {
+    const stunned = [{ id: 'stunned' as const, source: null, duration: null }];
+    const cases: [Partial<EnemyDetails>, string][] = [
+      [{ conditions: stunned }, "Stunned: it can't act"],
+      [{ fatigueSpent: 12 }, "Collapsed: it can't act"],
+      [{ health: 0, state: 'dead' }, "Dead: it can't act"],
+      [{ health: 0, state: 'unconscious' }, "Unconscious: it can't act"],
+    ];
+    for (const [d, problem] of cases) {
+      expect(change(now(d), fireball)).toEqual({
+        kind: 'problem',
+        problem: `${problem}. Nothing was paid.`,
+      });
+      const typed: PoolChange = { kind: 'spend', pool: 'magicka', amount: 3 };
+      expect(change(now(d), typed)).toMatchObject({ kind: 'update' });
+    }
+    expect(enemyCantAct(enemyHealthOf(details(), 18)!, { collapsed: false }, rules)).toBeNull();
+  });
+
+  it('damage, healing, conditions and reveal leave the spent values and the mark alone', () => {
+    const n = now({ magickaSpent: 7, fatigueSpent: 12, health: 9 }, { collapsed: true });
+    for (const u of [
+      damageUpdate(n, ctx, hit(2)),
+      healUpdate(n, ctx, 2),
+      revealUpdate(n, ctx, true),
+    ].map(asUpdate)) {
+      expect(u.details).not.toHaveProperty('magickaSpent');
+      expect(u.details).not.toHaveProperty('fatigueSpent');
+      expect(u.entry).not.toHaveProperty('collapsed');
+    }
   });
 });

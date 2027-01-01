@@ -241,4 +241,34 @@ describe('views, taming, Health', () => {
     expect(long.ended).toEqual(['Scamp']);
     expect(long.effects).toMatchObject([{ id: 'c2', lost: 0 }]);
   });
+
+  it('rests: fatigue comes back on both, magicka on a long rest', () => {
+    const spent = { magickaSpent: 5, fatigueSpent: 4 };
+    const effects: PlayEffect[] = [
+      creature('scamp', spent),
+      creature('wolf', { id: 'c2', kind: 'companion', ...spent }),
+    ];
+    const short = creaturesAfterRest(effects, { healed: 0 });
+    for (const e of short.effects as CreatureEffect[]) {
+      expect(e.fatigueSpent ?? 0).toBe(0);
+      expect(e.magickaSpent).toBe(5);
+    }
+    const long = creaturesAfterRest(effects, { long: true });
+    expect(long.ended).toEqual(['Scamp']);
+    const [wolf] = long.effects as CreatureEffect[];
+    expect([wolf.fatigueSpent ?? 0, wolf.magickaSpent ?? 0]).toEqual([0, 0]);
+    // Nothing spent, nothing changed: no new fields on older creatures.
+    const plain = [creature('wolf', { kind: 'companion' })];
+    expect(creaturesAfterRest(plain, { long: true }).effects).toEqual(plain);
+  });
+
+  it('shows magicka and fatigue from what was spent; older creatures are full', () => {
+    const pools = (o: Partial<CreatureEffect>) =>
+      creatureViews([creature('scamp', o)], owner(), blockOf)[0].stats!.pools;
+    expect(pools({})).toMatchObject({ magicka: { current: 20 }, fatigue: { current: 12 } });
+    expect(pools({ magickaSpent: 7, fatigueSpent: 12 })).toMatchObject({
+      magicka: { current: 13, max: 20 },
+      collapsed: true,
+    });
+  });
 });
