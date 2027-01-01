@@ -93,7 +93,12 @@
                 <app-enemy-bar class="bar" [bar]="c.bar" [collapsed]="c.collapsed" />
               }
               @if (row.enemy; as en) {
-                <app-enemy-bar class="bar" [bar]="en.bar" [state]="en.state" [collapsed]="en.collapsed" />
+                <app-enemy-bar
+                  class="bar"
+                  [bar]="en.bar"
+                  [state]="en.state"
+                  [collapsed]="en.collapsed"
+                />
                 @if (en.conditions.length) {
                   <span class="conds">{{ en.conditions.join(', ') }}</span>
                 }
